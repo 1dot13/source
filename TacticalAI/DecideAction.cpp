@@ -4908,7 +4908,7 @@ INT16 ubMinAPCost;
 	}
 	
 	// if we have absolutely no action points, we can't do a thing under BLACK!
-	if (!pSoldier->bActionPoints)
+	if (pSoldier->bActionPoints <= 0)
 	{
 		pSoldier->aiData.usActionData = NOWHERE;
 		return(AI_ACTION_NONE);
