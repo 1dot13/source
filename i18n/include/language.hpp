@@ -16,6 +16,23 @@ enum class Lang
   it,
   zh
 };
+
+struct LanguageName
+{
+  char const* name;
+  Lang lang;
+};
+
+inline constexpr LanguageName languageNames[]{
+  { "ENGLISH", Lang::en },
+  { "GERMAN",  Lang::de },
+  { "RUSSIAN", Lang::ru },
+  { "DUTCH",   Lang::nl },
+  { "POLISH",  Lang::pl },
+  { "FRENCH",  Lang::fr },
+  { "ITALIAN", Lang::it },
+  { "CHINESE", Lang::zh },
+};
 }
 
 extern i18n::Lang g_lang;
