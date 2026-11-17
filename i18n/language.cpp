@@ -18,18 +18,7 @@ auto ApplyLang(i18n::Lang lang = kBuildDefaultLang ) {
 }
 
 auto SetLanguageFromName(std::string const& name) -> void {
-  static const struct { const STR name; i18n::Lang lang; } table[] = {
-    { "ENGLISH", i18n::Lang::en },
-    { "GERMAN",  i18n::Lang::de },
-    { "RUSSIAN", i18n::Lang::ru },
-    { "DUTCH",   i18n::Lang::nl },
-    { "POLISH",  i18n::Lang::pl },
-    { "FRENCH",  i18n::Lang::fr },
-    { "ITALIAN", i18n::Lang::it },
-    { "CHINESE", i18n::Lang::zh },
-  };
-
-  for (auto const& entry : table) {
+  for (auto const& entry : i18n::languageNames) {
     if (_stricmp(name.c_str(), entry.name) == 0) {
       ApplyLang(entry.lang);
       return;
