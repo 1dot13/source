@@ -1,0 +1,147 @@
+#!/usr/bin/env bash
+# Run a Windows executable under winedbg inside tmux, so that a person and an
+# agent share one debugger: the person in an attached terminal, the agent
+# through tmux send-keys and capture-pane. Run it from the directory the
+# program expects to start in:
+#
+#   cd gamedir && ../tools/winedbg-session JA2.exe /SCREEN_RESOLUTION:4 /PLAY_INTRO:0
+#
+# Everything about the session is in its directory; see session.env there.
+
+set -euo pipefail
+
+usage() {
+	cat <<EOF
+usage: ${0##*/} [-C dir] [-N] [-d] <exe> [args...]
+
+  -C dir  start the executable in dir (default: current directory)
+  -N      don't stop on first-chance exceptions
+  -d      don't attach this terminal; the session runs in the background
+
+Sessions go under \$WINEDBG_SESSIONS (default: \${XDG_RUNTIME_DIR:-/tmp}/winedbg-sessions),
+with a 'latest' link to the newest. They run on their own tmux server
+(tmux -L winedbg). Detach with C-b d; reattach with
+  tmux -L winedbg attach -t <session>
+EOF
+}
+
+first_chance=1
+attach=1
+while getopts 'C:Ndh' opt; do
+	case $opt in
+		C) cd "$OPTARG" ;;
+		N) first_chance=0 ;;
+		d) attach=0 ;;
+		h) usage; exit 0 ;;
+		*) usage >&2; exit 2 ;;
+	esac
+done
+shift $((OPTIND - 1))
+[[ $# -ge 1 ]] || { usage >&2; exit 2; }
+
+exe=$1
+shift
+# winedbg fails to find a bare name in the current directory.
+[[ $exe == */* ]] || exe=./$exe
+[[ -f $exe ]] || { echo "${0##*/}: $exe: no such file in $PWD" >&2; exit 1; }
+
+for tool in winedbg tmux pgrep; do
+	command -v "$tool" >/dev/null || { echo "${0##*/}: $tool not found" >&2; exit 1; }
+done
+
+base=${WINEDBG_SESSIONS:-${XDG_RUNTIME_DIR:-/tmp}/winedbg-sessions}
+name=$(basename "$exe" .exe)-$(date +%Y%m%d-%H%M%S)
+dir=$base/$name
+mkdir -p "$dir"
+ln -sfn "$name" "$base/latest"
+
+log=$dir/log
+wine_log=$dir/wine.log
+conf=$dir/tmux.conf
+: > "$log"
+cat > "$conf" <<'EOF'
+set -g history-limit 100000
+set -g mouse on
+EOF
+
+tm() { tmux -L winedbg -f "$conf" "$@"; }
+
+# The pane waits until its output is being logged before starting winedbg.
+# Wine's own stderr goes to a file so it doesn't bury the prompt.
+tm new-session -d -s "$name" -x 200 -y 50 -c "$PWD" \
+	sh -c 'tmux -L winedbg wait-for "$1"; shift; log=$1; shift; exec winedbg "$@" 2>>"$log"' \
+	sh "$name-go" "$wine_log" "$exe" "$@"
+tm pipe-pane -t "$name" -o "cat >> '$log'"
+tm wait-for -S "$name-go"
+# The pane's process is Wine's launcher; winedbg.exe and the program are
+# others, found once the first prompt is up.
+launcher_pid=$(tm display-message -p -t "$name" '#{pane_pid}')
+
+echo "session: $dir"
+
+until grep -q 'Wine-dbg>' "$log"; do
+	if ! kill -0 "$launcher_pid" 2>/dev/null; then
+		echo "${0##*/}: winedbg exited before its first prompt" >&2
+		cat "$log" >&2
+		tail -n 20 "$wine_log" >&2
+		exit 1
+	fi
+	sleep 0.2
+done
+
+winedbg_pid=$(pgrep -n -f '^C:\\windows\\(system32|syswow64)\\winedbg\.exe ' || true)
+exe_re=$(printf '%s' "$exe" | sed 's/[].*^$()+?{}|\\[]/\\&/g')
+debuggee_pid=$(pgrep -n -f "^$exe_re( |\$)" || true)
+
+{
+	printf '# winedbg session, started %s\n' "$(date -Is)"
+	printf 'SESSION_DIR=%q\n' "$dir"
+	printf 'TMUX_SESSION=%q\n' "$name"
+	printf 'LOG=%q\n' "$log"
+	printf 'WINE_LOG=%q\n' "$wine_log"
+	printf 'WORKDIR=%q\n' "$PWD"
+	printf 'EXE=%q\n' "$exe"
+	printf 'ARGS=(%s)\n' "$(printf '%q ' "$@")"
+	printf 'WINEDBG_PID=%s\n' "$winedbg_pid"
+	printf 'DEBUGGEE_PID=%s\n' "$debuggee_pid"
+	printf 'LAUNCHER_PID=%s\n' "$launcher_pid"
+	cat <<'END'
+dbg() { tmux -L winedbg send-keys -t "$TMUX_SESSION" -l "$*" && tmux -L winedbg send-keys -t "$TMUX_SESSION" Enter; }
+logtext() { sed 's/\x1b\][^\x07]*\x07//g; s/\x1b\[[0-9;?]*[A-Za-z]//g; s/\r//g' "$LOG"; }
+screen() { tmux -L winedbg capture-pane -p -t "$TMUX_SESSION" | sed '/^$/d' | tail -n "${1:-60}"; }
+#
+# Linux PIDs: WINEDBG_PID is winedbg.exe itself, DEBUGGEE_PID the program,
+# LAUNCHER_PID Wine's launcher (the tmux pane's process, gone when the
+# debugger is).
+#
+# The session is a tmux pane shared with a person, who may be typing too.
+# - Send a command:  dbg bt
+#   The pane's whole output, from the start, is appended to "$LOG" with its
+#   terminal escapes; logtext prints it without them. screen [lines] prints
+#   the last non-blank lines on the pane now.
+#   The program's own stderr (and Wine's) is in "$WINE_LOG".
+# - While the program runs, winedbg reads nothing: commands wait for the next
+#   stop. To break in: kill -INT "$WINEDBG_PID", then 'info thread' and
+#   'bt 0x<tid>'. The injected break thread shows a fake page fault; ignore it.
+# - $BreakOnFirstChance is on (unless started with -N), so every exception stops
+#   here, including ones the program catches. On a C++ throw (code e06d7363) or
+#   any exception the program should handle, resume with 'pass', never 'cont':
+#   'cont' marks it handled and _CxxThrowException returns into garbage.
+# - End the program: 'kill', then 'quit'. A bare 'quit' only exits the
+#   debugger and leaves the program running without one.
+# - Is it alive: kill -0 "$LAUNCHER_PID"
+END
+} > "$dir/session.env"
+
+send() { tm send-keys -t "$name" -l "$1" && tm send-keys -t "$name" Enter; }
+if ((first_chance)); then
+	send 'set $BreakOnFirstChance = 1'
+fi
+send cont
+
+((attach)) || exit 0
+if [[ -n ${TMUX:-} ]]; then
+	echo "inside tmux already; attach from another terminal with: tmux -L winedbg attach -t $name"
+else
+	exec tmux -L winedbg attach -t "$name"
+fi
