@@ -1387,7 +1387,7 @@ static STRUCTURE * InternalSwapStructureForPartner( INT32 sGridNo, STRUCTURE * p
 	 {
 	 INT16 sDoorX = 0;
 	 INT16 sDoorY = 0;
-	 ConvertGridNoToXY( pBaseStructure->sGridNo, &sDoorX, &sDoorY );
+	 ConvertGridNoToXY( sGridNo, &sDoorX, &sDoorY );
 	 LightSpriteStateChangePost( sDoorX, sDoorY );
 	 }
 
