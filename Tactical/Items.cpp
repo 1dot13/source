@@ -7916,6 +7916,7 @@ UINT16 UseKitPoints( OBJECTTYPE * pObj, UINT16 usPoints, SOLDIERTYPE *pSoldier )
 	// lots of half-empty ones.
 	INT32		bLoop;
 	UINT16 usOriginalPoints = usPoints;
+	const UINT16 usItem = pObj->usItem;
 	const UINT16 usDrainPercent = (UINT16)max( 0, 100 - Item[pObj->usItem].percentstatusdrainreduction );
 
 	for (bLoop = pObj->ubNumberOfObjects - 1; bLoop >= 0; bLoop--)
@@ -7960,9 +7961,7 @@ UINT16 UseKitPoints( OBJECTTYPE * pObj, UINT16 usPoints, SOLDIERTYPE *pSoldier )
 			const UINT16 usAvailablePoints = UsableKitPointsFromStatus(
 				(UINT16)max( 0, (INT32)(*pObj)[bLoop]->data.objectStatus ), usDrainPercent );
 			usPoints -= min( usPoints, usAvailablePoints );
-			(*pObj)[bLoop]->data.objectStatus = 0;
-
-			pObj->ubNumberOfObjects--;
+			pObj->RemoveObjectAtIndex(bLoop);
 		}
 		/*
 		// SANDRO - heh, this is not very right solution.. in second case, the percentstatusdrainreduction should be taken into account too
@@ -7987,12 +7986,12 @@ UINT16 UseKitPoints( OBJECTTYPE * pObj, UINT16 usPoints, SOLDIERTYPE *pSoldier )
 	}
 
 	// Flugente: campaign stats
-	if ( Item[pObj->usItem].foodtype || ItemIsCanteen(pObj->usItem))
-		gCampaignStats.AddConsumption(CAMPAIGN_CONSUMED_FOOD, (FLOAT)((usOriginalPoints -  usPoints) * Item[pObj->usItem].ubWeight / 100.0) );
-	else if (ItemIsMedical(pObj->usItem) || Item[pObj->usItem].drugtype)
-		gCampaignStats.AddConsumption(CAMPAIGN_CONSUMED_MEDICAL, (FLOAT)((usOriginalPoints -  usPoints) * Item[pObj->usItem].ubWeight / 100.0) );
-	else if (ItemIsToolkit(pObj->usItem) || HasItemFlag(pObj->usItem, CLEANING_KIT) )
-		gCampaignStats.AddConsumption(CAMPAIGN_CONSUMED_REPAIR, (FLOAT)((usOriginalPoints -  usPoints) * Item[pObj->usItem].ubWeight / 100.0) );
+	if ( Item[usItem].foodtype || ItemIsCanteen(usItem))
+		gCampaignStats.AddConsumption(CAMPAIGN_CONSUMED_FOOD, (FLOAT)((usOriginalPoints -  usPoints) * Item[usItem].ubWeight / 100.0) );
+	else if (ItemIsMedical(usItem) || Item[usItem].drugtype)
+		gCampaignStats.AddConsumption(CAMPAIGN_CONSUMED_MEDICAL, (FLOAT)((usOriginalPoints -  usPoints) * Item[usItem].ubWeight / 100.0) );
+	else if (ItemIsToolkit(usItem) || HasItemFlag(usItem, CLEANING_KIT) )
+		gCampaignStats.AddConsumption(CAMPAIGN_CONSUMED_REPAIR, (FLOAT)((usOriginalPoints -  usPoints) * Item[usItem].ubWeight / 100.0) );
 
 	// check if pocket/hand emptied..update inventory, then update panel
 	if( pObj->exists() == false )
@@ -14690,9 +14689,7 @@ BOOLEAN UseTotalMedicalKitPoints( SOLDIERTYPE * pSoldier, UINT16 usPointsToConsu
 					const UINT16 usAvailablePoints = UsableKitPointsFromStatus(
 						(UINT16)max( 0, (INT32)(*pObj)[bLoop]->data.objectStatus ), usDrainPercent );
 					usPointsToConsume -= min( usPointsToConsume, usAvailablePoints );
-					(*pObj)[bLoop]->data.objectStatus = 0;
-
-					pObj->ubNumberOfObjects--;
+					pObj->RemoveObjectAtIndex(bLoop);
 				}
 			}
 			// check if pocket/hand emptied..update inventory, then update panel
