@@ -165,19 +165,6 @@ ceiling.
 Adding the binding from the Cloudflare dashboard instead would leave `wrangler.toml`
 out of sync, and the next `wrangler deploy` would drop it. Edit the file.
 
-## Free tier
-
-100k Worker requests/day; for D1, 5 GB stored, 5M rows read/day and 100k rows
-written/day, index entries counted as rows written — which is why the schema has no
-secondary index. A report is one row of 2-8 KB.
-
-Nothing deletes anything. When that has to change:
-
-```sh
-wrangler d1 execute ja2-crashes --remote \
-  --command "DELETE FROM reports WHERE received_at < unixepoch('now', '-1 year')"
-```
-
 ## Not done
 
 No authentication. The endpoint is public and its URL ships in every player's
