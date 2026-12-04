@@ -1,9 +1,10 @@
-// node test.mjs — the report grammar and the views that read it, then the
-// status-code contract the client depends on.
+// node test.mjs — the report grammar and the views that read it, the
+// status-code contract the client depends on, then the local copy.
 import assert from "node:assert";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
+import { COPY_FORMAT, StaleCopy, update } from "./copy.js";
 import { INSERT, parseReport, reportId, toRow } from "./parse.js";
 import worker from "./worker.js";
 
@@ -134,5 +135,64 @@ const broken = { ...ENV, DB: { prepare: () => { throw new Error("D1_ERROR"); } }
 assert.equal((await post(OLDER, broken)).status, 503);
 assert.equal((await post(OLDER, { ...ENV, DB: undefined })).status, 503);
 assert.equal(rows(), 1);
+
+// ---- the local copy pull.mjs keeps ----------------------------------------
+
+// D1 played by another in-memory database; every statement it is sent is kept,
+// with the rows it answered.
+const SCHEMA = readFileSync(new URL("schema.sql", import.meta.url), "utf8");
+const VIEWS = readFileSync(new URL("views.sql", import.meta.url), "utf8");
+const d1 = new DatabaseSync(":memory:");
+d1.exec(SCHEMA);
+let sent = [];
+const d1query = async (sql, params) => {
+  const rows = d1.prepare(sql).all(...params);
+  sent.push({ sql, rows: rows.length });
+  return rows;
+};
+const local = new DatabaseSync(":memory:");
+const refresh = (files = { schema: SCHEMA, views: VIEWS }) => { sent = []; return update(local, d1query, files); };
+const count = (table) => local.prepare(`SELECT count(*) n FROM ${table}`).get().n;
+const upload = async (text) => d1.prepare(INSERT).run(...toRow(text, await reportId(text), 0));
+
+await upload(FAULT);
+await upload(OLDER);
+d1.exec("INSERT INTO releases VALUES ('v0', 'abcdef1230000000000000000000000000000000', '2026-01-01')");
+assert.equal(await refresh(), 2);
+assert.equal(local.prepare("PRAGMA user_version").get().user_version, COPY_FORMAT);
+assert.deepEqual(local.prepare("SELECT rowid, id FROM reports ORDER BY rowid").all(),
+  d1.prepare("SELECT rowid, id FROM reports ORDER BY rowid").all());
+assert.equal(local.prepare("SELECT count(*) n FROM crashes").get().n, 1);
+
+// A refresh reads only what is new: nothing, then the one report uploaded since.
+assert.equal(await refresh(), 0);
+assert.equal(sent.find((s) => s.sql.includes("FROM reports")).rows, 0);
+await upload(UNKNOWN);
+assert.equal(await refresh(), 1);
+assert.equal(sent.find((s) => s.sql.includes("FROM reports")).rows, 1);
+assert.equal(count("reports"), 3);
+
+// releases is copied whole: a row added or gone in D1 is so in the copy.
+d1.exec("INSERT INTO releases VALUES ('v1', '1111111000000000000000000000000000000000', '2026-02-01')");
+await refresh();
+assert.equal(count("releases"), 2);
+d1.exec("DELETE FROM releases WHERE tag = 'v0'");
+await refresh();
+assert.deepEqual(local.prepare("SELECT tag FROM releases").all().map((r) => r.tag), ["v1"]);
+
+// A column added to the schema is added to the copy and filled from D1.
+const WIDER = SCHEMA.replace("  raw         TEXT ", "  raw         TEXT,\n  note        TEXT DEFAULT 'x'");
+d1.exec("ALTER TABLE reports ADD COLUMN note TEXT DEFAULT 'x'");
+await upload(FAULT.replace("harness.cpp:16", "harness.cpp:17"));
+assert.equal(await refresh({ schema: WIDER, views: VIEWS }), 1);
+assert.deepEqual(local.prepare("SELECT DISTINCT note FROM reports").all(), [{ note: "x" }]);
+
+// A column D1 has and the checkout's schema does not, or one the copy has and
+// the schema no longer does, fails without touching the copy.
+d1.exec("ALTER TABLE reports ADD COLUMN later TEXT");
+await upload(FAULT.replace("harness.cpp:16", "harness.cpp:18"));
+await assert.rejects(refresh({ schema: WIDER, views: VIEWS }), /D1 has reports\.later/);
+await assert.rejects(refresh(), StaleCopy);
+assert.equal(count("reports"), 4);
 
 console.log("ok");
