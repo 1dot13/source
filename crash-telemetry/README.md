@@ -49,14 +49,8 @@ export CLOUDFLARE_API_TOKEN=<token> CLOUDFLARE_ACCOUNT_ID=<account id>
 node pull.mjs crashes.sqlite        # or: deno run -A pull.mjs crashes.sqlite
 ```
 
-Open `crashes` first: one row per distinct crash, those still happening on the
-latest release on top. `site` is the first function of ours on the stack,
-`fault` what went wrong and where, `example` a report id. Then `crash_reports`
-for one row per report with its stack written out, one call per line.
-
-The schema has three layers: the `reports` and `releases` tables hold what was
-received; the `report_*` views are building blocks over them; `crashes` and
-`crash_reports` are the ones written for people.
+What is in it, and queries to start from, as SQL and as shell functions:
+[QUERIES.md](QUERIES.md).
 
 Shipping a release tags every report from its commit, past ones included, once
 its row is added by hand in the D1 console:
@@ -64,37 +58,6 @@ its row is added by hand in the D1 console:
 ```sql
 INSERT INTO releases VALUES ('v6', '3394695a387a14c78e92b158cfdcf50e4068c96b', '2026-11-11');
 ```
-
-The same queries run against D1 directly:
-
-```sh
-d1() { wrangler d1 execute ja2-crashes --remote --command "$1"; }
-
-d1 "SELECT site, fault, reports, releases, last_seen, example FROM crashes LIMIT 20"
-
-# reports per day
-d1 "SELECT date(received_at, 'unixepoch') d, count(*) n FROM reports GROUP BY d ORDER BY d DESC LIMIT 30"
-
-# what else was loaded — cnc-ddraw, an overlay, Wine
-d1 "SELECT name, count(*) n FROM report_modules GROUP BY name ORDER BY n DESC"
-
-# one report's backtrace
-d1 "SELECT idx, func, source, name FROM report_frames WHERE id = '<id>' ORDER BY idx"
-
-# reports the grammar did not fully understand — should be none
-d1 "SELECT id, received_at, build FROM reports WHERE raw IS NOT NULL"
-```
-
-To read a row as the report the player's machine sent:
-
-```sh
-wrangler d1 execute ja2-crashes --remote --json \
-  --command "SELECT text FROM report_text WHERE id = '<id>'" \
-  | jq -j '.[0].results[0].text' > /tmp/report.txt
-```
-
-The names in it are the only ones there will be: nothing here has the PDB to
-name a frame again.
 
 ### Read access
 
