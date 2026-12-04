@@ -42,7 +42,8 @@ assert.deepEqual(parseReport("      inlined into f  x.cpp:1\r\n").unparsed,
 // ---- the schema ------------------------------------------------------------
 
 const db = new DatabaseSync(":memory:");
-db.exec(readFileSync(new URL("schema.sql", import.meta.url), "utf8"));
+for (const file of ["schema.sql", "views.sql"])
+  db.exec(readFileSync(new URL(file, import.meta.url), "utf8"));
 const one = (sql, ...v) => db.prepare(sql).get(...v);
 const store = async (text) => db.prepare(INSERT).run(...toRow(text, await reportId(text), 0));
 

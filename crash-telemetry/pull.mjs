@@ -1,7 +1,8 @@
 // node pull.mjs [out.sqlite]   (or: deno run -A pull.mjs)
 //
 // Copies the reports out of D1 into a local SQLite file built from schema.sql,
-// for reading in whatever SQL tool you like. Start with the crashes view.
+// with the views from views.sql, for reading in whatever SQL tool you like.
+// Start with the crashes view.
 //
 // Needs CLOUDFLARE_API_TOKEN (D1 Read is enough) and CLOUDFLARE_ACCOUNT_ID.
 // The copy holds the HANDLEs players chose to send: keep it to yourself.
@@ -41,7 +42,8 @@ const uuid = found.uuid;
 const tmp = `${out}.partial`;
 rmSync(tmp, { force: true });
 const db = new DatabaseSync(tmp);
-db.exec(readFileSync(new URL("schema.sql", import.meta.url), "utf8"));
+for (const file of ["schema.sql", "views.sql"])
+  db.exec(readFileSync(new URL(file, import.meta.url), "utf8"));
 
 const copy = async (table, key) => {
   let n = 0, last = "";
