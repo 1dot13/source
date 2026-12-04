@@ -41,7 +41,8 @@ and D1 counts every one against the daily quota.
 ## Reading it
 
 Get a local copy and open it in any SQLite tool (DB Browser for SQLite,
-DBeaver, DataGrip, `sqlite3`); re-run to refresh it:
+DBeaver, DataGrip, `sqlite3`). Re-run to refresh it: only reports the copy lacks
+are read from D1, and `--full` rebuilds it from scratch.
 
 ```sh
 export CLOUDFLARE_API_TOKEN=<token> CLOUDFLARE_ACCOUNT_ID=<account id>
