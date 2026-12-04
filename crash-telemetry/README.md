@@ -2,7 +2,7 @@
 
 Receives the crash reports `sgp::processCrashTelemetry` uploads and stores each as a
 row in D1. `schema.sql` is the data model, `parse.js` the report grammar, and the
-Worker the little that is left.
+Worker the little that is left. `views.sql` reads the rows, in a local copy only.
 
 Reports arrive with their frames named. `sgp/crash_telemetry.cpp` resolves them
 against the PDB shipped beside the exe before uploading, and holds back a fault it
@@ -34,9 +34,9 @@ CRASH_TELEMETRY_URL = https://ja2-crash-reports.<subdomain>.workers.dev
 
 Empty or missing key = telemetry off, reports just accumulate locally.
 
-Re-running the schema is safe — every statement in it is `IF NOT EXISTS`. Changing
-a view means dropping it first (`DROP VIEW report_frames;`), then re-running the
-file; the view then re-derives every report ever received.
+Re-running the schema is safe — every statement in it is `IF NOT EXISTS`. Never run
+`views.sql` against D1: a query on its views reads thousands of rows per report,
+and D1 counts every one against the daily quota.
 
 ## Reading it
 
