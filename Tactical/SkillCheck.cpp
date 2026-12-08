@@ -332,7 +332,7 @@ INT32 GetSkillCheckPenaltyForFatigue( SOLDIERTYPE *pSoldier, INT32 iSkill )
 	return( ( (iSkill * GetPenaltyForFatigue( pSoldier ) ) / 100) / 2 );
 }
 
-INT32 SkillCheck( SOLDIERTYPE * pSoldier, INT8 bReason, INT32 bChanceMod )
+INT32 SkillCheck( SOLDIERTYPE * pSoldier, INT8 bReason, INT32 chanceMod )
 {
 	INT32	iSkill;
 	INT32	iChance, iReportChance;
@@ -746,7 +746,7 @@ INT32 SkillCheck( SOLDIERTYPE * pSoldier, INT8 bReason, INT32 bChanceMod )
 
 	iSkill -= GetSkillCheckPenaltyForFatigue( pSoldier, iSkill );
 
-	iChance = iSkill + bChanceMod;
+	iChance = iSkill + chanceMod;
 
 	////////////////////////////////////////////////////////////////////////
 	// SANDRO - STOMP - character traits and disabilities modifiers
@@ -833,7 +833,7 @@ INT32 SkillCheck( SOLDIERTYPE * pSoldier, INT8 bReason, INT32 bChanceMod )
 
 	// CHRISL: If lock is flagged OPENING_NOT_POSSIBLE, then reset iChance to 0 regardless of mercs skills.  Also, moved this check to after personality and
 	//	disability checks since an unopenable door isn't going to suddenly be openable just cause we have some other bonus.
-	if(bChanceMod == -100)
+	if(chanceMod == -100)
 		iChance = 0;
 
 	// silversurfer: moved this down here where it belongs
@@ -939,7 +939,7 @@ INT32 SkillCheck( SOLDIERTYPE * pSoldier, INT8 bReason, INT32 bChanceMod )
 	{
 		// A buddy might make a positive comment based on our success;
 		// Increase the chance for people with higher skill and for more difficult tasks
-		iChance = 15 + iSkill / 20 + (-bChanceMod) / 20;
+		iChance = 15 + iSkill / 20 + (-chanceMod) / 20;
 		if (iRoll < iChance)
 		{
 			// If a buddy of this merc is standing around nearby, they'll make a positive comment.
