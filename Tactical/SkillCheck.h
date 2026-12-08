@@ -7,7 +7,7 @@
 void ReducePointsForFatigue( SOLDIERTYPE *pSoldier, UINT32 *pusPoints );
 void ReducePointsForFatigue( SOLDIERTYPE *pSoldier, INT32 *psPoints );
 INT32 GetSkillCheckPenaltyForFatigue( SOLDIERTYPE *pSoldier, INT32 iSkill );
-INT32 SkillCheck( SOLDIERTYPE *pSoldier, INT8 bReason, INT32 bDifficulty );
+INT32 SkillCheck( SOLDIERTYPE *pSoldier, INT8 bReason, INT32 chanceMod );
 INT16 CalcTrapDetectLevel( SOLDIERTYPE *pSoldier, BOOLEAN fExamining );
 
 INT16 EffectiveStrength( SOLDIERTYPE *pSoldier, BOOLEAN fTrainer );
