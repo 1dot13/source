@@ -543,17 +543,12 @@ BOOLEAN AttemptToPickLock( SOLDIERTYPE * pSoldier, DOOR * pDoor )
 
 BOOLEAN AttemptToUntrapDoor( SOLDIERTYPE * pSoldier, DOOR * pDoor )
 {
-	INT32		iResult;
-
 	// See if we measure up to the task.
-	if ( pDoor->ubTrapID == EXPLOSION	)
-	{
-		iResult = SkillCheck( pSoldier, DISARM_TRAP_CHECK, (INT8) (pDoor->ubTrapLevel * 7) );
-	}
-	else
-	{
-		iResult = SkillCheck( pSoldier, DISARM_ELECTRONIC_TRAP_CHECK, (INT8) (pDoor->ubTrapLevel * 7) );
-	}
+	INT32 iResult = SkillCheck( pSoldier,
+		pDoor->ubTrapID == EXPLOSION
+			? DISARM_TRAP_CHECK
+			: DISARM_ELECTRONIC_TRAP_CHECK,
+		(INT8) (pDoor->ubTrapLevel * 7) );
 
 	if (iResult > 0)
 	{
