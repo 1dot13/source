@@ -340,12 +340,12 @@ BOOLEAN AttemptToCrowbarLock( SOLDIERTYPE * pSoldier, DOOR * pDoor )
 	if ( LockTable[pDoor->ubLockID].ubSmashDifficulty == OPENING_NOT_POSSIBLE )
 	{
 		// do this to get 'can't do this' messages
-		iResult = SkillCheck( pSoldier, OPEN_WITH_CROWBAR, (INT8) ( -100 ) );
+		iResult = SkillCheck( pSoldier, OPEN_WITH_CROWBAR, -100 );
 		iResult = -100;
 	}
 	else
 	{
-		iResult = SkillCheck( pSoldier, OPEN_WITH_CROWBAR, (INT8) ( - (INT8) (LockTable[pDoor->ubLockID].ubSmashDifficulty - pDoor->bLockDamage) ) );
+		iResult = SkillCheck( pSoldier, OPEN_WITH_CROWBAR, -(LockTable[pDoor->ubLockID].ubSmashDifficulty - pDoor->bLockDamage) );
 	}
 
 	if (iResult > 0)
@@ -424,12 +424,12 @@ BOOLEAN AttemptToSmashDoor( SOLDIERTYPE * pSoldier, DOOR * pDoor )
 	if ( pLock->ubSmashDifficulty == OPENING_NOT_POSSIBLE )
 	{
 		// do this to get 'can't do this' messages
-		iResult = SkillCheck( pSoldier, SMASH_DOOR_CHECK, (INT8) ( -100 ) );
+		iResult = SkillCheck( pSoldier, SMASH_DOOR_CHECK, -100 );
 		iResult = -100;
 	}
 	else
 	{
-		iResult = SkillCheck( pSoldier, SMASH_DOOR_CHECK, (INT8) ( - (INT8) (LockTable[pDoor->ubLockID].ubSmashDifficulty - pDoor->bLockDamage) ) );
+		iResult = SkillCheck( pSoldier, SMASH_DOOR_CHECK, -(LockTable[pDoor->ubLockID].ubSmashDifficulty - pDoor->bLockDamage) );
 	}
 	if (iResult > 0)
 	{
@@ -503,12 +503,12 @@ BOOLEAN AttemptToPickLock( SOLDIERTYPE * pSoldier, DOOR * pDoor )
 	if ( pLock->ubPickDifficulty == OPENING_NOT_POSSIBLE )
 	{
 		// do this to get 'can't do this' messages
-		iResult = SkillCheck( pSoldier, bReason, (INT8) ( -100 ) );
+		iResult = SkillCheck( pSoldier, bReason, -100 );
 		iResult = -100;
 	}
 	else
 	{
-		iResult = SkillCheck( pSoldier, bReason, (INT8) ( - (INT8) (pLock->ubPickDifficulty) ) );
+		iResult = SkillCheck( pSoldier, bReason, -pLock->ubPickDifficulty );
 	}
 	if (iResult > 0)
 	{
@@ -737,7 +737,7 @@ BOOLEAN AttemptToBlowUpLock(SOLDIERTYPE * pSoldier, DOOR * pDoor)
 	DirtyMercPanelInterface(pSoldier, DIRTYLEVEL2);
 
 	// Flugente: flat bonus to using door breaching charges
-	iResult = SkillCheck(pSoldier, PLANTING_BOMB_CHECK, (INT8)pSoldier->GetBackgroundValue(BG_BONUS_BREACHINGCHARGE));
+	iResult = SkillCheck(pSoldier, PLANTING_BOMB_CHECK, pSoldier->GetBackgroundValue(BG_BONUS_BREACHINGCHARGE));
 	if (iResult >= -20)
 	{
 		// Do explosive graphic....
