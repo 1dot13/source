@@ -23,7 +23,6 @@ extern UINT8		gubCurScrollSpeedID;
 #define RENDER_FLAG_CHECKZ		0x00000040
 #define RENDER_FLAG_ONLYLAND	0x00000080
 #define RENDER_FLAG_ONLYSTRUCT	0x00000100
-#define	RENDER_FLAG_FOVDEBUG	0x00000200
 
 #define	SCROLL_UP				0x00000001
 #define	SCROLL_DOWN				0x00000002
@@ -213,9 +212,6 @@ void SetMercGlowNormal( );
 
 void SetRenderCenter( INT16 sNewX, INT16 sNewY );
 
-#ifdef _DEBUG
-void RenderFOVDebug( );
-#endif
 enum RenderDebugInfoModes
 {
 	DEBUG_PATHFINDING,
