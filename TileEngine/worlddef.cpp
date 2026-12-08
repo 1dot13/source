@@ -81,7 +81,6 @@ INT32 guiWorldRows = OLD_WORLD_ROWS;
 // size must be multiple of 8
 //SB: resize all service array due to tactical map size change
 extern UINT8 *gubGridNoMarkers;
-extern UINT8 *gubFOVDebugInfoInfo;
 extern INT16 gsFullTileDirections[MAX_FULLTILE_DIRECTIONS];
 extern INT32 dirDelta[8];
 extern INT16 DirIncrementer[8];
@@ -325,10 +324,6 @@ void DeinitializeWorld()
 		MemFree(gubWorldMovementCosts);
 	if(gpWorldLevelData)
 		MemFree(gpWorldLevelData);
-#ifdef _DEBUG
-	if(gubFOVDebugInfoInfo)
-		MemFree(gubFOVDebugInfoInfo);
-#endif
 	if(gpDirtyData)
 		MemFree(gpDirtyData);
 	DestroyTileSurfaces();
@@ -4631,13 +4626,6 @@ void SetWorldSize(INT32 nWorldRows, INT32 nWorldCols)
 
 	ShutDownPathAI();
 	InitPathAI();
-
-#ifdef _DEBUG
-	if(gubFOVDebugInfoInfo)
-		MemFree(gubFOVDebugInfoInfo);
-	gubFOVDebugInfoInfo = (UINT8*)MemAlloc(WORLD_MAX);
-	memset(gubFOVDebugInfoInfo, 0, WORLD_MAX);
-#endif
 
 	dirDelta[0]= -WORLD_COLS;
 	dirDelta[1]= 1-WORLD_COLS;

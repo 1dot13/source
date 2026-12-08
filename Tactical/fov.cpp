@@ -45,12 +45,6 @@ UINT8	*	gubGridNoMarkers = NULL;
 UINT8		gubGridNoValue			= 254;
 
 
-#ifdef _DEBUG
-//UINT8		gubFOVDebugInfoInfo[ WORLD_MAX ];
-UINT8	*	gubFOVDebugInfoInfo = NULL;
-#endif
-
-
 UINT8	ViewPath[MAXVIEWPATHS][VIEWPATHLENGTH] ={
 			{NOVIEW,UP,UP,UP,UP,UP,UP,UP,UP,													UP, UP, UP, UP},
 			{UP,UP,UP,UP,DRIGHT,UP,UP,UP,UP,													UP, UP, UP, UP},
@@ -407,16 +401,6 @@ void RevealRoofsAndItems(SOLDIERTYPE *pSoldier, UINT32 itemsToo, BOOLEAN fShowLo
 		fRevealItems = TRUE;
 		fStopRevealingItemsAfterThisTile = FALSE;
 
-#ifdef _DEBUG
-		if ( _KeyDown( NUM_LOCK ) )
-		{
-			memset( gubFOVDebugInfoInfo, 0, WORLD_MAX );
-
-			SetRenderFlags( RENDER_FLAG_FULL );
-			RenderWorld( );
-		}
-#endif
-
 		for (markercnt = 0; markercnt < range; markercnt++)
 		{
 			//fGoneThroughDoor = FALSE;
@@ -497,36 +481,6 @@ void RevealRoofsAndItems(SOLDIERTYPE *pSoldier, UINT32 itemsToo, BOOLEAN fShowLo
 			{
 				break;
 			}
-
-#ifdef _DEBUG
-			if ( _KeyDown( NUM_LOCK ) )
-			{
-				int cnt = GetJA2Clock( );
-
-				gubFOVDebugInfoInfo[ marker ] = (UINT8)markercnt;
-
-				StartFrameBufferRender();
-
-				RenderFOVDebug( );
-
-				SetFont( LARGEFONT1 );
-				SetFontBackground( FONT_MCOLOR_BLACK );
-				SetFontForeground( FONT_MCOLOR_WHITE );
-				mprintf( 10,	10 , L"%d", maincnt	);
-				//mprintf( 10,	20 , L"%d", marker	);
-				//mprintf( 50,	20 , L"%d", pSoldier->sGridNo	);
-
-				InvalidateScreen( );
-				EndFrameBufferRender();
-				RefreshScreen( NULL );
-
-				do
-				{
-
-				} while( ( GetJA2Clock( ) - cnt ) < 250 );
-
-			}
-#endif
 
 			// Check if we can get to this gridno from our direction in
 			ubMovementCost = gubWorldMovementCosts[ marker ][ Dir[ markerDir ] ][ ubLevel ];
