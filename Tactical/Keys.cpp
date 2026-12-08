@@ -548,7 +548,7 @@ BOOLEAN AttemptToUntrapDoor( SOLDIERTYPE * pSoldier, DOOR * pDoor )
 		pDoor->ubTrapID == EXPLOSION
 			? DISARM_TRAP_CHECK
 			: DISARM_ELECTRONIC_TRAP_CHECK,
-		(INT8) (pDoor->ubTrapLevel * 7) );
+		pDoor->ubTrapLevel * -7 );
 
 	if (iResult > 0)
 	{
