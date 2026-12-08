@@ -23,7 +23,7 @@
 	#include "Buildings.h"
 	#include "GameSettings.h"
 	#include "Soldier Profile.h"
-	#include "rotting corpses.h"	// sevenfm
+	#include "Rotting Corpses.h"	// sevenfm
 #include "Cheats.h"
 
 
