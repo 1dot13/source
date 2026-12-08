@@ -550,35 +550,33 @@ BOOLEAN AttemptToUntrapDoor( SOLDIERTYPE * pSoldier, DOOR * pDoor )
 			: DISARM_ELECTRONIC_TRAP_CHECK,
 		pDoor->ubTrapLevel * -7 );
 
-	if (iResult > 0)
-	{
-		// SANDRO - added some exp for removing traps (why was it not here anyway?)
-		// MECHANICAL/EXPLOSIVES GAIN
-		if ( pDoor->ubTrapID == EXPLOSION	)
-			StatChange( pSoldier, EXPLODEAMT, ( UINT16 ) ( pDoor->ubTrapLevel * 5 ), FALSE );
-		else
-			StatChange( pSoldier, MECHANAMT, ( UINT16 ) ( pDoor->ubTrapLevel * 5 ), FALSE );
-
-		// DEXTERITY GAIN
-		StatChange( pSoldier, DEXTAMT, ( UINT16 ) ( pDoor->ubTrapLevel * 5 ), FALSE );
-
-		// WISDOM GAIN
-		StatChange( pSoldier, WISDOMAMT, ( UINT16 ) ( pDoor->ubTrapLevel * 2 ), FALSE );
-
-		// SANDRO - merc records - another lock picked
-		if ( pSoldier->ubProfile != NO_PROFILE )
-			gMercProfiles[ pSoldier->ubProfile ].records.usTrapsRemoved++;
-
-		// succeeded!
-		pDoor->ubTrapLevel = 0;
-		pDoor->ubTrapID = NO_TRAP;
-		return( TRUE );
-	}
-	else
+	if (iResult <= 0)
 	{
 		// trap should REALLY go off now!
 		return( FALSE );
 	}
+
+	// SANDRO - added some exp for removing traps (why was it not here anyway?)
+	// MECHANICAL/EXPLOSIVES GAIN
+	if ( pDoor->ubTrapID == EXPLOSION	)
+		StatChange( pSoldier, EXPLODEAMT, ( UINT16 ) ( pDoor->ubTrapLevel * 5 ), FALSE );
+	else
+		StatChange( pSoldier, MECHANAMT, ( UINT16 ) ( pDoor->ubTrapLevel * 5 ), FALSE );
+
+	// DEXTERITY GAIN
+	StatChange( pSoldier, DEXTAMT, ( UINT16 ) ( pDoor->ubTrapLevel * 5 ), FALSE );
+
+	// WISDOM GAIN
+	StatChange( pSoldier, WISDOMAMT, ( UINT16 ) ( pDoor->ubTrapLevel * 2 ), FALSE );
+
+	// SANDRO - merc records - another lock picked
+	if ( pSoldier->ubProfile != NO_PROFILE )
+		gMercProfiles[ pSoldier->ubProfile ].records.usTrapsRemoved++;
+
+	// succeeded!
+	pDoor->ubTrapLevel = 0;
+	pDoor->ubTrapID = NO_TRAP;
+	return( TRUE );
 }
 
 BOOLEAN ExamineDoorForTraps( SOLDIERTYPE * pSoldier, DOOR * pDoor )
