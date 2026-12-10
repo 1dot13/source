@@ -113,7 +113,6 @@ void InitDefaults_WHO( )
 	{
 		MSYS_DefineRegion( &gLinkRegion_WHO[i], usPosX, usPosY, (UINT16)(usPosX + CAMPAIGN_HISTORY_LINK_TEXT_WIDTH), usPosY + CAMPAIGN_HISTORY_LINK_STEP_Y, MSYS_PRIORITY_HIGH,
 						   CURSOR_WWW, MSYS_NO_CALLBACK, SelectLinkRegionCallBack_WHO );
-		MSYS_AddRegion( &gLinkRegion_WHO[i] );
 		MSYS_SetRegionUserData( &gLinkRegion_WHO[i], 0, i );
 
 		usPosY += CAMPAIGN_HISTORY_LINK_STEP_Y;
@@ -318,7 +317,6 @@ void RenderWHOContract( )
 	{
 		MSYS_DefineRegion( &gLinkRegion_WHO_Contract, usPosX, usPosY, (UINT16)(usPosX + CAMPAIGN_HISTORY_LINK_TEXT_WIDTH), usPosY + CAMPAIGN_HISTORY_LINK_STEP_Y, MSYS_PRIORITY_HIGH,
 						   CURSOR_WWW, MSYS_NO_CALLBACK, SelectLinkRegionCallBack_WHO_Contract );
-		MSYS_AddRegion( &gLinkRegion_WHO_Contract );
 		MSYS_SetRegionUserData( &gLinkRegion_WHO_Contract, 0, 1 );
 		gLinkRegionDefined = TRUE;
 	}

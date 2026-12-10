@@ -75,7 +75,6 @@ BOOLEAN EnterCampaignHistorySummary()
 	{
 		MSYS_DefineRegion( &gCampaignHistorySummaryRegion[i], usPosX, usPosY, (UINT16)(usPosX + CAMPAIGN_HISTORY_LINK_TEXT_WIDTH), usPosY+CAMPAIGN_HISTORY_LINK_STEP_Y, MSYS_PRIORITY_HIGH,
 						CURSOR_WWW, MSYS_NO_CALLBACK, SelectCampaignHistorySummaryRegionCallBack);
-		MSYS_AddRegion(&gCampaignHistorySummaryRegion[i]);
 		MSYS_SetRegionUserData( &gCampaignHistorySummaryRegion[i], 0, i );
 
 		usPosX += CAMPAIGN_HISTORY_PAGEBTN_STEP_X;
@@ -333,7 +332,6 @@ BOOLEAN EnterCampaignHistory_MostImportant()
 	{
 		MSYS_DefineRegion( &gCampaignHistoryMostImportantLinkRegion[i], usPosX, usPosY, (UINT16)(usPosX + CAMPAIGN_HISTORY_LINK_TEXT_WIDTH), usPosY+CAMPAIGN_HISTORY_LINK_STEP_Y, MSYS_PRIORITY_HIGH,
 						CURSOR_WWW, MSYS_NO_CALLBACK, SelectCampaignHistoryMostImportantRegionCallBack);
-		MSYS_AddRegion(&gCampaignHistoryMostImportantLinkRegion[i]);
 		MSYS_SetRegionUserData( &gCampaignHistoryMostImportantLinkRegion[i], 0, i );
 
 		usPosX += CAMPAIGN_HISTORY_PAGEBTN_STEP_X;
@@ -929,7 +927,6 @@ BOOLEAN EnterCampaignHistory_News()
 	{
 		MSYS_DefineRegion( &gCampaignHistoryNewsLinkRegion[i], usPosX, usPosY, (UINT16)(usPosX + CAMPAIGN_HISTORY_LINK_TEXT_WIDTH), usPosY+CAMPAIGN_HISTORY_LINK_STEP_Y, MSYS_PRIORITY_HIGH,
 						CURSOR_WWW, MSYS_NO_CALLBACK, SelectCampaignHistoryNewsRegionCallBack);
-		MSYS_AddRegion(&gCampaignHistoryNewsLinkRegion[i]);
 		MSYS_SetRegionUserData( &gCampaignHistoryNewsLinkRegion[i], 0, i );
 
 		usPosX += CAMPAIGN_HISTORY_PAGEBTN_STEP_X;

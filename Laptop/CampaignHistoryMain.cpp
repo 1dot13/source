@@ -149,7 +149,6 @@ BOOLEAN InitCampaignHistoryDefaults()
 	{
 		MSYS_DefineRegion( &gCampaignHistoryLinkRegion[i], usPosX, usPosY, (UINT16)(usPosX + CAMPAIGN_HISTORY_LINK_TEXT_WIDTH), usPosY+CAMPAIGN_HISTORY_LINK_STEP_Y, MSYS_PRIORITY_HIGH,
 						CURSOR_WWW, MSYS_NO_CALLBACK, SelectCampaignHistoryRegionCallBack);
-		MSYS_AddRegion(&gCampaignHistoryLinkRegion[i]);
 		MSYS_SetRegionUserData( &gCampaignHistoryLinkRegion[i], 0, i );
 
 		usPosY += CAMPAIGN_HISTORY_LINK_STEP_Y;

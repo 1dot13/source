@@ -895,8 +895,6 @@ BOOLEAN	EnterQuestDebugSystem()
 
 	MSYS_DefineRegion( &gQuestDebugSysScreenRegions, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, MSYS_PRIORITY_HIGH,
 				CURSOR_LAPTOP_SCREEN, MSYS_NO_CALLBACK, MSYS_NO_CALLBACK );
-	// Add region
-	MSYS_AddRegion( &gQuestDebugSysScreenRegions );
 
 
 	guiQuestDebugExitButton =
@@ -1017,8 +1015,6 @@ BOOLEAN	EnterQuestDebugSystem()
 	{
 		MSYS_DefineRegion( &gQuestListRegion[ i ], usPosX, usPosY, (UINT16)(usPosX+QUEST_DBS_FIRST_SECTION_WIDTH), (UINT16)(usPosY+usFontHeight), MSYS_PRIORITY_HIGH+2,
 					CURSOR_WWW, MSYS_NO_CALLBACK, ScrollQuestListRegionCallBack ); //CURSOR_LAPTOP_SCREEN
-		// Add region
-		MSYS_AddRegion( &gQuestListRegion[ i ] );
 		MSYS_SetRegionUserData( &gQuestListRegion[ i ], 0, i);
 
 		usPosY += usFontHeight;
@@ -1032,8 +1028,6 @@ BOOLEAN	EnterQuestDebugSystem()
 	{
 		MSYS_DefineRegion( &gFactListRegion[ i ], usPosX, usPosY, (UINT16)(usPosX+QUEST_DBS_SECOND_SECTION_WIDTH), (UINT16)(usPosY+usFontHeight), MSYS_PRIORITY_HIGH+2,
 					CURSOR_WWW, MSYS_NO_CALLBACK, ScrollFactListRegionCallBack ); //CURSOR_LAPTOP_SCREEN
-		// Add region
-		MSYS_AddRegion( &gFactListRegion[ i ] );
 		MSYS_SetRegionUserData( &gFactListRegion[ i ], 0, i);
 
 		usPosY += usFontHeight;
@@ -1807,7 +1801,6 @@ BOOLEAN		CreateDestroyDisplaySelectNpcDropDownBox( )
 				{
 					MSYS_DefineRegion( &gSelectedNpcListRegion[i], usPosX, (UINT16)(usPosY), (UINT16)(usPosX + gpActiveListBox->usScrollWidth), (UINT16)(usPosY+usFontHeight), MSYS_PRIORITY_HIGH+20,
 											CURSOR_WWW, SelectNpcListMovementCallBack, SelectNpcListRegionCallBack);
-					MSYS_AddRegion(&gSelectedNpcListRegion[i]);
 					MSYS_SetRegionUserData( &gSelectedNpcListRegion[ i ], 0, i);
 
 					usPosY += usFontHeight;
@@ -1827,7 +1820,6 @@ BOOLEAN		CreateDestroyDisplaySelectNpcDropDownBox( )
 			{
 				MSYS_DefineRegion( &gScrollAreaRegion[i], usPosX, usPosY, (UINT16)(usPosX+gpActiveListBox->usScrollBarWidth), (UINT16)(usPosY + gpActiveListBox->usScrollBarHeight ), MSYS_PRIORITY_HIGH+20,
 										CURSOR_WWW, ScrollAreaMovementCallBack, ScrollAreaRegionCallBack);
-				MSYS_AddRegion(&gScrollAreaRegion[i]);
 				MSYS_SetRegionUserData( &gScrollAreaRegion[ i ], 0, i );
 			}
 
@@ -1837,7 +1829,6 @@ BOOLEAN		CreateDestroyDisplaySelectNpcDropDownBox( )
 
 			MSYS_DefineRegion( &gScrollArrowsRegion[0], usPosX, (UINT16)(usPosY), (UINT16)(usPosX+gpActiveListBox->usScrollBarWidth), (UINT16)(usPosY+gpActiveListBox->usScrollArrowHeight), MSYS_PRIORITY_HIGH+20,
 									CURSOR_WWW, MSYS_NO_CALLBACK, ScrollArrowsRegionCallBack);
-			MSYS_AddRegion(&gScrollArrowsRegion[0]);
 			MSYS_SetRegionUserData( &gScrollArrowsRegion[ 0 ], 0, 0 );
 
 			//Bottom Scroll arrow
@@ -1845,7 +1836,6 @@ BOOLEAN		CreateDestroyDisplaySelectNpcDropDownBox( )
 
 			MSYS_DefineRegion( &gScrollArrowsRegion[1], usPosX, usPosY, (UINT16)(usPosX+gpActiveListBox->usScrollBarWidth), (UINT16)(usPosY + gpActiveListBox->usScrollArrowHeight), MSYS_PRIORITY_HIGH+20,
 									CURSOR_WWW, MSYS_NO_CALLBACK, ScrollArrowsRegionCallBack);
-			MSYS_AddRegion(&gScrollArrowsRegion[1]);
 			MSYS_SetRegionUserData( &gScrollArrowsRegion[ 1 ], 0, 1 );
 
 
@@ -1854,7 +1844,6 @@ BOOLEAN		CreateDestroyDisplaySelectNpcDropDownBox( )
 			{
 				MSYS_DefineRegion( &gQuestTextEntryDebugDisableScreenRegion, 0, 0, 640, 480, MSYS_PRIORITY_HIGH+15,
 										CURSOR_LAPTOP_SCREEN, MSYS_NO_CALLBACK, QuestDebugTextEntryDisableScreenRegionCallBack );
-				MSYS_AddRegion(&gQuestTextEntryDebugDisableScreenRegion);
 				gfBackgroundMaskEnabled = TRUE;
 			}
 
@@ -2761,7 +2750,6 @@ BOOLEAN	CreateDestroyDisplayTextEntryBox( UINT8 ubAction, STR16 pString, TEXT_EN
 			{
 				MSYS_DefineRegion( &gQuestTextEntryDebugDisableScreenRegion, 0, 0, 640, 480, MSYS_PRIORITY_HIGH+40,
 										CURSOR_LAPTOP_SCREEN, MSYS_NO_CALLBACK, QuestDebugTextEntryDisableScreenRegionCallBack );
-				MSYS_AddRegion(&gQuestTextEntryDebugDisableScreenRegion);
 				gfBackgroundMaskEnabled = TRUE;
 			}
 
@@ -3117,7 +3105,6 @@ void CreateDestroyDisplayNPCInventoryPopup( UINT8 ubAction )
 			{
 				MSYS_DefineRegion( &gQuestTextEntryDebugDisableScreenRegion, 0, 0, 640, 480, MSYS_PRIORITY_HIGH+40,
 										CURSOR_LAPTOP_SCREEN, MSYS_NO_CALLBACK, QuestDebugTextEntryDisableScreenRegionCallBack );
-				MSYS_AddRegion(&gQuestTextEntryDebugDisableScreenRegion);
 				gfBackgroundMaskEnabled = TRUE;
 			}
 
@@ -3744,7 +3731,6 @@ void StartMercTalkingFromQuoteNum( INT32 iQuoteToStartTalkingFrom )
 	{
 		MSYS_DefineRegion( &gQuestTextEntryDebugDisableScreenRegion, 0, 0, 640, 480, MSYS_PRIORITY_HIGH+3,
 								CURSOR_LAPTOP_SCREEN, MSYS_NO_CALLBACK, QuestDebugTextEntryDisableScreenRegionCallBack );
-		MSYS_AddRegion(&gQuestTextEntryDebugDisableScreenRegion);
 		gfBackgroundMaskEnabled = TRUE;
 	}
 

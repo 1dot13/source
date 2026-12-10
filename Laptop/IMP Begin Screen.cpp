@@ -1133,12 +1133,6 @@ void CreateIMPBeginScreenMouseRegions( void )
 		(MOUSE_CALLBACK)MvtOnFemaleRegionCallBack, (MOUSE_CALLBACK)SelectFemaleRegionCallBack );
 
 
-	// add regions
-	MSYS_AddRegion(&gIMPBeginScreenMouseRegions[ 0 ]);
-	MSYS_AddRegion(&gIMPBeginScreenMouseRegions[ 1 ]);
-	MSYS_AddRegion(&gIMPBeginScreenMouseRegions[ 2 ]);
-	MSYS_AddRegion(&gIMPBeginScreenMouseRegions[ 3 ]);
-
 	return;
 }
 

@@ -5723,8 +5723,6 @@ UINT32 UIHandleLUIBeginLock( UI_EVENT *pUIEvent )
 
 		MSYS_DefineRegion( &gDisableRegion, 0, 0 ,SCREEN_WIDTH, SCREEN_HEIGHT, MSYS_PRIORITY_HIGHEST,
 			CURSOR_WAIT, MSYS_NO_CALLBACK, MSYS_NO_CALLBACK );
-		// Add region
-		MSYS_AddRegion( &gDisableRegion );
 
 		//guiPendingOverrideEvent = LOCKUI_MODE;
 
@@ -6324,8 +6322,6 @@ UINT32 UIHandleLABeginLockOurTurn( UI_EVENT *pUIEvent )
 
 		MSYS_DefineRegion( &gUserTurnRegion, 0, 0 ,SCREEN_WIDTH, SCREEN_HEIGHT, MSYS_PRIORITY_HIGHEST,
 			CURSOR_WAIT, MSYS_NO_CALLBACK, MSYS_NO_CALLBACK );
-		// Add region
-		MSYS_AddRegion( &gUserTurnRegion );
 
 		//guiPendingOverrideEvent = LOCKOURTURN_UI_MODE;
 

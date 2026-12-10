@@ -515,7 +515,6 @@ void Create_Toggle_Buttons(void)
 			MSYS_DefineRegion(	&gSelectedOptionTextRegion[counter1], usBoxPosX+13, usPosY, 
 								(usTextPosX + usTextWidth), (UINT16)(usPosY+usTextHeight*ubNumLines), MSYS_PRIORITY_HIGH,
 								CURSOR_NORMAL, SelectedOptionTextRegionMovementCallBack, SelectedOptionTextRegionCallBack );
-			MSYS_AddRegion( &gSelectedOptionTextRegion[counter1]);
 
 			//set the text's region's UserData[0] to the toggle_box index (which toggle box it is)
 			//set the text's region's UserData[1] to the option's index (which option the toggle box represents)
@@ -528,7 +527,6 @@ void Create_Toggle_Buttons(void)
 			MSYS_DefineRegion(	&gSelectedOptionTextRegion[counter1], usBoxPosX+13, usPosY, 
 								(usTextPosX + usTextWidth), (UINT16)(usPosY+usTextHeight), MSYS_PRIORITY_HIGH,
 								CURSOR_NORMAL, SelectedOptionTextRegionMovementCallBack, SelectedOptionTextRegionCallBack );
-			MSYS_AddRegion( &gSelectedOptionTextRegion[counter1]);
 
 			//set the text's region's UserData[0] to the toggle_box index (which toggle box it is)
 			//set the text's region's UserData[1] to the option's index (which option the toggle box represents)
@@ -708,7 +706,6 @@ BOOLEAN EnterOptionsScreen()
 	//Create a mouse region so when the user leaves a togglebox text region we can detect it then unselect the region
 	MSYS_DefineRegion( &gSelectedToggleBoxAreaRegion, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, MSYS_PRIORITY_NORMAL,
 							CURSOR_NORMAL, SelectedToggleBoxAreaRegionMovementCallBack, MSYS_NO_CALLBACK );
-	MSYS_AddRegion( &gSelectedToggleBoxAreaRegion );
 
 
 	//Render the scene before adding the slider boxes

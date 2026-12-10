@@ -139,7 +139,6 @@ void EnterIMPCharacterTrait( void )
 			MSYS_DefineRegion( &gMR_CharacterTraitHelpTextRegions[ubCnt], ( usPosX ), ( usPosY ),
 							(usPosX + 156), ( usPosY + 17), MSYS_PRIORITY_HIGH,
 								MSYS_NO_CURSOR, MSYS_NO_CALLBACK, NULL );
-			MSYS_AddRegion( &gMR_CharacterTraitHelpTextRegions[ubCnt] );
 			
 			//Determine the next x location
 			if( ubCnt < (gGameOptions.fNewTraitSystem ? 6 : 5) )

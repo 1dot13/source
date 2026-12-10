@@ -1019,7 +1019,6 @@ void SetupAdminActionBox(const UINT8 actionIndex, const UINT16 descriptionText, 
 						RenderWebsite();
 					}
 				});
-			MSYS_AddRegion(&adminActionActiveTextRegion[actionIndex-1]);
 			MSYS_SetRegionUserData(&adminActionActiveTextRegion[actionIndex-1], 0, iCurrentRegionId);
 			MSYS_SetRegionUserData(&adminActionActiveTextRegion[actionIndex-1], 1, actionIndex);
 			MSYS_SetRegionUserData(&adminActionActiveTextRegion[actionIndex-1], 2, btnId);
@@ -1143,7 +1142,6 @@ void SetupAdminActionBox(const UINT8 actionIndex, const UINT16 descriptionText, 
 
 			SetRegionFastHelpText(&adminActionHelpTextRegion[index], text);
 		}, MSYS_NO_CALLBACK);
-	MSYS_AddRegion(&adminActionHelpTextRegion[actionIndex]);
 	MSYS_SetRegionUserData(&adminActionHelpTextRegion[actionIndex], 0, actionIndex);
 }
 
@@ -1370,7 +1368,6 @@ void RenderHeader(RebelCommandText titleText)
 	// supplies region
 	MSYS_DefineRegion(&suppliesHelpTextRegion, WEBSITE_LEFT, WEBSITE_TOP + 20, WEBSITE_LEFT + 100, WEBSITE_TOP + 35, MSYS_PRIORITY_HIGH,
 		CURSOR_LAPTOP_SCREEN, [](MOUSE_REGION* pRegion, INT32 iReason) { SetRegionHelpText(iReason, suppliesHelpTextRegion, RCHT_SUPPLIES); }, MSYS_NO_CALLBACK);
-	MSYS_AddRegion(&suppliesHelpTextRegion);
 	MSYS_SetRegionUserData(&suppliesHelpTextRegion, 0, 0);
 
 	// view select text
@@ -1501,7 +1498,6 @@ void RenderNationalOverview()
 			else if (iReason == MSYS_CALLBACK_REASON_LOST_MOUSE)
 				SetRegionFastHelpText(&suppliesIncomeHelpTextRegion, L"");
 		 }, MSYS_NO_CALLBACK);
-	MSYS_AddRegion(&suppliesIncomeHelpTextRegion);
 	MSYS_SetRegionUserData(&suppliesIncomeHelpTextRegion, 0, 0);
 
 	// line between incoming supplies and directive
@@ -1554,7 +1550,6 @@ void RenderNationalOverview()
 	// directives description help text region
 	MSYS_DefineRegion(&directiveDescriptionHelpTextRegion, usPosX, usPosY, usPosX + WEBSITE_WIDTH / 2 - 5, usPosY + 40, MSYS_PRIORITY_HIGH,
 		CURSOR_LAPTOP_SCREEN, [](MOUSE_REGION* pRegion, INT32 iReason) { SetDirectiveDescriptionHelpText(iReason, directiveDescriptionHelpTextRegion, static_cast<RebelCommandDirectives>(REBEL_COMMAND_DROPDOWN.GetSelectedEntryKey() * 4 + 2)); }, MSYS_NO_CALLBACK);
-	MSYS_AddRegion(&directiveDescriptionHelpTextRegion);
 	MSYS_SetRegionUserData(&directiveDescriptionHelpTextRegion, 0, 0);
 
 	// directive improvement description
@@ -1944,7 +1939,6 @@ void RenderRegionalOverview()
 	usPosY -= 12;
 	MSYS_DefineRegion(&adminTeamHelpTextRegion, usPosX, usPosY, usPosX + 100, usPosY + 35, MSYS_PRIORITY_HIGH,
 		CURSOR_LAPTOP_SCREEN, [](MOUSE_REGION* pRegion, INT32 iReason) { SetRegionHelpText(iReason, adminTeamHelpTextRegion, RCHT_ADMIN_TEAM); }, MSYS_NO_CALLBACK);
-	MSYS_AddRegion(&adminTeamHelpTextRegion);
 	MSYS_SetRegionUserData(&adminTeamHelpTextRegion, 0, 0);
 
 	// vertical line between admin team and loyalty
@@ -1986,7 +1980,6 @@ void RenderRegionalOverview()
 	usPosY -= 12;
 	MSYS_DefineRegion(&loyaltyHelpTextRegion, usPosX, usPosY, usPosX + 100, usPosY + 35, MSYS_PRIORITY_HIGH,
 		CURSOR_LAPTOP_SCREEN, [](MOUSE_REGION* pRegion, INT32 iReason) { SetRegionHelpText(iReason, loyaltyHelpTextRegion, RCHT_LOYALTY); }, MSYS_NO_CALLBACK);
-	MSYS_AddRegion(&loyaltyHelpTextRegion);
 	MSYS_SetRegionUserData(&loyaltyHelpTextRegion, 0, 0);
 
 	// vertical line between loyalty and max loyalty
@@ -2028,7 +2021,6 @@ void RenderRegionalOverview()
 	usPosY -= 12;
 	MSYS_DefineRegion(&maxLoyaltyHelpTextRegion, usPosX, usPosY, usPosX + 100, usPosY + 35, MSYS_PRIORITY_HIGH,
 		CURSOR_LAPTOP_SCREEN, [](MOUSE_REGION* pRegion, INT32 iReason) { SetRegionHelpText(iReason, maxLoyaltyHelpTextRegion, RCHT_MAX_LOYALTY); }, MSYS_NO_CALLBACK);
-	MSYS_AddRegion(&maxLoyaltyHelpTextRegion);
 	MSYS_SetRegionUserData(&maxLoyaltyHelpTextRegion, 0, 0);
 	
 	// vertical line between max loyalty

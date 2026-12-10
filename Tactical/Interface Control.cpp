@@ -1144,8 +1144,6 @@ void LockTacticalInterface( )
 	{
 		MSYS_DefineRegion( &gLockPanelOverlayRegion, 0, gsVIEWPORT_WINDOW_END_Y ,SCREEN_WIDTH, SCREEN_HEIGHT, MSYS_PRIORITY_HIGHEST,
 							CURSOR_NORMAL, MSYS_NO_CALLBACK, MSYS_NO_CALLBACK );
-		// Add region
-		MSYS_AddRegion( &gLockPanelOverlayRegion);
 
 		guiTacticalInterfaceFlags |= INTERFACE_LOCKEDLEVEL1;
 	}

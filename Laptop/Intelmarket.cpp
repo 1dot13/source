@@ -115,7 +115,6 @@ void InitDefaults_IM()
 	{
 		MSYS_DefineRegion( &gMercCompareLinkRegion_IM[i], usPosX, usPosY, (UINT16)( usPosX + CAMPAIGN_HISTORY_LINK_TEXT_WIDTH ), usPosY + CAMPAIGN_HISTORY_LINK_STEP_Y, MSYS_PRIORITY_HIGH,
 			CURSOR_WWW, MSYS_NO_CALLBACK, SelectLinkRegionCallBack_IM );
-		MSYS_AddRegion( &gMercCompareLinkRegion_IM[i] );
 		MSYS_SetRegionUserData( &gMercCompareLinkRegion_IM[i], 0, i );
 
 		usPosY += CAMPAIGN_HISTORY_LINK_STEP_Y;
@@ -423,7 +422,6 @@ void RenderIntelmarket()
 			{
 				MSYS_DefineRegion( &gIntelmarketbuyLinkRegion[cnt], usPosX + 25, usPosY, (UINT16)( usPosX + 25 + StringPixLength( sText, CAMPHIS_FONT_MED ) ), usPosY + yoffset,
 					MSYS_PRIORITY_HIGH, CURSOR_WWW, MSYS_NO_CALLBACK, BuyLinkRegionCallBack );
-				MSYS_AddRegion( &gIntelmarketbuyLinkRegion[cnt] );
 				MSYS_SetRegionUserData( &gIntelmarketbuyLinkRegion[cnt], 0, sIntelInfo[cnt] );
 				MSYS_SetRegionUserData( &gIntelmarketbuyLinkRegion[cnt], 1, intelcost );
 				gIntelmarketbuyLinkRegion_Exists[cnt] = TRUE;

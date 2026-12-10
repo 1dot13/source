@@ -108,7 +108,6 @@ void InitDefaults_Production()
 	{
 		MSYS_DefineRegion( &gLinkRegion_Production[i], usPosX, usPosY, (UINT16)( usPosX + CAMPAIGN_HISTORY_LINK_TEXT_WIDTH ), usPosY + CAMPAIGN_HISTORY_LINK_STEP_Y, MSYS_PRIORITY_HIGH,
 			CURSOR_WWW, MSYS_NO_CALLBACK, SelectLinkRegionCallBack_Production );
-		MSYS_AddRegion( &gLinkRegion_Production[i] );
 		MSYS_SetRegionUserData( &gLinkRegion_Production[i], 0, i );
 
 		usPosY += CAMPAIGN_HISTORY_LINK_STEP_Y;

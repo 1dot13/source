@@ -8289,7 +8289,6 @@ void DisplayMilitiaGroupBox()
 	{
 		MSYS_DefineRegion( &gMilitiaGroupBoxDummyRegion, gMilitiaGroupBoxX, gMilitiaGroupBoxY, gMilitiaGroupBoxX + MILITIAGROUPBOX_WIDTH, gMilitiaGroupBoxY + MILITIAGROUPBOX_HEIGHT, MSYS_PRIORITY_HIGH,
 						   MSYS_NO_CURSOR, MSYS_NO_CALLBACK, MSYS_NO_CALLBACK );
-		MSYS_AddRegion( &gMilitiaGroupBoxDummyRegion );
 		gMilitiaGroupBoxDummyRegionDefined = TRUE;
 	}
 	
@@ -8411,7 +8410,6 @@ void DisplayMilitiaGroupBox()
 			{
 				MSYS_DefineRegion( &gMilitiaGroupBoxRegion[groupcnt], dispX, dispY, dispX + MILITIAGROUPBOX_WIDTH_NAME, dispY + MILITIAGROUPBOX_HEIGHT_LINE, MSYS_PRIORITY_HIGH,
 								   MSYS_NO_CURSOR, MSYS_NO_CALLBACK, MilitiaGroupBoxRegionClickCallback );
-				MSYS_AddRegion( &gMilitiaGroupBoxRegion[groupcnt] );
 				MSYS_SetRegionUserData( &gMilitiaGroupBoxRegion[groupcnt], 0, pGroup->ubGroupID );
 				gMilitiaGroupBoxRegionDefined[groupcnt] = TRUE;
 			}

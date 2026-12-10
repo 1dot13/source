@@ -1624,7 +1624,6 @@ void DisplayCharStats( SoldierID iId, INT32 iSlot )
 								   (sX + StringPixLength( sString, PERS_FONT ) + 3), (UINT16)(pPersonnelScreenPoints[loc].y + 23), MSYS_PRIORITY_HIGH,
 								   MSYS_NO_CURSOR, MSYS_NO_CALLBACK, NULL );
 
-				MSYS_AddRegion( &gSkillTraitHelpTextRegion[regionnr] );
 				fAddedTraitRegion[regionnr] = TRUE;
 
 				// Info about our background
@@ -1656,7 +1655,6 @@ void DisplayCharStats( SoldierID iId, INT32 iSlot )
 									  (sX + StringPixLength( sString, PERS_FONT ) + 3), (UINT16)(pPersonnelScreenPoints[loc].y + 23), MSYS_PRIORITY_HIGH,
 									  MSYS_NO_CURSOR, MSYS_NO_CALLBACK, NULL );
 
-				   MSYS_AddRegion( &gSkillTraitHelpTextRegion[regionnr] );
 				   fAddedTraitRegion[regionnr] = TRUE;
 
 				   // assign bubblehelp text
@@ -1698,7 +1696,6 @@ void DisplayCharStats( SoldierID iId, INT32 iSlot )
 			//MSYS_DefineRegion( &gSkillTraitHelpTextRegion[3], (UINT16)( pPersonnelScreenPoints[23].x + 147 ), (UINT16)(pPersonnelScreenPoints[23].y + 4),
 			//				(UINT16)( pPersonnelScreenPoints[23].x + 166 ), (UINT16)(pPersonnelScreenPoints[23].y + 15), MSYS_PRIORITY_HIGH,
 			//					MSYS_NO_CURSOR, MSYS_NO_CALLBACK, NULL );
-			MSYS_AddRegion( &gSkillTraitHelpTextRegion[5] );
 			fAddedTraitRegion[5] = TRUE;
 			// Assign the text
 
@@ -1744,7 +1741,6 @@ void DisplayCharStats( SoldierID iId, INT32 iSlot )
 					( sX + StringPixLength( sString, PERS_FONT ) + 3 ), (UINT16)( pPersonnelScreenPoints[loc].y + 17 ), MSYS_PRIORITY_HIGH,
 					MSYS_NO_CURSOR, MSYS_NO_CALLBACK, NULL );
 
-				MSYS_AddRegion( &gSkillTraitHelpTextRegion[regionnr] );
 				fAddedTraitRegion[regionnr] = TRUE;
 
 				// Assign the text
@@ -1811,7 +1807,6 @@ void DisplayCharStats( SoldierID iId, INT32 iSlot )
 							   MSYS_DefineRegion( &gSkillTraitHelpTextRegion[0], (sX - 3), (UINT16)(pPersonnelScreenPoints[bScreenLocIndex].y),
 												  (sX + StringPixLength( sString, PERS_FONT ) + 3), (UINT16)(pPersonnelScreenPoints[bScreenLocIndex].y + 7), MSYS_PRIORITY_HIGH,
 												  MSYS_NO_CURSOR, MSYS_NO_CALLBACK, NULL );
-							   MSYS_AddRegion( &gSkillTraitHelpTextRegion[0] );
 							   fAddedTraitRegion[0] = TRUE;
 
 							   // Assign the text
@@ -1877,7 +1872,6 @@ void DisplayCharStats( SoldierID iId, INT32 iSlot )
 									   MSYS_DefineRegion( &gSkillTraitHelpTextRegion[ubCnt], (sX), (sY),
 														  (sX + StringPixLength( sString, PERS_FONT )), (sY + 7), MSYS_PRIORITY_HIGH,
 														  MSYS_NO_CURSOR, MSYS_NO_CALLBACK, NULL );
-									   MSYS_AddRegion( &gSkillTraitHelpTextRegion[ubCnt] );
 									   fAddedTraitRegion[ubCnt] = TRUE;
 
 									   // Assign the text
@@ -1918,7 +1912,6 @@ void DisplayCharStats( SoldierID iId, INT32 iSlot )
 								   MSYS_DefineRegion( &gSkillTraitHelpTextRegion[4], (sX), (sY),
 													  (sX + StringPixLength( sString, PERS_FONT )), (sY + 7), MSYS_PRIORITY_HIGH,
 													  MSYS_NO_CURSOR, MSYS_NO_CALLBACK, NULL );
-								   MSYS_AddRegion( &gSkillTraitHelpTextRegion[4] );
 								   fAddedTraitRegion[4] = TRUE;
 								   // Set region help text
 								   SetRegionFastHelpText( &(gSkillTraitHelpTextRegion[4]), sString2 );
@@ -1957,7 +1950,6 @@ void DisplayCharStats( SoldierID iId, INT32 iSlot )
 							   MSYS_DefineRegion( &gSkillTraitHelpTextRegion[0], (sX - 3), (UINT16)(pPersonnelScreenPoints[bScreenLocIndex].y),
 												  (sX + StringPixLength( sString, PERS_FONT ) + 3), (UINT16)(pPersonnelScreenPoints[bScreenLocIndex].y + 7), MSYS_PRIORITY_HIGH,
 												  MSYS_NO_CURSOR, MSYS_NO_CALLBACK, NULL );
-							   MSYS_AddRegion( &gSkillTraitHelpTextRegion[0] );
 							   fAddedTraitRegion[0] = TRUE;
 
 							   // Assign the text
@@ -1990,7 +1982,6 @@ void DisplayCharStats( SoldierID iId, INT32 iSlot )
 								   MSYS_DefineRegion( &gSkillTraitHelpTextRegion[0], (sX - 3), (UINT16)(pPersonnelScreenPoints[bScreenLocIndex].y),
 													  (sX + StringPixLength( sString, PERS_FONT ) + 3), (UINT16)(pPersonnelScreenPoints[bScreenLocIndex].y + 7), MSYS_PRIORITY_HIGH,
 													  MSYS_NO_CURSOR, MSYS_NO_CALLBACK, NULL );
-								   MSYS_AddRegion( &gSkillTraitHelpTextRegion[0] );
 								   fAddedTraitRegion[0] = TRUE;
 
 								   // Assign the text
@@ -2024,7 +2015,6 @@ void DisplayCharStats( SoldierID iId, INT32 iSlot )
 								   MSYS_DefineRegion( &gSkillTraitHelpTextRegion[1], (sX - 3), (UINT16)(pPersonnelScreenPoints[bScreenLocIndex].y),
 													  (sX + StringPixLength( sString, PERS_FONT ) + 3), (UINT16)(pPersonnelScreenPoints[bScreenLocIndex].y + 7), MSYS_PRIORITY_HIGH,
 													  MSYS_NO_CURSOR, MSYS_NO_CALLBACK, NULL );
-								   MSYS_AddRegion( &gSkillTraitHelpTextRegion[1] );
 								   fAddedTraitRegion[1] = TRUE;
 
 								   // Assign the text
@@ -2054,7 +2044,6 @@ void DisplayCharStats( SoldierID iId, INT32 iSlot )
 								   MSYS_DefineRegion( &gSkillTraitHelpTextRegion[0], (sX - 3), (UINT16)(pPersonnelScreenPoints[bScreenLocIndex].y),
 													  (sX + StringPixLength( sString, PERS_FONT ) + 3), (UINT16)(pPersonnelScreenPoints[bScreenLocIndex].y + 7), MSYS_PRIORITY_HIGH,
 													  MSYS_NO_CURSOR, MSYS_NO_CALLBACK, NULL );
-								   MSYS_AddRegion( &gSkillTraitHelpTextRegion[0] );
 								   fAddedTraitRegion[0] = TRUE;
 
 								   // Assign the text
@@ -2126,7 +2115,6 @@ void DisplayCharPersonality(SoldierID iId, INT32 iSlot)
 						   (sX + StringPixLength( sString, PERS_FONT ) + 3), (UINT16)(pPersonnelScreenPoints[loc].y + 23), MSYS_PRIORITY_HIGH,
 						   MSYS_NO_CURSOR, MSYS_NO_CALLBACK, NULL );
 
-		MSYS_AddRegion( &gSkillTraitHelpTextRegion[region] );
 		fAddedTraitRegion[region] = TRUE;
 	
 		// Set region help text
@@ -2157,7 +2145,6 @@ void DisplayCharPersonality(SoldierID iId, INT32 iSlot)
 						   (sX + StringPixLength( sStr2, PERS_FONT ) + 3), (UINT16)(pPersonnelScreenPoints[loc].y + 23), MSYS_PRIORITY_HIGH,
 						   MSYS_NO_CURSOR, MSYS_NO_CALLBACK, NULL );
 
-		MSYS_AddRegion( &gSkillTraitHelpTextRegion[region] );
 		fAddedTraitRegion[region] = TRUE;
 
 		// Set region help text
@@ -2492,7 +2479,6 @@ void	CreateDestroyMouseRegionsForPersonnelPortraits( void )
 			MSYS_DefineRegion(&gPortraitMouseRegions[ sCounter ], ( INT16 ) ( SMALL_PORTRAIT_START_X + ( sCounter % PERSONNEL_PORTRAIT_NUMBER_WIDTH ) * SMALL_PORT_WIDTH ), ( INT16 ) ( SMALL_PORTRAIT_START_Y +	( sCounter / PERSONNEL_PORTRAIT_NUMBER_WIDTH ) * SMALL_PORT_HEIGHT ) , ( INT16 ) ( ( SMALL_PORTRAIT_START_X ) + ( ( sCounter % PERSONNEL_PORTRAIT_NUMBER_WIDTH ) * SMALL_PORT_WIDTH )	+	SMALL_PORTRAIT_WIDTH ) , ( INT16 )( SMALL_PORTRAIT_START_Y + ( sCounter / PERSONNEL_PORTRAIT_NUMBER_WIDTH ) * SMALL_PORT_HEIGHT + SMALL_PORTRAIT_HEIGHT ),
 		 MSYS_PRIORITY_HIGHEST,CURSOR_LAPTOP_SCREEN, MSYS_NO_CALLBACK, PersonnelPortraitCallback);
 			MSYS_SetRegionUserData( &gPortraitMouseRegions[ sCounter ] ,0 , sCounter );
-			MSYS_AddRegion( &gPortraitMouseRegions[ sCounter ] );
 		}
 
 		fCreated = TRUE;
@@ -4749,12 +4735,8 @@ void CreateDestroyCurrentDepartedMouseRegions( void )
 		MSYS_DefineRegion(&gTogglePastCurrentTeam[ 0 ], PERS_TOGGLE_CUR_DEPART_X, PERS_TOGGLE_CUR_Y, PERS_TOGGLE_CUR_DEPART_X + PERS_TOGGLE_CUR_DEPART_WIDTH, PERS_TOGGLE_CUR_Y + PERS_TOGGLE_CUR_DEPART_HEIGHT,
 		 MSYS_PRIORITY_HIGHEST - 3 ,CURSOR_LAPTOP_SCREEN, MSYS_NO_CALLBACK, PersonnelCurrentTeamCallback);
 
-		MSYS_AddRegion( &gTogglePastCurrentTeam[ 0 ] );
-
 		MSYS_DefineRegion(&gTogglePastCurrentTeam[ 1 ], PERS_TOGGLE_CUR_DEPART_X, PERS_TOGGLE_DEPART_Y , PERS_TOGGLE_CUR_DEPART_X + PERS_TOGGLE_CUR_DEPART_WIDTH, PERS_TOGGLE_DEPART_Y + PERS_TOGGLE_CUR_DEPART_HEIGHT,
 		 MSYS_PRIORITY_HIGHEST - 3,CURSOR_LAPTOP_SCREEN, MSYS_NO_CALLBACK, PersonnelDepartedTeamCallback);
-
-		MSYS_AddRegion( &gTogglePastCurrentTeam[ 1 ] );
 
 		fCreated = TRUE;
 
@@ -5215,7 +5197,6 @@ void DisplayDepartedCharStats(INT32 iId, INT32 iSlot, INT32 iState)
 			MSYS_DefineRegion( &gSkillTraitHelpTextRegion[7], (UINT16)( pPersonnelScreenPoints[20].x + 147 ), (UINT16)( pPersonnelScreenPoints[20].y - 14 ),
 							(UINT16)( pPersonnelScreenPoints[20].x + 166 ), (UINT16)(pPersonnelScreenPoints[20].y - 3), MSYS_PRIORITY_HIGH,
 								MSYS_NO_CURSOR, MSYS_NO_CALLBACK, NULL );
-			MSYS_AddRegion( &gSkillTraitHelpTextRegion[7] );
 			fAddedTraitRegion[7] = TRUE;
 			// Assign the text
 			AssignPersonnelKillsHelpText( iId );
@@ -5239,7 +5220,6 @@ void DisplayDepartedCharStats(INT32 iId, INT32 iSlot, INT32 iState)
 			MSYS_DefineRegion( &gSkillTraitHelpTextRegion[8], (UINT16)( pPersonnelScreenPoints[21].x + 147 ), (UINT16)( pPersonnelScreenPoints[21].y - 12 ),
 							(UINT16)( pPersonnelScreenPoints[21].x + 166 ), (UINT16)(pPersonnelScreenPoints[21].y - 1), MSYS_PRIORITY_HIGH,
 								MSYS_NO_CURSOR, MSYS_NO_CALLBACK, NULL );
-			MSYS_AddRegion( &gSkillTraitHelpTextRegion[8] );
 			fAddedTraitRegion[8] = TRUE;
 			// Assign the text
 			AssignPersonnelAssistsHelpText( iId );
@@ -5281,7 +5261,6 @@ void DisplayDepartedCharStats(INT32 iId, INT32 iSlot, INT32 iState)
 			MSYS_DefineRegion( &gSkillTraitHelpTextRegion[9], (UINT16)( pPersonnelScreenPoints[22].x + 147 ), (UINT16)( pPersonnelScreenPoints[22].y - 10 ),
 							(UINT16)( pPersonnelScreenPoints[22].x + 166 ), (UINT16)(pPersonnelScreenPoints[22].y + 1), MSYS_PRIORITY_HIGH,
 								MSYS_NO_CURSOR, MSYS_NO_CALLBACK, NULL );
-			MSYS_AddRegion( &gSkillTraitHelpTextRegion[9] );
 			fAddedTraitRegion[9] = TRUE;
 			// Assign the text
 			AssignPersonnelHitPercentageHelpText( iId );
@@ -5306,7 +5285,6 @@ void DisplayDepartedCharStats(INT32 iId, INT32 iSlot, INT32 iState)
 			MSYS_DefineRegion( &gSkillTraitHelpTextRegion[10], (UINT16)( pPersonnelScreenPoints[23].x + 147 ), (UINT16)( pPersonnelScreenPoints[23].y - 8 ),
 							(UINT16)( pPersonnelScreenPoints[23].x + 166 ), (UINT16)(pPersonnelScreenPoints[23].y + 3), MSYS_PRIORITY_HIGH,
 								MSYS_NO_CURSOR, MSYS_NO_CALLBACK, NULL );
-			MSYS_AddRegion( &gSkillTraitHelpTextRegion[10] );
 			fAddedTraitRegion[10] = TRUE;
 			// Assign the text
 			AssignPersonnelAchievementsHelpText( iId );
@@ -5330,7 +5308,6 @@ void DisplayDepartedCharStats(INT32 iId, INT32 iSlot, INT32 iState)
 			MSYS_DefineRegion( &gSkillTraitHelpTextRegion[11], (UINT16)( pPersonnelScreenPoints[24].x + 147 ), (UINT16)( pPersonnelScreenPoints[24].y - 6 ),
 							(UINT16)( pPersonnelScreenPoints[24].x + 166 ), (UINT16)(pPersonnelScreenPoints[24].y + 5), MSYS_PRIORITY_HIGH,
 								MSYS_NO_CURSOR, MSYS_NO_CALLBACK, NULL );
-			MSYS_AddRegion( &gSkillTraitHelpTextRegion[11] );
 			fAddedTraitRegion[11] = TRUE;
 			// Assign the text
 			AssignPersonnelBattlesHelpText( iId );
@@ -5354,7 +5331,6 @@ void DisplayDepartedCharStats(INT32 iId, INT32 iSlot, INT32 iState)
 			MSYS_DefineRegion( &gSkillTraitHelpTextRegion[12], (UINT16)( pPersonnelScreenPoints[25].x + 147 ), (UINT16)( pPersonnelScreenPoints[25].y - 4 ),
 							(UINT16)( pPersonnelScreenPoints[25].x + 166 ), (UINT16)(pPersonnelScreenPoints[25].y + 7), MSYS_PRIORITY_HIGH,
 								MSYS_NO_CURSOR, MSYS_NO_CALLBACK, NULL );
-			MSYS_AddRegion( &gSkillTraitHelpTextRegion[12] );
 			fAddedTraitRegion[12] = TRUE;
 			// Assign the text
 			AssignPersonnelWoundsHelpText( iId );
@@ -6379,7 +6355,6 @@ DEF:3/19/99:
 			MSYS_DefineRegion( &gSkillTraitHelpTextRegion[7], (UINT16)( pPersonnelScreenPoints[20].x + 147 ), (UINT16)( pPersonnelScreenPoints[20].y - 14 ),
 							(UINT16)( pPersonnelScreenPoints[20].x + 166 ), (UINT16)(pPersonnelScreenPoints[20].y - 3), MSYS_PRIORITY_HIGH,
 								MSYS_NO_CURSOR, MSYS_NO_CALLBACK, NULL );
-			MSYS_AddRegion( &gSkillTraitHelpTextRegion[7] );
 			fAddedTraitRegion[7] = TRUE;
 			// Assign the text
 			AssignPersonnelKillsHelpText( pSoldier->ubProfile );
@@ -6403,7 +6378,6 @@ DEF:3/19/99:
 			MSYS_DefineRegion( &gSkillTraitHelpTextRegion[8], (UINT16)( pPersonnelScreenPoints[21].x + 147 ), (UINT16)( pPersonnelScreenPoints[21].y - 12 ),
 							(UINT16)( pPersonnelScreenPoints[21].x + 166 ), (UINT16)(pPersonnelScreenPoints[21].y - 1), MSYS_PRIORITY_HIGH,
 								MSYS_NO_CURSOR, MSYS_NO_CALLBACK, NULL );
-			MSYS_AddRegion( &gSkillTraitHelpTextRegion[8] );
 			fAddedTraitRegion[8] = TRUE;
 			// Assign the text
 			AssignPersonnelAssistsHelpText( pSoldier->ubProfile );
@@ -6447,7 +6421,6 @@ DEF:3/19/99:
 			MSYS_DefineRegion( &gSkillTraitHelpTextRegion[9], (UINT16)(pPersonnelScreenPoints[22].x + 147), (UINT16)(pPersonnelScreenPoints[22].y - 10),
 				(UINT16)(pPersonnelScreenPoints[22].x + 166), (UINT16)(pPersonnelScreenPoints[22].y + 1), MSYS_PRIORITY_HIGH,
 				MSYS_NO_CURSOR, MSYS_NO_CALLBACK, NULL );
-			MSYS_AddRegion( &gSkillTraitHelpTextRegion[9] );
 			fAddedTraitRegion[9] = TRUE;
 			// Assign the text
 			AssignPersonnelHitPercentageHelpText( pSoldier->ubProfile );
@@ -6472,7 +6445,6 @@ DEF:3/19/99:
 			MSYS_DefineRegion( &gSkillTraitHelpTextRegion[10], (UINT16)( pPersonnelScreenPoints[23].x + 147 ), (UINT16)( pPersonnelScreenPoints[23].y - 8 ),
 							(UINT16)( pPersonnelScreenPoints[23].x + 166 ), (UINT16)(pPersonnelScreenPoints[23].y + 3), MSYS_PRIORITY_HIGH,
 								MSYS_NO_CURSOR, MSYS_NO_CALLBACK, NULL );
-			MSYS_AddRegion( &gSkillTraitHelpTextRegion[10] );
 			fAddedTraitRegion[10] = TRUE;
 			// Assign the text
 			AssignPersonnelAchievementsHelpText( pSoldier->ubProfile );
@@ -6496,7 +6468,6 @@ DEF:3/19/99:
 			MSYS_DefineRegion( &gSkillTraitHelpTextRegion[11], (UINT16)( pPersonnelScreenPoints[24].x + 147 ), (UINT16)( pPersonnelScreenPoints[24].y - 6 ),
 							(UINT16)( pPersonnelScreenPoints[24].x + 166 ), (UINT16)(pPersonnelScreenPoints[24].y + 5), MSYS_PRIORITY_HIGH,
 								MSYS_NO_CURSOR, MSYS_NO_CALLBACK, NULL );
-			MSYS_AddRegion( &gSkillTraitHelpTextRegion[11] );
 			fAddedTraitRegion[11] = TRUE;
 			// Assign the text
 			AssignPersonnelBattlesHelpText( pSoldier->ubProfile );
@@ -6520,7 +6491,6 @@ DEF:3/19/99:
 			MSYS_DefineRegion( &gSkillTraitHelpTextRegion[12], (UINT16)( pPersonnelScreenPoints[25].x + 147 ), (UINT16)( pPersonnelScreenPoints[25].y - 4 ),
 							(UINT16)( pPersonnelScreenPoints[25].x + 166 ), (UINT16)(pPersonnelScreenPoints[25].y + 7), MSYS_PRIORITY_HIGH,
 								MSYS_NO_CURSOR, MSYS_NO_CALLBACK, NULL );
-			MSYS_AddRegion( &gSkillTraitHelpTextRegion[12] );
 			fAddedTraitRegion[12] = TRUE;
 			// Assign the text
 			AssignPersonnelWoundsHelpText( pSoldier->ubProfile );

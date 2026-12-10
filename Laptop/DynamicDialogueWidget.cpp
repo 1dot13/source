@@ -468,7 +468,6 @@ IMPDialogueChooseBox::Create( UINT16 sX, UINT16 sY )
 		{
 			MSYS_DefineRegion( &mChoiceRegion[i], GetX( ) - 4, sY, GetX( ) + musWidth + 4, sY + musFontHeight, MSYS_PRIORITY_HIGH,
 							   CURSOR_WWW, MSYS_NO_CALLBACK, CallBackWrapper( (void*) this, DROPDOWN_REGION, &IMPDialogueChooseBox::Dummyfunc ) );
-			MSYS_AddRegion( &mChoiceRegion[i] );
 			MSYS_SetRegionUserData( &mChoiceRegion[i], 0, i );
 
 			mChoiceRegionDefined[i] = TRUE;

@@ -821,7 +821,6 @@ BOOLEAN EnterAIMMembers()
 		MSYS_DefineRegion( &gSelectedFaceRegion, PORTRAIT_X, PORTRAIT_Y , PORTRAIT_X + PORTRAIT_WIDTH , PORTRAIT_Y + PORTRAIT_HEIGHT, MSYS_PRIORITY_HIGH,
 								CURSOR_WWW, SelectFaceMovementRegionCallBack, SelectFaceRegionCallBack );
 	}
-	MSYS_AddRegion(&gSelectedFaceRegion);
 
 	//tais: nsgi, create mousregions for tooltips
 	if(gGameExternalOptions.gfUseNewStartingGearInterface) CreateWeaponBoxMouseRegions();
@@ -833,7 +832,6 @@ BOOLEAN EnterAIMMembers()
 	// if user clicks in the area, the merc will shut up!
 	MSYS_DefineRegion( &gSelectedShutUpMercRegion, LAPTOP_SCREEN_UL_X, LAPTOP_SCREEN_WEB_UL_Y ,LAPTOP_SCREEN_LR_X, LAPTOP_SCREEN_WEB_LR_Y, MSYS_PRIORITY_HIGH-1,
 							CURSOR_LAPTOP_SCREEN, MSYS_NO_CALLBACK, SelectShutUpMercRegionCallBack);
-	MSYS_AddRegion(&gSelectedShutUpMercRegion);
 	//have it disbled at first
 	MSYS_DisableRegion(&gSelectedShutUpMercRegion);
 
@@ -5535,7 +5533,6 @@ void CreateWeaponBoxMouseRegions()
 		uiPosY = WEAPONBOX_Y_NSGI + (WEAPONBOX_SIZE_Y_NSGI*i);
 		for(x=0; x<WEAPONBOX_COLUMNS; x++) {
 			MSYS_DefineRegion(&gWeaponboxFasthelpRegion[itemcounter],uiPosX,uiPosY,uiPosX+WEAPONBOX_SIZE_X_NSGI,uiPosY+WEAPONBOX_SIZE_Y_NSGI,MSYS_PRIORITY_HIGHEST, MSYS_NO_CURSOR, MSYS_NO_CALLBACK, MSYS_NO_CALLBACK);
-			MSYS_AddRegion(&gWeaponboxFasthelpRegion[itemcounter]);
 			MSYS_DisableRegion(&gWeaponboxFasthelpRegion[itemcounter]);
 			uiPosX += WEAPONBOX_SIZE_X_NSGI;
 			++itemcounter;
