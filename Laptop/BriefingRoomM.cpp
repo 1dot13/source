@@ -188,8 +188,6 @@ BOOLEAN EnterBriefingRoomEnter()
 		MSYS_DefineRegion( &gSelectedBriefingRoomEnterTocMenuRegion[i], BRIEFINGROOM_MISSION_TOC_X+120, usPosY, (UINT16)(BRIEFINGROOM_MISSION_TOC_X+120 + BRIEFINGROOM_MISSION_BUTTON_SIZE_X), (UINT16)(usPosY + BRIEFINGROOM_MISSION_BUTTON_SIZE_Y), MSYS_PRIORITY_HIGH,
 									CURSOR_WWW, MSYS_NO_CALLBACK, SelectBriefingRoomEnterLocationButton);												
 									
-		MSYS_AddRegion(&gSelectedBriefingRoomEnterTocMenuRegion[i]);
-		
 		usPosY += BRIEFINGROOM_MISSION_TOC_GAP_Y;
 	}
 

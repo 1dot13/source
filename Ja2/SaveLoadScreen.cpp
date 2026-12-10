@@ -460,7 +460,6 @@ void InitMSysButtons(BOOLEAN delRegion)
 	{
 		MSYS_DefineRegion( &gSelectedSaveRegion[i], usPosX, usPosY, (UINT16)(usPosX+SLG_SAVELOCATION_WIDTH), (UINT16)(usPosY+SLG_SAVELOCATION_HEIGHT), MSYS_PRIORITY_HIGH,
 								CURSOR_NORMAL, SelectedSaveRegionMovementCallBack, SelectedSaveRegionCallBack );
-		MSYS_AddRegion(&gSelectedSaveRegion[i]);
 		MSYS_SetRegionUserData( &gSelectedSaveRegion[ i ], 0, i);
 		
 		if ( PAGE_SLOT == 0 && i == 0 )
@@ -779,7 +778,6 @@ BOOLEAN	EnterSaveLoadScreen()
 	//Create the screen mask to enable ability to righ click to cancel the sace game
 	MSYS_DefineRegion( &gSLSEntireScreenRegion, 0, 0, SCREEN_WIDTH , SCREEN_HEIGHT , MSYS_PRIORITY_HIGH-10,
 							CURSOR_NORMAL, MSYS_NO_CALLBACK, SelectedSLSEntireRegionCallBack );
-	MSYS_AddRegion(&gSLSEntireScreenRegion);
 
 	ClearSelectedSaveSlot();
 

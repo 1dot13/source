@@ -1099,8 +1099,6 @@ void InitImpGearCoords(void)
 			MSYS_PRIORITY_HIGH, CURSOR_WWW, IMPInvMoveCallback, IMPInvClickCallback
 		);
 
-		// Add region
-		MSYS_AddRegion(&gIMPGearInvRegion[cnt]);
 		MSYS_SetRegionUserData(&gIMPGearInvRegion[cnt], 0, cnt);
 
 		SetRegionFastHelpText(&gIMPGearInvRegion[cnt], szIMPGearPocketText[cnt]);
@@ -1122,8 +1120,6 @@ void InitImpGearCoords(void)
 			MSYS_PRIORITY_HIGH, CURSOR_WWW, IMPInvMoveCallback, IMPInventoryPoolSelectCallback
 		);
 
-		// Add region
-		MSYS_AddRegion(&gIMPGearInvPoolRegion[i]);
 		MSYS_SetRegionUserData(&gIMPGearInvPoolRegion[i], 0, i);
 		SetRegionFastHelpText(&gIMPGearInvPoolRegion[i], szIMPGearPocketText[55]);
 		MSYS_DisableRegion(&gIMPGearInvPoolRegion[i]);

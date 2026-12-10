@@ -298,7 +298,6 @@ TabBox::Create( UINT16 sX, UINT16 sY, UINT16 sX_End, UINT16 sY_End )
 							   CURSOR_WWW,
 							   RegionCallBackWrapper( (void*) this, CALLBACK_REGION_MOVE, &RegionDummyfunc ),
 							   RegionCallBackWrapper( (void*) this, CALLBACK_REGION_CLICK, &RegionDummyfunc ) );
-			MSYS_AddRegion( &(*it).mMouseRegion );
 
 			MSYS_SetRegionUserData( &(*it).mMouseRegion, 0, panelcnt );
 			(*it).mMouseRegion_Defined = TRUE;
@@ -393,7 +392,6 @@ TabBox::Display( )
 									CURSOR_WWW,
 									RegionCallBackWrapper( (void*) this, CALLBACK_REGION_MOVE, &RegionDummyfunc ),
 									RegionCallBackWrapper( (void*) this, CALLBACK_REGION_CLICK, &RegionDummyfunc ) );
-				MSYS_AddRegion( &(*it).mMouseRegion );
 
 				MSYS_SetRegionUserData( &(*it).mMouseRegion, 0, panelcnt );
 				(*it).mMouseRegion_Defined = TRUE;
@@ -629,7 +627,6 @@ TestTable::Display( )
 						usPosX, usPosY, usPosX + it->GetRequiredLength(), usPosY + heightperrow,
 						MSYS_PRIORITY_HIGHEST-3, CURSOR_WWW,
 						MSYS_NO_CALLBACK, ( *it ).RegionClickCallBack );
-					MSYS_AddRegion( &it->mMouseRegion[i - mFirstEntryShown] );
 
 					// first entry of userdata is the callback type - we need to know what kind of callback function should be called
 					MSYS_SetRegionUserData( &it->mMouseRegion[i - mFirstEntryShown], 0, it->GetCallBackType() );
@@ -843,7 +840,6 @@ TestTable::CreateScrollAreaButtons( )
 							   CURSOR_WWW,
 							   RegionCallBackWrapper( (void*) this, CALLBACK_REGION_MOVE, &RegionDummyfunc ),
 							   RegionCallBackWrapper( (void*) this, CALLBACK_REGION_CLICK, &RegionDummyfunc ) );
-			MSYS_AddRegion( &mScrollRegion );
 			MSYS_SetRegionUserData( &mScrollRegion, 0, 0 );
 
 			mScrollArrowImage[0] = LoadButtonImage( "INTERFACE\\HelpScreen.sti", 14, 10, 11, 12, 13 );

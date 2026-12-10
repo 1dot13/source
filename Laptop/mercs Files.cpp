@@ -335,7 +335,6 @@ BOOLEAN EnterMercsFiles()
 	// mouse region for skills/traits tooltip on merc portrait
 	MSYS_DefineRegion( &gMercSelectedFaceRegion, MERC_FACE_X, MERC_FACE_Y , MERC_FACE_X + MERC_FACE_WIDTH , MERC_FACE_Y + MERC_FACE_HEIGHT, MSYS_PRIORITY_HIGH,
 						CURSOR_WWW, MSYS_NO_CALLBACK, SelectMercsFaceRegionCallBack );
-	MSYS_AddRegion(&gMercSelectedFaceRegion);
 
 	// Prev Box button
 	guiButtonImage	= LoadButtonImage("LAPTOP\\mercmediumbuttons.sti", -1,0,-1,1,-1 );
@@ -1656,7 +1655,6 @@ void CreateMercWeaponBoxMouseRegions()
 		uiPosY = MERC_WEAPONBOX_Y_NSGI + (MERC_WEAPONBOX_SIZE_Y_NSGI*i);
 		for(x=0; x<MERC_WEAPONBOX_COLUMNS; x++) {
 			MSYS_DefineRegion(&gMercWeaponboxFasthelpRegion[itemcounter],uiPosX,uiPosY,uiPosX+MERC_WEAPONBOX_SIZE_X_NSGI,uiPosY+MERC_WEAPONBOX_SIZE_Y_NSGI,MSYS_PRIORITY_HIGHEST, MSYS_NO_CURSOR, MSYS_NO_CALLBACK, MSYS_NO_CALLBACK);
-			MSYS_AddRegion(&gMercWeaponboxFasthelpRegion[itemcounter]);
 			MSYS_DisableRegion(&gMercWeaponboxFasthelpRegion[itemcounter]);
 			uiPosX += MERC_WEAPONBOX_SIZE_X_NSGI;
 			itemcounter++;

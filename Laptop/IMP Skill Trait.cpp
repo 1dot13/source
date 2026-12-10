@@ -215,7 +215,6 @@ void EnterIMPSkillTrait( void )
 		MSYS_DefineRegion( &gMR_SkillTraitHelpTextRegions[uiCnt], ( usPosX ), ( usPosY ),
 						(usPosX + 156), ( usPosY + 17), MSYS_PRIORITY_HIGH,
 							MSYS_NO_CURSOR, MSYS_NO_CALLBACK, NULL );
-		MSYS_AddRegion( &gMR_SkillTraitHelpTextRegions[uiCnt] );
 		
 		//Determine the next x location
 		if( uiCnt < (UINT8)(gGameOptions.fNewTraitSystem ? 4 : 6) )

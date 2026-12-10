@@ -162,7 +162,6 @@ void EnterIMPBackground( void )
 		MSYS_DefineRegion( &gMR_BackgroundHelpTextRegions[ubCnt], ( IMP_BACKGROUND_COLUMN_START_X + 62 ), ( usPosY ),
 						(IMP_BACKGROUND_COLUMN_START_X + 218), ( usPosY + 17), MSYS_PRIORITY_HIGH,
 							MSYS_NO_CURSOR, MSYS_NO_CALLBACK, NULL );
-		MSYS_AddRegion( &gMR_BackgroundHelpTextRegions[ubCnt] );
 						
 		usPosY += IMP_BACKGROUND__SPACE_BTN_BUTTONS;
 	}

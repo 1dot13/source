@@ -441,8 +441,6 @@ void BeginCivQuote( SOLDIERTYPE *pCiv, UINT16 ubCivQuoteID, UINT16 ubEntryID, IN
 	//Define main region
 	MSYS_DefineRegion( &(gCivQuoteData.MouseRegion), VideoOverlayDesc.sLeft, VideoOverlayDesc.sTop,	VideoOverlayDesc.sRight, VideoOverlayDesc.sBottom, MSYS_PRIORITY_HIGHEST,
 						CURSOR_NORMAL, MSYS_NO_CALLBACK, QuoteOverlayClickCallback );
-	// Add region
-	MSYS_AddRegion( &(gCivQuoteData.MouseRegion) );
 	
 	gCivQuoteData.bActive = TRUE;
 
@@ -521,8 +519,6 @@ void BeginChatQuote( SOLDIERTYPE *pCiv, INT16 sX, INT16 sY )
 	//Define main region
 	MSYS_DefineRegion( &( gCivQuoteData.MouseRegion ), VideoOverlayDesc.sLeft, VideoOverlayDesc.sTop, VideoOverlayDesc.sRight, VideoOverlayDesc.sBottom, MSYS_PRIORITY_HIGHEST,
 		CURSOR_NORMAL, MSYS_NO_CALLBACK, QuoteOverlayClickCallback );
-	// Add region
-	MSYS_AddRegion( &( gCivQuoteData.MouseRegion ) );
 
 	gCivQuoteData.bActive = TRUE;
 
@@ -2051,8 +2047,6 @@ void ShowTauntPopupBox( SOLDIERTYPE *pCiv, STR16 gzTauntQuote )
 	//Define main region
 	MSYS_DefineRegion( &(gCivQuoteData.MouseRegion), VideoOverlayDesc.sLeft, VideoOverlayDesc.sTop,	VideoOverlayDesc.sRight, VideoOverlayDesc.sBottom, MSYS_PRIORITY_HIGHEST,
 						CURSOR_NORMAL, MSYS_NO_CALLBACK, QuoteOverlayClickCallback );
-	// Add region
-	MSYS_AddRegion( &(gCivQuoteData.MouseRegion) );
 
 	gCivQuoteData.bActive = TRUE;
 

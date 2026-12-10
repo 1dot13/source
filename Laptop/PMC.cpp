@@ -126,7 +126,6 @@ void InitDefaults_PMC( )
 	{
 		MSYS_DefineRegion( &gLinkRegion_PMC[i], usPosX, usPosY, (UINT16)(usPosX + CAMPAIGN_HISTORY_LINK_TEXT_WIDTH), usPosY + CAMPAIGN_HISTORY_LINK_STEP_Y, MSYS_PRIORITY_HIGH,
 						   CURSOR_WWW, MSYS_NO_CALLBACK, SelectLinkRegionCallBack_PMC );
-		MSYS_AddRegion( &gLinkRegion_PMC[i] );
 		MSYS_SetRegionUserData( &gLinkRegion_PMC[i], 0, i );
 
 		usPosY += CAMPAIGN_HISTORY_LINK_STEP_Y;

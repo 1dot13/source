@@ -147,7 +147,6 @@ void EnterIMPDisabilityTrait( void )
 		MSYS_DefineRegion( &gMR_DisabilityHelpTextRegions[ubCnt], usPosX, ( usPosY ),
 						(usPosX + 156), ( usPosY + 17), MSYS_PRIORITY_HIGH,
 							MSYS_NO_CURSOR, MSYS_NO_CALLBACK, NULL );
-		MSYS_AddRegion( &gMR_DisabilityHelpTextRegions[ubCnt] );
 		
 		//Determine the next x location
 		if( ubCnt < IMP_DISABILITY_TRAIT_NUMBER_TO_START_2ND_COLUMN )

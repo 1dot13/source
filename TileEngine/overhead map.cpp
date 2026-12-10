@@ -799,14 +799,8 @@ void GoIntoOverheadMap( )
 	MSYS_DefineRegion( &OverheadBackgroundRegion, 0, 0 , SCREEN_WIDTH, SCREEN_HEIGHT, MSYS_PRIORITY_HIGH,
 						CURSOR_NORMAL, MSYS_NO_CALLBACK, MSYS_NO_CALLBACK );
 
-	//Add region
-	MSYS_AddRegion( &OverheadBackgroundRegion );
-
 	MSYS_DefineRegion( &OverheadRegion, 0, 0 , SCREEN_WIDTH, SCREEN_HEIGHT, MSYS_PRIORITY_HIGH,
 						CURSOR_NORMAL, MoveOverheadRegionCallback, ClickOverheadRegionCallback );
-
-	// Add region
-	MSYS_AddRegion( &OverheadRegion );
 
 
 	// Load Map border graphics

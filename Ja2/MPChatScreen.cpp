@@ -309,9 +309,6 @@ INT32 DoChatBox( bool bIncludeChatLog, const STR16 zString, UINT32 uiExitScreen,
 	MSYS_DefineRegion( &(gChatBox.BackRegion), 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, MSYS_PRIORITY_HIGHEST,
 						usCursor, MSYS_NO_CALLBACK, ChatBoxClickCallback );
 
-	// Add region
-	MSYS_AddRegion(&(gChatBox.BackRegion) );
-
 	// findout if cursor locked, if so, store old params and store, restore when done
 	if( IsCursorRestricted() )
 	{

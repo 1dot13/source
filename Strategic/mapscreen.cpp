@@ -5337,13 +5337,6 @@ UINT32 MapScreenHandle(void)
 		// create status bar region
 		CreateMapStatusBarsRegion( );
 
-		// Add region
-		MSYS_AddRegion( &gMapViewRegion );
-		MSYS_AddRegion( &gCharInfoFaceRegion );
-		MSYS_AddRegion( &gMPanelRegion );
-		MSYS_AddRegion( &gMapMercWeightRegion );
-		MSYS_AddRegion( &gMapMercCamoRegion );
-
 		if ( !gfFadeOutDone && !gfFadeIn )
 		{
 			MSYS_SetCurrentCursor(SCREEN_CURSOR);

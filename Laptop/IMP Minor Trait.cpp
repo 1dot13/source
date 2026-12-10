@@ -179,7 +179,6 @@ void EnterIMPMinorTrait( void )
 		MSYS_DefineRegion( &gMR_MinorTraitHelpTextRegions[ubCnt], ( usPosX ), ( usPosY ),
 						(usPosX + 156), ( usPosY + 17), MSYS_PRIORITY_HIGH,
 							MSYS_NO_CURSOR, MSYS_NO_CALLBACK, NULL );
-		MSYS_AddRegion( &gMR_MinorTraitHelpTextRegions[ubCnt] );
 		
 		//Determine the next x location
 		if( ubCnt < IMP_MINOR_TRAIT__TRAITS_TO_START_RIGHT_COL )

@@ -122,7 +122,6 @@ void InitDefaults( )
 	{
 		MSYS_DefineRegion( &gMercCompareLinkRegion[i], usPosX, usPosY, (UINT16)(usPosX + CAMPAIGN_HISTORY_LINK_TEXT_WIDTH), usPosY + CAMPAIGN_HISTORY_LINK_STEP_Y, MSYS_PRIORITY_HIGH,
 						   CURSOR_WWW, MSYS_NO_CALLBACK, SelectLinkRegionCallBack_MercCompare );
-		MSYS_AddRegion( &gMercCompareLinkRegion[i] );
 		MSYS_SetRegionUserData( &gMercCompareLinkRegion[i], 0, i );
 
 		usPosY += CAMPAIGN_HISTORY_LINK_STEP_Y;
@@ -1156,7 +1155,6 @@ void RenderMercCompareMatrix( )
 				{
 					MSYS_DefineRegion( &gMercCompareMatrixLinkRegion[currentmouseregion], usPosX - 5, usPosY, usPosX + spacepermerc - 5, usPosY + 17, MSYS_PRIORITY_HIGH,
 						CURSOR_WWW, MSYS_NO_CALLBACK, SelectMercCompareMatrixRegionCallBack );
-					MSYS_AddRegion( &gMercCompareMatrixLinkRegion[currentmouseregion] );
 
 					// both profilenumbers are combined to a single value which can later be reinterpreted.
 					// Note: this will fail if the profile IDs are bigger than UINT16 (currently UINT8)
