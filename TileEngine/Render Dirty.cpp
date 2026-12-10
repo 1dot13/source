@@ -129,19 +129,12 @@ BOOLEAN ExecuteBaseDirtyRectQueue( )
 	{
 		//InvalidateRegion(gsVIEWPORT_START_X, gsVIEWPORT_START_Y, gsVIEWPORT_END_X, gsVIEWPORT_END_Y);
 		InvalidateScreen( );
-		EmptyDirtyRectQueue();
 		gfViewportDirty=FALSE;
 		return(TRUE);
 	}
 
 	return( TRUE );
 }
-
-BOOLEAN EmptyDirtyRectQueue( )
-{
-	return( TRUE );
-}
-
 
 INT32 GetFreeBackgroundBuffer(void)
 {

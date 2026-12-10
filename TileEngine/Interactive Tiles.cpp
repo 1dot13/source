@@ -67,18 +67,8 @@ BOOLEAN CheckVideoObjectScreenCoordinateInData( HVOBJECT hSrcVObject, UINT16 usI
 BOOLEAN RefineLogicOnStruct( INT32 sGridNo, LEVELNODE *pNode );
 
 
-BOOLEAN InitInteractiveTileManagement( )
-{
-	return( TRUE );
-}
-
 void ShutdownInteractiveTileManagement( )
 {
-}
-
-BOOLEAN AddInteractiveTile( INT32 sGridNo, LEVELNODE *pLevelNode, UINT32 uiFlags, UINT16 usType )
-{
-	return( TRUE );
 }
 
 BOOLEAN StartInteractiveObject( INT32 sGridNo, UINT16 usStructureID, SOLDIERTYPE *pSoldier, UINT8 ubDirection )

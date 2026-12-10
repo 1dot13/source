@@ -409,18 +409,6 @@ UINT32	guiDelayedSoundNum;
 void DelayedSoundTimerCallback( void );
 
 
-BOOLEAN InitJA2Sound( )
-{
-//UINT32 uiCount;
-
-	//for(uiCount=0; uiCount < NUM_SAMPLES; uiCount++)
-	//{
-	//	SoundLoadSample(szSoundEffects[uiCount]);
-	//	SoundLockSample(szSoundEffects[uiCount]);
-	//}
-	return( TRUE );
-}
-
 BOOLEAN ShutdownJA2Sound( )
 {
 //UINT32 uiCount;

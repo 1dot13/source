@@ -14,7 +14,5 @@ BOOLEAN RemoveBriefingRoomDefaults();
 BOOLEAN InitBriefingRoomDefaults();
 BOOLEAN DrawBriefingRoomDefaults();
 
-BOOLEAN DisplayBriefingRoomSlogan();
-BOOLEAN DisplayBriefingRoomCopyright();
 
 #endif

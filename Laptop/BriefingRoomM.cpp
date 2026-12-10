@@ -283,10 +283,6 @@ void RenderBriefingRoomEnter()
 	//off
 	//BltVideoObject(FRAME_BUFFER, hHandle, 0, LAPTOP_SCREEN_UL_X + 100, LAPTOP_SCREEN_WEB_UL_Y + 240 , VO_BLT_SRCTRANSPARENCY,NULL);
 	
-	DisplayBriefingRoomEnterSlogan();
-
-	DisplayBriefingRoomEnterCopyright();
-
 	RenderWWWProgramTitleBar( );
 	
 	
@@ -368,20 +364,6 @@ BOOLEAN DrawBriefingRoomEnterDefaults()
 
 	return(TRUE);
 }
-
-BOOLEAN DisplayBriefingRoomEnterSlogan()
-{
-
-	return(TRUE);
-}
-
-BOOLEAN DisplayBriefingRoomEnterCopyright()
-{
-
-
-	return(TRUE);
-}
-
 
 void DisplayPlayerActivationBriefingRoomEnterString( void )
 {

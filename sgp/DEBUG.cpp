@@ -298,26 +298,6 @@ void DbgMessageReal(unsigned uiTopicId, unsigned uiCommand, unsigned uiDebugLeve
 	}
 }
 
-//**************************************************************************
-//
-// DbgSetDebugLevel
-//
-//		
-//
-// Parameter List :
-// Return Value :
-// Modification history :
-//
-//		11nov96:HJH		->creation
-//
-//**************************************************************************
-
-bool DbgSetDebugLevel(unsigned uiTopicId, unsigned uiDebugLevel)
-{
-	return true;
-}
-
-
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 
 void			_DebugRecordToFile(BOOLEAN gfState)

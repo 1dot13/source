@@ -189,12 +189,6 @@ BOOLEAN InitEncyclopediaDefaults()
 	return(TRUE);
 }
 
-BOOLEAN DisplayEncyclopediaLocationText()
-{
-	//DumpMemoryInfoIntoFile( "ExtremeMemoryDump.txt", FALSE );
-	return(TRUE);
-}
-
 void ResetTemp()
 {
 #ifdef ENABLE_BRIEFINGROOM 
@@ -666,7 +660,6 @@ void RenderEncyclopediaLocation( BOOLEAN bHidden )
 
 	DrawEncyclopediaDefaults();
 	
-	DisplayEncyclopediaLocationText();
 	
 	//ubFontHeight = (UINT8)GetFontHeight(ENCYCLOPEDIA_LOCATION_BOX_FONT);
 	

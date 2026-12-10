@@ -360,7 +360,6 @@ extern BOOLEAN WriteRandomItemStats();
 
 // Flugente: squad names
 extern BOOLEAN ReadInSquadNamesStats(STR fileName);
-extern BOOLEAN WriteSquadNamesStats();
 
 // Flugente: loadscreen hints
 extern BOOLEAN ReadInLoadScreenHints(STR fileName, BOOLEAN localizedVersion);

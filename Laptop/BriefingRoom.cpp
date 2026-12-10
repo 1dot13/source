@@ -224,10 +224,6 @@ void RenderBriefingRoom()
 	// blt to sX, sY relative to upper left corner
 	BltVideoObject(FRAME_BUFFER, hHandle, 0, LAPTOP_SCREEN_UL_X + 200, LAPTOP_SCREEN_WEB_UL_Y + 260 , VO_BLT_SRCTRANSPARENCY,NULL);
 	
-	DisplayBriefingRoomSlogan();
-
-	DisplayBriefingRoomCopyright();
-
 	RenderWWWProgramTitleBar( );	
 	
 	// render the	activation string
@@ -294,20 +290,6 @@ BOOLEAN DrawBriefingRoomDefaults()
 
 	return(TRUE);
 }
-
-BOOLEAN DisplayBriefingRoomSlogan()
-{
-
-	return(TRUE);
-}
-
-BOOLEAN DisplayBriefingRoomCopyright()
-{
-
-
-	return(TRUE);
-}
-
 
 void DisplayPlayerActivationBriefingRoomString( void )
 {

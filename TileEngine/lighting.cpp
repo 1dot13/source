@@ -2752,21 +2752,6 @@ INT32 LightCreateElliptical(UINT8 ubIntensity, INT16 iRadius1, INT16 iRadius2)
 }
 
 /****************************************************************************************
-	LightIlluminateWall
-
-		Renders a light template at the specified X,Y coordinates.
-
-***************************************************************************************/
-static BOOLEAN LightIlluminateWall(INT16 iSourceX, INT16 iSourceY, INT16 iTileX, INT16 iTileY, LEVELNODE *pStruct)
-{
-
-//	return( LightTileHasWall( iSourceX, iSourceY, iTileX, iTileY ) );
-
-
-	return( TRUE );
-}
-
-/****************************************************************************************
 	LightDraw
 
 		Renders a light template at the specified X,Y coordinates.
