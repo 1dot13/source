@@ -83,6 +83,7 @@ jobs:
             mv artifacts/${APP}/${APP^^}.exe gamedir/${APP}.exe
             mv artifacts/${APP}/${APP^^}.pdb gamedir/${APP}.pdb
           done
+          cp LICENSE.txt "gamedir/SFI Source Code license agreement.txt"
 
       - name: Create version information file
         shell: bash
