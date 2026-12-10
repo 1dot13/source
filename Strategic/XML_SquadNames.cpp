@@ -155,8 +155,3 @@ BOOLEAN ReadInSquadNamesStats(STR fileName)
 	
 	return( TRUE );
 }
-
-BOOLEAN WriteSquadNamesStats()
-{	
-	return( TRUE );
-}

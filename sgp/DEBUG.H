@@ -180,7 +180,6 @@ extern bool	gfDebugTopics[MAX_TOPICS_ALLOTED];
 // public interface to debug methods:
 extern void DbgMessageReal(unsigned uiTopicId, unsigned uiCommand, unsigned uiDebugLevel, const char *strMessage);
 
-extern	bool	DbgSetDebugLevel(unsigned TopicId, unsigned uiDebugLevel);
 extern	void	DbgTopicRegistration( unsigned ubCmd, const unsigned usTopicID, const char *zMessage );
 extern	void	DbgClearAllTopics( void );
 extern	void	_DebugMessage(const char *pSourceFile, unsigned uiLineNum, const char *pString);

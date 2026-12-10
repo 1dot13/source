@@ -408,9 +408,6 @@ UINT16 NumSoldiersWithFlagInSector(UINT8 aTeam, UINT32 aFlag);
 UINT16 NumSoldiersofClassWithFlag2InSector( UINT8 aTeam, UINT8 aSoldierClass, UINT32 aFlag );
 
 // Flugente: VIP targets
-// can a new VIP be created?
-BOOLEAN VIPSlotFree();
-
 BOOLEAN SectorHasVIP( INT16 sMapX, INT16 sMapY );
 BOOLEAN PlayerKnowsAboutVIP( INT16 sMapX, INT16 sMapY );
 

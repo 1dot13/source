@@ -1919,7 +1919,6 @@ void EnterNewLaptopMode()
 			EnterEmail();
 			break;
 		case LAPTOP_MODE_BROKEN_LINK:
-			EnterBrokenLink();
 			break;
 
 		case LAPTOP_MODE_CAMPAIGNHISTORY_SUMMARY:

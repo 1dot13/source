@@ -19,12 +19,6 @@ void DrawBrokenLinkWhiteBackground();
 
 
 
-BOOLEAN EnterBrokenLink()
-{
-//	RenderBrokenLink();
-	return(TRUE);
-}
-
 void ExitBrokenLink()
 {
 }

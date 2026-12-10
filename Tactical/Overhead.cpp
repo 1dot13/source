@@ -623,7 +623,6 @@ BOOLEAN InitTacticalEngine( )
 
 
 
-    InitInteractiveTileManagement( );
     if (!InitPathAI())                  // init path code
         return( FALSE );
     if (!InitAI())                      // init AI
@@ -11657,14 +11656,6 @@ UINT16 NumSoldiersofClassWithFlag2InSector( UINT8 aTeam, UINT8 aSoldierClass, UI
 
 
 // Flugente: VIP targets
-// can a new VIP be created?
-BOOLEAN VIPSlotFree()
-{
-	// TODO: somehow keep track of all VIPs so far, including the dead ones
-
-	return TRUE;
-}
-
 BOOLEAN SectorHasVIP( INT16 sMapX, INT16 sMapY )
 {
 	return (StrategicMap[SECTOR(sMapX, sMapY)].usFlags & ENEMY_VIP_PRESENT);

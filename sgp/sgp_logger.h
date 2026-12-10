@@ -55,7 +55,6 @@ namespace sgp
 
 		static Logger& instance();
 
-		bool init();
 		bool shutdown();
 
 		LogInstance	logger(Logger_ID id);

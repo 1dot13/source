@@ -333,12 +333,6 @@ void DeinitializeWorld()
 }
 
 
-static BOOLEAN ReloadTilesetSlot( INT32 iSlot )
-{
-	return(TRUE);
-}
-
-
 BOOLEAN LoadTileSurfaces( char ppTileSurfaceFilenames[][32], UINT8 ubTilesetID )
 {
 	SGPFILENAME			cTemp;

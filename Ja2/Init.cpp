@@ -1389,15 +1389,9 @@ UINT32 InitializeJA2(void)
 	// Load external text
 	LoadAllExternalText();
 
-	// Init JA2 sounds
-	InitJA2Sound( );
-
 	//dnl ch54 111009
 	//gsRenderCenterX = 805;
 	//gsRenderCenterY = 805;
-
-	// Init data
-	InitializeSystemVideoObjects( );
 
 	// Init animation system
 	if ( !InitAnimationSystem( ) )

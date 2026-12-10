@@ -34,11 +34,6 @@ sgp::Logger& sgp::Logger::instance()
 	return _logger;
 }
 
-bool sgp::Logger::init()
-{
-	return true;
-}
-
 bool sgp::Logger::shutdown()
 {
 	for(::size_t i=0; i < _logs.size(); ++i)
