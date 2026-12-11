@@ -1,0 +1,186 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- 
+REASONING:
+Initially I've tried to follow original Alphabet military naming convention. 
+
+But if I transliterate NATO naming convention of military squads,
+it starts to sound goofy in Russian and the names will be too long in the UI.
+
+And if I follow Russian traditional military nomenclature,
+I'd have to enumerate squads and use numbers. 
+They did that partially in Chinese translations of this file. 
+
+So I took a different approach. I found squad names of famous historical special military entities
+used by both military and police in former soviet countries and arranged those in an alphabetical
+order. This way a Russian speaker would instantly recognize the names and the sort order and 
+won't just look at bland numbers in the UI.
+
+It immerses player better in the private mercenary setting of JA2.
+-->
+
+<SQUAD_NAMES>
+  <SQUADNAME> 
+    <uiIndex>0</uiIndex>
+    <Squad>Альфа</Squad>
+  </SQUADNAME>
+  <SQUADNAME>
+    <uiIndex>1</uiIndex>
+    <Squad>Беркут</Squad>
+  </SQUADNAME>
+  <SQUADNAME>
+    <uiIndex>2</uiIndex>
+    <Squad>Вымпел</Squad>
+  </SQUADNAME>
+  <SQUADNAME>
+    <uiIndex>3</uiIndex>
+    <Squad>Гром</Squad>
+  </SQUADNAME>
+  <SQUADNAME>
+    <uiIndex>4</uiIndex>
+    <Squad>Дозор</Squad>
+  </SQUADNAME>
+  <SQUADNAME>
+    <uiIndex>5</uiIndex>
+    <Squad>Егерь</Squad>
+  </SQUADNAME>
+  <SQUADNAME>
+    <uiIndex>6</uiIndex>
+    <Squad>Жнец</Squad>
+  </SQUADNAME>
+  <SQUADNAME>
+    <uiIndex>7</uiIndex>
+    <Squad>Зенит</Squad>
+  </SQUADNAME>
+  <SQUADNAME>
+    <uiIndex>8</uiIndex>
+    <Squad>Ирбис</Squad>
+  </SQUADNAME>
+  <SQUADNAME>
+    <uiIndex>9</uiIndex>
+    <Squad>Каскад</Squad>
+  </SQUADNAME>
+  <SQUADNAME>
+    <uiIndex>10</uiIndex>
+    <Squad>Лось</Squad>
+  </SQUADNAME>
+  <SQUADNAME>
+    <uiIndex>11</uiIndex>
+    <Squad>Молот</Squad>
+  </SQUADNAME>
+  <SQUADNAME>
+    <uiIndex>12</uiIndex>
+    <Squad>Нептун</Squad>
+  </SQUADNAME>
+  <SQUADNAME>
+    <uiIndex>13</uiIndex>
+    <Squad>Орёл</Squad>
+  </SQUADNAME>
+  <SQUADNAME>
+    <uiIndex>14</uiIndex>
+    <Squad>Пантера</Squad>
+  </SQUADNAME>
+  <SQUADNAME>
+    <uiIndex>15</uiIndex>
+    <Squad>Рубин</Squad>
+  </SQUADNAME>
+  <SQUADNAME>
+    <uiIndex>16</uiIndex>
+    <Squad>Смерчь</Squad>
+  </SQUADNAME>
+  <SQUADNAME>
+    <uiIndex>17</uiIndex>
+    <Squad>Тайфун</Squad>
+  </SQUADNAME>
+  <SQUADNAME>
+    <uiIndex>18</uiIndex>
+    <Squad>Ураган</Squad>
+  </SQUADNAME>
+  <SQUADNAME>
+    <uiIndex>19</uiIndex>
+    <Squad>Фантом</Squad>
+  </SQUADNAME>
+  <SQUADNAME>
+    <uiIndex>20</uiIndex>
+    <Squad>Хищник</Squad>
+  </SQUADNAME>
+  <SQUADNAME>
+    <uiIndex>21</uiIndex>
+    <Squad>Цитадель</Squad>
+  </SQUADNAME>
+  <SQUADNAME>
+    <uiIndex>22</uiIndex>
+    <Squad>Челнок</Squad>
+  </SQUADNAME>
+  <SQUADNAME>
+    <uiIndex>23</uiIndex>
+    <Squad>Шершень</Squad>
+  </SQUADNAME>
+  <SQUADNAME>
+    <uiIndex>24</uiIndex>
+    <Squad>Щит</Squad>
+  </SQUADNAME>
+  <SQUADNAME>
+    <uiIndex>25</uiIndex>
+    <Squad>Элита</Squad>
+  </SQUADNAME>
+  <SQUADNAME>
+    <uiIndex>26</uiIndex>
+    <Squad>Юпитер</Squad>
+  </SQUADNAME>
+  <SQUADNAME>
+    <uiIndex>27</uiIndex>
+    <Squad>Янтарь</Squad>
+  </SQUADNAME>
+  <SQUADNAME>
+    <uiIndex>28</uiIndex>
+    <Squad>Акула</Squad>
+  </SQUADNAME>
+  <SQUADNAME>
+    <uiIndex>29</uiIndex>
+    <Squad>Барс</Squad>
+  </SQUADNAME>
+  <SQUADNAME>
+    <uiIndex>30</uiIndex>
+    <Squad>Витязь</Squad>
+  </SQUADNAME>
+  <SQUADNAME>
+    <uiIndex>31</uiIndex>
+    <Squad>Гранит</Squad>
+  </SQUADNAME>
+  <SQUADNAME>
+    <uiIndex>32</uiIndex>
+    <Squad>Дельта</Squad>
+  </SQUADNAME>
+  <SQUADNAME>
+    <uiIndex>33</uiIndex>
+    <Squad>Заслон</Squad>
+  </SQUADNAME>
+  <SQUADNAME>
+    <uiIndex>34</uiIndex>
+    <Squad>Кречет</Squad>
+  </SQUADNAME>
+  <SQUADNAME>
+    <uiIndex>35</uiIndex>
+    <Squad>Лямбда</Squad>
+  </SQUADNAME>
+  <SQUADNAME>
+    <uiIndex>36</uiIndex>
+    <Squad>Омега</Squad>
+  </SQUADNAME>
+  <SQUADNAME>
+    <uiIndex>37</uiIndex>
+    <Squad>Пума</Squad>
+  </SQUADNAME>
+  <SQUADNAME>
+    <uiIndex>38</uiIndex>
+    <Squad>Кси</Squad>
+  </SQUADNAME>
+  <SQUADNAME>
+    <uiIndex>39</uiIndex>
+    <Squad>Рысь</Squad>
+  </SQUADNAME>
+  <SQUADNAME>
+    <uiIndex>40</uiIndex>
+    <Squad>Сокол</Squad>
+  </SQUADNAME>
+</SQUAD_NAMES>
