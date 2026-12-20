@@ -639,6 +639,13 @@ void BtnFlowerOrderSendButtonCallback(GUI_BUTTON *btn,INT32 reason)
 		{
 			btn->uiFlags &= (~BUTTON_CLICKED_ON );
 
+			if ( LaptopSaveInfo.iCurrentBalance < (INT32)guiFlowerPrice )
+			{
+				DoLapTopMessageBox( MSG_BOX_LAPTOP_DEFAULT, BobbyROrderFormText[ BOBBYR_CANT_AFFORD_PURCHASE ], LAPTOP_SCREEN, MSG_BOX_FLAG_OK, NULL );
+				InvalidateRegion(btn->Area.RegionTopLeftX, btn->Area.RegionTopLeftY, btn->Area.RegionBottomRightX, btn->Area.RegionBottomRightY);
+				return;
+			}
+
 			//add an entry in the finacial page for the medical deposit
 			AddTransactionToPlayersBook(	PURCHASED_FLOWERS, 0, GetWorldTotalMin(), -(INT32)(guiFlowerPrice) );
 
