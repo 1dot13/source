@@ -3396,7 +3396,7 @@ static int l_SetDefaultArrivalSector(lua_State* L)
 		UINT8 sSectorX = lua_tointeger(L, 1);
 		UINT8 sSectorY = lua_tointeger(L, 2);
 
-		if ((sSectorX >= 1 || sSectorX <= 16) && (sSectorY >= 1 || sSectorY <= 16))
+		if ((sSectorX >= 1 && sSectorX <= 16) && (sSectorY >= 1 && sSectorY <= 16))
 		{
 			gsMercArriveSectorX = sSectorX;
 			gsMercArriveSectorY = sSectorY;
@@ -5004,37 +5004,37 @@ static int l_SetMusicID(lua_State* L)
 
 		if (MusicType == 1)
 		{
-			if ((x >= 1 || x <= 16) && (y >= 1 || y <= 16) && (z >= 0 || z <= 3))
+			if ((x >= 1 && x <= 16) && (y >= 1 && y <= 16) && (z >= 0 && z <= 3))
 				SetMusicModeID(MUSIC_TACTICAL_NOTHING, MusicSoundValues[SECTOR(x, y)].SoundTacticalNothing[z]);
 		}
 		else if (MusicType == 2)
 		{
-			if ((x >= 1 || x <= 16) && (y >= 1 || y <= 16) && (z >= 0 || z <= 3))
+			if ((x >= 1 && x <= 16) && (y >= 1 && y <= 16) && (z >= 0 && z <= 3))
 				SetMusicModeID(MUSIC_TACTICAL_ENEMYPRESENT, MusicSoundValues[SECTOR(x, y)].SoundTacticalTensor[z]);
 		}
 		else if (MusicType == 3)
 		{
-			if ((x >= 1 || x <= 16) && (y >= 1 || y <= 16) && (z >= 0 || z <= 3))
+			if ((x >= 1 && x <= 16) && (y >= 1 && y <= 16) && (z >= 0 && z <= 3))
 				SetMusicModeID(MUSIC_TACTICAL_BATTLE, MusicSoundValues[SECTOR(x, y)].SoundTacticalBattle[z]);
 		}
 		else if (MusicType == 4)
 		{
-			if ((x >= 1 || x <= 16) && (y >= 1 || y <= 16) && (z >= 0 || z <= 3))
+			if ((x >= 1 && x <= 16) && (y >= 1 && y <= 16) && (z >= 0 && z <= 3))
 				SetMusicModeID(MUSIC_TACTICAL_VICTORY, MusicSoundValues[SECTOR(x, y)].SoundTacticalVictory[z]);
 		}
 		else if (MusicType == 5)
 		{
-			if ((x >= 1 || x <= 16) && (y >= 1 || y <= 16) && (z >= 0 || z <= 3))
+			if ((x >= 1 && x <= 16) && (y >= 1 && y <= 16) && (z >= 0 && z <= 3))
 				SetMusicModeID(MUSIC_TACTICAL_DEATH, MusicSoundValues[SECTOR(x, y)].SoundTacticalDeath[z]);
 		}
 		else if (MusicType == 6)
 		{
-			if ((x >= 1 || x <= 16) && (y >= 1 || y <= 16) && (z >= 0 || z <= 3))
+			if ((x >= 1 && x <= 16) && (y >= 1 && y <= 16) && (z >= 0 && z <= 3))
 				SetMusicModeID(MUSIC_TACTICAL_BATTLE, MusicSoundValues[SECTOR(x, y)].SoundTacticalBattleCreature[z]);
 		}
 		else if (MusicType == 7)
 		{
-			if ((x >= 1 || x <= 16) && (y >= 1 || y <= 16) && (z >= 0 || z <= 3))
+			if ((x >= 1 && x <= 16) && (y >= 1 && y <= 16) && (z >= 0 && z <= 3))
 				SetMusicModeID(MUSIC_TACTICAL_BATTLE, MusicSoundValues[SECTOR(x, y)].SoundTacticalBattleCreepy[z]);
 		}
 	}
@@ -5056,37 +5056,37 @@ static int l_GetMusicID(lua_State* L)
 
 		if (MusicType == 1)
 		{
-			if ((x >= 1 || x <= 16) && (y >= 1 || y <= 16) && (z >= 0 || z <= 3))
+			if ((x >= 1 && x <= 16) && (y >= 1 && y <= 16) && (z >= 0 && z <= 3))
 				SoundID = MusicSoundValues[SECTOR(x, y)].SoundTacticalNothing[z];
 		}
 		else if (MusicType == 2)
 		{
-			if ((x >= 1 || x <= 16) && (y >= 1 || y <= 16) && (z >= 0 || z <= 3))
+			if ((x >= 1 && x <= 16) && (y >= 1 && y <= 16) && (z >= 0 && z <= 3))
 				SoundID = MusicSoundValues[SECTOR(x, y)].SoundTacticalTensor[z];
 		}
 		else if (MusicType == 3)
 		{
-			if ((x >= 1 || x <= 16) && (y >= 1 || y <= 16) && (z >= 0 || z <= 3))
+			if ((x >= 1 && x <= 16) && (y >= 1 && y <= 16) && (z >= 0 && z <= 3))
 				SoundID = MusicSoundValues[SECTOR(x, y)].SoundTacticalBattle[z];
 		}
 		else if (MusicType == 4)
 		{
-			if ((x >= 1 || x <= 16) && (y >= 1 || y <= 16) && (z >= 0 || z <= 3))
+			if ((x >= 1 && x <= 16) && (y >= 1 && y <= 16) && (z >= 0 && z <= 3))
 				SoundID = MusicSoundValues[SECTOR(x, y)].SoundTacticalVictory[z];
 		}
 		else if (MusicType == 5)
 		{
-			if ((x >= 1 || x <= 16) && (y >= 1 || y <= 16) && (z >= 0 || z <= 3))
+			if ((x >= 1 && x <= 16) && (y >= 1 && y <= 16) && (z >= 0 && z <= 3))
 				SoundID = MusicSoundValues[SECTOR(x, y)].SoundTacticalDeath[z];
 		}
 		else if (MusicType == 6)
 		{
-			if ((x >= 1 || x <= 16) && (y >= 1 || y <= 16) && (z >= 0 || z <= 3))
+			if ((x >= 1 && x <= 16) && (y >= 1 && y <= 16) && (z >= 0 && z <= 3))
 				SoundID = MusicSoundValues[SECTOR(x, y)].SoundTacticalBattleCreature[z];
 		}
 		else if (MusicType == 7)
 		{
-			if ((x >= 1 || x <= 16) && (y >= 1 || y <= 16) && (z >= 0 || z <= 3))
+			if ((x >= 1 && x <= 16) && (y >= 1 && y <= 16) && (z >= 0 && z <= 3))
 				SoundID = MusicSoundValues[SECTOR(x, y)].SoundTacticalBattleCreepy[z];
 		}
 	}
@@ -5115,37 +5115,37 @@ static int l_gAddMusic(lua_State* L)
 		*/
 		if (MusicType == 1)
 		{
-			if ((x >= 1 || x <= 16) && (y >= 1 || y <= 16) && (z >= 0 || z <= 3))
+			if ((x >= 1 && x <= 16) && (y >= 1 && y <= 16) && (z >= 0 && z <= 3))
 				MusicSoundValues[SECTOR(x, y)].SoundTacticalNothing[z] = SoundId;
 		}
 		else if (MusicType == 2)
 		{
-			if ((x >= 1 || x <= 16) && (y >= 1 || y <= 16) && (z >= 0 || z <= 3))
+			if ((x >= 1 && x <= 16) && (y >= 1 && y <= 16) && (z >= 0 && z <= 3))
 				MusicSoundValues[SECTOR(x, y)].SoundTacticalTensor[z] = SoundId;
 		}
 		else if (MusicType == 3)
 		{
-			if ((x >= 1 || x <= 16) && (y >= 1 || y <= 16) && (z >= 0 || z <= 3))
+			if ((x >= 1 && x <= 16) && (y >= 1 && y <= 16) && (z >= 0 && z <= 3))
 				MusicSoundValues[SECTOR(x, y)].SoundTacticalBattle[z] = SoundId;
 		}
 		else if (MusicType == 4)
 		{
-			if ((x >= 1 || x <= 16) && (y >= 1 || y <= 16) && (z >= 0 || z <= 3))
+			if ((x >= 1 && x <= 16) && (y >= 1 && y <= 16) && (z >= 0 && z <= 3))
 				MusicSoundValues[SECTOR(x, y)].SoundTacticalVictory[z] = SoundId;
 		}
 		else if (MusicType == 5)
 		{
-			if ((x >= 1 || x <= 16) && (y >= 1 || y <= 16) && (z >= 0 || z <= 3))
+			if ((x >= 1 && x <= 16) && (y >= 1 && y <= 16) && (z >= 0 && z <= 3))
 				MusicSoundValues[SECTOR(x, y)].SoundTacticalDeath[z] = SoundId;
 		}
 		else if (MusicType == 6)
 		{
-			if ((x >= 1 || x <= 16) && (y >= 1 || y <= 16) && (z >= 0 || z <= 3))
+			if ((x >= 1 && x <= 16) && (y >= 1 && y <= 16) && (z >= 0 && z <= 3))
 				MusicSoundValues[SECTOR(x, y)].SoundTacticalBattleCreature[z] = SoundId;
 		}
 		else if (MusicType == 7)
 		{
-			if ((x >= 1 || x <= 16) && (y >= 1 || y <= 16) && (z >= 0 || z <= 3))
+			if ((x >= 1 && x <= 16) && (y >= 1 && y <= 16) && (z >= 0 && z <= 3))
 				MusicSoundValues[SECTOR(x, y)].SoundTacticalBattleCreepy[z] = SoundId;
 		}
 	}
@@ -9477,7 +9477,7 @@ static int l_AddAlternateSectorNew(lua_State* L)
 		UINT8 x = lua_tointeger(L, 1);
 		UINT8 y = lua_tointeger(L, 2);
 
-		if ((x >= 1 || x <= 16) && (y >= 1 || y <= 16))
+		if ((x >= 1 && x <= 16) && (y >= 1 && y <= 16))
 		{
 			SectorInfo[SECTOR(x, y)].uiFlags |= SF_USE_ALTERNATE_MAP;
 		}
