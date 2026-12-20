@@ -116,6 +116,7 @@
 //
 /////////////////////////////////////////////////////
 #include <language.hpp>
+#include "worldman.h"
 
 #ifdef JA2UB
 #include "Ja25 Strategic Ai.h"
@@ -8235,6 +8236,9 @@ BOOLEAN LoadSavedGame( int ubSavedGameID )
 #endif
 
 	DebugQuestInfo("\n--------- Game loaded ---------");
+
+	if ( gfWorldLoaded )
+		UpdateTreeVisibility();
 
 	return( TRUE );
 }
