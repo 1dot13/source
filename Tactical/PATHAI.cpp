@@ -2106,6 +2106,8 @@ BOOLEAN InitPathAI(void)
 	pQueueHead = &pathQ[QHEADNDX];
 	pClosedHead = &pathQ[QPOOLNDX];
 	memset(trailCostUsed, 0, WORLD_MAX);
+	gusPathShown = FALSE;
+	giPlotCnt = 0;
 	RestorePathAIToDefaults();
 	return(TRUE);
 }
