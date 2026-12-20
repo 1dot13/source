@@ -26,7 +26,6 @@ FLOAT fLoadingScreenAspectRatio;
 //BOOLEAN bShowSmallImage = FALSE;
 SECTOR_LOADSCREENS gSectorLoadscreens[MAX_SECTOR_LOADSCREENS];
 
-static INT16 requestedX, requestedY, requestedZ;
 static STR8 szSector;
 static STR8 szSectorMap[MAP_WORLD_Y][MAP_WORLD_X] =	{
 	{"N",	"N" ,"N" ,"N" ,"N" ,"N" ,"N" ,"N" ,"N" ,"N" , "N" , "N" , "N" , "N" , "N" , "N" , "N"	,"N"},
@@ -110,8 +109,6 @@ UINT8 GetLoadScreenID(INT16 sSectorX, INT16 sSectorY, INT8 bSectorZ)
 {
 	const UINT8 ubSectorID = SECTOR( sSectorX, sSectorY );
 	const BOOLEAN fNight = NightTime(); //before 5AM or after 9PM
-
-	requestedX = sSectorX; requestedY = sSectorY; requestedZ = bSectorZ;
 
 	/* User made system - BEGIN */
 	if (gGameExternalOptions.gfUseExternalLoadscreens)
@@ -426,7 +423,7 @@ void DisplayLoadScreenWithID( UINT8 ubLoadScreenID )
 		}
 		else if (ubLoadScreenID == UNDERGROUND)
 		{
-			g_luaUnderground.GetLoadscreen(requestedX, requestedY, requestedZ, imagePath, imageFormat);
+			g_luaUnderground.GetLoadscreen(gWorldSectorX, gWorldSectorY, gbWorldSectorZ, imagePath, imageFormat);
 		}
 		else
 		{
