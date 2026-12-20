@@ -9082,11 +9082,16 @@ void PollWheelInMapView(UINT32 *puiNewEvent)
 	GetMousePos(&MousePos);
 	const auto x = MousePos.iX;
 	const auto y = MousePos.iY;
-	if (
+	const BOOLEAN fOverMessages =
+		( gMapMessageRegion.uiFlags & MSYS_MOUSE_IN_AREA ) ||
+		( gMapMessageScrollBarRegion.uiFlags & MSYS_MOUSE_IN_AREA );
+	if ( fOverMessages )
+		_WheelValue = 0;
+	if ( !fOverMessages && (
 		( (UI_CHARINV.Region.x < x && x < (UI_CHARINV.Region.x + UI_CHARINV.Region.width))  && (UI_CHARINV.Region.y < y && y < (UI_CHARINV.Region.y + UI_CHARINV.Region.height)) ) ||
 		((UI_CHARPANEL.Region.x < x && x < (UI_CHARPANEL.Region.x + UI_CHARPANEL.Region.width)) && (UI_CHARPANEL.Region.y < y && y < (UI_CHARPANEL.Region.y + UI_CHARPANEL.Region.height))) ||
 		((UI_CHARLIST.Region.x < x && x < (UI_CHARLIST.Region.x + UI_CHARLIST.Region.width)) && (UI_CHARLIST.Region.y < y && y < (UI_CHARLIST.Region.y + UI_CHARLIST.Region.height)))
-		)
+		) )
 	{
 		const auto Wheelstate = _WheelValue * (gGameSettings.fOptions[TOPTION_INVERT_WHEEL] ? -1 : 1);
 		if (Wheelstate < 0)
