@@ -11537,7 +11537,8 @@ void RemoveItemPickupMenu( )
 		// Turn off Ignore scrolling
 		gfIgnoreScrolling = FALSE;
 		DisableTacticalTeamPanelButtons( FALSE );
-		gubSelectSMPanelToMerc = gpSMCurrentMerc->ubID;
+		if ( gpSMCurrentMerc != NULL )
+			gubSelectSMPanelToMerc = gpSMCurrentMerc->ubID;
 
 	}
 }
