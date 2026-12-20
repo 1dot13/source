@@ -1518,36 +1518,12 @@ void ShowUncertainNumberEnemiesInSector( INT16 sSectorX, INT16 sSectorY )
 	INT16 sXPosition = 0, sYPosition = 0;
 	HVOBJECT hIconHandle;
 
-	UINT8 iconOffsetX = 0;
-	UINT8 iconOffsetY = 0;
-	
-	if (isWidescreenUI() || iResolution >= _1024x768)
-	{
-		iconOffsetX = 12;
-		iconOffsetY = 3;
-	}
-	else if (iResolution >= _800x600 && iResolution < _1024x768)
-	{
-		iconOffsetX = 8;
-		iconOffsetY = 12;
-	}
-	else
-	{
-		iconOffsetX = 2;
-		iconOffsetY = 9;
-	}
-
-	// grab the x and y postions
-	sXPosition = sSectorX;
-	sYPosition = sSectorY;
-
 	// get the video object
 	GetVideoObject(&hIconHandle, guiCHARICONS);
 
-	// check if we are zoomed in...need to offset in case for scrolling purposes
-	sXPosition = ( INT16 )( iconOffsetX + (UI_MAP.ViewRegion.x + ( sSectorX * UI_MAP.GridSize.iX + 1 )  ) - 1 );
-	sYPosition = ( INT16 )( ( ( iconOffsetY + (UI_MAP.ViewRegion.y + sSectorY * UI_MAP.GridSize.iY ) + 1 )  ) );
-	sYPosition -= 2;
+	ETRLEObject *pQuestionMark = &hIconHandle->pETRLEObject[ SMALL_QUESTION_MARK ];
+	sXPosition = ( INT16 )( UI_MAP.ViewRegion.x + sSectorX * UI_MAP.GridSize.iX + 1 + ( UI_MAP.GridSize.iX - 1 - (INT32)pQuestionMark->usWidth ) / 2 - pQuestionMark->sOffsetX );
+	sYPosition = ( INT16 )( UI_MAP.ViewRegion.y + sSectorY * UI_MAP.GridSize.iY + ( UI_MAP.GridSize.iY - 1 - (INT32)pQuestionMark->usHeight ) / 2 - pQuestionMark->sOffsetY );
 
 	// small question mark
 	BltVideoObject(guiSAVEBUFFER, hIconHandle, SMALL_QUESTION_MARK, sXPosition, sYPosition, VO_BLT_SRCTRANSPARENCY, NULL );
