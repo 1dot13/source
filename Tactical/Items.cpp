@@ -12734,6 +12734,25 @@ INT16 GetSnowCamoBonus( OBJECTTYPE * pObj )
 	}
 	return( bonus );
 }
+
+// A slung weapon's built-in and attached lasers are off. Keep other camouflage modifiers.
+static INT16 GetSlungWeaponCamo( OBJECTTYPE& weapon, INT16 INVTYPE::*camo )
+{
+	const auto contribution = [camo]( const INVTYPE& item ) -> INT16
+	{
+		const INT16 value = item.*camo;
+		return item.bestlaserrange > 0 && value < 0 ? 0 : value;
+	};
+
+	INT16 bonus = contribution( Item[weapon.usItem] );
+	for ( auto& attachment : weapon[0]->attachments )
+	{
+		if ( attachment.exists() && !ItemIsCamoKit(attachment.usItem) )
+			bonus += contribution( Item[attachment.usItem] );
+	}
+	return bonus;
+}
+
 INT16 GetWornCamo( SOLDIERTYPE * pSoldier )
 {
 	INT8	bLoop;
@@ -12787,7 +12806,7 @@ INT16 GetWornCamo( SOLDIERTYPE * pSoldier )
 			if (pSoldier->inv[SECONDHANDPOS].exists() == true && Item[pSoldier->inv[SECONDHANDPOS].usItem].usItemClass & IC_WEAPON)
 				ttl += GetCamoBonus(&pSoldier->inv[SECONDHANDPOS]);
 			if (pSoldier->inv[GUNSLINGPOCKPOS].exists() == true && Item[pSoldier->inv[GUNSLINGPOCKPOS].usItem].usItemClass & IC_WEAPON)
-				ttl += GetCamoBonus(&pSoldier->inv[GUNSLINGPOCKPOS]);
+				ttl += GetSlungWeaponCamo( pSoldier->inv[GUNSLINGPOCKPOS], &INVTYPE::camobonus );
 		}
 	}
 
@@ -12846,7 +12865,7 @@ INT16 GetWornUrbanCamo( SOLDIERTYPE * pSoldier )
 			if (pSoldier->inv[SECONDHANDPOS].exists() == true && Item[pSoldier->inv[SECONDHANDPOS].usItem].usItemClass & IC_WEAPON)
 				ttl += GetUrbanCamoBonus(&pSoldier->inv[SECONDHANDPOS]);
 			if (pSoldier->inv[GUNSLINGPOCKPOS].exists() == true && Item[pSoldier->inv[GUNSLINGPOCKPOS].usItem].usItemClass & IC_WEAPON)
-				ttl += GetUrbanCamoBonus(&pSoldier->inv[GUNSLINGPOCKPOS]);
+				ttl += GetSlungWeaponCamo( pSoldier->inv[GUNSLINGPOCKPOS], &INVTYPE::urbanCamobonus );
 		}
 	}
 
@@ -12905,7 +12924,7 @@ INT16 GetWornDesertCamo( SOLDIERTYPE * pSoldier )
 			if (pSoldier->inv[SECONDHANDPOS].exists() == true && Item[pSoldier->inv[SECONDHANDPOS].usItem].usItemClass & IC_WEAPON)
 				ttl += GetDesertCamoBonus(&pSoldier->inv[SECONDHANDPOS]);
 			if (pSoldier->inv[GUNSLINGPOCKPOS].exists() == true && Item[pSoldier->inv[GUNSLINGPOCKPOS].usItem].usItemClass & IC_WEAPON)
-				ttl += GetDesertCamoBonus(&pSoldier->inv[GUNSLINGPOCKPOS]);
+				ttl += GetSlungWeaponCamo( pSoldier->inv[GUNSLINGPOCKPOS], &INVTYPE::desertCamobonus );
 		}
 	}
 	return __max(0, __min( ttl, ( 100 - gGameExternalOptions.bCamoKitArea ) ) );
@@ -12963,7 +12982,7 @@ INT16 GetWornSnowCamo( SOLDIERTYPE * pSoldier )
 			if (pSoldier->inv[SECONDHANDPOS].exists() == true && Item[pSoldier->inv[SECONDHANDPOS].usItem].usItemClass & IC_WEAPON)
 				ttl += GetSnowCamoBonus(&pSoldier->inv[SECONDHANDPOS]);
 			if (pSoldier->inv[GUNSLINGPOCKPOS].exists() == true && Item[pSoldier->inv[GUNSLINGPOCKPOS].usItem].usItemClass & IC_WEAPON)
-				ttl += GetSnowCamoBonus(&pSoldier->inv[GUNSLINGPOCKPOS]);
+				ttl += GetSlungWeaponCamo( pSoldier->inv[GUNSLINGPOCKPOS], &INVTYPE::snowCamobonus );
 		}
 	}
 	return __max(0, __min( ttl, ( 100 - gGameExternalOptions.bCamoKitArea ) ) );
