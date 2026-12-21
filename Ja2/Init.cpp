@@ -26,7 +26,6 @@
 #include "Tile Cache.h"
 #include "strategicmap.h"
 #include "Map Information.h"
-#include "Shade Table Util.h"
 #include "Exit Grids.h"
 #include "Summary Info.h"
 #include "GameSettings.h"
@@ -1450,8 +1449,6 @@ UINT32 InitializeJA2(void)
 
 	// Set global volume
 	MusicSetVolume( gGameSettings.ubMusicVolumeSetting );
-
-	DetermineRGBDistributionSettings();
 
 	// Snap: Init save game directory
 	if ( !InitSaveDir() )
