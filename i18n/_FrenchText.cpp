@@ -9387,6 +9387,16 @@ STR16		szPersonalityDisplayText[]=
 	L".",
 };
 
+STR16		szPersonnelPersonalityText[] =
+{
+	L"Ce mercenaire est %s. L'apparence des autres lui semble %s importante.",
+	L"Ce mercenaire a des %s. Les bonnes manières lui semblent %s importantes.",
+	L"Ce mercenaire est %s %s",
+	L"Ce mercenaire est %s et trouve les gens d'une autre nationalité (%s) %s agaçants.",
+	L"Attitude %s raciste envers les non-%s.",
+	L"Profil : %s.",
+};
+
 // texts showing up when hovering over the box, used to explain what a selection does. Do not use more than 200 characters!
 STR16		szPersonalityHelpText[]=
 {
@@ -9675,7 +9685,7 @@ STR16		szNationalityTextAdjective[] = // TODO.Translate
 // special text used if we do not hate any nation (value of -1)
 STR16		szNationalityText_Special[]=
 {
-	L"et n'haïssez aucune autre nationalité.",		// used in personnel.cpp
+	L"et ne déteste aucune autre nationalité.",		// used in personnel.cpp
 	L"apatride",		// used in IMP generation
 };
 

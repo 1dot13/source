@@ -9400,6 +9400,16 @@ STR16		szPersonalityDisplayText[]=	// TODO.Translate
 	L"people.",
 };
 
+STR16		szPersonnelPersonalityText[] =
+{
+	L"Ziet er %s uit en vindt het uiterlijk van anderen %s belangrijk.",
+	L"Heeft %s en vindt de manieren van anderen %s belangrijk.",
+	L"Nationaliteit: %s. %s",
+	L"Nationaliteit: %s. Vindt een andere nationaliteit (%s) %s storend.",
+	L"Is %s racistisch tegenover mensen buiten de eigen groep (%s).",
+	L"Is %s.",
+};
+
 // texts showing up when hovering over the box, used to explain what a selection does. Do not use more than 200 characters!
 STR16		szPersonalityHelpText[]=
 {

@@ -9383,6 +9383,16 @@ STR16		szPersonalityDisplayText[]=
 	L"人。", //L"people.",
 };
 
+STR16		szPersonnelPersonalityText[] =
+{
+	L"这名佣兵看上去%s，%s在意别人的长相。",
+	L"这名佣兵举止%s，%s在意别人的举止。",
+	L"这名佣兵是%s，%s",
+	L"这名佣兵是%s，对%s%s反感。",
+	L"这名佣兵是%s种族主义者（针对非%s人）。",
+	L"这名佣兵是%s。",
+};
+
 // texts showing up when hovering over the box, used to explain what a selection does. Do not use more than 200 characters!
 STR16		szPersonalityHelpText[]=
 {

@@ -9383,6 +9383,16 @@ STR16		szPersonalityDisplayText[]=
 	L".",
 };
 
+STR16		szPersonnelPersonalityText[] =
+{
+	L"Выглядит %s. Бойца %s волнует внешность других.",
+	L"Для бойца характерно %s. Бойца %s волнуют манеры других.",
+	L"Национальность: %s. Боец %s",
+	L"Национальность: %s. Люди другой национальности (%s) %s раздражают бойца.",
+	L"Боец %s предвзят к тем, кто не относится к %s.",
+	L"Боец - %s.",
+};
+
 // texts showing up when hovering over the box, used to explain what a selection does. Do not use more than 200 characters!
 STR16		szPersonalityHelpText[]=
 {

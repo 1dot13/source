@@ -38,6 +38,8 @@
 #include "NPC.h"					// added by Flugente for GetEffectiveApproachValue(...)
 #include "Drugs And Alcohol.h"		// added by Flugente for DoesMercHaveDisability(...)
 
+#include <iterator>
+#include <string>
 
 // WDS - make number of mercenaries, etc. be configurable
 #define MAX_MERCS_ON_SCREEN 20
@@ -8397,37 +8399,37 @@ INT8 CalculateMercsAchievementPercentage( INT32 ubProfile )
 // Flugente: personality info
 void AssignPersonalityHelpText( const SOLDIERTYPE* pSoldier, MOUSE_REGION* pMouseregion )
 {
-	CHAR16	apStr[ 4500 ];
-	CHAR16	atStr[  260 ];
+	if ( !pMouseregion )
+		return;
 
-	swprintf( apStr, L"" );
-	
+	std::wstring text;
 	if ( pSoldier )
 	{
-		const CHAR16* are = PersonnelPersonalityText(PERSONALITYTEXT_YOUARE);
-		swprintf(atStr, L"- %s %s %s %s %s\n", PersonnelPersonalityText(PERSONALITYTEXT_YOULOOK), szAppearanceText[gMercProfiles[ pSoldier->ubProfile ].bAppearance], szPersonalityDisplayText[1], szCareLevelText[gMercProfiles[ pSoldier->ubProfile ].bAppearanceCareLevel], PersonnelPersonalityText(PERSONALITYTEXT_IMPORTANTTOYOU) );
-		wcscat( apStr, atStr );
+		const auto& profile = gMercProfiles[ pSoldier->ubProfile ];
+		const auto addLine = [&text]( int index, auto... args )
+		{
+			CHAR16 line[260];
+			if ( swprintf( line, std::size( line ), szPersonnelPersonalityText[index], args... ) > 0 )
+			{
+				text += L"- ";
+				text += line;
+				text += L'\n';
+			}
+		};
 
-		swprintf(atStr, L"- %s %s %s %s %s\n", PersonnelPersonalityText(PERSONALITYTEXT_YOUHAVE), szRefinementText[gMercProfiles[ pSoldier->ubProfile ].bRefinement], szPersonalityDisplayText[4], szCareLevelText[gMercProfiles[ pSoldier->ubProfile ].bRefinementCareLevel], szPersonalityDisplayText[5] );
-		wcscat( apStr, atStr );
+		addLine( PERSONNEL_APPEARANCE, szAppearanceText[profile.bAppearance], szCareLevelText[profile.bAppearanceCareLevel] );
+		addLine( PERSONNEL_MANNERS, szRefinementText[profile.bRefinement], szCareLevelText[profile.bRefinementCareLevel] );
 
-		if ( gMercProfiles[ pSoldier->ubProfile ].bHatedNationality < 0 )
-			swprintf(atStr, L"- %s %s %s\n", are, szNationalityText[gMercProfiles[ pSoldier->ubProfile ].bNationality], szNationalityText_Special[0] );
+		const auto nationality = szNationalityText[profile.bNationality];
+		if ( profile.bHatedNationality < 0 )
+			addLine( PERSONNEL_NATIONALITY, nationality, szNationalityText_Special[0] );
 		else
-			swprintf(atStr, L"- %s %s %s %s %s.\n", are, szNationalityText[gMercProfiles[ pSoldier->ubProfile ].bNationality], szPersonalityDisplayText[7], szNationalityText[gMercProfiles[ pSoldier->ubProfile ].bHatedNationality], szCareLevelText[gMercProfiles[ pSoldier->ubProfile ].bHatedNationalityCareLevel] );
-		wcscat( apStr, atStr );
+			addLine( PERSONNEL_HATED_NATIONALITY, nationality, szNationalityText[profile.bHatedNationality], szCareLevelText[profile.bHatedNationalityCareLevel] );
 
-		swprintf(atStr, L"- %s %s %s-%s %s\n", are, szRacistText[gMercProfiles[ pSoldier->ubProfile ].bRacist], PersonnelPersonalityText(PERSONALITYTEXT_RACISTAGAINSTNON), szRaceText[gMercProfiles[ pSoldier->ubProfile ].bRace], szPersonalityDisplayText[10] );
-		wcscat( apStr, atStr );
-
-		swprintf(atStr, L"- %s %s.\n", are, szSexistText[gMercProfiles[ pSoldier->ubProfile ].bSexist] );
-		wcscat( apStr, atStr );
+		addLine( PERSONNEL_RACISM, szRacistText[profile.bRacist], szRaceText[profile.bRace] );
+		addLine( PERSONNEL_SEXISM, szSexistText[profile.bSexist] );
 	}
 
-	if ( pMouseregion )
-	{
-		// Set region help text
-		SetRegionFastHelpText( pMouseregion, apStr );
-		SetRegionHelpEndCallback( pMouseregion, MSYS_NO_CALLBACK );
-	}
+	SetRegionFastHelpText( pMouseregion, text.data() );
+	SetRegionHelpEndCallback( pMouseregion, MSYS_NO_CALLBACK );
 }
