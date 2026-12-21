@@ -51,6 +51,7 @@
 
 #ifdef JA2UB
 #include "Ja25_Tactical.h"
+#include "interface Dialogue.h"
 #include "Ja25 Strategic Ai.h"
 #include "soldier profile type.h"
 #include <mousesystem.h>
@@ -655,6 +656,9 @@ UINT32	ShopKeeperScreenHandle()
 
 		if( !EnterShopKeeperInterface() )
 		{
+#ifdef JA2UB
+			SetFactFalse( FACT_MERC_SAY_QUOTE_WHEN_TALK_MENU_CLOSES );
+#endif
 			gfSKIScreenExit = TRUE;
 			EnterTacticalScreen( );
 			//ADB if we fail, unpause the game
@@ -1154,9 +1158,6 @@ BOOLEAN ExitShopKeeperInterface()
 	gfSMDisableForItems = FALSE;
 #ifdef JA2UB	
 	//JA25 UB
-	//Check to see if a merc should say something
-	//CheckForValidQuotesWhenLeavingDealer( gTalkPanel.ubCharNum );
-
 	//if the laptop was just fixed
 	if( gubQuest[ QUEST_FIX_LAPTOP ] == QUESTDONE && !( gJa25SaveStruct.uiJa25GeneralFlags & JA_GF__PLAYER_SAID_LAPTOP_FIXED_QUOTE ) )
 	{		
@@ -1168,6 +1169,13 @@ BOOLEAN ExitShopKeeperInterface()
 		}
 
 		gJa25SaveStruct.uiJa25GeneralFlags |= JA_GF__PLAYER_SAID_LAPTOP_FIXED_QUOTE;
+	}
+
+	if ( !gfExitSKIDueToMessageBox )
+	{
+		const UINT8 ubProfile = (gusIDOfCivTrader == NOBODY && gbSelectedArmsDealerID >= 0)
+			? armsDealerInfo[gbSelectedArmsDealerID].ubShopKeeperID : NO_PROFILE;
+		CheckForValidQuotesWhenLeavingDealer( ubProfile );
 	}
 #endif
 	return( TRUE );
