@@ -53,7 +53,7 @@ BOOLEAN DoQuickLoad();
 
 BOOLEAN IsThereAnySavedGameFiles();
 
-void			DeleteSaveGameNumber( UINT8 ubSaveGameSlotID );
+BOOLEAN			DeleteSaveGameNumber( UINT8 ubSaveGameSlotID );
 
 extern BOOLEAN DoAutoSave( int ubSaveGameID, STR16 pGameDesc );
 extern BOOLEAN SaveDataSaveToSaveGameFile( HWFILE hFile );

@@ -6451,6 +6451,8 @@ STR16			zSaveLoadText[] =
 
 	L"The squad size from the savegame is not supported by the current screen resolution. Please increase the screen resolution and try again.", // TODO.Translate
 	L"Bobby Ray Quantity", // TODO.Translate
+	L"Usunąć ten zapis gry?",
+	L"Nie udało się usunąć tego zapisu gry.",
 };
 
 
