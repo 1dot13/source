@@ -17430,21 +17430,19 @@ void SetSoldierAssignment( SOLDIERTYPE *pSoldier, INT8 bAssignment, INT32 iParam
 				fTeamPanelDirty = TRUE;
 				fMapScreenBottomDirty = TRUE;
 
-				// remove from squad
-				RemoveCharacterFromSquads( pSoldier );
+				if ( pSoldier->bAssignment != bAssignment )
+				{
+					SetTimeOfAssignmentChangeForMerc( pSoldier );
+				}
 
-				// remove from any vehicle
 				if ( pSoldier->bOldAssignment == VEHICLE )
 				{
 					TakeSoldierOutOfVehicle( pSoldier );
 				}
 
-				if ( ( pSoldier->bAssignment != bAssignment ) )
-				{
-					SetTimeOfAssignmentChangeForMerc( pSoldier );
-				}
-
-				ChangeSoldiersAssignment( pSoldier, bAssignment );				
+				// Exiting a vehicle in the loaded sector can add the merc to a squad.
+				RemoveCharacterFromSquads( pSoldier );
+				ChangeSoldiersAssignment( pSoldier, bAssignment );
 				AssignMercToAMovementGroup( pSoldier );
 
 				// set dirty flag
@@ -23547,20 +23545,8 @@ void MilitiaMenuBtnCallback( MOUSE_REGION * pRegion, INT32 iReason )
 			{
 				break;
 			}
-			
-			pSoldier->bOldAssignment = pSoldier->bAssignment;
 
-			if ( pSoldier->bAssignment != DRILL_MILITIA )
-			{
-				SetTimeOfAssignmentChangeForMerc( pSoldier );
-			}
-
-			if ( pSoldier->bOldAssignment == VEHICLE )
-			{
-				TakeSoldierOutOfVehicle( pSoldier );
-			}
-
-			ChangeSoldiersAssignment( pSoldier, DRILL_MILITIA );
+			SetSoldierAssignment( pSoldier, DRILL_MILITIA, 0, 0, 0 );
 
 			// set assignment for group
 			SetAssignmentForList( (INT8)DRILL_MILITIA, 0 );
