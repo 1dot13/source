@@ -2256,21 +2256,11 @@ INT32 EstimateShotDamage(SOLDIERTYPE *pSoldier, SOLDIERTYPE *pOpponent, INT16 ub
 
 	if (AmmoTypes[ubAmmoType].monsterSpit )
 	{
-		// cheat and emphasize shots
-		//iDamage = (iDamage * 15) / 10;
-		switch( usItem )
-		{
-			// explosive damage is 100-200% that of the rated, so multiply by 3/2s here
-		case CREATURE_QUEEN_SPIT: //TODO: Madd - remove the hardcoding here
-			iDamage += ( 3 * Explosive[ Item[ LARGE_CREATURE_GAS ].ubClassIndex ].ubDamage * NumMercsCloseTo( pOpponent->sGridNo, (UINT8)Explosive[ Item[ LARGE_CREATURE_GAS ].ubClassIndex ].ubRadius ) ) / 2;
-			break;
-		case CREATURE_OLD_MALE_SPIT:
-			iDamage += ( 3 * Explosive[ Item[ SMALL_CREATURE_GAS ].ubClassIndex ].ubDamage * NumMercsCloseTo( pOpponent->sGridNo, (UINT8)Explosive[ Item[ SMALL_CREATURE_GAS ].ubClassIndex	].ubRadius ) ) / 2;
-			break;
-		default:
-			iDamage += ( 3 * Explosive[ Item[ VERY_SMALL_CREATURE_GAS ].ubClassIndex ].ubDamage * NumMercsCloseTo( pOpponent->sGridNo, (UINT8)Explosive[ Item[ VERY_SMALL_CREATURE_GAS ].ubClassIndex	].ubRadius ) ) / 2;
-			break;
-		}
+		// Preserve the AI's minimum gas estimate for unrecognised spit weapons.
+		const UINT16 gas = GetCreatureSpitGas(usItem);
+		const auto& effect = Explosive[Item[gas == NOTHING ? VERY_SMALL_CREATURE_GAS : gas].ubClassIndex];
+		// Damage varies from 100% to 200% of the rated value.
+		iDamage += (3 * effect.ubDamage * NumMercsCloseTo(pOpponent->sGridNo, (UINT8)effect.ubRadius)) / 2;
 	}
 
 	if (iDamage < 1)
