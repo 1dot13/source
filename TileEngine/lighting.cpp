@@ -2073,6 +2073,21 @@ INT32 iLightDecay;
 	return(TRUE);
 }
 
+// Only skip repeats after an unblocked step at full intensity. A soft blocker
+// dims every visit, even when the tile has already been drawn. Keep the full
+// trace when debugging. Match the entire entry, including backlight flags.
+static UINT16 LightSkipRepeatedNodes(INT32 iLight, UINT16 index, UINT8 rayDim)
+{
+	if (LogRays || rayDim != 100)
+		return index;
+
+	const UINT16* const ray = pLightRayList[iLight];
+	const UINT16 node = ray[index];
+	while (index + 1 < usRaySize[iLight] && ray[index + 1] == node)
+		++index;
+	return index;
+}
+
 /****************************************************************************************
 	LightFindNextRay
 
@@ -2874,6 +2889,7 @@ CHAR8 zLightLogBuf[96];
             {
 				iOldX = iX + pLight->iDX;
                 iOldY = iY + pLight->iDY;
+                uiCount = LightSkipRepeatedNodes(iLight, uiCount, ubRayDim);
             }
 
         }
@@ -3542,6 +3558,7 @@ UINT8 ubRayDim = 100;
 			{
 				iOldX = iX+pLight->iDX;
 				iOldY = iY+pLight->iDY;
+				uiCount = LightSkipRepeatedNodes(iLight, uiCount, ubRayDim);
 			}
 		}
 		else
