@@ -1727,6 +1727,32 @@ void GeneratePaletteForSoldier( SOLDIERTYPE *pSoldier, UINT8 ubSoldierClass, UIN
 	}
 }
 
+// A soldier profile can assign DOCTOR_NT independently of the randomly generated gear.
+static void EquipEnemyMedic( SOLDIERTYPE *pSoldier, SOLDIERCREATE_STRUCT *pCreateStruct )
+{
+	if ( pCreateStruct->fUseExistingSoldier || pCreateStruct->bTeam != ENEMY_TEAM ||
+		!gGameOptions.fNewTraitSystem || !gGameExternalOptions.fEnemyRoles || !gGameExternalOptions.fEnemyMedics ||
+		!HAS_SKILL_TRAIT( pSoldier, DOCTOR_NT ) )
+		return;
+
+	for ( const auto& object : pCreateStruct->Inv.get() )
+	{
+		if ( object.exists() && ( ItemIsFirstAidKit( object.usItem ) || ItemIsMedicalKit( object.usItem ) ) )
+			return;
+	}
+
+	OBJECTTYPE kit;
+	if ( ItemIsFirstAidKit( FIRSTAIDKIT ) && ItemIsLegal( FIRSTAIDKIT ) &&
+		!RebelCommand::NeutraliseRole( pSoldier ) && CreateItem( FIRSTAIDKIT, 100, &kit ) )
+	{
+		if ( gGameExternalOptions.fEnemiesDropAllItems != 1 )
+			kit.fFlags |= OBJECT_UNDROPPABLE;
+
+		if ( PlaceObjectInSoldierCreateStruct( pCreateStruct, &kit ) )
+			pSoldier->stats.bMedical = max( pSoldier->stats.bMedical, 50 );
+	}
+}
+
 BOOLEAN TacticalCopySoldierFromCreateStruct( SOLDIERTYPE *pSoldier, SOLDIERCREATE_STRUCT *pCreateStruct )
 {
 	pSoldier->ubProfile							= NO_PROFILE;
@@ -2066,6 +2092,8 @@ BOOLEAN TacticalCopySoldierFromCreateStruct( SOLDIERTYPE *pSoldier, SOLDIERCREAT
 
 	//Generate colors for soldier based on the body type.
 	GeneratePaletteForSoldier( pSoldier, pCreateStruct->ubSoldierClass, pCreateStruct->bTeam );
+
+	EquipEnemyMedic( pSoldier, pCreateStruct );
 
 	// Copy item info over
 	pSoldier->inv = pCreateStruct->Inv;
