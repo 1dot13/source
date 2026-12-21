@@ -921,61 +921,48 @@ void fillMapColoursForAirSpace(INT32(&colorMap)[ MAXIMUM_VALID_Y_COORDINATE ][ M
 
 void fillMapColoursForSamSiteAirSpace( INT32( &colorMap )[ MAXIMUM_VALID_Y_COORDINATE ][ MAXIMUM_VALID_X_COORDINATE ] )
 {
+	// Index by the working sites in the low four bits of the coverage mask.
+	static constexpr INT32 shades[] = {
+		MAP_SHADE_BLACK, MAP_SHADE_MIX_RED, MAP_SHADE_MIX_GREEN, MAP_SHADE_MIX_RED_GREEN,
+		MAP_SHADE_MIX_BLUE, MAP_SHADE_MIX_RED_BLUE, MAP_SHADE_MIX_GREEN_BLUE, MAP_SHADE_MIX_RED_GREEN_BLUE,
+		MAP_SHADE_MIX_YELLOW, MAP_SHADE_MIX_RED_YELLOW, MAP_SHADE_MIX_GREEN_YELLOW, MAP_SHADE_MIX_RED_GREEN_YELLOW,
+		MAP_SHADE_MIX_BLUE_YELLOW, MAP_SHADE_MIX_RED_BLUE_YELLOW, MAP_SHADE_MIX_GREEN_BLUE_YELLOW, MAP_SHADE_MIX_RED_GREEN_BLUE_YELLOW
+	};
+
 	for (INT16 cnt2 = MINIMUM_VALID_Y_COORDINATE; cnt2 <= MAXIMUM_VALID_Y_COORDINATE; ++cnt2)
 	{
 		for (INT16 cnt = MINIMUM_VALID_X_COORDINATE; cnt <= MAXIMUM_VALID_X_COORDINATE; ++cnt)
 		{
-			BOOLEAN a = FALSE;
-			BOOLEAN b = FALSE;
-			BOOLEAN c = FALSE;
-			BOOLEAN d = FALSE;
-
+			UINT32 mask = 0;
+			INT32 extra = MAP_SHADE_BLACK;
+			constexpr int coverageBits = sizeof( ubSAMControlledSectors[0][0] ) * 8;
+			for (int i = 0; i < NUMBER_OF_SAMS && i < coverageBits; ++i)
 			{
-				for (int i = 0; i < NUMBER_OF_SAMS; ++i)
+				BOOLEAN working = FALSE;
+				if (!DoesSamCoverSector( i, SECTOR( cnt, cnt2 ), &working ) || !working)
+					continue;
+
+				if (i < 4)
+					mask |= 1u << i;
+				else if (mask || extra != MAP_SHADE_BLACK)
 				{
-					BOOLEAN samworking = FALSE;
-					if (DoesSamCoverSector( i, SECTOR( cnt, cnt2 ), &samworking ) && samworking)
-					{
-						if (i == 0)	a = TRUE;
-						if (i == 1)	b = TRUE;
-						if (i == 2)	c = TRUE;
-						if (i == 3)	d = TRUE;
-					}
+					// An extra site overlaps another working site.
+					extra = MAP_SHADE_LT_GREY;
+					break;
 				}
+				else
+					extra = MAP_SHADE_SAM_EXTRA + i - 4;
 			}
 
 			const auto x = cnt - MINIMUM_VALID_X_COORDINATE;
 			const auto y = cnt2 - MINIMUM_VALID_Y_COORDINATE;
-			if (a && !b && !c && !d)
-				colorMap[ y ][ x ] = MAP_SHADE_MIX_RED;
-			else if (!a && b && !c && !d)
-				colorMap[ y ][ x ] = MAP_SHADE_MIX_GREEN;
-			else if (!a && !b && c && !d)
-				colorMap[ y ][ x ] = MAP_SHADE_MIX_BLUE;
-			else if (!a && !b && !c && d)
-				colorMap[ y ][ x ] = MAP_SHADE_MIX_YELLOW;
-			else if (a && b && !c && !d)
-				colorMap[ y ][ x ] = MAP_SHADE_MIX_RED_GREEN;
-			else if (a && !b && c && !d)
-				colorMap[ y ][ x ] = MAP_SHADE_MIX_RED_BLUE;
-			else if (a && !b && !c && d)
-				colorMap[ y ][ x ] = MAP_SHADE_MIX_RED_YELLOW;
-			else if (!a && b && c && !d)
-				colorMap[ y ][ x ] = MAP_SHADE_MIX_GREEN_BLUE;
-			else if (!a && b && !c && d)
-				colorMap[ y ][ x ] = MAP_SHADE_MIX_GREEN_YELLOW;
-			else if (!a && !b && c && d)
-				colorMap[ y ][ x ] = MAP_SHADE_MIX_BLUE_YELLOW;
-			else if (a && b && c && !d)
-				colorMap[ y ][ x ] = MAP_SHADE_MIX_RED_GREEN_BLUE;
-			else if (a && b && !c && d)
-				colorMap[ y ][ x ] = MAP_SHADE_MIX_RED_GREEN_YELLOW;
-			else if (a && !b && c && d)
-				colorMap[ y ][ x ] = MAP_SHADE_MIX_RED_BLUE_YELLOW;
-			else if (!a && b && c && d)
-				colorMap[ y ][ x ] = MAP_SHADE_MIX_GREEN_BLUE_YELLOW;
-			else if (a && b && c && d)
-				colorMap[ y ][ x ] = MAP_SHADE_MIX_RED_GREEN_BLUE_YELLOW;
+			auto& shade = colorMap[y][x];
+			if (extra != MAP_SHADE_BLACK)
+				shade = extra;
+			else if (mask == 1 && !StrategicMap[SECTOR_INFO_TO_STRATEGIC_INDEX( pSamList[0] )].fEnemyControlled)
+				shade = MAP_SHADE_SAM_MINT;
+			else
+				shade = shades[mask];
 		}
 	}
 }
@@ -1887,6 +1874,25 @@ BOOLEAN InitializePalettesForMap( void )
 
 	pMapPalette[MAP_SHADE_MIX_RED_GREEN_BLUE_YELLOW]	= Create16BPPPaletteShaded( pPalette, 150, 150, 100, TRUE );
 		
+	pMapPalette[MAP_SHADE_SAM_MINT] = Create16BPPPaletteShaded( pPalette, 30, 320, 145, TRUE );
+
+	// Seven hues at four brightness levels give each extra SAM its own palette.
+	static constexpr UINT32 hues[][3] = {
+		{ 160, 30, 340 }, { 335, 145, 145 }, { 20, 155, 340 }, { 335, 215, 30 },
+		{ 330, 30, 210 }, { 90, 225, 330 }, { 175, 300, 115 }
+	};
+	static constexpr UINT32 brightness[] = { 100, 60, 120, 80 };
+	constexpr int hueCount = sizeof( hues ) / sizeof( hues[0] );
+	static_assert( hueCount * (sizeof( brightness ) / sizeof( brightness[0] )) == MAP_SHADE_MAX - MAP_SHADE_SAM_EXTRA, "Missing SAM palette" );
+	for (int shade = MAP_SHADE_SAM_EXTRA; shade < MAP_SHADE_MAX; ++shade)
+	{
+		const int i = shade - MAP_SHADE_SAM_EXTRA;
+		const auto& rgb = hues[i % hueCount];
+		const UINT32 scale = brightness[i / hueCount];
+		pMapPalette[shade] = Create16BPPPaletteShaded( pPalette, rgb[0] * scale / 100,
+			rgb[1] * scale / 100, rgb[2] * scale / 100, TRUE );
+	}
+
 	// delete image
 	DeleteVideoSurfaceFromIndex(uiTempMap);
 
@@ -8535,7 +8541,7 @@ void AddIntelAndQuestMapDataForSector( INT16 sSectorX, INT16 sSectorY, UINT8 aus
 	{
 		int sector = SECTOR( sSectorX, sSectorY );
 
-		if ( ausMapColour < MAP_SHADE_MAX )
+		if ( ausMapColour < MAP_SHADE_INTEL_MAX )
 			gMapIntelData[sector].mapcolour = ausMapColour;
 
 		if ( asSymbol >= 0 )
