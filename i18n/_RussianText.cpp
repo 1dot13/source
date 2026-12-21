@@ -6580,7 +6580,7 @@ STR16		zOptionsToggleText[] =
 	L"Только пошаговый режим",				// add forced turn mode
 	L"Новая расцветка стратег. карты",	//Alternate Strategy-Map Colors //Change color scheme of Strategic Map
 	L"Заметная летящая пуля",				// Show alternate bullet graphics (tracers)
-	L"Новая анимация экипировки",
+	L"Показать снаряжение бойцов",
 	L"Показать ранг бойца",						// shows mercs ranks
 	L"Показать снаряжение на голове",				//Show Face gear graphics
 	L"Показать иконки снаряжения",

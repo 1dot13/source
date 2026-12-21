@@ -6592,7 +6592,7 @@ STR16		zOptionsToggleText[] =
 	L"Mode tour par tour forcé",			// add forced turn mode
 	L"Couleur alternative carte",		// Change color scheme of Strategic Map
 	L"Montrer tirs alternatifs",			// Show alternate bullet graphics (tracers)
-	L"Logical Bodytypes",
+	L"Afficher l'équipement porté",
 	L"Afficher grade du mercenaire",						// shows mercs ranks
 	L"Afficher équip. sur portrait",
 	L"Afficher icônes sur portrait",
@@ -6713,7 +6713,7 @@ STR16	zOptionsScreenHelpText[] =
 	L"Si cette option est activée et que des ennemis sont présents,\nle mode tour par tour est actif tant qu'il reste \ndes ennemis dans le secteur (|C|T|R|L+|T).",	// add forced turn mode
 	L"Si activé, la carte stratégique sera colorée différemment selon l'exploration.",
 	L"Si activé, le graphisme des tirs alternatifs sera affiché quand vous tirerez.",
-	L"When ON, mercenary body graphic can change along with equipped gear.",	// TODO.Translate
+	L"Si cette option est activée, l'apparence des mercenaires peut changer selon l'équipement porté.",
 	L"Si activée, le grade sera affiché devant le nom du merc. dans la carte stratégique.",
 	L"Si activé, vous verrez l'équipement du mercenaire à travers son portrait.",
 	L"Si activé, vous verrez les icônes correspondant à l'équipement porté en bas à droite du portrait.",
