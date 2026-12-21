@@ -1,6 +1,7 @@
 	#include "sgp.h"
 	#include "Soldier Profile.h"
 	#include "Food.h"
+	#include "Game Clock.h"
 	#include "Items.h"
 	#include "Morale.h"
 	#include "Points.h"
@@ -762,6 +763,8 @@ void HourlyFoodUpdate( void )
 {
 	SoldierID bMercID, bLastTeamID;
 	SOLDIERTYPE * pSoldier = NULL;
+	const INT32 damageThreshold = FoodMoraleMods[FOOD_VERY_LOW].bThreshold;
+	bool warned = false;
 
 	bMercID = gTacticalStatus.Team[ gbPlayerNum ].bFirstID;
 	bLastTeamID = gTacticalStatus.Team[ gbPlayerNum ].bLastID;
@@ -773,12 +776,37 @@ void HourlyFoodUpdate( void )
 		//if the merc is active, and in Arulco
 		if ( pSoldier && pSoldier->bActive && !AM_AN_EPC(pSoldier) && pSoldier->ubProfile != ROBOT && !IsVehicle(pSoldier) && !(pSoldier->bAssignment == IN_TRANSIT || pSoldier->bAssignment == ASSIGNMENT_DEAD ) )
 		{			
+			const INT32 previousFood = pSoldier->bFoodLevel;
+			const INT32 previousDrink = pSoldier->bDrinkLevel;
+
 			// digestion
 			HourlyFoodSituationUpdate( pSoldier );
 
 			// if hungry, eat something automatically from the inventory
 			HourlyFoodAutoDigestion( pSoldier );
+
+			// The player cannot feed mercs on these assignments.
+			if ( pSoldier->bAssignment == ASSIGNMENT_POW || pSoldier->bAssignment == ASSIGNMENT_MINIEVENT || pSoldier->bAssignment == ASSIGNMENT_REBELCOMMAND )
+				continue;
+
+			// Warn only on entering the damage range, after automatic meals and drinks.
+			if ( previousFood > damageThreshold && pSoldier->bFoodLevel <= damageThreshold )
+			{
+				ScreenMsg( FONT_MCOLOR_LTRED, MSG_INTERFACE, L"%s - %s - %s", pSoldier->GetName(), pMapScreenStatusStrings[7], TacticalStr[INSPECT_RESULT_HIGH_DANGER] );
+				warned = true;
+			}
+			if ( previousDrink > damageThreshold && pSoldier->bDrinkLevel <= damageThreshold )
+			{
+				ScreenMsg( FONT_MCOLOR_LTRED, MSG_INTERFACE, L"%s - %s - %s", pSoldier->GetName(), pMapScreenStatusStrings[6], TacticalStr[INSPECT_RESULT_HIGH_DANGER] );
+				warned = true;
+			}
 		}
+	}
+
+	if ( warned && IsTimeCompressionOn() )
+	{
+		StopTimeCompression();
+		InterruptTime();
 	}
 }
 
