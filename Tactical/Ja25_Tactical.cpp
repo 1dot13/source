@@ -854,11 +854,11 @@ void HandlePowerGenAlarm()
 			//
 			if( gubFact[ FACT_PLAYER_KNOWS_ABOUT_FAN_STOPPING ] )
 			{
-				INT16 bID = RandomSoldierIdFromNewMercsOnPlayerTeam();
+				SoldierID bID = RandomSoldierIdFromNewMercsOnPlayerTeam();
 
-				if( bID != -1 )
+				if( bID != NOBODY )
 				{
-					TacticalCharacterDialogue( &Menptr[ bID ], QUOTE_HATED_2_ON_TEAM_LONGTIMETOHATE );
+					TacticalCharacterDialogue( bID, QUOTE_HATED_2_ON_TEAM_LONGTIMETOHATE );
 				}
 			}
 			else
