@@ -6617,6 +6617,9 @@ void HandleStrategicDiseaseAndBurial()
 								pSoldier->sSectorX == sX && pSoldier->sSectorY == sY && !pSoldier->bSectorZ && EnoughTimeOnAssignment( pSoldier ) )
 							{
 								StatChange( pSoldier, STRAMT, 8, FALSE );
+
+								if ( !pSectorInfo->usNumCorpses )
+									AssignmentDone( pSoldier, FALSE, FALSE );
 							}
 						}
 					}
