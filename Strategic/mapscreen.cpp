@@ -10815,17 +10815,11 @@ void AbortMovementPlottingMode( void )
 	
 	if ( fPlotForMilitia )
 	{
-		if ( gMilitiaPath[gMilitiaGroupId].sGroupid > -1 )
-		{
-			DissolveMilitiaGroup( (UINT8)gMilitiaPath[gMilitiaGroupId].sGroupid );
-		}
-
-		MilitiaplotFinish( );
-
+		// RestorePreviousPaths has already reinstated the group's orders.
+		// Only return militia to the sector if they have no movement orders.
+		MilitiaplotFinish();
 		fPlotForMilitia = FALSE;
 	}
-
-	gMilitiaPath[gMilitiaGroupId].path = NULL;
 
 	// tell player the route was UNCHANGED
 	MapScreenMessage( FONT_MCOLOR_LTYELLOW, MSG_MAP_UI_POSITION_MIDDLE, pMapPlotStrings[ 2 ] );
@@ -16351,30 +16345,8 @@ void DestinationPlottingCompleted( void )
 	SetSelectedDestChar( -1 );
 	giDestHighLine = -1;
 	
-	// Flugente: add militia from the starting sector to the group
 	if ( fPlotForMilitia )
 	{
-		if ( gbWorldSectorZ <= 0 && gMilitiaPath[gMilitiaGroupId].sGroupid > -1 )
-		{
-			GROUP* pGroup = GetGroup( (UINT8)gMilitiaPath[gMilitiaGroupId].sGroupid );
-
-			// If this group has size 0, we assume that we are starting a new path - so pick up militia.
-			// If it already has members, do not do that
-			if ( pGroup && pGroup->usGroupTeam == MILITIA_TEAM )//&& pGroup->ubGroupSize == 0 )
-			{
-				/*SECTORINFO *pSector = &SectorInfo[SECTOR( pGroup->ubSectorX, pGroup->ubSectorY )];
-
-				pGroup->pEnemyGroup->ubNumAdmins = pSector->ubNumberOfCivsAtLevel[0];
-				pGroup->pEnemyGroup->ubNumTroops = pSector->ubNumberOfCivsAtLevel[1];
-				pGroup->pEnemyGroup->ubNumElites = pSector->ubNumberOfCivsAtLevel[2];
-				pSector->ubNumberOfCivsAtLevel[0] = 0;
-				pSector->ubNumberOfCivsAtLevel[1] = 0;
-				pSector->ubNumberOfCivsAtLevel[2] = 0;*/
-
-				pGroup->ubGroupSize = pGroup->pEnemyGroup->ubNumAdmins + pGroup->pEnemyGroup->ubNumTroops + pGroup->pEnemyGroup->ubNumElites;
-			}
-		}
-
 		MilitiaplotFinish();
 
 		fPlotForMilitia = FALSE;
@@ -17359,7 +17331,7 @@ BOOLEAN RequestGiveMilitiaNewDestination( void )
 
 				gMilitiaGroupId = internalslot;
 
-				gNewMilitiaGroupId = gMilitiaPath[gMilitiaGroupId].sGroupid;
+				gNewMilitiaGroupId = 0;
 				
 				// yes, we intentionally use a different sector number here
 				gMilitiaPlotStartSector = CALCULATE_STRATEGIC_INDEX( sSelMapX, sSelMapY );
@@ -17381,7 +17353,7 @@ BOOLEAN RequestGiveMilitiaNewDestination( void )
 	// change cursor to the helicopter
 	SetUpCursorForStrategicMap( );
 
-	// remember the helicopter's current path so we can restore it if need be
+	// Save the route for the selected group in case the edit is cancelled.
 	gpMilitiaPreviousMercPath = CopyPaths( gMilitiaPath[gMilitiaGroupId].path, gpMilitiaPreviousMercPath );
 
 	return TRUE;
@@ -17507,32 +17479,63 @@ BOOLEAN MilitiaPlotStart( )
 	return TRUE;
 }
 
-// when finished plotting, set up other things
+static void FinishMilitiaGroup( UINT8 slot )
+{
+	MILITIA_PATH& route = gMilitiaPath[slot];
+	if ( route.sGroupid < 0 )
+		return;
+
+	GROUP* group = GetGroup( (UINT8)route.sGroupid );
+	if ( !group || group->usGroupTeam != MILITIA_TEAM )
+		return;
+
+	// The group box changes rank counts even if the player cancels the route edit.
+	const auto& ranks = *group->pEnemyGroup;
+	group->ubGroupSize = ranks.ubNumAdmins + ranks.ubNumTroops + ranks.ubNumElites;
+
+	const bool hasDestination = (group->ubNextX || group->ubNextY) &&
+		(group->ubNextX != group->ubSectorX || group->ubNextY != group->ubSectorY);
+	if ( group->ubGroupSize && hasDestination )
+		return;
+
+	// This also frees the map path and cancels any pending arrival.
+	DissolveMilitiaGroup( group->ubGroupID );
+	route.sGroupid = -1;
+	fDeletedNode = TRUE;
+}
+
+void SelectMilitiaGroupForPlotting( UINT8 slot )
+{
+	if ( !fPlotForMilitia || slot >= MILITIA_PATROLS_MAX || slot == gMilitiaGroupId )
+		return;
+
+	// Each group needs its own original route when the player switches rows.
+	RestorePreviousPaths();
+	if ( gMilitiaPath[gMilitiaGroupId].sGroupid != gNewMilitiaGroupId )
+		FinishMilitiaGroup( gMilitiaGroupId );
+
+	gMilitiaGroupId = slot;
+	gpMilitiaPreviousMercPath = CopyPaths( gMilitiaPath[slot].path, gpMilitiaPreviousMercPath );
+	fDeletedNode = TRUE;
+	fMapPanelDirty = TRUE;
+}
+
 void MilitiaplotFinish()
 {
 	gMilitiaPlotStartSector = 0;
 
-	// destroy militia group if empty and not moving
-	if ( gMilitiaPath[gMilitiaGroupId].sGroupid > -1 )
+	// A temporary group can be left behind when the player selects another row.
+	if ( gNewMilitiaGroupId )
 	{
-		GROUP* pGroup = GetGroup( (UINT8)gMilitiaPath[gMilitiaGroupId].sGroupid );
-
-		// if the group has no members, or if it is not given any movement orders, destroy it 
-		if ( pGroup && pGroup->usGroupTeam == MILITIA_TEAM 
-			 && (!pGroup->ubGroupSize || (pGroup->ubNextX == pGroup->ubSectorX && pGroup->ubNextY == pGroup->ubSectorY) || (pGroup->ubNextX == 0 && pGroup->ubNextY == 0) ) )
-		{
-			StrategicAddMilitiaToSector( pGroup->ubSectorX, pGroup->ubSectorY, GREEN_MILITIA, pGroup->pEnemyGroup->ubNumAdmins );
-			StrategicAddMilitiaToSector( pGroup->ubSectorX, pGroup->ubSectorY, REGULAR_MILITIA, pGroup->pEnemyGroup->ubNumTroops );
-			StrategicAddMilitiaToSector( pGroup->ubSectorX, pGroup->ubSectorY, ELITE_MILITIA, pGroup->pEnemyGroup->ubNumElites );
-
-			RemovePGroup( pGroup );
-
-			gMilitiaPath[gMilitiaGroupId].sGroupid = -1;
-
-			gMilitiaGroupId = 0;
-			gNewMilitiaGroupId = 0;
-		}
+		const INT16 slot = GetMilitiaPathSlot( gNewMilitiaGroupId );
+		if ( slot >= 0 && slot != gMilitiaGroupId )
+			FinishMilitiaGroup( (UINT8)slot );
+		gNewMilitiaGroupId = 0;
 	}
+
+	FinishMilitiaGroup( gMilitiaGroupId );
+	if ( gMilitiaPath[gMilitiaGroupId].sGroupid < 0 )
+		gMilitiaGroupId = 0;
 }
 
 // if this group is a militia travel group, return its slot, othewise return -1
