@@ -20,7 +20,6 @@ set(TileEngineSrc
 "${CMAKE_CURRENT_SOURCE_DIR}/Render Z.cpp"
 "${CMAKE_CURRENT_SOURCE_DIR}/renderworld.cpp"
 "${CMAKE_CURRENT_SOURCE_DIR}/SaveLoadMap.cpp"
-"${CMAKE_CURRENT_SOURCE_DIR}/Shade Table Util.cpp"
 "${CMAKE_CURRENT_SOURCE_DIR}/Simple Render Utils.cpp"
 "${CMAKE_CURRENT_SOURCE_DIR}/Smell.cpp"
 "${CMAKE_CURRENT_SOURCE_DIR}/SmokeEffects.cpp"
