@@ -7010,6 +7010,12 @@ BOOLEAN CanPlayerUseRocketRifle( SOLDIERTYPE *pSoldier, BOOLEAN fDisplay )
 	return( TRUE );
 }
 
+bool IsPrisonerRestraint( const SOLDIERTYPE* pSoldier, UINT16 usItem )
+{
+	// Capture consumes binder kits but places reusable cuffs in the prisoner's inventory.
+	return (pSoldier->usSoldierFlagMask & SOLDIER_POW) && HasItemFlag( usItem, HANDCUFFS ) && Item[usItem].usItemClass != IC_KIT;
+}
+
 /**
 * jackaians: pretty bad function. Create an artificial ItemPool, where
 * iItemIndex is not the index in the world, but is used to store the index
@@ -7037,8 +7043,7 @@ UINT8 StealItems(SOLDIERTYPE* pSoldier,SOLDIERTYPE* pOpponent, UINT8* ubIndexRet
 			// Is the enemy collapsed
 			if ( pOpponent->stats.bLife < OKLIFE || pOpponent->bCollapsed || (pOpponent->usSoldierFlagMask & SOLDIER_POW) )
 			{
-				// We can steal any of his items in the inventory
-				fStealItem = TRUE;
+				fStealItem = !IsPrisonerRestraint( pOpponent, pObject->usItem );
 			}
 			else
 			{

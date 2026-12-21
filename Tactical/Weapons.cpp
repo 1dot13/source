@@ -4390,7 +4390,8 @@ BOOLEAN UseHandToHand( SOLDIERTYPE *pSoldier, INT32 sTargetGridNo, BOOLEAN fStea
 			// Do we have luck on stealing?
 			else if ( iDiceRoll < iHitChance && iHitChance > 0 )
 			{
-				if ( pTargetSoldier->inv[HANDPOS].exists() == true )
+				if ( pTargetSoldier->inv[HANDPOS].exists() &&
+					!IsPrisonerRestraint( pTargetSoldier, pTargetSoldier->inv[HANDPOS].usItem ) )
 				{
 					UINT16 usOldItemTarget = pTargetSoldier->inv[HANDPOS].usItem;
 
