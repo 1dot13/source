@@ -56,6 +56,7 @@
 #include "interface Dialogue.h"
 #include "mercs.h"
 #include "ub_config.h"
+#include "Soldier Add.h"
 #endif
 
 
@@ -92,6 +93,46 @@ static BOOLEAN DelayEventIfBattleInProgress( STRATEGICEVENT *pEvent )
 	}
 	return FALSE;
 }
+
+#ifdef JA2UB
+// UB uses one-time contracts and does not schedule MercDailyUpdate.
+// Its midnight site update still runs, including in existing saves.
+static void UpdateUBMercAvailability()
+{
+	if ( GetWorldDay() <= 1 )
+		return;
+
+	BOOLEAN fReplyDue = FALSE;
+	for ( UINT8 id = 0; id < NUM_PROFILES; ++id )
+	{
+		MERCPROFILESTRUCT& profile = gMercProfiles[id];
+		if ( !IsProfileIdAnAimOrMERCMerc( id ) ||
+			( profile.bMercStatus != MERC_WORKING_ELSEWHERE && profile.bMercStatus != MERC_RETURNING_HOME && profile.bMercStatus != MERC_OK ) )
+			continue;
+
+		if ( !profile.uiDayBecomesAvailable && !profile.ubDaysOfMoraleHangover )
+			continue;
+
+		const UINT8 partner = GetMercSwapPartner( id );
+		if ( IsMercOnTeam( id, FALSE, FALSE ) || ( partner != NO_PROFILE && IsMercOnTeam( partner, FALSE, FALSE ) ) )
+			continue;
+
+		if ( profile.ubDaysOfMoraleHangover > 0 )
+			--profile.ubDaysOfMoraleHangover;
+
+		if ( profile.uiDayBecomesAvailable > 0 && --profile.uiDayBecomesAvailable == 0 )
+		{
+			profile.bMercStatus = MERC_OK;
+			if ( profile.ubMiscFlags3 & PROFILE_MISC_FLAG3_PLAYER_LEFT_MSG_FOR_MERC_AT_AIM )
+				fReplyDue = TRUE;
+		}
+	}
+
+	// During repairs, the laptop quest sends pending replies when it ends.
+	if ( fReplyDue && ( !gGameUBOptions.LaptopQuestEnabled || gubQuest[QUEST_FIX_LAPTOP] != QUESTINPROGRESS ) )
+		HandleAddingAnyAimAwayEmailsWhenLaptopGoesOnline();
+}
+#endif
 
 BOOLEAN ExecuteStrategicEvent( STRATEGICEVENT *pEvent )
 {
@@ -202,6 +243,9 @@ BOOLEAN ExecuteStrategicEvent( STRATEGICEVENT *pEvent )
 		// Also if the player hasn't paid for a while Specks will start sending e-mails to the player
 		case EVENT_DAILY_UPDATE_OF_MERC_SITE:
 			DailyUpdateOfMercSite( (UINT16)GetWorldDay() );
+#ifdef JA2UB
+			UpdateUBMercAvailability();
+#endif
 			break;
 	case EVENT_DAY3_ADD_EMAIL_FROM_SPECK:
 			// WANNE: This fixes the bug, that Speck did not sent the email on Day 3, when MERC_WEBSITE_ALL_MERCS_AVAILABLE = TRUE!
