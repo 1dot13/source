@@ -72,6 +72,7 @@ namespace LogicalBodyTypes {
 			data->criterionType = 0;
 			int ord;
 			data->criterionName = name;
+			data->criterionText.clear();
 			std::string enumeratorString = "Filter::REQ_";
 			enumeratorString += name;
 			if (EnumeratorDB::Instance().GetEnumeratorByStr("IntegerFilterCriterionTypes", enumeratorString.c_str(), ord)) {
@@ -142,6 +143,7 @@ namespace LogicalBodyTypes {
 		switch (data->state) {
 		case E_CRITERION:
 			if (strcmp(name, data->criterionName.c_str()) == 0) {
+				AddCriterion(data);
 				data->state = E_OPERATION;
 				break;
 			}
@@ -171,13 +173,22 @@ namespace LogicalBodyTypes {
 	}
 
 	void XMLCALL FilterDB::CharacterDataHandle(void* userData, const XML_Char* str, int len) {
-		ParseData* data = (ParseData*)userData;
-		switch (data->state) {
-		case E_CRITERION:
-			// TODO: trim character data!
-			char* text = new char[len + 1];
-			strncpy(text, str, len);
-			text[len] = '\0';
+		ParseData* data = static_cast<ParseData*>(userData);
+		// Expat can split one value across callbacks, for example at an XML entity.
+		if (data->state == E_CRITERION) {
+			data->criterionText.append(str, len);
+		}
+	}
+
+	void FilterDB::AddCriterion(ParseData* data) {
+		std::string& value = data->criterionText;
+		if (!value.empty()) {
+			constexpr char whitespace[] = " \t\r\n";
+			value.erase(0, value.find_first_not_of(whitespace));
+			if (!value.empty()) {
+				value.erase(value.find_last_not_of(whitespace) + 1);
+			}
+			char* text = value.data();
 			if (data->criterionType & Filter::_TYPE_STRING) {
 				STR16 wStr = NULL;
 				int len = MultiByteToWideChar(CP_UTF8, 0, text, -1, wStr, 0);
@@ -185,10 +196,10 @@ namespace LogicalBodyTypes {
 				MultiByteToWideChar(CP_UTF8, 0, text, -1, wStr, len);
 				if (data->criterionType & Filter::_TYPE_LIST) {
 					Filter::StringList list;
-					wchar_t* token = wcstok(wStr, L", ");
+					wchar_t* token = wcstok(wStr, L", \t\r\n");
 					while (token != NULL) {
 						list.push_back(token);
-						token = wcstok(NULL, L", ");
+						token = wcstok(NULL, L", \t\r\n");
 					}
 					data->currentFilter->AddCriterion(data->operationFlags | data->criterionType, list);
 				}
@@ -200,19 +211,17 @@ namespace LogicalBodyTypes {
 			else if (data->criterionType & Filter::_TYPE_INTEGER) {
 				if ((data->criterionType & Filter::_TYPE_LIST) || (data->criterionType & Filter::_TYPE_PAIR)) {
 					Filter::NumberList list;
-					char* token = strtok(text, ", ");
+					char* token = strtok(text, ", \t\r\n");
 					while (token != NULL) {
 						INT32 val;
 						if (!ConvertStringToINT32(token, &val)) {
-							delete text;
 							throw XMLParseException("Invalid value!", data->criterionName.c_str(), data->pParser);
 						}
 						list.push_back(val);
-						token = strtok(NULL, ", ");
+						token = strtok(NULL, ", \t\r\n");
 					}
 					if (data->criterionType & Filter::_TYPE_PAIR) {
 						if (list.size() != 2) {
-							delete text;
 							throw XMLParseException("Exactly 2 operands must be specified for 'between' operator!", data->criterionName.c_str(), data->pParser);
 						}
 						data->currentFilter->AddCriterion(data->operationFlags | data->criterionType, list.front(), list.back());
@@ -224,7 +233,6 @@ namespace LogicalBodyTypes {
 				else {
 					INT32 val;
 					if (!ConvertStringToINT32(text, &val)) {
-						delete text;
 						throw XMLParseException("Invalid value!", data->criterionName.c_str(), data->pParser);
 					}
 					data->currentFilter->AddCriterion(data->operationFlags | data->criterionType, val);
@@ -240,7 +248,6 @@ namespace LogicalBodyTypes {
 					data->currentFilter->AddCriterion(data->operationFlags | data->criterionType, ord);
 				}
 				else {
-					delete text;
 					throw XMLParseException("Can't find specified enumerator!", data->criterionName.c_str(), data->pParser);
 				}
 			}
@@ -251,8 +258,6 @@ namespace LogicalBodyTypes {
 				}
 				data->currentFilter->AddCriterion(data->operationFlags | data->criterionType, f);
 			}
-			delete text;
-			break;
 		}
 	}
 
