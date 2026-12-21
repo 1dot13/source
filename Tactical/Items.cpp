@@ -10861,8 +10861,7 @@ void GetRecoil( SOLDIERTYPE *pSoldier, OBJECTTYPE *pObj, FLOAT *bRecoilX, FLOAT 
 
 	// Flugente: get weapon actually used (might be an underbarrel shotgun)
 	OBJECTTYPE* pObjUsed = pSoldier->GetUsedWeapon(pObj);
-	OBJECTTYPE* pObjUsedInHand = pSoldier->GetUsedWeapon( &(pSoldier->inv[HANDPOS]) );
- 
+
 	// silversurfer: The first bullet should never return recoil. If function CalcPreRecoilOffset( ) in LOS.cpp wants to know
 	// what recoil to expect for the second bullet in the volley it should ask for the second bullet and does so from now on.
 	// ubRecoilDelay is 0 for almost all weapons so we need to have a failsafe here for the first bullet.
@@ -10884,15 +10883,13 @@ void GetRecoil( SOLDIERTYPE *pSoldier, OBJECTTYPE *pObj, FLOAT *bRecoilX, FLOAT 
 		*bRecoilX *= gItemSettings.fRecoilXModifierGun[ Weapon[ pObj->usItem ].ubWeaponType ];
 		*bRecoilY *= gItemSettings.fRecoilYModifierGun[ Weapon[ pObj->usItem ].ubWeaponType ];
 	}
-	// Apply a percentage-based modifier. This can increase or decrease BOTH axes. At most, it can eliminate
-	// recoil on the gun.
 
-	//INT16 sPercentRecoilModifier = GetPercentRecoilModifier( pObj );
-	INT16 sPercentRecoilModifier = __max(-100, (GetBasePercentRecoilModifier( pObjUsed ) + GetAttachmentPercentRecoilModifier( pObjUsedInHand ) ));
-
-
-	*bRecoilX *= ( (FLOAT)( 100 + sPercentRecoilModifier ) / 100 );
-	*bRecoilY *= ( (FLOAT)( 100 + sPercentRecoilModifier ) / 100 );
+	// The caller may be firing the off hand or comparing a gun in the inventory.
+	// Take attachment modifiers from the same weapon as the corresponding base values.
+	const INT32 iPercentRecoilModifier = GetBasePercentRecoilModifier( pObjUsed ) + GetAttachmentPercentRecoilModifier( pObjUsed );
+	const FLOAT fRecoilScale = __max( 0, 100 + iPercentRecoilModifier ) / 100.0f;
+	*bRecoilX *= fRecoilScale;
+	*bRecoilY *= fRecoilScale;
 
 	// Apply a flat modifier. This acts on either axis, and if powerful enough can "reverse polarity" of either
 	// axis recoil. For instance, it can make a gun that normally pulls LEFT start pulling RIGHT instead.
@@ -10900,13 +10897,8 @@ void GetRecoil( SOLDIERTYPE *pSoldier, OBJECTTYPE *pObj, FLOAT *bRecoilX, FLOAT 
 	FLOAT bRecoilAdjustX = 0;
 	FLOAT bRecoilAdjustY = 0;
 
-	//GetFlatRecoilModifier( pObj, &bRecoilAdjustX, &bRecoilAdjustY );
 	GetBaseFlatRecoilModifier( pObj, &bRecoilAdjustX, &bRecoilAdjustY );
-	GetAttachmentFlatRecoilModifier( &pSoldier->inv[HANDPOS], &bRecoilAdjustX, &bRecoilAdjustY);
-	//JMich TODO: Currently no check for dual wielding
-	// silversurfer: I don't think that we need a check for dual wielding here. This function is supposed to return weapon recoil value.
-	// It doesn't matter if this gun is wielded by someone else, with right, left hand or with the toes. The gun always produces the same recoil.
-	// Controlling recoil when firing two guns is more difficult but this should be checked outside this function.
+	GetAttachmentFlatRecoilModifier( pObj, &bRecoilAdjustX, &bRecoilAdjustY );
 
 	*bRecoilX = __max(0, *bRecoilX + bRecoilAdjustX);
 	*bRecoilY = __max(0, *bRecoilY + bRecoilAdjustY);
