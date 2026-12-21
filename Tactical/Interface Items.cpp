@@ -2314,8 +2314,8 @@ void addAmmoToPocketPopup( SOLDIERTYPE *pSoldier, INT16 sPocket, POPUP* popup )
 					if (lbePocket != -1)
 					{
 						const UINT16 ammoLeft = box->objectStack.begin()->data.ubShotsLeft;
-						const UINT8 maxPerPocket = LBEPocketType[lbePocket].ItemCapacityPerSize[item.ItemSize];
-						capacity = min(maxPerPocket, UINT8(ammoLeft / magSize));
+						const int maxPerPocket = LBEPocketType[lbePocket].ItemCapacityPerSize[item.ItemSize];
+						capacity = static_cast<UINT8>(min(maxPerPocket, ammoLeft / magSize));
 					}
 					else if (!CanItemFitInPosition(pSoldier, box, sPocket, FALSE))
 					{
