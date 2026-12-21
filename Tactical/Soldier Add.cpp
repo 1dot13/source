@@ -1318,7 +1318,12 @@ BOOLEAN InternalAddSoldierToSector(SoldierID ubID, BOOLEAN fCalculateDirection, 
 
 		//Add
 		if(gTacticalStatus.uiFlags & LOADING_SAVED_GAME || (pSoldier->ubStrategicInsertionCode == INSERTION_CODE_GRIDNO && !gfHandleHeli && !gfEnteredFromTacticalPlacement))
-			AddSoldierToSectorGridNo( pSoldier, sGridNo, pSoldier->ubDirection, TRUE, -1, 0);//shadooow: hack to make sure animations aren't changed
+		{
+			// Keep the stored animation, but face away from the exit on a fresh traversal.
+			const BOOLEAN fLeavingExit = !(gTacticalStatus.uiFlags & LOADING_SAVED_GAME) &&
+				!TileIsOutOfBounds( sExitGridNo ) && sExitGridNo != sGridNo;
+			AddSoldierToSectorGridNo( pSoldier, sGridNo, fLeavingExit ? ubDirection : pSoldier->ubDirection, TRUE, -1, 0 );
+		}
 		else
 			AddSoldierToSectorGridNo( pSoldier, sGridNo, ubDirection, fUseAnimation, usAnimState, usAnimCode );
 
