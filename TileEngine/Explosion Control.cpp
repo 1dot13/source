@@ -4766,7 +4766,13 @@ void SetOffBombsByFrequency( SoldierID ubID, INT8 bFrequency )
 							// remove old item
 							RemoveItemFromPool( sGridNo, gWorldBombs[uiWorldBombIndex].iItemIndex, ubLevel );
 
-							// TODO remove bomb from queue...
+							// A pending entry still refers to the old bomb slot, which can be reused.
+							// Let HandleExplosionQueue finish the remaining entries and release the UI.
+							for (UINT8 i = 0; i < gubElementsOnExplosionQueue; ++i)
+							{
+								if (gExplosionQueue[i].uiWorldBombIndex == uiWorldBombIndex)
+									gExplosionQueue[i].fExists = FALSE;
+							}
 						}
 					}
 				}
