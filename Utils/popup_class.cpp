@@ -1782,11 +1782,7 @@ BOOLEAN registerPopupRegion(UINT16 rID, UINT32 cID)
 	}
 	*/
 
-	PopupIndex * pi = new PopupIndex;
-	pi->regionId = rID;
-	pi->classId = cID;
-
-	gPopupRegionIndex.push_back(*pi); // FIXME: memory leak
+	gPopupRegionIndex.push_back({ rID, cID });
 	gPopupRegionIndexCounter++;
 
 	return TRUE;
