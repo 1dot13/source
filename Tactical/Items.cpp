@@ -10799,6 +10799,22 @@ INT32 GetObjectModifier( SOLDIERTYPE* pSoldier, OBJECTTYPE *pObj, UINT8 ubStance
 	return (iModifier);
 }
 
+// Only the weapon can use a rested stance. Armour follows the shooter's actual stance.
+INT32 GetShootingModifier( SOLDIERTYPE *pSoldier, OBJECTTYPE *pWeapon, UINT8 ubWeaponStance, UINT8 usType )
+{
+	INT32 iModifier = GetObjectModifier( pSoldier, pWeapon, ubWeaponStance, usType );
+	const UINT8 ubStance = gAnimControl[ pSoldier->usAnimState ].ubEndHeight;
+
+	for ( int slot = HELMETPOS; slot <= LEGPOS; ++slot )
+	{
+		OBJECTTYPE *pArmour = &pSoldier->inv[slot];
+		if ( pArmour->exists() && ( Item[pArmour->usItem].usItemClass & IC_ARMOUR ) )
+			iModifier += GetObjectModifier( pSoldier, pArmour, ubStance, usType );
+	}
+
+	return __max( -100, iModifier );
+}
+
 INT32 GetAimLevelsTraitModifier( SOLDIERTYPE *pSoldier, OBJECTTYPE *pObj )
 {
 	INT8 ubSkillModifier = 0;

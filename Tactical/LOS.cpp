@@ -9852,7 +9852,7 @@ UINT32 CalcCounterForceAccuracy(SOLDIERTYPE *pShooter, OBJECTTYPE *pWeapon, UINT
 						gGameCTHConstants.RECOIL_COUNTER_ACCURACY_EXP_LEVEL;
 	iCounterForceAccuracy /= iDivisor;
 
-	// Add the effects from the weapon and its attachments. A foregrip or bipod are very useful for this.
+	// Add the effects from the weapon, worn armour and their attachments.
 	// Attachment bonuses are applied as a percentage to the accuracy of the shooter.
 
 	UINT8 stance = gAnimControl[ pShooter->usAnimState ].ubEndHeight;
@@ -9861,8 +9861,8 @@ UINT32 CalcCounterForceAccuracy(SOLDIERTYPE *pShooter, OBJECTTYPE *pWeapon, UINT
 	if ( gGameExternalOptions.fWeaponResting && pShooter->IsWeaponMounted() )
 		stance = ANIM_PRONE;
 
-	INT32 moda = GetObjectModifier( pShooter, pWeapon, stance, ITEMMODIFIER_COUNTERFORCEACCURACY );
-	INT32 modb = GetObjectModifier( pShooter, pWeapon, gAnimControl[ pShooter->usAnimState ].ubEndHeight, ITEMMODIFIER_COUNTERFORCEACCURACY );
+	INT32 moda = GetShootingModifier( pShooter, pWeapon, stance, ITEMMODIFIER_COUNTERFORCEACCURACY );
+	INT32 modb = GetShootingModifier( pShooter, pWeapon, gAnimControl[ pShooter->usAnimState ].ubEndHeight, ITEMMODIFIER_COUNTERFORCEACCURACY );
 	INT32 iModifier = (INT32)((gGameExternalOptions.ubProneModifierPercentage * moda + (100 - gGameExternalOptions.ubProneModifierPercentage) * modb)/100);
 
 	UINT32 uiCounterForceAccuracy = (UINT32)(iCounterForceAccuracy + ((iCounterForceAccuracy * iModifier) / 100));
