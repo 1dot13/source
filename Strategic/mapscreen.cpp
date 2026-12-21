@@ -13182,6 +13182,38 @@ void HandleSpontanousTalking(	)
 	}
 }
 
+// Militia keep their full map path as they travel. Replaying a completed leg
+// can skip the current sector at a turn and join two diagonal neighbours.
+static void RebuildMilitiaWaypoints( MILITIA_PATH& route )
+{
+	// Trimming or restoring the path can free the node cached by TraceCharAnimatedRoute.
+	fDeletedNode = TRUE;
+
+	GROUP* group = GetGroup( (UINT8)route.sGroupid );
+	if ( !group || group->usGroupTeam != MILITIA_TEAM )
+		return;
+
+	// The map path starts one node before waypoint zero. Use the progress
+	// index to distinguish multiple visits to the same sector on a loop.
+	PathStPtr current = route.path;
+	for ( UINT8 i = 0; current && i < group->ubNextWaypointID; ++i )
+		current = current->pNext;
+
+	if ( current && current->uiSectorId == CALCULATE_STRATEGIC_INDEX( group->ubSectorX, group->ubSectorY ) )
+	{
+		while ( route.path != current )
+			route.path = RemoveHeadFromStrategicPath( route.path );
+	}
+	else
+	{
+		// An edited or older path can have a different number of leading nodes.
+		route.path = ClearStrategicPathListBeforeThisSector( route.path, group->ubSectorX, group->ubSectorY, route.sGroupid );
+	}
+
+	RebuildWayPointsForGroupPath( route.path, route.sGroupid );
+}
+
+
 BOOLEAN CheckIfClickOnLastSectorInPath( INT16 sX, INT16 sY )
 {
 	PathStPtr *ppMovePath = NULL;
@@ -13219,26 +13251,12 @@ BOOLEAN CheckIfClickOnLastSectorInPath( INT16 sX, INT16 sY )
 	}
 	else if ( fPlotForMilitia )
 	{
-		// helicopter route confirmed
-		if ( gMilitiaPath[gMilitiaGroupId].sGroupid > -1 && CALCULATE_STRATEGIC_INDEX(sX, sY) == GetLastSectorOfMilitiaPath( ) )
+		MILITIA_PATH& route = gMilitiaPath[gMilitiaGroupId];
+		if ( route.sGroupid > -1 && CALCULATE_STRATEGIC_INDEX(sX, sY) == GetLastSectorOfMilitiaPath( ) )
 		{
-			// rebuild waypoints
-			ppMovePath = &( gMilitiaPath[gMilitiaGroupId].path );
-
-			// if our current sector is in our path, and we are not moving, we can obviously delete what came before it from the path
-			// (this was added as there were occasions where the previous path was not properly cleared even though the group was no longer travelling)
-			GROUP* pGroup = GetGroup( (UINT8)gMilitiaPath[gMilitiaGroupId].sGroupid );
-
-			if ( pGroup && pGroup->usGroupTeam == MILITIA_TEAM && !pGroup->fBetweenSectors )
-			{
-				*ppMovePath = ClearStrategicPathListBeforeThisSector( *ppMovePath, pGroup->ubSectorX, pGroup->ubSectorY, gMilitiaPath[gMilitiaGroupId].sGroupid );
-			}
-			
-			RebuildWayPointsForGroupPath( *ppMovePath, (UINT8)gMilitiaPath[gMilitiaGroupId].sGroupid );
-
-			// pointer to previous path
+			RebuildMilitiaWaypoints( route );
+			ppMovePath = &route.path;
 			pPreviousMercPath = gpMilitiaPreviousMercPath;
-
 			fLastSectorInPath = TRUE;
 		}
 	}
@@ -16913,53 +16931,12 @@ void RestorePreviousPaths( void )
 	}
 	else if ( fPlotForMilitia )
 	{
-		//for ( iCounter = 0; iCounter < MILITIA_PATROLS_MAX; iCounter++ )
+		MILITIA_PATH& route = gMilitiaPath[gMilitiaGroupId];
+		if ( route.sGroupid > -1 && ( gpMilitiaPreviousMercPath || route.path ) )
 		{
-			// if selected
-			//if ( fSelectedListOfMercsForMapScreen[iCounter] == TRUE )
-			if ( gMilitiaPath[gMilitiaGroupId].sGroupid > -1 )
-			{
-				//pSoldier = MercPtrs[gCharactersList[iCounter].usSolID];
-
-				//if ( pSoldier->flags.uiStatusFlags & SOLDIER_VEHICLE )
-				{
-					ppMovePath = &gMilitiaPath[gMilitiaGroupId].path;
-					ubGroupId = (UINT8)gMilitiaPath[gMilitiaGroupId].sGroupid;
-				}
-
-				fPathChanged = FALSE;
-
-				// if we have the previous path stored for the dest char
-				if ( gpMilitiaPreviousMercPath )
-				{
-					gpMilitiaPreviousMercPath = MoveToBeginningOfPathList( gpMilitiaPreviousMercPath );
-
-					// clear current path
-					*ppMovePath = ClearStrategicPathList( *ppMovePath, ubGroupId );
-					// replace it with the previous one
-					*ppMovePath = CopyPaths( gpMilitiaPreviousMercPath, *ppMovePath );
-					// will need to rebuild waypoints
-					fPathChanged = TRUE;
-				}
-				else	// no previous path stored
-				{
-					// if he has one now, wipe it out
-					if ( *ppMovePath )
-					{
-						// wipe it out!
-						*ppMovePath = MoveToBeginningOfPathList( *ppMovePath );
-						*ppMovePath = ClearStrategicPathList( *ppMovePath, ubGroupId );
-						// will need to rebuild waypoints
-						fPathChanged = TRUE;
-					}
-				}
-
-				if ( fPathChanged )
-				{
-					// rebuild waypoints
-					RebuildWayPointsForGroupPath( *ppMovePath, ubGroupId );
-				}
-			}
+			// CopyPaths frees the old map path without resetting the group's progress.
+			route.path = CopyPaths( MoveToBeginningOfPathList( gpMilitiaPreviousMercPath ), route.path );
+			RebuildMilitiaWaypoints( route );
 		}
 	}
 	else	// character(s) plotting
