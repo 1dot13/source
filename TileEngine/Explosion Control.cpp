@@ -4667,6 +4667,17 @@ void DecayBombTimers( void )
 	}
 }
 
+static bool CanReceiveRemoteBombCommand( const OBJECTTYPE& object, BOOLEAN fDetonate )
+{
+	if ( object.fFlags & OBJECT_DISABLED_BOMB )
+		return false;
+
+	// The timer shares storage with the trigger frequency. Only allow disarming a running timer.
+	const auto& bomb = object[0]->data.misc;
+	return bomb.bDetonatorType == BOMB_REMOTE ||
+		( !fDetonate && bomb.bDetonatorType == BOMB_TIMED && bomb.bDelay > 0 );
+}
+
 void SetOffBombsByFrequency( SoldierID ubID, INT8 bFrequency )
 {
 	UINT32	uiWorldBombIndex;
@@ -4675,9 +4686,7 @@ void SetOffBombsByFrequency( SoldierID ubID, INT8 bFrequency )
 
 	uiTimeStamp = GetJA2Clock();
 
-	// Flugente: The remote detonator can now detonate _or_ defuse bombs. 
-	// In order for a bomb do be detonated, it must have a remote detonator attached. If a 'detonate' command was clicked, bFrequency will be out of 1 - 4.
-	// In order for a bomb do be detonated, it must have a remote defuse attached. If a 'defuse' command was clicked, bFrequency will be out of 5 - 8.
+	// Commands 1-4 trigger remote bombs. Commands 5-8 select a defuse channel.
 	BOOLEAN fDetonate = TRUE;
 
 	// if bFrequency is in 5-8, it must have been a 'defuse' command. Change for correct frequency;
@@ -4687,15 +4696,14 @@ void SetOffBombsByFrequency( SoldierID ubID, INT8 bFrequency )
 		bFrequency -= 4;
 	}
 
-	// Go through all the bombs in the world, and look for remote ones
+	// Check planted bombs.
 	for (uiWorldBombIndex = 0; uiWorldBombIndex < guiNumWorldBombs; uiWorldBombIndex++)
 	{
 		if (gWorldBombs[uiWorldBombIndex].fExists)
 		{
 			pObj = &( gWorldItems[ gWorldBombs[uiWorldBombIndex].iItemIndex ].object );
-			if ( (*pObj)[0]->data.misc.bDetonatorType == BOMB_REMOTE && !((*pObj).fFlags & OBJECT_DISABLED_BOMB) )
+			if ( CanReceiveRemoteBombCommand( *pObj, fDetonate ) )
 			{
-				// Found a remote bomb, so check to see if it has the same frequency
 				if ( fDetonate )	// detonate bombs
 				{
 					// Found a remote bomb, so check to see if it has the same frequency
@@ -4793,9 +4801,8 @@ void SetOffBombsByFrequency( SoldierID ubID, INT8 bFrequency )
 					{
 						OBJECTTYPE * pObj = &(pSoldier->inv[bLoop]);					// ... get pointer for this item ...
 
-						if ( (*pObj)[0]->data.misc.bDetonatorType == BOMB_REMOTE )
+						if ( CanReceiveRemoteBombCommand( *pObj, fDetonate ) )
 						{
-							// Found a remote bomb, so check to see if it has the same frequency
 							if ( fDetonate )	// detonate bombs
 							{
 								// Found a remote bomb, so check to see if it has the same frequency

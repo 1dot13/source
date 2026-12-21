@@ -8629,11 +8629,9 @@ BOOLEAN ArmBomb( OBJECTTYPE * pObj, INT8 bSetting )
 		// TOOD: once tripwire can be placed in the editor, this has to be altered
 	}
 
-	if (fDefuse)	// TODO: doesn't work this way if both a detonator and a remote defuse is attached...
-	{
-		(*pObj)[0]->data.misc.bDetonatorType = BOMB_REMOTE;
+	// The defuse channel is independent of the detonator type selected below.
+	if ( fDefuse )
 		(*pObj)[0]->data.bDefuseFrequency = defusesetting;
-	}
 
 	if (fRemote)
 	{
