@@ -1,4 +1,5 @@
 #include "AbstractXMLLoader.h"
+#include "XMLInteger.h"
 
 namespace LogicalBodyTypes {
 
@@ -175,41 +176,25 @@ const XML_Char* AbstractXMLLoader::GetAttribute(const XML_Char* name, const XML_
 }
 
 bool AbstractXMLLoader::ConvertStringToINT8(const XML_Char* num, INT8* int8) {
-	long l = strtol(num, NULL, 10);
-	if (l > 127 || l < -128) return false;
-	if (l == 0 && strcmp(num, "0") != 0) return false;
-	*int8 = (INT8)l;
-	return true;
+	return ParseXMLInteger(num, *int8);
 }
 
 bool AbstractXMLLoader::ConvertStringToUINT8(const XML_Char* num, UINT8* uInt8) {
-	unsigned long ul = strtoul(num, NULL, 10);
-	if (ul > 255) return false;
-	if (ul == 0 && strcmp(num, "0") != 0) return false;
-	*uInt8 = (UINT8)ul;
-	return true;
+	return ParseXMLInteger(num, *uInt8);
 }
 
 bool AbstractXMLLoader::ConvertStringToINT32(const XML_Char* num, INT32* int32) {
-	long l = strtol(num, NULL, 10);
-	// TODO: add range checks also for long types (and use the defined macros)
-	// TODO: string should be trimmed (other convert functions also)
-	if (l == 0 && strcmp(num, "0") != 0) return false;
-	*int32 = (INT32)l;
-	return true;
+	return ParseXMLInteger(num, *int32);
 }
 
 bool AbstractXMLLoader::ConvertStringToUINT32(const XML_Char* num, UINT32* uInt32) {
-	unsigned long ul = strtoul(num, NULL, 10);
-	if (ul == 0 && strcmp(num, "0") != 0) return false;
-	*uInt32 = ul;
-	return true;
+	return ParseXMLInteger(num, *uInt32);
 }
 
 bool AbstractXMLLoader::ConvertStringToBOOLEAN(const XML_Char* num, BOOLEAN* fBoolean) {
-	unsigned long ul = strtoul(num, NULL, 10);
-	if (ul == 0 && strcmp(num, "0") != 0) return false;
-	*fBoolean = ul != 0;
+	UINT32 value;
+	if (!ConvertStringToUINT32(num, &value)) return false;
+	*fBoolean = value != 0;
 	return true;
 }
 
