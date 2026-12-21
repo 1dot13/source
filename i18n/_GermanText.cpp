@@ -6458,7 +6458,7 @@ STR16 zOptionsToggleText[] =
 	L"Erzwungener Runden-Modus",			// add forced turn mode
 	L"Alternatives Kartenfarbschema",		// Change color scheme of Strategic Map
 	L"Alternative Projektil-Grafik",			// Show alternate bullet graphics (tracers)
-	L"Logical Bodytypes",
+	L"Getragene Ausrüstung zeigen",
 	L"Söldnerrang anzeigen.",					// shows mercs ranks
 	L"Gesichtsequipment-Grafiken",			
 	L"Gesichtsequipment-Icons",
@@ -6579,7 +6579,7 @@ STR16	zOptionsScreenHelpText[] =
 	L"Wenn diese Funktion aktiviert ist und noch Gegner im Sektor sind, bleibt das Spiel im Runden-Modus, bis alle Feinde tot sind (|C|t|r|l+|T).",
 	L"Wenn diese Funktion aktiviert ist, wird die Strategische Karte entsprechend Ihres Erkundungsfortschrittes unterschiedlich eingefärbt.",
 	L"Wenn diese Funktion aktiviert ist, werden geschossene Projektile visuell mit Tracer-Effekten dargestellt.",
-	L"When ON, mercenary body graphic can change along with equipped gear.",	// TODO.Translate
+	L"Ist diese Option aktiviert, kann sich das Aussehen der Söldner je nach getragener Ausrüstung ändern.",
 	L"Wenn diese Funktion aktiviert ist, werden die Ränge der Söldner in der Strategischen Karte vor dem Namen angezeigt.",
 	L"Wenn diese Funktion aktiviert ist, sehen sie das Gesichtsequipment Ihrer Söldner direkt auf dem Portrait.",
 	L"Wenn diese Funktion aktiviert ist, sehen sie Icons für das Gesichtsequipment in der rechten unteren Ecke des Portraits.",
@@ -8879,14 +8879,14 @@ STR16 gzMercCompare[] =
 	L"???",
 	L"Base opinion:",
 
-	L"Dislikes %s %s",
-	L"Likes %s %s",
+	L"Findet %s %s unsympathisch",
+	L"Findet %s %s sympathisch",
 
 	L"Strongly hates %s",
 	L"Hates %s",			// 5
 
-	L"Deep racism against %s",
-	L"Racism against %s",
+	L"Starker Rassismus gegen %s",
+	L"Rassismus gegen %s",
 
 	L"Cares deeply about looks",
 	L"Cares about looks",
@@ -9231,20 +9231,29 @@ STR16		szPersonalityTitleText[] =
 	L"I.M.P. Prejudices",
 };
 
-// TODO.Translate
 STR16		szPersonalityDisplayText[]=
 {
-	L"You look",
-	L"and appearance is",
-	L"important to you.",
-	L"You have",
-	L"and care",
-	L"about that.",
-	L"You are",
-	L"and hate everyone",
+	L"Sie wirken",
+	L"Aussehen ist Ihnen",
+	L"wichtig.",
+	L"Sie haben",
+	L"Manieren sind Ihnen",
+	L"wichtig.",
+	L"Sie sind",
+	L"Abneigung:",
 	L".",
-	L"racist against non-",
-	L"people.",
+	L"rassistisch gegenüber Nicht-",
+	L".",
+};
+
+STR16		szPersonnelPersonalityText[] =
+{
+	L"Sieht %s aus. Das Aussehen anderer ist %s wichtig.",
+	L"Hat %s. Die Manieren anderer sind %s wichtig.",
+	L"Ist %s. %s",
+	L"Ist %s. Eine andere Nationalität (%s) stört diesen Söldner %s.",
+	L"Ist %s rassistisch gegenüber Personen außerhalb der eigenen Gruppe (%s).",
+	L"Ist %s.",
 };
 
 // texts showing up when hovering over the box, used to explain what a selection does. Do not use more than 200 characters!
@@ -9263,160 +9272,155 @@ STR16		szPersonalityHelpText[]=
 	L"How sexist are you against the other gender?",
 };
 
-// TODO.Translate
 STR16		szRaceText[]=
 {
-	L"white",
-	L"black",
-	L"asian",
-	L"eskimo",
-	L"hispanic",
+	L"Weiße",
+	L"Schwarze",
+	L"Asiaten",
+	L"Eskimos",
+	L"Latinos",
 };
 
-// TODO.Translate
 STR16		szAppearanceText[]=
 {
-	L"average",
-	L"ugly",
-	L"homely",
-	L"attractive",
-	L"like a babe",
+	L"durchschnittlich",
+	L"hässlich",
+	L"unscheinbar",
+	L"attraktiv",
+	L"umwerfend",
 };
 
-// TODO.Translate
 STR16		szRefinementText[]=
 {
-	L"average manners",
-	L"manners of a slob",
-	L"manners of a snob",
+	L"normale Manieren",
+	L"grobe Manieren",
+	L"snobistische Manieren",
 };
 
-// TODO.Translate
 STR16		szRefinementTextTypes[] =
 {
-	L"normal people",
-	L"slobs",
-	L"snobs",
+	L"normale Leute",
+	L"Grobiane",
+	L"Snobs",
 };
 
-// TODO.Translate
 STR16		szNationalityText[]=
 {
-	L"American",		// 0
-	L"Arab",
-	L"Australian",
-	L"British",
-	L"Canadian",
-	L"Cuban",			// 5
-	L"Danish",
-	L"French",
-	L"Russian",
-	L"Traconian",
-	L"Swiss",			// 10
-	L"Jamaican",
-	L"Polish",
+	L"Amerikaner",		// 0
+	L"Araber",
+	L"Australier",
+	L"Brite",
+	L"Kanadier",
+	L"Kubaner",			// 5
+	L"Däne",
+	L"Franzose",
+	L"Russe",
+	L"Traconier",
+	L"Schweizer",			// 10
+	L"Jamaikaner",
+	L"Pole",
 	L"Chinese",
-	L"Irish",
-	L"South African",	// 15
-	L"Hungarian",
-	L"Scottish",
-	L"Arulcan",
-	L"German",
-	L"African",			// 20
-	L"Italian",
-	L"Dutch",
-	L"Romanian",
-	L"Metaviran",
+	L"Ire",
+	L"Südafrikaner",	// 15
+	L"Ungar",
+	L"Schotte",
+	L"Arulcaner",
+	L"Deutscher",
+	L"Afrikaner",			// 20
+	L"Italiener",
+	L"Niederländer",
+	L"Rumäne",
+	L"Metaviraner",
 
 	// newly added from here on
-	L"Afghan",       // 25 
-	L"Albanian",
-	L"Argentinian",
-	L"Armenian",
-	L"Azerbaijani",
-	L"Bangladeshi ", // 30
-	L"Belarusian",
-	L"Belgian",
-	L"Beninese",
-	L"Bolivian",
-	L"Bosnian",     // 35
-	L"Brasilian",
-	L"Bulgarian",
-	L"Cambodian",
-	L"Chadian",
-	L"Chilean",     // 40
-	L"Columbian",
-	L"Congolese",
-	L"Croatian",
-	L"Ecuadorian",
-	L"Egyptian",    // 45 
-	L"English",
-	L"Eritrean",
-	L"Estonian",
-	L"Ethiopian",
+	L"Afghane",       // 25
+	L"Albaner",
+	L"Argentinier",
+	L"Armenier",
+	L"Aserbaidschaner",
+	L"Bangladescher", // 30
+	L"Belarusse",
+	L"Belgier",
+	L"Beniner",
+	L"Bolivianer",
+	L"Bosnier",     // 35
+	L"Brasilianer",
+	L"Bulgare",
+	L"Kambodschaner",
+	L"Tschader",
+	L"Chilene",     // 40
+	L"Kolumbianer",
+	L"Kongolese",
+	L"Kroate",
+	L"Ecuadorianer",
+	L"Ägypter",    // 45
+	L"Engländer",
+	L"Eritreer",
+	L"Este",
+	L"Äthiopier",
 	L"Filipino",    // 50
-	L"Finnish",
-	L"Georgian",
-	L"Greek",
-	L"Guatemalan",
-	L"Haitian",      // 55
-	L"Honduran",
-	L"Indian",
-	L"Indonesian",
-	L"Iranian",
-	L"Iraqi",      // 60
-	L"Islandic",
+	L"Finne",
+	L"Georgier",
+	L"Grieche",
+	L"Guatemalteke",
+	L"Haitianer",      // 55
+	L"Honduraner",
+	L"Inder",
+	L"Indonesier",
+	L"Iraner",
+	L"Iraker",      // 60
+	L"Isländer",
 	L"Israeli",
-	L"Japanese",
-	L"Jordanian",
-	L"Kazakhstani",  // 65
-	L"Korean",
-	L"Kyrgyzstani",
-	L"Laotian",
-	L"Latvian",
-	L"Lebanese",    // 70
-	L"Lithuanian",
-	L"Lybian",
-	L"Macedonian",
-	L"Malaysian",
-	L"Mexican",    // 75
-	L"Mongolian",
-	L"Moroccan",
-	L"Mozambican",
-	L"Myanma",
-	L"Namibian",   // 80
-	L"Nicaraguan",
-	L"Nigerian",
-	L"Nigerien",
-	L"Norwegian",
-	L"Pakistani",   // 85
-	L"Panamanian",
-	L"Portoguese",
-	L"Rwandanese",
-	L"Salvadoran",
-	L"Saudi",     // 90
-	L"Serbian",
-	L"Slovakian",
-	L"Slovenian",
-	L"Somali",
-	L"Spanish",     // 95
+	L"Japaner",
+	L"Jordanier",
+	L"Kasache",  // 65
+	L"Koreaner",
+	L"Kirgise",
+	L"Laote",
+	L"Lette",
+	L"Libanese",    // 70
+	L"Litauer",
+	L"Libyer",
+	L"Mazedonier",
+	L"Malaysier",
+	L"Mexikaner",    // 75
+	L"Mongole",
+	L"Marokkaner",
+	L"Mosambikaner",
+	L"Birmaner",
+	L"Namibier",   // 80
+	L"Nicaraguaner",
+	L"Nigerianer",
+	L"Nigrer",
+	L"Norweger",
+	L"Pakistaner",   // 85
+	L"Panamaer",
+	L"Portugiese",
+	L"Ruander",
+	L"Salvadorianer",
+	L"Saudi-Araber",     // 90
+	L"Serbe",
+	L"Slowake",
+	L"Slowene",
+	L"Somalier",
+	L"Spanier",     // 95
 	L"Sudanese",
-	L"Swedish",
-	L"Syrian",
-	L"Thai",
-	L"Togolese",    // 100
-	L"Tunisian",
-	L"Turkish",
-	L"Ugandan",
-	L"Ukrainian",
-	L"Uruguayan",   // 105
-	L"Uzbekistani",
-	L"Venezuelan",
+	L"Schwede",
+	L"Syrer",
+	L"Thailänder",
+	L"Togoer",    // 100
+	L"Tunesier",
+	L"Türke",
+	L"Ugander",
+	L"Ukrainer",
+	L"Uruguayer",   // 105
+	L"Usbeke",
+	L"Venezolaner",
 	L"Vietnamese",
-	L"Welsh",
-	L"Yemeni",     // 110
-	L"Zamundan",   // Zamunda 
-	L"Zimbabwean",
+	L"Waliser",
+	L"Jemenit",     // 110
+	L"Zamunder",   // Zamunda
+	L"Simbabwer",
 };
 
 // TODO.Translate
@@ -9540,36 +9544,32 @@ STR16		szNationalityTextAdjective[] =
 };
 
 // special text used if we do not hate any nation (value of -1)
-// TODO.Translate
 STR16		szNationalityText_Special[]=
 {
-	L"and do not hate any other nationality.",		// used in personnel.cpp
-	L"of no origin",		// used in IMP generation
+	L"Hat keine Vorurteile gegen andere Nationalitäten.",		// used in personnel.cpp
+	L"keine",		// used in IMP generation
 };
 
-// TODO.Translate
 STR16		szCareLevelText[]=
 {
-	L"not",
-	L"somewhat",
-	L"extremely",
+	L"nicht",
+	L"etwas",
+	L"sehr",
 };
 
-// TODO.Translate
 STR16		szRacistText[]=
 {
-	L"not",
-	L"somewhat",
-	L"very",
+	L"nicht",
+	L"etwas",
+	L"sehr",
 };
 
-// TODO.Translate
 STR16		szSexistText[]=
 {
-	L"no sexist",
-	L"somewhat sexist",
-	L"very sexist",
-	L"a Gentleman",
+	L"nicht sexistisch",
+	L"etwas sexistisch",
+	L"sehr sexistisch",
+	L"ein Gentleman",
 };
 
 // Flugente: power pack texts

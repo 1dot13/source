@@ -11,7 +11,6 @@
 	#include	"DEBUG.H"
 	#include "HelpScreen.h"
 	#include "INIReader.h"
-	#include "Shade Table Util.h"
 	#include "random.h"
 	#include "SaveLoadGame.h"
 	#include "sgp.h"
@@ -370,10 +369,6 @@ BOOLEAN LoadGameSettings()
 		gGameSettings.fOptions[TOPTION_INVERT_WHEEL]					= iniReader.ReadBoolean("JA2 Game Settings","TOPTION_INVERT_WHEEL"					,  FALSE );
 
 		gGameSettings.fOptions[NUM_ALL_GAME_OPTIONS]                    = iniReader.ReadBoolean("JA2 Game Settings","NUM_ALL_GAME_OPTIONS"                     ,  FALSE );
-
-		DeleteShadeTableDir();  // ary-05/05/2009 : Might be bad idea for it to be here. But its gotta happen for some reason every now and then.
-								//		 : The call to DeleteShadeTableDir() used to coincided with reseting an older settings file.
-								//		 : Shade Table Dir is rebuilt when ever LoadShadeTable() cant find it. Its only around ~1.5 MB. 
 
 		//
 		//Do checking to make sure the settings are valid
@@ -1089,6 +1084,12 @@ void LoadGameExternalOptions()
 	// ALT+LMB item selling
 	gGameExternalOptions.fSellAll					= iniReader.ReadBoolean("Financial Settings","SELL_ITEMS_WITH_ALT_LMB",FALSE);
 	gGameExternalOptions.iPriceModifier				= iniReader.ReadInteger("Financial Settings","SELL_ITEMS_PRICE_MODIFIER",10, -1, 100);
+
+	// Hospital treatment costs per point, before discounts
+	gGameExternalOptions.iHospitalCostPerHP					= iniReader.ReadInteger( "Financial Settings", "HOSPITAL_COST_PER_HP", 10, 0, 1000 );
+	gGameExternalOptions.iHospitalCostPerStatPoint			= iniReader.ReadInteger( "Financial Settings", "HOSPITAL_COST_PER_STAT_POINT", 150, 0, 1000 );
+	gGameExternalOptions.iHospitalExtraCostPerHPBelowOKLife	= iniReader.ReadInteger( "Financial Settings", "HOSPITAL_EXTRA_COST_PER_HP_BELOW_OKLIFE", 25, 0, 1000 );
+	gGameExternalOptions.iHospitalCostPerBleedingPoint		= iniReader.ReadInteger( "Financial Settings", "HOSPITAL_COST_PER_BLEEDING_POINT", 2, 0, 1000 );
 
 	gGameExternalOptions.iMilitiaTrainingCost			= iniReader.ReadInteger("Financial Settings","MILITIA_BASE_TRAINING_COST",750, 10, 10000);
 	gGameExternalOptions.iRegularCostModifier			= iniReader.ReadInteger("Financial Settings","MILITIA_COST_MULTIPLIER_REGULAR",1, 1, 10);

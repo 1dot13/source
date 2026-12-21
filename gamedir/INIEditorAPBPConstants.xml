@@ -1,11 +1,11 @@
-﻿<?xml version="1.0" encoding="utf-16"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Settings xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
-  <Description_ENG>This is the file "ja2.ini" which is the general settings file Jagged Alliance 2 v1.13.</Description_ENG>
-  <Description_GER>Dies hier ist die Datei "ja2.ini", welche die standard Einstellungsdatei für Jagged Alliance 2 v1.13 ist.</Description_GER>
+  <Description_ENG>This is the file "APBPConstants.ini" which is the general settings file Jagged Alliance 2 v1.13.</Description_ENG>
+  <Description_GER>Dies hier ist die Datei "APBPConstants.ini", welche die standard Einstellungsdatei für Jagged Alliance 2 v1.13 ist.</Description_GER>
   <Description_RUS>Этот файл содержит основные насройки JA2v1.13</Description_RUS>
   <Description_POL></Description_POL>
   <Description_CHI>ja2.ini这个文件控制铁血联盟2 V1.13的综合设定。</Description_CHI>
-  <Description_FRE>C'est le fichier "ja2.ini" qui contient les paramètres par défaut de Jagged Alliance 2 v1.13.</Description_FRE>
+  <Description_FRE>C'est le fichier "APBPConstants.ini" qui contient les paramètres par défaut de Jagged Alliance 2 v1.13.</Description_FRE>
   <Sections>
     <Section name="APConstants">
       <Description_ENG>In this section you can change global settings for Jagged Alliance 2 v1.13</Description_ENG>
@@ -178,7 +178,7 @@ Etc.</Description_FRE>
 		  <Description_CHI>这个值控制潜行时比正常移动多多少 AP 。</Description_CHI>
 		  <Description_FRE>Cette valeur est le nombre de PA supplémentaires dans le mode discrétion.</Description_FRE>
         </Property>
-        <Property name="AP_STEAL_ITEM" datatype="numeric" minvalue="0" maxvalue="100" defaultvalue="56" interval="1">
+        <Property name="AP_STEAL_ITEM" datatype="numeric" minvalue="0" maxvalue="100" defaultvalue="32" interval="1">
           <Description_ENG>The amount of Action Points that are needed to steal from an enemy.</Description_ENG>
           <Description_GER></Description_GER>
           <Description_RUS>Определяет количество АР, затрачиваемых на вытаскивание предмета у противника.</Description_RUS>
@@ -307,7 +307,7 @@ Etc.</Description_FRE>
 		  <Description_FRE>Cette valeur modifie le coût en PA pour un déplacement avec un sac à dos.
 (NdT : Attention, au moment de la traduction, la définition était très vague).</Description_FRE>
         </Property>
-		<Property name="AP_MODIFIER_WEAPON_READY" datatype="numeric" minvalue="-100" maxvalue="100" defaultvalue="4" interval="1">
+		<Property name="AP_MODIFIER_WEAPON_READY" datatype="numeric" minvalue="-100" maxvalue="100" defaultvalue="1" interval="1">
           <Description_ENG>A modifier when walking/sidestepping with weapon raised.</Description_ENG>
           <Description_GER></Description_GER>
           <Description_RUS></Description_RUS>
@@ -853,14 +853,6 @@ Represents the AP cost to reload a single round of ammunition.</Description_ENG>
 		  <Description_CHI>爬下墙需要的 AP 。（？）</Description_CHI>
 		  <Description_FRE>Cette valeur est le nombre de PA qui sont nécessaires pour descendre d'un toit.</Description_FRE>
         </Property>
-        <Property name="AP_JUMPOFFWALL" datatype="numeric" minvalue="0" maxvalue="100" defaultvalue="40" interval="1">
-          <Description_ENG>The APs needed when you climb down a wall.</Description_ENG>
-          <Description_GER></Description_GER>
-          <Description_RUS></Description_RUS>
-          <Description_POL></Description_POL>
-		  <Description_CHI>爬下墙需要的 AP 。（？）</Description_CHI>
-		  <Description_FRE>Cette valeur est le nombre de PA qui sont nécessaires pour descendre d'un toit.</Description_FRE>
-        </Property>
         <Property name="AP_INV_FROM_NONE" datatype="numeric" minvalue="0" maxvalue="100" defaultvalue="0" interval="1">
           <Description_ENG>Inventory costs: The APs needed to take an item from position</Description_ENG>
           <Description_GER></Description_GER>
@@ -1102,14 +1094,6 @@ Represents the AP cost to reload a single round of ammunition.</Description_ENG>
 		  <Description_CHI>可以减少的最小AP可能值</Description_CHI>
 		  <Description_FRE>Cette valeur est le nombre minimum de PA qu'un individu peut avoir.</Description_FRE>
         </Property>
-        <Property name="AP_SUPPRESSION_SHOCK_DIVISOR" datatype="numeric" minvalue="-1000" maxvalue="1000" defaultvalue="4" interval="1">
-          <Description_ENG>Minimum possible value AP can be reduced to.</Description_ENG>
-          <Description_GER></Description_GER>
-          <Description_RUS></Description_RUS>
-          <Description_POL></Description_POL>
-		  <Description_CHI>可以减少的最小AP可能值</Description_CHI>
-		  <Description_FRE>Cette valeur est un diviseur des PA d'un individu dû à l'état de choc après avoir subi des tirs de suppressions intenses.</Description_FRE>
-        </Property>
         <Property name="AP_LOSS_PER_LEGSHOT_DAMAGE" datatype="numeric" minvalue="-1000" maxvalue="1000" defaultvalue="4" interval="1">
           <Description_ENG>Minimum possible value AP can be reduced to.</Description_ENG>
           <Description_GER></Description_GER>
@@ -1118,14 +1102,6 @@ Represents the AP cost to reload a single round of ammunition.</Description_ENG>
 		  <Description_CHI>可以减少的最小AP可能值</Description_CHI>
 		  <Description_FRE>Cette valeur est le nombre de PA perdus à cause d'un coup/tir dans les jambes.</Description_FRE>
         </Property>
-        <Property name="AP_JUMP_WINDOW" datatype="numeric" minvalue="0" maxvalue="100" defaultvalue="40" interval="1">
-          <Description_ENG>AP-costs for jumping through open windows.</Description_ENG>
-          <Description_GER></Description_GER>
-          <Description_RUS></Description_RUS>
-          <Description_POL></Description_POL>
-		  <Description_CHI>跳过打开的窗户时需要的 AP 。</Description_CHI>
-		  <Description_FRE>Cette valeur est le nombre de PA qui sont nécessaires pour passer par une fenêtre.</Description_FRE>
-        </Property>        
         <Property name="DEFAULT_APS" datatype="numeric" minvalue="0" maxvalue="200" defaultvalue="80" interval="1">
           <Description_ENG>Default values to calculate AP-costs shown in Infoboxes of guns.</Description_ENG>
           <Description_GER></Description_GER>
@@ -1214,7 +1190,7 @@ Represents the AP cost to reload a single round of ammunition.</Description_ENG>
 		  <Description_CHI></Description_CHI>
 		  <Description_FRE></Description_FRE>
         </Property>
-        <Property name="AP_HACK" datatype="numeric" minvalue="0" maxvalue="100" defaultvalue="75" interval="1">
+        <Property name="AP_HACK" datatype="numeric" minvalue="0" maxvalue="1000" defaultvalue="300" interval="1">
           <Description_ENG>The APs needed for hacking a computer.</Description_ENG>
           <Description_GER></Description_GER>
           <Description_RUS></Description_RUS>
@@ -1222,7 +1198,7 @@ Represents the AP cost to reload a single round of ammunition.</Description_ENG>
 		  <Description_CHI></Description_CHI>
 		  <Description_FRE></Description_FRE>
         </Property>
-        <Property name="AP_READFILE" datatype="numeric" minvalue="0" maxvalue="100" defaultvalue="12" interval="1">
+        <Property name="AP_READFILE" datatype="numeric" minvalue="0" maxvalue="100" defaultvalue="50" interval="1">
           <Description_ENG>The APs needed for reading a file.</Description_ENG>
           <Description_GER></Description_GER>
           <Description_RUS></Description_RUS>
@@ -1230,7 +1206,7 @@ Represents the AP cost to reload a single round of ammunition.</Description_ENG>
 		  <Description_CHI></Description_CHI>
 		  <Description_FRE></Description_FRE>
         </Property>
-        <Property name="AP_WATERTAP" datatype="numeric" minvalue="0" maxvalue="100" defaultvalue="5" interval="1">
+        <Property name="AP_WATERTAP" datatype="numeric" minvalue="0" maxvalue="100" defaultvalue="20" interval="1">
           <Description_ENG>The APs needed for drinking from a watertap.</Description_ENG>
           <Description_GER></Description_GER>
           <Description_RUS></Description_RUS>
@@ -1238,7 +1214,7 @@ Represents the AP cost to reload a single round of ammunition.</Description_ENG>
 		  <Description_CHI></Description_CHI>
 		  <Description_FRE></Description_FRE>
         </Property>
-        <Property name="AP_SODAMACHINE" datatype="numeric" minvalue="0" maxvalue="100" defaultvalue="7" interval="1">
+        <Property name="AP_SODAMACHINE" datatype="numeric" minvalue="0" maxvalue="100" defaultvalue="30" interval="1">
           <Description_ENG>The APs needed for buying soda from a vending machine.</Description_ENG>
           <Description_GER></Description_GER>
           <Description_RUS></Description_RUS>
@@ -1246,7 +1222,7 @@ Represents the AP cost to reload a single round of ammunition.</Description_ENG>
 		  <Description_CHI></Description_CHI>
 		  <Description_FRE></Description_FRE>
         </Property>
-        <Property name="AP_CAMERA" datatype="numeric" minvalue="0" maxvalue="100" defaultvalue="7" interval="1">
+        <Property name="AP_CAMERA" datatype="numeric" minvalue="0" maxvalue="100" defaultvalue="30" interval="1">
           <Description_ENG>The APs needed to take a photo.</Description_ENG>
           <Description_GER></Description_GER>
           <Description_RUS></Description_RUS>
@@ -1254,7 +1230,7 @@ Represents the AP cost to reload a single round of ammunition.</Description_ENG>
 		  <Description_CHI></Description_CHI>
 		  <Description_FRE></Description_FRE>
         </Property>
-        <Property name="AP_FILLBLOODBAG" datatype="numeric" minvalue="0" maxvalue="100" defaultvalue="25" interval="1">
+        <Property name="AP_FILLBLOODBAG" datatype="numeric" minvalue="0" maxvalue="100" defaultvalue="100" interval="1">
           <Description_ENG>The APs needed to take another merc's blood to fill a blood bag.</Description_ENG>
           <Description_GER></Description_GER>
           <Description_RUS></Description_RUS>
@@ -1464,7 +1440,7 @@ valeurs valides = 100 à 1000 (par défaut 125).
 		  <Description_FRE>Cette valeur est le nombre de points d'énergie pour un mouvement dans l'océan.
 (NdT : Attention, au moment de la traduction, la définition était très vague).</Description_FRE>
         </Property>
-		<Property name="BP_MODIFIER_WEAPON_READY" datatype="numeric" minvalue="-1000" maxvalue="1000" defaultvalue="30" interval="5">
+		<Property name="BP_MODIFIER_WEAPON_READY" datatype="numeric" minvalue="-1000" maxvalue="1000" defaultvalue="10" interval="5">
           <Description_ENG></Description_ENG>
           <Description_GER></Description_GER>
           <Description_RUS></Description_RUS>
@@ -1653,7 +1629,7 @@ valeurs valides = 100 à 1000 (par défaut 125).
 		  <Description_FRE>Cette valeur est le nombre de points d'énergie qui sont nécessaires pour verrouiller une porte.
 (NdT : Attention, au moment de la traduction, la définition était très vague).</Description_FRE>
         </Property>
-        <Property name="BP_USEWIRECUTTERS" datatype="numeric" minvalue="-1000" maxvalue="1000" defaultvalue="200" interval="5">
+        <Property name="BP_USEWIRECUTTERS" datatype="numeric" minvalue="-1000" maxvalue="1000" defaultvalue="50" interval="5">
           <Description_ENG></Description_ENG>
           <Description_GER></Description_GER>
           <Description_RUS>Определяет расход энергии при использовании кусачек.</Description_RUS>
@@ -1716,7 +1692,7 @@ valeurs valides = 100 à 1000 (par défaut 125).
 		  <Description_FRE>Cette valeur est le nombre de points d'énergie qui sont nécessaires pour ouvrir/fermer un sac à dos.
 (NdT : Attention, au moment de la traduction, la définition était très vague).</Description_FRE>
         </Property>
-        <Property name="BP_UNJAM" datatype="numeric" minvalue="-1000" maxvalue="1000" defaultvalue="0" interval="5">
+        <Property name="BP_UNJAM" datatype="numeric" minvalue="-1000" maxvalue="1000" defaultvalue="10" interval="5">
           <Description_ENG></Description_ENG>
           <Description_GER></Description_GER>
           <Description_RUS>Определяет расход энергии на расклинивание.</Description_RUS>

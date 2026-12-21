@@ -6585,7 +6585,7 @@ STR16		zOptionsToggleText[] =
 	L"Forced Turn Mode",					// add forced turn mode
 	L"Alternate Strategy-Map Colors",		// Change color scheme of Strategic Map
 	L"Alternate bullet graphics",			// Show alternate bullet graphics (tracers) // TODO.Translate
-	L"Logical Bodytypes",
+	L"Uitrusting op huurlingen tonen",
 	L"Show Merc Ranks",						// shows mercs ranks		// TODO.Translate
 	L"Show Face gear graphics",				// TODO.Translate
 	L"Show Face gear icons",
@@ -6706,7 +6706,7 @@ STR16	zOptionsScreenHelpText[] =
 	L"When ON and enemy present, Turn Base mode persists untill sector is free (|C|t|r|l+|T).",	// add forced turn mode
 	L"When ON, the Strategic Map will be colored differently based on exploration.",
 	L"When ON, alternate bullet graphics will be shown when you shoot.", // TODO.Translate
-	L"When ON, mercenary body graphic can change along with equipped gear.",	// TODO.Translate
+	L"Als deze optie aanstaat, kan het uiterlijk van huurlingen veranderen met de uitrusting die ze dragen.",
 	L"When ON, ranks will be displayed before merc names in the strategic view.",		// TODO.Translate
 	L"When ON, you will see the equipped face gear on the merc portraits.",	// TODO.Translate
 	L"When ON, you will see icons for the equipped face gear on the merc portraits in the lower right corner.",
@@ -9033,14 +9033,14 @@ STR16 gzMercCompare[] =
 	L"???",
 	L"Base opinion:",
 
-	L"Dislikes %s %s",
-	L"Likes %s %s",
+	L"Vindt %s %s vervelend",
+	L"Vindt %s %s aardig",
 
 	L"Strongly hates %s",
 	L"Hates %s",			// 5
 
-	L"Deep racism against %s",
-	L"Racism against %s",
+	L"Sterk racisme tegen %s",
+	L"Racisme tegen %s",
 
 	L"Cares deeply about looks",
 	L"Cares about looks",
@@ -9385,19 +9385,29 @@ STR16		szPersonalityTitleText[] =	// TODO.Translate
 	L"I.M.P. Prejudices",
 };
 
-STR16		szPersonalityDisplayText[]=	// TODO.Translate
+STR16		szPersonalityDisplayText[]=
 {
-	L"You look",
-	L"and appearance is",
-	L"important to you.",
-	L"You have",
-	L"and care",
-	L"about that.",
-	L"You are",
-	L"and hate everyone",
+	L"Je ziet er",
+	L"uit en vindt uiterlijk",
+	L"belangrijk.",
+	L"Je hebt",
+	L"en vindt manieren",
+	L"belangrijk.",
+	L"Je bent",
+	L"Afkeer:",
 	L".",
-	L"racist against non-",
-	L"people.",
+	L"racistisch tegenover niet-",
+	L".",
+};
+
+STR16		szPersonnelPersonalityText[] =
+{
+	L"Ziet er %s uit en vindt het uiterlijk van anderen %s belangrijk.",
+	L"Heeft %s en vindt de manieren van anderen %s belangrijk.",
+	L"Is %s. %s",
+	L"Is %s en vindt mensen van een andere nationaliteit (%s) %s vervelend.",
+	L"Is %s racistisch tegenover mensen buiten de eigen groep (%s).",
+	L"Is %s.",
 };
 
 // texts showing up when hovering over the box, used to explain what a selection does. Do not use more than 200 characters!
@@ -9417,153 +9427,153 @@ STR16		szPersonalityHelpText[]=
 
 STR16		szRaceText[]=
 {
-	L"white",
-	L"black",
-	L"asian",
-	L"eskimo",
-	L"hispanic",
+	L"witte mensen",
+	L"zwarte mensen",
+	L"Aziaten",
+	L"Eskimo's",
+	L"Latijns-Amerikanen",
 };
 
 STR16		szAppearanceText[]=
 {
-	L"average",
-	L"ugly",
-	L"homely",
-	L"attractive",
-	L"like a babe",
+	L"gemiddeld",
+	L"lelijk",
+	L"onopvallend",
+	L"aantrekkelijk",
+	L"prachtig",
 };
 
 STR16		szRefinementText[]=
 {
-	L"average manners",
-	L"manners of a slob",
-	L"manners of a snob",
+	L"gewone manieren",
+	L"lompe manieren",
+	L"snobistische manieren",
 };
 
-STR16		szRefinementTextTypes[] =	// TODO.Translate
+STR16		szRefinementTextTypes[] =
 {
-	L"normal people",
-	L"slobs",
+	L"gewone mensen",
+	L"lomperiken",
 	L"snobs",
 };
 
 STR16		szNationalityText[]=
 {
-	L"American",		// 0
-	L"Arab",
-	L"Australian",
-	L"British",
-	L"Canadian",
-	L"Cuban",			// 5
-	L"Danish",
-	L"French",
-	L"Russian",
-	L"Traconian",
-	L"Swiss",			// 10
-	L"Jamaican",
-	L"Polish",
-	L"Chinese",
-	L"Irish",
-	L"South African",	// 15
-	L"Hungarian",
-	L"Scottish",
-	L"Arulcan",
-	L"German",
-	L"African",			// 20
-	L"Italian",
-	L"Dutch",
-	L"Romanian",
-	L"Metaviran",
+	L"Amerikaan",		// 0
+	L"Arabier",
+	L"Australiër",
+	L"Brit",
+	L"Canadees",
+	L"Cubaan",			// 5
+	L"Deen",
+	L"Fransman",
+	L"Rus",
+	L"Traconiër",
+	L"Zwitser",			// 10
+	L"Jamaicaan",
+	L"Pool",
+	L"Chinees",
+	L"Ier",
+	L"Zuid-Afrikaan",	// 15
+	L"Hongaar",
+	L"Schot",
+	L"Arulcaan",
+	L"Duitser",
+	L"Afrikaan",			// 20
+	L"Italiaan",
+	L"Nederlander",
+	L"Roemeen",
+	L"Metaviraan",
 
 	// newly added from here on
-	L"Afghan",       // 25 
-	L"Albanian",
-	L"Argentinian",
-	L"Armenian",
-	L"Azerbaijani",
-	L"Bangladeshi ", // 30
-	L"Belarusian",
-	L"Belgian",
-	L"Beninese",
-	L"Bolivian",
-	L"Bosnian",     // 35
-	L"Brasilian",
-	L"Bulgarian",
-	L"Cambodian",
-	L"Chadian",
-	L"Chilean",     // 40
-	L"Columbian",
-	L"Congolese",
-	L"Croatian",
-	L"Ecuadorian",
-	L"Egyptian",    // 45 
-	L"English",
-	L"Eritrean",
-	L"Estonian",
-	L"Ethiopian",
-	L"Filipino",    // 50
-	L"Finnish",
-	L"Georgian",
-	L"Greek",
-	L"Guatemalan",
-	L"Haitian",      // 55
-	L"Honduran",
-	L"Indian",
-	L"Indonesian",
-	L"Iranian",
-	L"Iraqi",      // 60
-	L"Islandic",
-	L"Israeli",
-	L"Japanese",
-	L"Jordanian",
-	L"Kazakhstani",  // 65
-	L"Korean",
-	L"Kyrgyzstani",
-	L"Laotian",
-	L"Latvian",
-	L"Lebanese",    // 70
-	L"Lithuanian",
-	L"Lybian",
-	L"Macedonian",
-	L"Malaysian",
-	L"Mexican",    // 75
-	L"Mongolian",
-	L"Moroccan",
-	L"Mozambican",
-	L"Myanma",
-	L"Namibian",   // 80
-	L"Nicaraguan",
-	L"Nigerian",
-	L"Nigerien",
-	L"Norwegian",
-	L"Pakistani",   // 85
-	L"Panamanian",
-	L"Portoguese",
-	L"Rwandanese",
-	L"Salvadoran",
-	L"Saudi",     // 90
-	L"Serbian",
-	L"Slovakian",
-	L"Slovenian",
-	L"Somali",
-	L"Spanish",     // 95
-	L"Sudanese",
-	L"Swedish",
-	L"Syrian",
+	L"Afghaan",       // 25
+	L"Albanees",
+	L"Argentijn",
+	L"Armeniër",
+	L"Azerbeidzjaan",
+	L"Bengalees", // 30
+	L"Wit-Rus",
+	L"Belg",
+	L"Beniner",
+	L"Boliviaan",
+	L"Bosniër",     // 35
+	L"Braziliaan",
+	L"Bulgaar",
+	L"Cambodjaan",
+	L"Tsjadiër",
+	L"Chileen",     // 40
+	L"Colombiaan",
+	L"Congolees",
+	L"Kroaat",
+	L"Ecuadoraan",
+	L"Egyptenaar",    // 45
+	L"Engelsman",
+	L"Eritreeër",
+	L"Est",
+	L"Ethiopiër",
+	L"Filipijn",    // 50
+	L"Fin",
+	L"Georgiër",
+	L"Griek",
+	L"Guatemalteek",
+	L"Haïtiaan",      // 55
+	L"Hondurees",
+	L"Indiër",
+	L"Indonesiër",
+	L"Iraniër",
+	L"Irakees",      // 60
+	L"IJslander",
+	L"Israëliër",
+	L"Japanner",
+	L"Jordaniër",
+	L"Kazach",  // 65
+	L"Koreaan",
+	L"Kirgiziër",
+	L"Laotiaan",
+	L"Let",
+	L"Libanees",    // 70
+	L"Litouwer",
+	L"Libiër",
+	L"Macedoniër",
+	L"Maleisiër",
+	L"Mexicaan",    // 75
+	L"Mongool",
+	L"Marokkaan",
+	L"Mozambikaan",
+	L"Birmees",
+	L"Namibiër",   // 80
+	L"Nicaraguaan",
+	L"Nigeriaan",
+	L"Nigerees",
+	L"Noor",
+	L"Pakistaan",   // 85
+	L"Panamees",
+	L"Portugees",
+	L"Rwandees",
+	L"Salvadoraan",
+	L"Saoediër",     // 90
+	L"Serviër",
+	L"Slowaak",
+	L"Sloveen",
+	L"Somaliër",
+	L"Spanjaard",     // 95
+	L"Soedanees",
+	L"Zweed",
+	L"Syriër",
 	L"Thai",
-	L"Togolese",    // 100
-	L"Tunisian",
-	L"Turkish",
-	L"Ugandan",
-	L"Ukrainian",
-	L"Uruguayan",   // 105
-	L"Uzbekistani",
-	L"Venezuelan",
-	L"Vietnamese",
-	L"Welsh",
-	L"Yemeni",     // 110
-	L"Zamundan",   // Zamunda 
-	L"Zimbabwean",
+	L"Togolees",    // 100
+	L"Tunesiër",
+	L"Turk",
+	L"Oegandees",
+	L"Oekraïner",
+	L"Uruguayaan",   // 105
+	L"Oezbeek",
+	L"Venezolaan",
+	L"Vietnamees",
+	L"Welshman",
+	L"Jemeniet",     // 110
+	L"Zamundaan",   // Zamunda
+	L"Zimbabwaan",
 };
 
 STR16		szNationalityTextAdjective[] = // TODO.Translate
@@ -9688,30 +9698,30 @@ STR16		szNationalityTextAdjective[] = // TODO.Translate
 // special text used if we do not hate any nation (value of -1)
 STR16		szNationalityText_Special[]=
 {
-	L"and do not hate any other nationality.",		// used in personnel.cpp
-	L"of no origin",		// used in IMP generation
+	L"Heeft geen hekel aan andere nationaliteiten.",		// used in personnel.cpp
+	L"geen",		// used in IMP generation
 };
 
 STR16		szCareLevelText[]=
 {
-	L"not",
-	L"somewhat",
-	L"extremely",
+	L"niet",
+	L"enigszins",
+	L"erg",
 };
 
 STR16		szRacistText[]=
 {
-	L"not",
-	L"somewhat",
-	L"very",
+	L"niet",
+	L"enigszins",
+	L"erg",
 };
 
 STR16		szSexistText[]=
 {
-	L"no sexist",
-	L"somewhat sexist",
-	L"very sexist",
-	L"a Gentleman",
+	L"niet seksistisch",
+	L"enigszins seksistisch",
+	L"erg seksistisch",
+	L"een gentleman",
 };
 
 // Flugente: power pack texts

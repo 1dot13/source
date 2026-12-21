@@ -293,12 +293,18 @@ INT32 CalcStraightThreatValue( SOLDIERTYPE *pEnemy );
 BOOLEAN DoctorIsPresent( SOLDIERTYPE * pPatient, BOOLEAN fOnDoctorAssignmentCheck );
 BOOLEAN AIDetermineStealingWeaponAttempt( SOLDIERTYPE * pSoldier, SOLDIERTYPE * ubOpponent );
 
-// HEADROCK HAM 4: Calculate average recoil offset for a shot.
-FLOAT AICalcRecoilForShot( SOLDIERTYPE *pSoldier, OBJECTTYPE *pWeapon, UINT8 ubShotNum);
+// Recoil control is constant while the AI evaluates one autofire volley.
+class AIRecoilEstimate
+{
+public:
+	AIRecoilEstimate( SOLDIERTYPE *soldier, OBJECTTYPE *weapon );
+	FLOAT ForShot( UINT8 ubShotNum ) const;
 
-
-// HEADROCK HAM 4: Calculate average recoil offset for a shot.
-FLOAT AICalcRecoilForShot( SOLDIERTYPE *pSoldier, OBJECTTYPE *pWeapon, UINT8 ubShotNum);
+private:
+	SOLDIERTYPE *pSoldier;
+	OBJECTTYPE *pWeapon;
+	FLOAT counterForce;
+};
 
 // Flugente AI functions
 typedef BOOLEAN (*SOLDIER_CONDITION)( SOLDIERTYPE *pSoldier );

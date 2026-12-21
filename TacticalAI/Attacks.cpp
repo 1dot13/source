@@ -3398,17 +3398,29 @@ BOOLEAN AIDetermineStealingWeaponAttempt( SOLDIERTYPE * pSoldier, SOLDIERTYPE * 
 	}
 }
 
-// HEADROCK HAM 4: This is required for the AI to be able to assess the length of autofire volleys using the new
-// recoil system. 
-FLOAT AICalcRecoilForShot( SOLDIERTYPE *pSoldier, OBJECTTYPE *pWeapon, UINT8 ubShotNum)
+AIRecoilEstimate::AIRecoilEstimate( SOLDIERTYPE *soldier, OBJECTTYPE *weapon )
+	: pSoldier( soldier ), pWeapon( weapon )
 {
-	FLOAT bRecoilX = 0;
-	FLOAT bRecoilY = 0;
-	GetRecoil( pSoldier, pWeapon, &bRecoilX, &bRecoilY, ubShotNum );
-	// Return average shooter's ability to control this gun.
-	// HEADROCK HAM 4: TODO: Incorporate items that alter max counter-force.
-	FLOAT AverageRecoil = __max(0, ( sqrt( (bRecoilX * bRecoilX) + (bRecoilY * bRecoilY) ) - (gGameCTHConstants.RECOIL_MAX_COUNTER_FORCE * 0.7f) ) );
-	return AverageRecoil;
+	const UINT8 stance = gAnimControl[ pSoldier->usAnimState ].ubEndHeight;
+	FLOAT modifier = (FLOAT)GetObjectModifier( pSoldier, pWeapon, stance, ITEMMODIFIER_COUNTERFORCEMAX );
+
+	// Resting blends the current stance with prone, as in the shooting calculation.
+	if ( stance != ANIM_PRONE && gGameExternalOptions.fWeaponResting && pSoldier->IsWeaponMounted() )
+	{
+		const INT32 proneModifier = GetObjectModifier( pSoldier, pWeapon, ANIM_PRONE, ITEMMODIFIER_COUNTERFORCEMAX );
+		modifier += (proneModifier - modifier) * gGameExternalOptions.ubProneModifierPercentage / 100.0f;
+	}
+
+	// Keep the AI's average shooter and apply the weapon and attachment modifiers.
+	counterForce = gGameCTHConstants.RECOIL_MAX_COUNTER_FORCE * 0.7f * (1.0f + modifier / 100.0f);
+}
+
+FLOAT AIRecoilEstimate::ForShot( UINT8 ubShotNum ) const
+{
+	FLOAT recoilX, recoilY;
+	GetRecoil( pSoldier, pWeapon, &recoilX, &recoilY, ubShotNum );
+	const FLOAT recoil = sqrt( recoilX * recoilX + recoilY * recoilY );
+	return __max( 0.0f, recoil - counterForce );
 }
 
 //dnl ch61 180813

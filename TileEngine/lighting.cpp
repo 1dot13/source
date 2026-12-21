@@ -23,7 +23,6 @@
 	#include "Sys Globals.h"
 	#include "lighting.h"
 	#include "Structure Wrap.h"
-	#include "Shade Table Util.h"
 	#include "Rotting Corpses.h"
 	#include "PATHAI.H"
 #include "message.h"
@@ -2073,6 +2072,21 @@ INT32 iLightDecay;
 	return(TRUE);
 }
 
+// Only skip repeats after an unblocked step at full intensity. A soft blocker
+// dims every visit, even when the tile has already been drawn. Keep the full
+// trace when debugging. Match the entire entry, including backlight flags.
+static UINT16 LightSkipRepeatedNodes(INT32 iLight, UINT16 index, UINT8 rayDim)
+{
+	if (LogRays || rayDim != 100)
+		return index;
+
+	const UINT16* const ray = pLightRayList[iLight];
+	const UINT16 node = ray[index];
+	while (index + 1 < usRaySize[iLight] && ray[index + 1] == node)
+		++index;
+	return index;
+}
+
 /****************************************************************************************
 	LightFindNextRay
 
@@ -2874,6 +2888,7 @@ CHAR8 zLightLogBuf[96];
             {
 				iOldX = iX + pLight->iDX;
                 iOldY = iY + pLight->iDY;
+                uiCount = LightSkipRepeatedNodes(iLight, uiCount, ubRayDim);
             }
 
         }
@@ -3542,6 +3557,7 @@ UINT8 ubRayDim = 100;
 			{
 				iOldX = iX+pLight->iDX;
 				iOldY = iY+pLight->iDY;
+				uiCount = LightSkipRepeatedNodes(iLight, uiCount, ubRayDim);
 			}
 		}
 		else
@@ -3762,20 +3778,23 @@ BOOLEAN LightSetColors(SGPPaletteEntry *pPal, UINT8 ubNumColors)
 	Assert( ubNumColors >=1 && ubNumColors <=2 );
 	Assert( pPal );
 
-	if( pPal[0].peRed != gpLightColors[0].peRed ||
-			pPal[0].peGreen != gpLightColors[0].peGreen ||
-			pPal[0].peBlue != gpLightColors[0].peBlue )
-	{	//Set the entire tileset database so that it reloads everything.	It has to because the
-		//colors have changed.
-		SetAllNewTileSurfacesLoaded( TRUE );
+	// Both mixed palettes depend on the original second light, not on its blend.
+	bool rebuildAll = gfLoadShadeTablesFromTextFile || ubNumColors != gubNumLightColors;
+	for (UINT8 i = 0; i < ubNumColors && !rebuildAll; ++i)
+	{
+		rebuildAll = pPal[i].peRed   != gpOrigLights[i].peRed ||
+		             pPal[i].peGreen != gpOrigLights[i].peGreen ||
+		             pPal[i].peBlue  != gpOrigLights[i].peBlue;
 	}
 
-	// before doing anything, get rid of all the old palettes
+	// Mark all affected surfaces before destroying any palettes.
+	if (rebuildAll)
+		SetAllNewTileSurfacesLoaded(TRUE);
 	DestroyTileShadeTables( );
 
 	// we will have at least one light color
 	memcpy(&gpLightColors[0], &pPal[0], sizeof(SGPPaletteEntry));
-	memcpy(&gpOrigLights[0], &pPal[0], sizeof(SGPPaletteEntry)*2);
+	memcpy(&gpOrigLights[0], &pPal[0], sizeof(SGPPaletteEntry)*ubNumColors);
 
 	gubNumLightColors=ubNumColors;
 
@@ -4317,92 +4336,36 @@ BOOLEAN CreateSoldierShadedPalette(SOLDIERTYPE* pSoldier, UINT32 uiBase, SGPPale
 }
 
 
-/**********************************************************************************************
- CreateObjectPaletteTables
-
-		Creates the shading tables for 8-bit brushes. One highlight table is created, based on
-	the object-type, 3 brightening tables, 1 normal, and 11 darkening tables. The entries are
-	created iteratively, rather than in a loop to allow hand-tweaking of the values. If you
-	change the HVOBJECT_SHADE_TABLES symbol, remember to add/delete entries here, it won't
-	adjust automagically.
-
-**********************************************************************************************/
-#ifdef JA2TESTVERSION
-	extern UINT32 uiNumTablesSaved;
-#endif
-
-UINT16 CreateTilePaletteTables(HVOBJECT pObj, UINT32 uiTileIndex, BOOLEAN fForce )
+// Each light has 16 shades. Two light sources also use a third, mixed palette.
+void CreateTilePaletteTables(HVOBJECT pObj)
 {
-		UINT32 uiCount;
-		SGPPaletteEntry LightPal[256];
-		BOOLEAN fLoaded = FALSE;
+	Assert(pObj != NULL);
 
-		Assert(pObj!=NULL);
-
-		// create the basic shade table
-		if( !gfForceBuildShadeTables && !fForce )
-		{ //The overwhelming majority of maps use the neutral 0,0,0 light for outdoors.	These shadetables
-			//are extremely time consuming to generate, so we will attempt to load them.	If we do, then
-			//we skip the generation process altogether.
-			if( LoadShadeTable( pObj, uiTileIndex ) )
-			{
-				fLoaded = TRUE;
-			}
-		}
-		if( !fLoaded )
-		{ //This is expensive as hell to call!
-			for(uiCount=0; uiCount < 256; uiCount++)
-			{
-				// combine the rgb of the light color with the object's palette
-				LightPal[uiCount].peRed=(UINT8)(__min((UINT16)pObj->pPaletteEntry[uiCount].peRed+(UINT16)gpLightColors[0].peRed, 255));
-				LightPal[uiCount].peGreen=(UINT8)(__min((UINT16)pObj->pPaletteEntry[uiCount].peGreen+(UINT16)gpLightColors[0].peGreen, 255));
-				LightPal[uiCount].peBlue=(UINT8)(__min((UINT16)pObj->pPaletteEntry[uiCount].peBlue+(UINT16)gpLightColors[0].peBlue, 255));
-			}
-			// build the shade tables
-			CreateObjectPalette(pObj, 0, LightPal);
-
-			//We paid to generate the shade table, so now save it, so we don't have to regenerate it ever
-			//again!
-			if( !gfForceBuildShadeTables && !gpLightColors[0].peRed && !gpLightColors[0].peGreen && !gpLightColors[0].peBlue )
-			{
-				SaveShadeTable( pObj, uiTileIndex );
-			}
-			#ifdef JA2TESTVERSION
-			else
-				uiNumTablesSaved++;
-			#endif
-		}
-
-		// if two lights are active
-		if(gubNumLightColors==2)
+	const UINT32 paletteCount = gubNumLightColors == 2 ? 3 : 1;
+	for (UINT32 i = 0; i < paletteCount; ++i)
+	{
+		const SGPPaletteEntry& light = gpLightColors[i];
+		const UINT32 base = i * 16;
+		if (light.peRed == 0 && light.peGreen == 0 && light.peBlue == 0)
 		{
-			// build the second light's palette and table
-			for(uiCount=0; uiCount < 256; uiCount++)
-			{
-				LightPal[uiCount].peRed=(UINT8)(__min((UINT16)pObj->pPaletteEntry[uiCount].peRed+(UINT16)gpLightColors[1].peRed, 255));
-				LightPal[uiCount].peGreen=(UINT8)(__min((UINT16)pObj->pPaletteEntry[uiCount].peGreen+(UINT16)gpLightColors[1].peGreen, 255));
-				LightPal[uiCount].peBlue=(UINT8)(__min((UINT16)pObj->pPaletteEntry[uiCount].peBlue+(UINT16)gpLightColors[1].peBlue, 255));
-			}
-			CreateObjectPalette(pObj, 16, LightPal);
-
-			// build a table that is a mix of the first two
-			for(uiCount=0; uiCount < 256; uiCount++)
-			{
-				LightPal[uiCount].peRed=(UINT8)(__min((UINT16)pObj->pPaletteEntry[uiCount].peRed+(UINT16)gpLightColors[2].peRed, 255));
-				LightPal[uiCount].peGreen=(UINT8)(__min((UINT16)pObj->pPaletteEntry[uiCount].peGreen+(UINT16)gpLightColors[2].peGreen, 255));
-				LightPal[uiCount].peBlue=(UINT8)(__min((UINT16)pObj->pPaletteEntry[uiCount].peBlue+(UINT16)gpLightColors[2].peBlue, 255));
-			}
-			CreateObjectPalette(pObj, 32, LightPal);
+			CreateObjectPalette(pObj, base, pObj->pPaletteEntry);
+			continue;
 		}
 
-		// build neutral palette as well!
-		// Set current shade table to neutral color
-		pObj->pShadeCurrent=pObj->pShades[4];
-		pObj->pGlow=pObj->pShades[0];
+		SGPPaletteEntry tinted[256] = {};
+		for (UINT32 j = 0; j < 256; ++j)
+		{
+			const SGPPaletteEntry& color = pObj->pPaletteEntry[j];
+			tinted[j].peRed = (UINT8)__min(color.peRed + light.peRed, 255);
+			tinted[j].peGreen = (UINT8)__min(color.peGreen + light.peGreen, 255);
+			tinted[j].peBlue = (UINT8)__min(color.peBlue + light.peBlue, 255);
+		}
+		CreateObjectPalette(pObj, base, tinted);
+	}
 
-		return(TRUE);
+	pObj->pShadeCurrent = pObj->pShades[4];
+	pObj->pGlow = pObj->pShades[0];
 }
-
 
 UINT16 CreateSoldierPaletteTables(SOLDIERTYPE *pSoldier, UINT32 uiType)
 {

@@ -17042,7 +17042,7 @@ void	SOLDIERTYPE::SwitchWeapons( BOOLEAN fKnife, BOOLEAN fSideArm )
 	else
 		searchitemCanMove = (CanItemFitInPosition( this, &this->inv[retrieveslot], HANDPOS, FALSE ) || this->inv[retrieveslot].exists( ) == false);
 
-	// execute swap 
+	// The team panel does not refresh the camouflage values used by line of sight after a swap.
 	if ( handCanMove == TRUE && searchitemCanMove == TRUE )
 	{
 		if ( UsingInventoryCostsAPSystem() )
@@ -17071,6 +17071,8 @@ void	SOLDIERTYPE::SwitchWeapons( BOOLEAN fKnife, BOOLEAN fSideArm )
 					SwapObjs( &this->inv[retrieveslot], &this->inv[handobjstorageslot] );
 
 				HandleTacticalEffectsOfEquipmentChange( this, HANDPOS, this->inv[retrieveslot].usItem, this->inv[HANDPOS].usItem );
+				if ( UsingNewInventorySystem() )
+					ApplyEquipmentBonuses( this );
 			}
 			else
 			{
@@ -17088,6 +17090,8 @@ void	SOLDIERTYPE::SwitchWeapons( BOOLEAN fKnife, BOOLEAN fSideArm )
 				SwapObjs( &this->inv[retrieveslot], &this->inv[handobjstorageslot] );
 
 			HandleTacticalEffectsOfEquipmentChange( this, HANDPOS, this->inv[retrieveslot].usItem, this->inv[HANDPOS].usItem );
+			if ( UsingNewInventorySystem() )
+				ApplyEquipmentBonuses( this );
 		}
 	}
 	fCharacterInfoPanelDirty = TRUE;

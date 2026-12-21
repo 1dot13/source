@@ -104,6 +104,7 @@ Points of interest:
 #include "WCheck.h"
 #include "WordWrap.h"
 
+#include <array>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -174,9 +175,8 @@ typedef struct {
 	std::vector<UINT16> extraBits;
 } MissionInfo;
 
-// this vector serves as a comparison table to determine which bonuses will be applied to a mission
-// see SetupInfo() for initialisation
-std::vector<MissionInfo> missionInfo;
+// Indexed by RebelCommandAgentMissions. See SetupInfo() for initialisation.
+std::array<MissionInfo, RCAM_NUM_MISSIONS> missionInfo;
 
 // cached param for firing the preparation/first event. used in the mission start confirmation popup callback
 UINT32 missionParam;
@@ -3677,14 +3677,10 @@ void DailyUpdate()
 				
 				// determine which enemies become turncoats
 				UINT8 turncoatsToCreate = static_cast<UINT8>(rebelCommandSaveInfo.directives[RCD_CREATE_TURNCOATS].GetValue1());
-				UINT8 netEnemyCount = selectedGroupPtr->pEnemyGroup->ubNumAdmins + selectedGroupPtr->pEnemyGroup->ubNumTroops + selectedGroupPtr->pEnemyGroup->ubNumElites;
-				netEnemyCount -= selectedGroupPtr->pEnemyGroup->ubNumAdmins_Turncoat - selectedGroupPtr->pEnemyGroup->ubNumTroops_Turncoat - selectedGroupPtr->pEnemyGroup->ubNumElites_Turncoat;
-				Assert(netEnemyCount >= 0);
-				turncoatsToCreate = min(turncoatsToCreate, netEnemyCount);
 
-				const UINT8 maxAdmins = selectedGroupPtr->pEnemyGroup->ubNumAdmins - selectedGroupPtr->pEnemyGroup->ubNumAdmins_Turncoat;
-				const UINT8 maxTroops = selectedGroupPtr->pEnemyGroup->ubNumTroops - selectedGroupPtr->pEnemyGroup->ubNumTroops_Turncoat;
-				const UINT8 maxElites = selectedGroupPtr->pEnemyGroup->ubNumElites - selectedGroupPtr->pEnemyGroup->ubNumElites_Turncoat;
+				const int maxAdmins = selectedGroupPtr->pEnemyGroup->ubNumAdmins - selectedGroupPtr->pEnemyGroup->ubNumAdmins_Turncoat;
+				const int maxTroops = selectedGroupPtr->pEnemyGroup->ubNumTroops - selectedGroupPtr->pEnemyGroup->ubNumTroops_Turncoat;
+				const int maxElites = selectedGroupPtr->pEnemyGroup->ubNumElites - selectedGroupPtr->pEnemyGroup->ubNumElites_Turncoat;
 
 				UINT8 admins = 0;
 				UINT8 troops = 0;
@@ -3712,7 +3708,8 @@ void DailyUpdate()
 						vec.push_back(2);
 					}
 
-					Assert(vec.size() > 0);
+					if (vec.empty())
+						break;
 
 					const int choice = vec[Random(vec.size())];
 
@@ -4279,8 +4276,6 @@ void SetupInfo()
 	aa.fValue3 = 0.f;
 	info.adminActions.insert(info.adminActions.begin() + RCAA_FORTIFICATIONS, aa);
 
-	// rftr todo: this should really be a map... but as long as we insert mission info in the same order as the enum then we're good
-	MissionHelpers::missionInfo.clear();
 	// example format
 	// {
 	//		{ new skill traits to check },
@@ -4290,8 +4285,7 @@ void SetupInfo()
 	//		{ int modifier for checked trait },
 	//		{ value to place in extra bits, used to determine what bonus is applied. }
 	// }
-	//RCAM_DEEP_DEPLOYMENT
-	MissionHelpers::missionInfo.push_back(
+	MissionHelpers::missionInfo[RCAM_DEEP_DEPLOYMENT] =
 	{
 		{COVERT_NT,														SCOUTING_NT,													STEALTHY_NT,													SURVIVAL_NT},
 		{-1,															-1,																STEALTHY_OT,													CAMOUFLAGED_OT},
@@ -4299,9 +4293,8 @@ void SetupInfo()
 		{0.f, 0.f, 0.f, 0.f},
 		{gRebelCommandSettings.iDeepDeploymentRangeEW_Bonus_Covert,		gRebelCommandSettings.iDeepDeploymentRangeEW_Bonus_Scouting,	gRebelCommandSettings.iDeepDeploymentRangeEW_Bonus_Stealthy,	gRebelCommandSettings.iDeepDeploymentRangeEW_Bonus_Survival},
 		{MissionHelpers::DEEP_DEPLOYMENT_RANGE_BONUS_COVERT,			MissionHelpers::DEEP_DEPLOYMENT_RANGE_BONUS_SCOUTING,			MissionHelpers::DEEP_DEPLOYMENT_RANGE_BONUS_STEALTHY,			MissionHelpers::DEEP_DEPLOYMENT_RANGE_BONUS_SURVIVAL}
-	});
-	//RCAM_DISRUPT_ASD
-	MissionHelpers::missionInfo.push_back(
+	};
+	MissionHelpers::missionInfo[RCAM_DISRUPT_ASD] =
 	{
 		{COVERT_NT,															TECHNICIAN_NT,															DEMOLITIONS_NT,															NIGHT_OPS_NT},
 		{-1,																-1,																		-1,																		NIGHTOPS_OT},
@@ -4309,9 +4302,8 @@ void SetupInfo()
 		{gRebelCommandSettings.fDisruptAsdIncomeReductionModifier_Covert,	gRebelCommandSettings.fDisruptAsdIncomeReductionModifier_Technician,	gRebelCommandSettings.fDisruptAsdIncomeReductionModifier_Technician,	gRebelCommandSettings.fDisruptAsdIncomeReductionModifier_Nightops},
 		{0, 0, 0, 0},
 		{0,																	MissionHelpers::DISRUPT_ASD_STEAL_FUEL,									MissionHelpers::DISRUPT_ASD_DESTROY_RESERVES,							0}
-	});
-	//RCAM_FORGE_TRANSPORT_ORDERS
-	MissionHelpers::missionInfo.push_back(
+	};
+	MissionHelpers::missionInfo[RCAM_FORGE_TRANSPORT_ORDERS] =
 	{
 		{COVERT_NT },
 		{-1},
@@ -4319,9 +4311,8 @@ void SetupInfo()
 		{0.f},
 		{0},
 		{0}
-	});
-	//RCAM_GET_ENEMY_MOVEMENT_TARGETS
-	MissionHelpers::missionInfo.push_back(
+	};
+	MissionHelpers::missionInfo[RCAM_GET_ENEMY_MOVEMENT_TARGETS] =
 	{
 		{COVERT_NT, RADIO_OPERATOR_NT},
 		{-1, -1},
@@ -4329,11 +4320,9 @@ void SetupInfo()
 		{0.f, 0.f},
 		{0, 0},
 		{0, 0}
-	});
-	//RCAM_IMPROVE_LOCAL_SHOPS
-	MissionHelpers::missionInfo.push_back({ }); // no entries necessary - no modifiers
-	//RCAM_REDUCE_STRATEGIC_DECISION_SPEED
-	MissionHelpers::missionInfo.push_back(
+	};
+	MissionHelpers::missionInfo[RCAM_IMPROVE_LOCAL_SHOPS] = { }; // no entries necessary - no modifiers
+	MissionHelpers::missionInfo[RCAM_REDUCE_STRATEGIC_DECISION_SPEED] =
 	{
 		{COVERT_NT,																	SQUADLEADER_NT,																SNITCH_NT},
 		{-1,																		-1,																			-1},
@@ -4341,9 +4330,8 @@ void SetupInfo()
 		{gRebelCommandSettings.fReduceStrategicDecisionSpeedModifier_Covert,		gRebelCommandSettings.fReduceStrategicDecisionSpeedModifier_Deputy,			gRebelCommandSettings.fReduceStrategicDecisionSpeedModifier_Snitch},
 		{0, 0, 0},
 		{MissionHelpers::REDUCE_STRATEGIC_DECISION_SPEED_MODIFIER_COVERT,			MissionHelpers::REDUCE_STRATEGIC_DECISION_SPEED_MODIFIER_DEPUTY,			MissionHelpers::REDUCE_STRATEGIC_DECISION_SPEED_MODIFIER_SNITCH}
-	});
-	//RCAM_REDUCE_UNALERTED_ENEMY_VISION
-	MissionHelpers::missionInfo.push_back(
+	};
+	MissionHelpers::missionInfo[RCAM_REDUCE_UNALERTED_ENEMY_VISION] =
 	{
 		{COVERT_NT,																	RADIO_OPERATOR_NT,														STEALTHY_NT},
 		{-1,																		-1,																		STEALTHY_OT},
@@ -4351,18 +4339,16 @@ void SetupInfo()
 		{gRebelCommandSettings.fReduceUnlaertedEnemyVisionModifier_Covert,			gRebelCommandSettings.fReduceUnlaertedEnemyVisionModifier_Radio,		gRebelCommandSettings.fReduceUnlaertedEnemyVisionModifier_Stealthy},
 		{0, 0, 0},
 		{MissionHelpers::REDUCE_UNALERTED_ENEMY_VISION_MODIFIER_COVERT,				MissionHelpers::REDUCE_UNALERTED_ENEMY_VISION_MODIFIER_RADIO,			MissionHelpers::REDUCE_UNALERTED_ENEMY_VISION_MODIFIER_STEALTHY}
-	});
-	//RCAM_SABOTAGE_INFANTRY_EQUIPMENT
-	MissionHelpers::missionInfo.push_back({
+	};
+	MissionHelpers::missionInfo[RCAM_SABOTAGE_INFANTRY_EQUIPMENT] = {
 		{AUTO_WEAPONS_NT,																COVERT_NT,																DEMOLITIONS_NT,																	GUNSLINGER_NT,																RANGER_NT,																SNIPER_NT },
 		{AUTO_WEAPS_OT,																	-1,																		-1,																				-1,																			-1,																		PROF_SNIPER_OT },
 		{gRebelCommandSettings.iSabotageInfantryEquipmentDuration_Bonus_Auto_Weapons,	gRebelCommandSettings.iSabotageInfantryEquipmentDuration_Bonus_Covert,	gRebelCommandSettings.iSabotageInfantryEquipmentDuration_Bonus_Demolitions,		gRebelCommandSettings.iSabotageInfantryEquipmentDuration_Bonus_Gunslinger,	gRebelCommandSettings.iSabotageInfantryEquipmentDuration_Bonus_Ranger,	gRebelCommandSettings.iSabotageInfantryEquipmentDuration_Bonus_Sniper},
 		{0.f, 0.f, 0.f, 0.f, 0.f, 0.f},
 		{gRebelCommandSettings.iSabotageInfantryEquipmentModifier_Auto_Weapons,			gRebelCommandSettings.iSabotageInfantryEquipmentModifier_Covert,		gRebelCommandSettings.iSabotageInfantryEquipmentModifier_Demolitions,			gRebelCommandSettings.iSabotageInfantryEquipmentModifier_Gunslinger,		gRebelCommandSettings.iSabotageInfantryEquipmentModifier_Ranger,		gRebelCommandSettings.iSabotageInfantryEquipmentModifier_Sniper},
 		{MissionHelpers::SABOTAGE_ENEMY_INFANTRY_EQUIPMENT_MODIFIER_AUTO_WEAPONS,		MissionHelpers::SABOTAGE_ENEMY_INFANTRY_EQUIPMENT_MODIFIER_COVERT,		MissionHelpers::SABOTAGE_ENEMY_INFANTRY_EQUIPMENT_MODIFIER_DEMOLITIONS,			MissionHelpers::SABOTAGE_ENEMY_INFANTRY_EQUIPMENT_MODIFIER_GUNSLINGER,		MissionHelpers::SABOTAGE_ENEMY_INFANTRY_EQUIPMENT_MODIFIER_RANGER,		MissionHelpers::SABOTAGE_ENEMY_INFANTRY_EQUIPMENT_MODIFIER_SNIPER}
-	});
-	//RCAM_SABOTAGE_MECHANICAL_UNITS
-	MissionHelpers::missionInfo.push_back(
+	};
+	MissionHelpers::missionInfo[RCAM_SABOTAGE_MECHANICAL_UNITS] =
 	{
 		{COVERT_NT,																DEMOLITIONS_NT,																HEAVY_WEAPONS_NT},
 		{-1,																	-1,																			HEAVY_WEAPS_OT},
@@ -4370,11 +4356,9 @@ void SetupInfo()
 		{0.f, 0.f, 0.f},
 		{gRebelCommandSettings.iSabotageMechanicalUnitsStatLoss_Covert,			gRebelCommandSettings.iSabotageMechanicalUnitsStatLoss_Demolitions,			gRebelCommandSettings.iSabotageMechanicalUnitsStatLoss_Heavy_Weapons},
 		{MissionHelpers::SABOTAGE_MECHANICAL_UNITS_COVERT,						MissionHelpers::SABOTAGE_MECHANICAL_UNITS_DEMOLITIONS,						MissionHelpers::SABOTAGE_MECHANICAL_UNITS_HEAVY_WEAPONS}
-	});
-	//RCAM_SEND_SUPPLIES_TO_TOWN
-	MissionHelpers::missionInfo.push_back({ }); // no entries necessary - no modifiers
-	//RCAM_SOLDIER_BOUNTIES_KINGPIN
-	MissionHelpers::missionInfo.push_back(
+	};
+	MissionHelpers::missionInfo[RCAM_SEND_SUPPLIES_TO_TOWN] = { }; // no entries necessary - no modifiers
+	MissionHelpers::missionInfo[RCAM_SOLDIER_BOUNTIES_KINGPIN] =
 	{
 		{COVERT_NT,																SQUADLEADER_NT,																	SNITCH_NT,																DEMOLITIONS_NT},
 		{-1,																	-1,																				-1,																		-1},
@@ -4382,9 +4366,8 @@ void SetupInfo()
 		{gRebelCommandSettings.fSoldierBountiesKingpinPayout_Bonus_Covert,		gRebelCommandSettings.fSoldierBountiesKingpinPayout_Bonus_Deputy,				gRebelCommandSettings.fSoldierBountiesKingpinPayout_Bonus_Snitch,		1.f},
 		{0,																		0,																				gRebelCommandSettings.iSoldierBountiesKingpinPayout_Limit_Snitch,		gRebelCommandSettings.iSoldierBountiesKingpinPayout_Limit_Demolitions},
 		{0,																		MissionHelpers::SOLDIER_BOUNTIES_KINGPIN_OFFICER_PAYOUTS,						0,																		MissionHelpers::SOLDIER_BOUNTIES_KINGPIN_VEHICLE_PAYOUTS}
-	});
-	//RCAM_TRAIN_MILITIA_ANYWHERE
-	MissionHelpers::missionInfo.push_back(
+	};
+	MissionHelpers::missionInfo[RCAM_TRAIN_MILITIA_ANYWHERE] =
 	{
 		{COVERT_NT,															SURVIVAL_NT,															TEACHING_NT},
 		{-1,																CAMOUFLAGED_OT,															TEACHING_OT},
@@ -4392,7 +4375,7 @@ void SetupInfo()
 		{0.f, 0.f, 0.f},
 		{gRebelCommandSettings.iTrainMilitiaAnywhereMaxTrainers,			gRebelCommandSettings.iTrainMilitiaAnywhereMaxTrainers,					gRebelCommandSettings.iTrainMilitiaAnywhereMaxTrainers_Teaching},
 		{0,																	0,																		MissionHelpers::TRAIN_MILITIA_ANYWHERE_TEACHING}
-	});
+	};
 
 	// cache item IDs
 	ItemIdCache::Clear();

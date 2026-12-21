@@ -213,8 +213,8 @@ void GameInitAimSort()
 	// initial sort is by name, ascending (A-Z)
 	gubCurrentSortMode=12;
 	gubOldSortMode=12;
-	gubCurrentListMode = AIM_DESCEND;
-	gubOldListMode = AIM_DESCEND;
+	gubCurrentListMode = AIM_ASCEND;
+	gubOldListMode = AIM_ASCEND;
 }
 
 BOOLEAN EnterAimSort()
