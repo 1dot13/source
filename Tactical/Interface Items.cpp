@@ -67,6 +67,7 @@
 	#include "Explosion Control.h"		// added by Flugente
 	#include "Sound Control.h"
 
+#include <algorithm>
 #include <language.hpp>
 
 
@@ -5633,7 +5634,7 @@ void UpdateAttachmentTooltips(OBJECTTYPE *pObject, UINT8 ubStatusIndex)
 	// Contains temporary attachment list before added to string constant from text.h
 	CHAR16		attachStr3[2500];
 	UINT16		usAttachment;
-	std::vector<UINT16>	attachList, parseList;
+	std::vector<UINT16>	attachList;
 	std::vector<UINT16>	usAttachmentSlotIndexVector = GetItemSlots(pObject);
 	UINT64		point = GetAvailableAttachmentPoint(pObject, 0); //Madd: Common Attachment Framework
 
@@ -5645,6 +5646,25 @@ void UpdateAttachmentTooltips(OBJECTTYPE *pObject, UINT8 ubStatusIndex)
 		OBJECTTYPE* pAttachment2 = (*pObject)[ubStatusIndex]->GetAttachmentAtIndex(x);
 		if(pAttachment2->exists())
 			attachedList.push_back(pAttachment2->usItem);
+	}
+
+	// Look up attachments for the item and its installed attachments once for all slots.
+	std::vector<UINT16> attachmentIds;
+	if (UsingNewAttachmentSystem() && !usAttachmentSlotIndexVector.empty())
+	{
+		const auto collect = [&attachmentIds](UINT16 item)
+		{
+			const auto range = AttachmentBackmap.equal_range(item);
+			for (auto it = range.first; it != range.second; ++it)
+				attachmentIds.push_back(it->second.attachmentIndex);
+		};
+
+		collect(pObject->usItem);
+		for (UINT16 item : attachedList)
+			collect(item);
+
+		// Match the order of the Attachment array even when several items contribute.
+		std::sort(attachmentIds.begin(), attachmentIds.end());
 	}
 
 	//start by deleting the currently defined regions if they exist
@@ -5775,63 +5795,18 @@ void UpdateAttachmentTooltips(OBJECTTYPE *pObject, UINT8 ubStatusIndex)
 					}
 				}
 
-				// check all attachments
-				//TODO: should be optimized using AttachmentBackmap and/or possibly FindAttachmentRange()
-				for (UINT32 uiLoop = 0; uiLoop < gMAXATTACHMENTS_READ; uiLoop++)
+				for (UINT16 id : attachmentIds)
 				{
-					usAttachment = 0;
-					if (Attachment[uiLoop].itemIndex == pObject->usItem && AttachmentSlots[usLoopSlotID].nasAttachmentClass & Item[Attachment[uiLoop].attachmentIndex].nasAttachmentClass)
-					{
-						//search primary item attachments.xml
-						usAttachment = Attachment[uiLoop].attachmentIndex;
-					}
-					else
-					{
-						//search for attachments made valid by other attachments
-						UINT32 cnt = attachedList.size();
-						UINT16* p = cnt ? &attachedList.front() : NULL;
-						while (cnt)
-						{
-							if (Attachment[uiLoop].itemIndex == *p && AttachmentSlots[usLoopSlotID].nasAttachmentClass & Item[Attachment[uiLoop].attachmentIndex].nasAttachmentClass)
-							{
-								usAttachment = Attachment[uiLoop].attachmentIndex;
-								break;
-							}
+					if (id == 0 || !(AttachmentSlots[usLoopSlotID].nasAttachmentClass & Item[id].nasAttachmentClass))
+						continue;
 
-							cnt--, p++;
-						}
-					}
-
-					if (usAttachment > 0 && !ItemIsHiddenAddon(usAttachment) && !ItemIsHiddenAttachment(usAttachment) && ItemIsLegal(usAttachment))
+					if (!ItemIsHiddenAddon(id) && !ItemIsHiddenAttachment(id) && ItemIsLegal(id) &&
+						std::find(attachList.begin(), attachList.end(), id) == attachList.end())
 					{
-						if (std::find(attachList.begin(), attachList.end(), usAttachment) == attachList.end())
-						{
-							attachList.push_back(usAttachment);
-						}
+						attachList.push_back(id);
 					}
 				}
 
-				if( !attachList.empty() )
-				{
-					parseList = attachList;
-					for(std::vector<UINT16>::iterator pIter=parseList.begin(); pIter != parseList.end(); ++pIter){
-						BOOLEAN fDuplicate = FALSE;
-						for(std::vector<UINT16>::iterator aIter=attachList.begin(); aIter != attachList.end();){
-							UINT16 pi = *pIter;
-							UINT16 ai = *aIter;
-							if(pi == ai && !fDuplicate){
-								fDuplicate = TRUE;
-								++aIter;
-								continue;
-							} else if(pi == ai && fDuplicate){
-								aIter = attachList.erase(aIter);
-								continue;
-							} else {
-								++aIter;
-							}
-						}
-					}
-				}
 				BOOLEAN showAttachmentPopups = FALSE;
 				SOLDIERTYPE* pSoldier = gCharactersList[bSelectedInfoChar].usSolID;
 
