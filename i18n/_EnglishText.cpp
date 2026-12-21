@@ -9382,6 +9382,16 @@ STR16		szPersonalityDisplayText[]=
 	L"people.",
 };
 
+STR16		szPersonnelPersonalityText[] =
+{
+	L"They look %s and appearance is %s important to them.",
+	L"They have %s. Other people's manners are %s important to them.",
+	L"They are %s %s",
+	L"They are %s and find %s people %s irritating.",
+	L"They are %s racist against non-%s people.",
+	L"They are %s.",
+};
+
 // texts showing up when hovering over the box, used to explain what a selection does. Do not use more than 200 characters!
 STR16		szPersonalityHelpText[]=
 {

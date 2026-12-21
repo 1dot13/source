@@ -150,26 +150,13 @@ ENGLISH_TABLE_MATCHES_ENUM(szMercCompareWebSite, TEXT_MERCCOMPARE_MAX)
 ENGLISH_TABLE_MATCHES_ENUM(szMilitiaWebSite, TEXT_MILITIAWEBSITE_MAX)
 ENGLISH_TABLE_MATCHES_ENUM(szPMCWebSite, TEXT_PMC_MAX)
 ENGLISH_TABLE_MATCHES_ENUM(szPersonalityDisplayText, PERSONALITYTEXT_MAX)
+ENGLISH_TABLE_MATCHES_ENUM(szPersonnelPersonalityText, PERSONNEL_PERSONALITY_MAX)
 ENGLISH_TABLE_MATCHES_ENUM(szPrisonerTextStr, TEXT_NUM_PRISONER_STR)
 ENGLISH_TABLE_MATCHES_ENUM(szWHOWebSite, TEXT_WHO_MAX)
 ENGLISH_TABLE_MATCHES_ENUM(zOptionsText, TEXT_NUM_OPT_TEXT)
 ENGLISH_TABLE_MATCHES_ENUM(zSaveLoadText, TEXT_NUM_SLG_TEXT)
 #undef ENGLISH_TABLE_MATCHES_ENUM
 
-
-// Personnel describes a merc. The I.M.P. editor addresses the player directly.
-auto PersonnelPersonalityText(UINT8 index) -> const CHAR16* {
-  if (szPersonalityDisplayText == lang_en::szPersonalityDisplayText) {
-    switch (index) {
-    case PERSONALITYTEXT_YOULOOK: return L"They look";
-    case PERSONALITYTEXT_IMPORTANTTOYOU: return L"important to them.";
-    case PERSONALITYTEXT_YOUHAVE: return L"They have";
-    case PERSONALITYTEXT_YOUARE: return L"They are";
-    case PERSONALITYTEXT_RACISTAGAINSTNON: return L"racist against non";
-    }
-  }
-  return szPersonalityDisplayText[index];
-}
 
 namespace {
 auto bind_en() -> void {

@@ -2698,10 +2698,21 @@ enum
 	PERSONALITYTEXT_MAX,
 };
 
+enum
+{
+	PERSONNEL_APPEARANCE,
+	PERSONNEL_MANNERS,
+	PERSONNEL_NATIONALITY,
+	PERSONNEL_HATED_NATIONALITY,
+	PERSONNEL_RACISM,
+	PERSONNEL_SEXISM,
+	PERSONNEL_PERSONALITY_MAX,
+};
+
 extern STR16* szBackgroundTitleText;
 extern STR16* szPersonalityTitleText;
 extern STR16* szPersonalityDisplayText;
-auto PersonnelPersonalityText(UINT8 index) -> const CHAR16*;
+extern STR16* szPersonnelPersonalityText;
 extern STR16* szPersonalityHelpText;
 extern STR16* szRaceText;
 extern STR16* szAppearanceText;
