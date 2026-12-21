@@ -9030,14 +9030,14 @@ STR16 gzMercCompare[] =
 	L"???",
 	L"Base opinion:",
 
-	L"Dislikes %s %s",
-	L"Likes %s %s",
+	L"Trova %s %s sgradevoli",
+	L"Trova %s %s gradevoli",
 
 	L"Strongly hates %s",
 	L"Hates %s",			// 5
 
-	L"Deep racism against %s",
-	L"Racism against %s",
+	L"Forte razzismo verso %s",
+	L"Razzismo verso %s",
 
 	L"Cares deeply about looks",
 	L"Cares about looks",
@@ -9383,28 +9383,28 @@ STR16		szPersonalityTitleText[] =	// TODO.Translate
 	L"I.M.P. Prejudices",
 };
 
-STR16		szPersonalityDisplayText[]=	// TODO.Translate
+STR16		szPersonalityDisplayText[]=
 {
-	L"You look",
-	L"and appearance is",
-	L"important to you.",
-	L"You have",
-	L"and care",
-	L"about that.",
-	L"You are",
-	L"and hate everyone",
+	L"Hai un aspetto",
+	L"e lo ritieni",
+	L"importante.",
+	L"Hai",
+	L"e le ritieni",
+	L"importanti.",
+	L"Sei",
+	L"Antipatia:",
 	L".",
-	L"racist against non-",
-	L"people.",
+	L"razzista verso i non",
+	L".",
 };
 
 STR16		szPersonnelPersonalityText[] =
 {
 	L"Ha un aspetto %s e considera %s importante l'aspetto degli altri.",
 	L"Ha %s e considera %s importanti le maniere degli altri.",
-	L"Nazionalità: %s. %s",
-	L"Nazionalità: %s. Trova le persone di nazionalità %s %s fastidiose.",
-	L"Ha un atteggiamento %s razzista verso chi non fa parte del suo gruppo (%s).",
+	L"È %s. %s",
+	L"È %s e trova chi è %s %s irritante.",
+	L"È %s razzista verso chi non appartiene al suo gruppo (%s).",
 	L"È %s.",
 };
 
@@ -9425,34 +9425,34 @@ STR16		szPersonalityHelpText[]=
 
 STR16		szRaceText[]=
 {
-	L"white",
-	L"black",
-	L"asian",
-	L"eskimo",
-	L"hispanic",
+	L"bianchi",
+	L"neri",
+	L"asiatici",
+	L"eschimesi",
+	L"ispanici",
 };
 
 STR16		szAppearanceText[]=
 {
-	L"average",
-	L"ugly",
-	L"homely",
-	L"attractive",
-	L"like a babe",
+	L"comune",
+	L"brutto",
+	L"insignificante",
+	L"attraente",
+	L"stupendo",
 };
 
 STR16		szRefinementText[]=
 {
-	L"average manners",
-	L"manners of a slob",
-	L"manners of a snob",
+	L"maniere normali",
+	L"maniere rozze",
+	L"maniere da snob",
 };
 
-STR16		szRefinementTextTypes[] =	// TODO.Translate
+STR16		szRefinementTextTypes[] =
 {
-	L"normal people",
-	L"slobs",
-	L"snobs",
+	L"le persone comuni",
+	L"i maleducati",
+	L"gli snob",
 };
 
 STR16		szNationalityText[]=
@@ -9696,30 +9696,30 @@ STR16		szNationalityTextAdjective[] = // TODO.Translate
 // special text used if we do not hate any nation (value of -1)
 STR16		szNationalityText_Special[]=
 {
-	L"and do not hate any other nationality.",		// used in personnel.cpp
-	L"of no origin",		// used in IMP generation
+	L"Non detesta nessun altro gruppo nazionale.",		// used in personnel.cpp
+	L"nessuna",		// used in IMP generation
 };
 
 STR16		szCareLevelText[]=
 {
-	L"not",
-	L"somewhat",
-	L"extremely",
+	L"non",
+	L"un po'",
+	L"molto",
 };
 
 STR16		szRacistText[]=
 {
-	L"not",
-	L"somewhat",
-	L"very",
+	L"non",
+	L"un po'",
+	L"molto",
 };
 
 STR16		szSexistText[]=
 {
-	L"no sexist",
-	L"somewhat sexist",
-	L"very sexist",
-	L"a Gentleman",
+	L"non sessista",
+	L"un po' sessista",
+	L"molto sessista",
+	L"un gentiluomo",
 };
 
 // Flugente: power pack texts
