@@ -1166,6 +1166,8 @@ typedef struct
 	UINT16 usLeadershipSubpointsToImprove;
 	UINT16 usLevelSubpointsToImprove;
 
+	UINT16 usStatGrowthChancePercent;
+
 	// rftr: optionally slow stat growth at 80+ and 90+. this gives more value to mercs with high base stats
 	UINT8 ubMaxGrowthChanceAt80;
 	UINT8 ubMaxGrowthChanceAt90;

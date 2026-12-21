@@ -282,14 +282,15 @@ void ProcessStatChange(MERCPROFILESTRUCT *pProfile, UINT8 ubStat, UINT16 usNumCh
 				usChance += (usChance * (pProfile->bWisdom + (pProfile->sWisdomGain / SubpointsPerPoint(WISDOMAMT, pProfile)) - 50)) / 100;
 			}
 
-			// rftr: reduced growth rates at 80+ and 90+ (to make mercs with higher base stats more valuable)
-			if (bCurrentRating >= 90)
+			// Keep the high-rating caps before the primitive trait penalty.
+			UINT16 usMaxGrowthChance = 99;
+			if (bCurrentRating >= 80)
 			{
-				usChance = min(min(gGameExternalOptions.ubMaxGrowthChanceAt80, gGameExternalOptions.ubMaxGrowthChanceAt90), usChance);
-			}
-			else if (bCurrentRating >= 80)
-			{
-				usChance = min(gGameExternalOptions.ubMaxGrowthChanceAt80, usChance);
+				usMaxGrowthChance = gGameExternalOptions.ubMaxGrowthChanceAt80;
+				if (bCurrentRating >= 90)
+					usMaxGrowthChance = min(usMaxGrowthChance, gGameExternalOptions.ubMaxGrowthChanceAt90);
+
+				usChance = min(usMaxGrowthChance, usChance);
 			}
 
 			// SANDRO - penalty for primitive people, they get lesser chance to gain point for certain skills
@@ -311,6 +312,14 @@ void ProcessStatChange(MERCPROFILESTRUCT *pProfile, UINT8 ubStat, UINT16 usNumCh
 			if (usChance > 99)
 			{
 				usChance = 99;
+			}
+
+			// Scale the final attribute or skill chance, keeping positive rolls possible at low rates.
+			const UINT16 usPercent = gGameExternalOptions.usStatGrowthChancePercent;
+			if (ubStat != EXPERAMT && usChance > 0 && usPercent != 100)
+			{
+				usChance = usPercent == 0 ? 0 : max(1, (usChance * usPercent + 50) / 100);
+				usChance = min(usChance, min(99, usMaxGrowthChance));
 			}
 
 			if (PreRandom(100) < usChance )
