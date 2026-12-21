@@ -1090,6 +1090,12 @@ void LoadGameExternalOptions()
 	gGameExternalOptions.fSellAll					= iniReader.ReadBoolean("Financial Settings","SELL_ITEMS_WITH_ALT_LMB",FALSE);
 	gGameExternalOptions.iPriceModifier				= iniReader.ReadInteger("Financial Settings","SELL_ITEMS_PRICE_MODIFIER",10, -1, 100);
 
+	// Hospital treatment costs per point, before discounts
+	gGameExternalOptions.iHospitalCostPerHP					= iniReader.ReadInteger( "Financial Settings", "HOSPITAL_COST_PER_HP", 10, 0, 1000 );
+	gGameExternalOptions.iHospitalCostPerStatPoint			= iniReader.ReadInteger( "Financial Settings", "HOSPITAL_COST_PER_STAT_POINT", 150, 0, 1000 );
+	gGameExternalOptions.iHospitalExtraCostPerHPBelowOKLife	= iniReader.ReadInteger( "Financial Settings", "HOSPITAL_EXTRA_COST_PER_HP_BELOW_OKLIFE", 25, 0, 1000 );
+	gGameExternalOptions.iHospitalCostPerBleedingPoint		= iniReader.ReadInteger( "Financial Settings", "HOSPITAL_COST_PER_BLEEDING_POINT", 2, 0, 1000 );
+
 	gGameExternalOptions.iMilitiaTrainingCost			= iniReader.ReadInteger("Financial Settings","MILITIA_BASE_TRAINING_COST",750, 10, 10000);
 	gGameExternalOptions.iRegularCostModifier			= iniReader.ReadInteger("Financial Settings","MILITIA_COST_MULTIPLIER_REGULAR",1, 1, 10);
 	gGameExternalOptions.iVeteranCostModifier			= iniReader.ReadInteger("Financial Settings","MILITIA_COST_MULTIPLIER_ELITE",2, 1, 10);
