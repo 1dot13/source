@@ -797,6 +797,23 @@ BOOLEAN EveryoneInInterruptListOnSameTeam( void )
 	return( TRUE );
 }
 
+static bool CanAnyMercAffordInterrupt( INT32 sTargetGridNo )
+{
+	for ( const auto& squad : Squad )
+	{
+		for ( SOLDIERTYPE* pMerc : squad )
+		{
+			if ( !pMerc || !pMerc->bActive || !pMerc->bInSector || pMerc->aiData.bMoved || pMerc->bActionPoints <= 0 )
+				continue;
+
+			const INT16 sAPCost = MinAPsToAttack( pMerc, sTargetGridNo, ADDTURNCOST, 0 );
+			if ( sAPCost <= pMerc->bActionPoints )
+				return true;
+		}
+	}
+	return false;
+}
+
 void StartInterrupt( void )
 {
 	INT8			bTeam;
@@ -868,37 +885,8 @@ void StartInterrupt( void )
 			}
 		}
 
-		// TODO: check here to see if we really can do anything with available mercs on this team
-		//   if not then end interrupt.  Probably should check if actions for for the interrupter but then we
-		//   would lose potential XP for being able to radio rest of team about enemy from the interrupt 
-		// Theoretically ubInterrupter is enemy causing interrupt
-
-
-		BOOL handleInterrupt = TRUE;
-		if (ubInterrupter != NOBODY)
-		{
-			handleInterrupt = FALSE;
-
-			// build string in separate loop here, want to linearly process squads...
-			SOLDIERTYPE *pInterruptedSoldier = ubInterrupter;
-			for ( iSquad = 0; iSquad < NUMBER_OF_SQUADS; iSquad++ )
-			{
-				for ( iCounter = 0; iCounter < NUMBER_OF_SOLDIERS_PER_SQUAD; iCounter++ )
-				{
-					pTempSoldier = Squad[ iSquad ][ iCounter ];
-					if ( pTempSoldier && pTempSoldier->bActive && pTempSoldier->bInSector && !pTempSoldier->aiData.bMoved )
-					{
-						INT16 ubMinAPcost = MinAPsToAttack(pSoldier,pInterruptedSoldier->sGridNo,ADDTURNCOST, 0);
-						// if we don't have enough APs left to shoot even a snap-shot at this guy
-						if (ubMinAPcost < pSoldier->bActionPoints)
-						{
-							handleInterrupt = TRUE;
-						}
-					}
-				}
-			}
-		}
-		if (!handleInterrupt)
+		// Once the player interrupts have been popped, the next entry is the interrupted soldier.
+		if ( ubInterrupter != NOBODY && !CanAnyMercAffordInterrupt( ubInterrupter->sGridNo ) )
 		{
 			// no mercs can take even a snapshot at the guy
 			EndInterrupt(TRUE);
