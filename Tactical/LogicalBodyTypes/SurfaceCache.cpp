@@ -24,52 +24,36 @@ AnimationSurfaceType* SurfaceCache::GetLoadedSurface(UINT32 idx) {
 	if (node == newest) {
 		return node->surface; // nothing to be done here...
 	}
-	if (loadedElements < loadedElementsMax) {
-		if (!oldest) oldest = node;
-		if (!node->loaded) {
-			node->loaded = LoadSurface(node->surface, node->structFile);
-			// TODO more sensible handling of errors
-			if (!node->loaded) {
-				SET_ERROR("Error: a surface could not be loaded! Surface file: %s", node->surface->Filename);
-				return NULL;
-			}
-			loadedElements++;
-		} else {
-			if (node->next) node->next->prev = node->prev;
-			if (node->prev) node->prev->next = node->next;
-		}
-		if (newest) {
-			newest->next = node;
-			node->prev = newest;
-		}
-		newest = node;
+	if (node->loaded) {
+		// Move this entry to the back, even while the cache is still filling.
+		if (node->prev) node->prev->next = node->next;
+		else oldest = node->next;
+		node->next->prev = node->prev; // the newest entry returned above
 	} else {
-		if (node->loaded) {
-			if (node == oldest) {
-				oldest = oldest->next;
-			}
-			if (node->next) node->next->prev = node->prev;
-			if (node->prev) node->prev->next = node->next;
-		} else {
-			CacheEntry* oldNext = oldest->next;
-			while (node == oldNext) {
-				oldNext = oldNext->next;
-			}
-			oldest->prev = NULL;
-			oldest->next = NULL;
-			oldest->loaded = !UnloadSurface(oldest->surface);
-			oldest = oldNext;
-			node->loaded = LoadSurface(node->surface, node->structFile);
-			// TODO more sensible handling of errors
-			if (!node->loaded) {
-				SET_ERROR("Error: a surface could not be loaded!");
-				return NULL;
-			}
+		// Keep the current entries intact if the replacement cannot be loaded.
+		if (!LoadSurface(node->surface, node->structFile)) {
+			SET_ERROR("Error: a surface could not be loaded! Surface file: %s", node->surface->Filename);
+			return NULL;
 		}
-		newest->next = node;
-		node->prev = newest;
-		newest = node;
+		node->loaded = true;
+		if (loadedElements == loadedElementsMax) {
+			CacheEntry* evicted = oldest;
+			oldest = evicted->next;
+			if (oldest) oldest->prev = NULL;
+			else newest = NULL;
+			evicted->next = NULL;
+			UnloadSurface(evicted->surface);
+			evicted->loaded = false;
+		} else {
+			loadedElements++;
+		}
 	}
+
+	node->prev = newest;
+	node->next = NULL;
+	if (newest) newest->next = node;
+	else oldest = node;
+	newest = node;
 	return node->surface;
 }
 

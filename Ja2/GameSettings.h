@@ -359,6 +359,11 @@ typedef struct
 
 	BOOLEAN fSellAll;
 	INT16 iPriceModifier;
+
+	INT32 iHospitalCostPerHP;
+	INT32 iHospitalCostPerStatPoint;
+	INT32 iHospitalExtraCostPerHPBelowOKLife;
+	INT32 iHospitalCostPerBleedingPoint;
 		
 	// SANDRO was here - some changes done
 	INT32 iIMPProfileCost;

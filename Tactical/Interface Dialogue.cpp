@@ -4498,24 +4498,21 @@ UINT32 CalcPatientMedicalCost( SOLDIERTYPE * pSoldier )
 		return( 0 );
 	}
 
-	uiCost = 10 * ( pSoldier->stats.bLifeMax - pSoldier->stats.bLife );
+	uiCost = gGameExternalOptions.iHospitalCostPerHP * ( pSoldier->stats.bLifeMax - pSoldier->stats.bLife );
 
 	for (UINT8 index = 0; index < NUM_DAMAGABLE_STATS; ++index)
 	{
-		// charge additional $150 for every damaged stat point
-		uiCost += (150 * pSoldier->ubCriticalStatDamage[index]);
+		uiCost += gGameExternalOptions.iHospitalCostPerStatPoint * pSoldier->ubCriticalStatDamage[index];
 	}
 
 	if ( pSoldier->stats.bLife < OKLIFE )
 	{
-		// charge additional $25 for every point below OKLIFE he is
-		uiCost += ( 25 * ( OKLIFE - pSoldier->stats.bLife ) );
+		uiCost += gGameExternalOptions.iHospitalExtraCostPerHPBelowOKLife * ( OKLIFE - pSoldier->stats.bLife );
 	}
 	
-	// also charge $2 for each point of bleeding that must be stopped
 	if ( pSoldier->bBleeding > 0 )
 	{
-		uiCost += ( 2 * pSoldier->bBleeding );
+		uiCost += gGameExternalOptions.iHospitalCostPerBleedingPoint * pSoldier->bBleeding;
 	}
 
 	if ( pSoldier->bHospitalPriceModifier == HOSPITAL_BREAK )

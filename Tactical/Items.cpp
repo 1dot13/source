@@ -6919,42 +6919,51 @@ BOOLEAN PlaceObject( SOLDIERTYPE * pSoldier, INT8 bPos, OBJECTTYPE * pObj )
 						{
 							if(!(gTacticalStatus.uiFlags & INCOMBAT))
 							{
-								UINT16		magSize, ubShotsLeft;
+								const MAGTYPE& box = Magazine[Item[pObj->usItem].ubClassIndex];
+								const UINT16 requestedSize = GetMagSize(pObjUsed);
+								UINT32 newItem = NOTHING;
+								UINT16 magSize = 0;
+
+								// Prefer an exact match, otherwise unpack the closest available size.
+								for ( UINT32 loop = 1; loop < gMAXITEMS_READ; ++loop )
+								{
+									if ( !(Item[loop].usItemClass & IC_AMMO) )
+										continue;
+
+									const MAGTYPE& mag = Magazine[Item[loop].ubClassIndex];
+									if ( mag.ubCalibre != box.ubCalibre || mag.ubAmmoType != box.ubAmmoType ||
+										mag.ubMagType >= AMMO_BOX || !mag.ubMagSize )
+										continue;
+
+									if ( !magSize || abs(mag.ubMagSize - requestedSize) < abs(magSize - requestedSize) )
+									{
+										newItem = loop;
+										magSize = mag.ubMagSize;
+										if ( magSize == requestedSize )
+											break;
+									}
+								}
+
+								if ( newItem == NOTHING )
+									return FALSE;
+
+								// Create up to five clips using the selected magazine's capacity.
 								OBJECTTYPE	tempClip;
 								OBJECTTYPE	tempStack;
-								bool		clipCreated;
-								UINT32		newItem = 0;
+								bool		clipCreated = false;
 								INT32		pocket=-1;
 								UINT8		capacity=0;
 								UINT8		bLoop;
-								//find the ammo item we want to try and create
-								for ( int loop = 0; loop < gMAXITEMS_READ; ++loop )
-								{
-									if(Item[loop].usItemClass & IC_AMMO)
-									{
-										if(Magazine[Item[loop].ubClassIndex].ubCalibre == Weapon[pObjUsed->usItem].ubCalibre && Magazine[Item[loop].ubClassIndex].ubAmmoType == Magazine[Item[pObj->usItem].ubClassIndex].ubAmmoType && Magazine[Item[loop].ubClassIndex].ubMagSize == GetMagSize(pObjUsed) && Magazine[Item[loop].ubClassIndex].ubMagType < AMMO_BOX )
-										{
-											newItem = loop;
-											break;
-										}
-									}
-								}
-								//Create a stack of up to 5 "newItem" clips 
 								tempStack.initialize();
-								clipCreated = false;
-								ubShotsLeft = (*pObj)[0]->data.ubShotsLeft;
-								for(UINT8 clip = 0; clip < 5; ++clip)
+								UINT16 ubShotsLeft = (*pObj)[0]->data.ubShotsLeft;
+								for(UINT8 clip = 0; clip < 5 && ubShotsLeft; ++clip)
 								{
-									magSize = GetMagSize(pObjUsed);
-									if(ubShotsLeft < magSize)
-										magSize = ubShotsLeft;
-									if(CreateAmmo(newItem, &tempClip, magSize))
+									const UINT16 shots = min(magSize, ubShotsLeft);
+									if(CreateAmmo(newItem, &tempClip, shots))
 									{
 										tempStack.AddObjectsToStack(tempClip, -1, pSoldier, NUM_INV_SLOTS, MAX_OBJECTS_PER_SLOT);
-										ubShotsLeft -= magSize;
+										ubShotsLeft -= shots;
 										clipCreated = true;
-										if(ubShotsLeft < 1)
-											break;
 									}
 								}
 								//Try to place the stack somewhere on the active merc
@@ -10799,6 +10808,22 @@ INT32 GetObjectModifier( SOLDIERTYPE* pSoldier, OBJECTTYPE *pObj, UINT8 ubStance
 	return (iModifier);
 }
 
+// Only the weapon can use a rested stance. Armour follows the shooter's actual stance.
+INT32 GetShootingModifier( SOLDIERTYPE *pSoldier, OBJECTTYPE *pWeapon, UINT8 ubWeaponStance, UINT8 usType )
+{
+	INT32 iModifier = GetObjectModifier( pSoldier, pWeapon, ubWeaponStance, usType );
+	const UINT8 ubStance = gAnimControl[ pSoldier->usAnimState ].ubEndHeight;
+
+	for ( int slot = HELMETPOS; slot <= LEGPOS; ++slot )
+	{
+		OBJECTTYPE *pArmour = &pSoldier->inv[slot];
+		if ( pArmour->exists() && ( Item[pArmour->usItem].usItemClass & IC_ARMOUR ) )
+			iModifier += GetObjectModifier( pSoldier, pArmour, ubStance, usType );
+	}
+
+	return __max( -100, iModifier );
+}
+
 INT32 GetAimLevelsTraitModifier( SOLDIERTYPE *pSoldier, OBJECTTYPE *pObj )
 {
 	INT8 ubSkillModifier = 0;
@@ -10861,8 +10886,7 @@ void GetRecoil( SOLDIERTYPE *pSoldier, OBJECTTYPE *pObj, FLOAT *bRecoilX, FLOAT 
 
 	// Flugente: get weapon actually used (might be an underbarrel shotgun)
 	OBJECTTYPE* pObjUsed = pSoldier->GetUsedWeapon(pObj);
-	OBJECTTYPE* pObjUsedInHand = pSoldier->GetUsedWeapon( &(pSoldier->inv[HANDPOS]) );
- 
+
 	// silversurfer: The first bullet should never return recoil. If function CalcPreRecoilOffset( ) in LOS.cpp wants to know
 	// what recoil to expect for the second bullet in the volley it should ask for the second bullet and does so from now on.
 	// ubRecoilDelay is 0 for almost all weapons so we need to have a failsafe here for the first bullet.
@@ -10884,15 +10908,13 @@ void GetRecoil( SOLDIERTYPE *pSoldier, OBJECTTYPE *pObj, FLOAT *bRecoilX, FLOAT 
 		*bRecoilX *= gItemSettings.fRecoilXModifierGun[ Weapon[ pObj->usItem ].ubWeaponType ];
 		*bRecoilY *= gItemSettings.fRecoilYModifierGun[ Weapon[ pObj->usItem ].ubWeaponType ];
 	}
-	// Apply a percentage-based modifier. This can increase or decrease BOTH axes. At most, it can eliminate
-	// recoil on the gun.
 
-	//INT16 sPercentRecoilModifier = GetPercentRecoilModifier( pObj );
-	INT16 sPercentRecoilModifier = __max(-100, (GetBasePercentRecoilModifier( pObjUsed ) + GetAttachmentPercentRecoilModifier( pObjUsedInHand ) ));
-
-
-	*bRecoilX *= ( (FLOAT)( 100 + sPercentRecoilModifier ) / 100 );
-	*bRecoilY *= ( (FLOAT)( 100 + sPercentRecoilModifier ) / 100 );
+	// The caller may be firing the off hand or comparing a gun in the inventory.
+	// Take attachment modifiers from the same weapon as the corresponding base values.
+	const INT32 iPercentRecoilModifier = GetBasePercentRecoilModifier( pObjUsed ) + GetAttachmentPercentRecoilModifier( pObjUsed );
+	const FLOAT fRecoilScale = __max( 0, 100 + iPercentRecoilModifier ) / 100.0f;
+	*bRecoilX *= fRecoilScale;
+	*bRecoilY *= fRecoilScale;
 
 	// Apply a flat modifier. This acts on either axis, and if powerful enough can "reverse polarity" of either
 	// axis recoil. For instance, it can make a gun that normally pulls LEFT start pulling RIGHT instead.
@@ -10900,13 +10922,8 @@ void GetRecoil( SOLDIERTYPE *pSoldier, OBJECTTYPE *pObj, FLOAT *bRecoilX, FLOAT 
 	FLOAT bRecoilAdjustX = 0;
 	FLOAT bRecoilAdjustY = 0;
 
-	//GetFlatRecoilModifier( pObj, &bRecoilAdjustX, &bRecoilAdjustY );
 	GetBaseFlatRecoilModifier( pObj, &bRecoilAdjustX, &bRecoilAdjustY );
-	GetAttachmentFlatRecoilModifier( &pSoldier->inv[HANDPOS], &bRecoilAdjustX, &bRecoilAdjustY);
-	//JMich TODO: Currently no check for dual wielding
-	// silversurfer: I don't think that we need a check for dual wielding here. This function is supposed to return weapon recoil value.
-	// It doesn't matter if this gun is wielded by someone else, with right, left hand or with the toes. The gun always produces the same recoil.
-	// Controlling recoil when firing two guns is more difficult but this should be checked outside this function.
+	GetAttachmentFlatRecoilModifier( pObj, &bRecoilAdjustX, &bRecoilAdjustY );
 
 	*bRecoilX = __max(0, *bRecoilX + bRecoilAdjustX);
 	*bRecoilY = __max(0, *bRecoilY + bRecoilAdjustY);
@@ -12726,6 +12743,25 @@ INT16 GetSnowCamoBonus( OBJECTTYPE * pObj )
 	}
 	return( bonus );
 }
+
+// A slung weapon's built-in and attached lasers are off. Keep other camouflage modifiers.
+static INT16 GetSlungWeaponCamo( OBJECTTYPE& weapon, INT16 INVTYPE::*camo )
+{
+	const auto contribution = [camo]( const INVTYPE& item ) -> INT16
+	{
+		const INT16 value = item.*camo;
+		return item.bestlaserrange > 0 && value < 0 ? 0 : value;
+	};
+
+	INT16 bonus = contribution( Item[weapon.usItem] );
+	for ( auto& attachment : weapon[0]->attachments )
+	{
+		if ( attachment.exists() && !ItemIsCamoKit(attachment.usItem) )
+			bonus += contribution( Item[attachment.usItem] );
+	}
+	return bonus;
+}
+
 INT16 GetWornCamo( SOLDIERTYPE * pSoldier )
 {
 	INT8	bLoop;
@@ -12779,7 +12815,7 @@ INT16 GetWornCamo( SOLDIERTYPE * pSoldier )
 			if (pSoldier->inv[SECONDHANDPOS].exists() == true && Item[pSoldier->inv[SECONDHANDPOS].usItem].usItemClass & IC_WEAPON)
 				ttl += GetCamoBonus(&pSoldier->inv[SECONDHANDPOS]);
 			if (pSoldier->inv[GUNSLINGPOCKPOS].exists() == true && Item[pSoldier->inv[GUNSLINGPOCKPOS].usItem].usItemClass & IC_WEAPON)
-				ttl += GetCamoBonus(&pSoldier->inv[GUNSLINGPOCKPOS]);
+				ttl += GetSlungWeaponCamo( pSoldier->inv[GUNSLINGPOCKPOS], &INVTYPE::camobonus );
 		}
 	}
 
@@ -12838,7 +12874,7 @@ INT16 GetWornUrbanCamo( SOLDIERTYPE * pSoldier )
 			if (pSoldier->inv[SECONDHANDPOS].exists() == true && Item[pSoldier->inv[SECONDHANDPOS].usItem].usItemClass & IC_WEAPON)
 				ttl += GetUrbanCamoBonus(&pSoldier->inv[SECONDHANDPOS]);
 			if (pSoldier->inv[GUNSLINGPOCKPOS].exists() == true && Item[pSoldier->inv[GUNSLINGPOCKPOS].usItem].usItemClass & IC_WEAPON)
-				ttl += GetUrbanCamoBonus(&pSoldier->inv[GUNSLINGPOCKPOS]);
+				ttl += GetSlungWeaponCamo( pSoldier->inv[GUNSLINGPOCKPOS], &INVTYPE::urbanCamobonus );
 		}
 	}
 
@@ -12897,7 +12933,7 @@ INT16 GetWornDesertCamo( SOLDIERTYPE * pSoldier )
 			if (pSoldier->inv[SECONDHANDPOS].exists() == true && Item[pSoldier->inv[SECONDHANDPOS].usItem].usItemClass & IC_WEAPON)
 				ttl += GetDesertCamoBonus(&pSoldier->inv[SECONDHANDPOS]);
 			if (pSoldier->inv[GUNSLINGPOCKPOS].exists() == true && Item[pSoldier->inv[GUNSLINGPOCKPOS].usItem].usItemClass & IC_WEAPON)
-				ttl += GetDesertCamoBonus(&pSoldier->inv[GUNSLINGPOCKPOS]);
+				ttl += GetSlungWeaponCamo( pSoldier->inv[GUNSLINGPOCKPOS], &INVTYPE::desertCamobonus );
 		}
 	}
 	return __max(0, __min( ttl, ( 100 - gGameExternalOptions.bCamoKitArea ) ) );
@@ -12955,7 +12991,7 @@ INT16 GetWornSnowCamo( SOLDIERTYPE * pSoldier )
 			if (pSoldier->inv[SECONDHANDPOS].exists() == true && Item[pSoldier->inv[SECONDHANDPOS].usItem].usItemClass & IC_WEAPON)
 				ttl += GetSnowCamoBonus(&pSoldier->inv[SECONDHANDPOS]);
 			if (pSoldier->inv[GUNSLINGPOCKPOS].exists() == true && Item[pSoldier->inv[GUNSLINGPOCKPOS].usItem].usItemClass & IC_WEAPON)
-				ttl += GetSnowCamoBonus(&pSoldier->inv[GUNSLINGPOCKPOS]);
+				ttl += GetSlungWeaponCamo( pSoldier->inv[GUNSLINGPOCKPOS], &INVTYPE::snowCamobonus );
 		}
 	}
 	return __max(0, __min( ttl, ( 100 - gGameExternalOptions.bCamoKitArea ) ) );

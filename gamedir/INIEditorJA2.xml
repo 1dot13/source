@@ -39,6 +39,14 @@
 		  <Description_CHI></Description_CHI>
 		  <Description_FRE></Description_FRE>
         </Property>
+        <Property name="TOOLTIP_SCALE_FACTOR" datatype="numeric" minvalue="100" maxvalue="1000" defaultvalue="100" interval="1">
+          <Description_ENG>Tooltip font size as a percentage of the normal size. Use 100 for the original size or a larger value to enlarge tooltips.</Description_ENG>
+          <Description_GER />
+          <Description_RUS />
+          <Description_POL />
+          <Description_CHI />
+          <Description_FRE />
+        </Property>
         <Property name="VFS_CONFIG_INI" datatype="select" minvalue="0" maxvalue="0" interval="0">
           <Description_ENG>Select the 'vfs_config.*.ini' of the MOD you would like to play.</Description_ENG>
           <Description_GER>Wählen Sie die 'vfs_config.*.ini' Datei für den MOD aus, welchen Sie spielen möchten.</Description_GER>
@@ -109,13 +117,37 @@ Assurez-vous que votre moniteur prend en charge la résolution personnalisée en
 		  <Description_CHI>是否窗口化运行游戏和地图编辑器。</Description_CHI>
 		  <Description_FRE>Vous pouvez sélectionner le mode plein écran ou fenêtré pour Jagged Alliance 2 v1.13 et éditeur de carte.</Description_FRE>
         </Property>
-        <Property name="PLAY_INTRO" datatype="boolean" minvalue="0" maxvalue="0" defaultvalue="0" interval="0">
+        <Property name="PLAY_INTRO" datatype="boolean" minvalue="0" maxvalue="0" defaultvalue="1" interval="0">
           <Description_ENG>Should the intro be played after starting a new game?</Description_ENG>
           <Description_GER>Soll das Intro nach dem Start eines neuen Spiels angezeigt werden?</Description_GER>
           <Description_RUS>Здесь вы можете включить либо выключить показ игрового ролика после старта игры.</Description_RUS>
           <Description_POL></Description_POL>
 		  <Description_CHI>游戏开始时是否播放开头动画。</Description_CHI>
 		  <Description_FRE>Pour activer ou désactiver l'intro au lancement d'une nouvelle partie.</Description_FRE>
+        </Property>
+        <Property name="CRASH_TELEMETRY_URL" datatype="text" minvalue="0" maxvalue="0" defaultvalue="0" interval="0">
+          <Description_ENG>Destination for crash reports when reporting is enabled. Keep the supplied address unless you operate your own report server.</Description_ENG>
+          <Description_GER />
+          <Description_RUS />
+          <Description_POL />
+          <Description_CHI />
+          <Description_FRE />
+        </Property>
+        <Property name="HANDLE" datatype="text" minvalue="0" maxvalue="0" defaultvalue="0" interval="0">
+          <Description_ENG>Optional identifier included with crash reports. Leave it empty to omit the identifier.</Description_ENG>
+          <Description_GER />
+          <Description_RUS />
+          <Description_POL />
+          <Description_CHI />
+          <Description_FRE />
+        </Property>
+        <Property name="CRASH_TEST" datatype="text" minvalue="0" maxvalue="0" defaultvalue="0" interval="0">
+          <Description_ENG>Developer diagnostic. Leave empty for normal play. Setting this to av or assert deliberately crashes the game on startup.</Description_ENG>
+          <Description_GER />
+          <Description_RUS />
+          <Description_POL />
+          <Description_CHI />
+          <Description_FRE />
         </Property>
       </Properties>
     </Section>

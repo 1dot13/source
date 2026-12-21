@@ -22,7 +22,6 @@
 	#include "PATHAI.H"
 	#include "EditorBuildings.h"
 	#include "Map Edgepoints.h"
-	#include "Shade Table Util.h"
 	#include "Structure Wrap.h"
 	#include "Scheduling.h"
 	#include "EditorMapInfo.h"
@@ -130,7 +129,6 @@ INT32						giOldTilesetUsed;
 
 INT8 IsHiddenTileMarkerThere( INT32 sGridNo );
 extern void SetInterfaceHeightLevel( );
-extern void GetRootName( STR8 pDestStr, const STR8 pSrcStr );
 
 
 void SaveMapLights( HWFILE hfile );
@@ -163,8 +161,6 @@ INT16		gsRecompileAreaBottom = 0;
 	extern UINT32 uiLoadMapTilesetTime;
 	extern UINT32 uiLoadMapLightsTime;
 	extern UINT32 uiBuildShadeTableTime;
-	extern UINT32 uiNumTablesLoaded;
-	extern UINT32 uiNumTablesSaved;
 	extern UINT32 uiNumImagesReloaded;
 #endif
 
@@ -609,113 +605,37 @@ BOOLEAN AddTileSurface( STR8  cFilename, UINT32 ubType, UINT8 ubTilesetID, BOOLE
 	return( TRUE );
 }
 
-extern BOOLEAN gfLoadShadeTablesFromTextFile;
-
-void BuildTileShadeTables(  )
+void BuildTileShadeTables()
 {
-	// BF
-	//STRING512			DataDir;
-	//STRING512			ShadeTableDir;
-	UINT32				uiLoop;
-	CHAR8 				cRootFile[ 128 ];
-	BOOLEAN				fForceRebuildForSlot = FALSE;
+#ifdef JA2TESTVERSION
+	uiNumImagesReloaded = 0;
+	const UINT32 uiStartTime = GetJA2Clock();
+#endif
+
+	for (UINT32 i = 0; i < (UINT32)giNumberOfTileTypes; ++i)
+	{
+		if (!gTileSurfaceArray[i])
+			continue;
+
+		// Keep the palettes of unchanged surfaces, just as DestroyTileShadeTables does.
+		if (!gbNewTileSurfaceLoaded[i]
+#ifdef JA2EDITOR
+			&& !gfEditorForceShadeTableRebuild
+#endif
+		)
+			continue;
 
 #ifdef JA2TESTVERSION
-	UINT32				uiStartTime;
+		++uiNumImagesReloaded;
 #endif
-	static UINT8 ubLastRed = 255, ubLastGreen = 255, ubLastBlue = 255;
-
-	#ifdef JA2TESTVERSION
-		uiNumTablesLoaded = 0;
-		uiNumTablesSaved = 0;
-		uiNumImagesReloaded = 0;
-		uiStartTime = GetJA2Clock();
-	#endif
-
-	// BF : adjust filename, instead of changing current directory (doesn't make sence with a VFS)
-	//////////////Set the directory to the shadetable directory
-	////////////GetFileManCurrentDirectory( DataDir );
-	////////////sprintf( ShadeTableDir, "%s\\ShadeTables", DataDir );
-	////////////if( !SetFileManCurrentDirectory( ShadeTableDir ) )
-	////////////{
-	////////////	AssertMsg( 0, "Can't set the directory to Data\\ShadeTable.	Kris' big problem!" );
-	////////////}
-	CHAR8 sIgnoreShadeTables[50];
-	sprintf( sIgnoreShadeTables, "%s\\%s", "ShadeTables", "IgnoreShadeTables.txt");
-	//hfile = FileOpen( sIgnoreShadeTables, FILE_ACCESS_READ, FALSE );
-	//if( hfile )
-	//{
-	//	FileClose( hfile );
-	if(FileExists(sIgnoreShadeTables))
-	{
-		gfForceBuildShadeTables = TRUE;
-	}
-	else
-	{
-		gfForceBuildShadeTables = FALSE;
-	}
-	//now, determine if we are using specialized colors.
-	if( gpLightColors[0].peRed || gpLightColors[0].peGreen ||	gpLightColors[0].peBlue )
-	{ //we are, which basically means we force build the shadetables.	However, the one
-		//exception is if we are loading another map and the colors are the same.
-		if( gpLightColors[0].peRed != ubLastRed ||
-				gpLightColors[0].peGreen != ubLastGreen ||
-				gpLightColors[0].peBlue != ubLastBlue )
-		{	//Same tileset, but colors are different, so set things up to regenerate the shadetables.
-			gfForceBuildShadeTables = TRUE;
-		}
-		else
-		{ //same colors, same tileset, so don't rebuild shadetables -- much faster!
-			gfForceBuildShadeTables = FALSE;
-		}
+		RenderProgressBar(0, i * 100 / giNumberOfTileTypes);
+		CreateTilePaletteTables(gTileSurfaceArray[i]->vo);
+		gbNewTileSurfaceLoaded[i] = FALSE;
 	}
 
-	if( gfLoadShadeTablesFromTextFile )
-	{ //Because we're tweaking the RGB values in the text file, always force rebuild the shadetables
-		//so that the user can tweak them in the same exe session.
-		memset( gbNewTileSurfaceLoaded, 1, sizeof( gbNewTileSurfaceLoaded ) );
-	}
-
-	for (uiLoop = 0; uiLoop < (UINT32)giNumberOfTileTypes; uiLoop++)
-	{
-		if ( gTileSurfaceArray[ uiLoop ] != NULL )
-		{
-			// Don't Create shade tables if default were already used once!
-			#ifdef JA2EDITOR
-				if( gbNewTileSurfaceLoaded[ uiLoop ] || gfEditorForceShadeTableRebuild )
-			#else
-				if( gbNewTileSurfaceLoaded[ uiLoop ]  )
-			#endif
-				{
-					fForceRebuildForSlot = FALSE;
-
-					GetRootName( cRootFile, TileSurfaceFilenames[ uiLoop ] );
-
-					if ( strcmp( cRootFile, "grass2" ) == 0 )
-					{
-						fForceRebuildForSlot = TRUE;
-					}
-
-					#ifdef JA2TESTVERSION
-						uiNumImagesReloaded++;
-					#endif
-					RenderProgressBar( 0, uiLoop * 100 / giNumberOfTileTypes );
-					CreateTilePaletteTables( gTileSurfaceArray[ uiLoop ]->vo, uiLoop, fForceRebuildForSlot );
-				}
-		}
-	}
-
-	// BF : see above
-	////Restore the data directory once we are finished.
-	//SetFileManCurrentDirectory( DataDir );
-
-	ubLastRed = gpLightColors[0].peRed;
-	ubLastGreen = gpLightColors[0].peGreen;
-	ubLastBlue = gpLightColors[0].peBlue;
-
-	#ifdef JA2TESTVERSION
-		uiBuildShadeTableTime = GetJA2Clock() - uiStartTime;
-	#endif
+#ifdef JA2TESTVERSION
+	uiBuildShadeTableTime = GetJA2Clock() - uiStartTime;
+#endif
 }
 
 void DestroyTileShadeTables( )

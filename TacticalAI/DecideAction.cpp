@@ -3080,10 +3080,11 @@ INT8 DecideActionRed(SOLDIERTYPE *pSoldier)
 
 				if (UsingNewCTHSystem() == true)
 				{
+					const AIRecoilEstimate recoil( pSoldier, &pSoldier->inv[BestShot.bWeaponIn] );
 					do
 					{
 						pSoldier->bDoAutofire++;
-						dTotalRecoil += AICalcRecoilForShot(pSoldier, &(pSoldier->inv[BestShot.bWeaponIn]), pSoldier->bDoAutofire);
+						dTotalRecoil += recoil.ForShot( pSoldier->bDoAutofire );
 						ubBurstAPs = CalcAPsToAutofire(pSoldier->CalcActionPoints(), &(pSoldier->inv[BestShot.bWeaponIn]), pSoldier->bDoAutofire, pSoldier);
 					} while (pSoldier->bActionPoints >= BestShot.ubAPCost + sActualAimAP + ubBurstAPs + sReserveAP &&
 						pSoldier->inv[pSoldier->ubAttackingHand][0]->data.gun.ubGunShotsLeft >= pSoldier->bDoAutofire &&
@@ -6337,10 +6338,11 @@ L_NEWAIM:
 				pSoldier->bDoAutofire = 0;
 				if(UsingNewCTHSystem() == true)
 				{
+					const AIRecoilEstimate recoil( pSoldier, &pSoldier->inv[BestShot.bWeaponIn] );
 					do
 					{
 						pSoldier->bDoAutofire++;
-						dTotalRecoil += AICalcRecoilForShot( pSoldier, &(pSoldier->inv[BestShot.bWeaponIn]), pSoldier->bDoAutofire );
+						dTotalRecoil += recoil.ForShot( pSoldier->bDoAutofire );
 						ubBurstAPs = CalcAPsToAutofire( pSoldier->CalcActionPoints(), &(pSoldier->inv[BestShot.bWeaponIn]), pSoldier->bDoAutofire, pSoldier );
 					}
 					while(	pSoldier->bActionPoints >= BestShot.ubAPCost + ubBurstAPs + sActualAimAP && pSoldier->inv[ BestAttack.bWeaponIn ][0]->data.gun.ubGunShotsLeft >= pSoldier->bDoAutofire && dTotalRecoil <= 10.0f );//dnl ch64 260813 pSoldier->ubAttackingHand is wrong because decision is to use BestAttack.bWeaponIn
@@ -8559,10 +8561,11 @@ INT8 ArmedVehicleDecideActionRed( SOLDIERTYPE *pSoldier)
 
 			if ( UsingNewCTHSystem( ) )
 			{
+				const AIRecoilEstimate recoil( pSoldier, &weapon );
 				do
 				{
 					pSoldier->bDoAutofire++;
-					dTotalRecoil += AICalcRecoilForShot( pSoldier, &weapon, pSoldier->bDoAutofire );
+					dTotalRecoil += recoil.ForShot( pSoldier->bDoAutofire );
 					ubBurstAPs = CalcAPsToAutofire( pSoldier->CalcActionPoints( ), &weapon, pSoldier->bDoAutofire, pSoldier );
 					totalUsedAPs = BestShot.ubAPCost + ubBurstAPs;
 				} while ( pSoldier->bActionPoints >= totalUsedAPs && remainingAmmo >= pSoldier->bDoAutofire && dTotalRecoil <= 10.0f );
@@ -10034,10 +10037,11 @@ INT8 ArmedVehicleDecideActionBlack( SOLDIERTYPE *pSoldier )
 				FLOAT dTotalRecoil = 0.0f;
 				pSoldier->bDoAutofire = 0;
 				if ( UsingNewCTHSystem( ) == true ){
+					const AIRecoilEstimate recoil( pSoldier, &pSoldier->inv[BestShot.bWeaponIn] );
 					do
 					{
 						pSoldier->bDoAutofire++;
-						dTotalRecoil += AICalcRecoilForShot( pSoldier, &(pSoldier->inv[BestShot.bWeaponIn]), pSoldier->bDoAutofire );
+						dTotalRecoil += recoil.ForShot( pSoldier->bDoAutofire );
 						ubBurstAPs = CalcAPsToAutofire( pSoldier->CalcActionPoints( ), &(pSoldier->inv[BestShot.bWeaponIn]), pSoldier->bDoAutofire, pSoldier );
 					} while ( pSoldier->bActionPoints >= BestShot.ubAPCost + ubBurstAPs + sActualAimAP && pSoldier->inv[BestAttack.bWeaponIn][0]->data.gun.ubGunShotsLeft >= pSoldier->bDoAutofire && dTotalRecoil <= 10.0f );//dnl ch64 260813 pSoldier->ubAttackingHand is wrong because decision is to use BestAttack.bWeaponIn
 				}

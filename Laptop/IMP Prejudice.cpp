@@ -3,6 +3,7 @@
  * @author Flugente (bears-pit.com)
  */
 
+	#include <algorithm>
 	#include "IMP Prejudice.h"
 	#include "IMP Skill Trait.h"
 	#include "Button System.h"
@@ -153,7 +154,12 @@ void EnterIMPPrejudice( void )
 	for(UINT8 i = 0; i < NUM_NATIONALITIES; ++i)
 		entryvecDropDown_Nationality.push_back( std::make_pair(i, szNationalityText[i]) );
 
+	// Keep the profile IDs as keys and order only the displayed names.
+	std::stable_sort( entryvecDropDown_Nationality.begin(), entryvecDropDown_Nationality.end(),
+		[]( const auto& a, const auto& b ) { return wcscmp( a.second, b.second ) < 0; } );
+
 	DropDownTemplate<DROPDOWNNR_NATIONALITY>::getInstance().SetEntries(entryvecDropDown_Nationality);
+	DropDownTemplate<DROPDOWNNR_NATIONALITY>::getInstance().SetSelectedEntryKey( bNationality );
 	DropDownTemplate<DROPDOWNNR_NATIONALITY>::getInstance().SetHelpText( szPersonalityHelpText[DROPDOWNNR_NATIONALITY] );
 	DropDownTemplate<DROPDOWNNR_NATIONALITY>::getInstance().Create(usX, usY);
 	////////////////// DropDownTemplate<DROPDOWNNR_NATIONALITY> //////////////////////////
@@ -164,10 +170,11 @@ void EnterIMPPrejudice( void )
 	// we can also hate no nation at all...
 	entryvecDropDown_HatedNationality.push_back( std::make_pair(-1, szNationalityText_Special[1]) );
 
-	for(UINT8 i = 0; i < NUM_NATIONALITIES; ++i)
-		entryvecDropDown_HatedNationality.push_back( std::make_pair(i, szNationalityText[i]) );
+	entryvecDropDown_HatedNationality.insert( entryvecDropDown_HatedNationality.end(),
+		entryvecDropDown_Nationality.begin(), entryvecDropDown_Nationality.end() );
 
 	DropDownTemplate<DROPDOWNNR_HATEDNATIONALITY>::getInstance().SetEntries(entryvecDropDown_HatedNationality);
+	DropDownTemplate<DROPDOWNNR_HATEDNATIONALITY>::getInstance().SetSelectedEntryKey( bHatedNationality );
 	DropDownTemplate<DROPDOWNNR_HATEDNATIONALITY>::getInstance().SetHelpText( szPersonalityHelpText[DROPDOWNNR_HATEDNATIONALITY] );
 	DropDownTemplate<DROPDOWNNR_HATEDNATIONALITY>::getInstance().Create(usX, usY);
 	////////////////// DropDownTemplate<DROPDOWNNR_HATEDNATIONALITY> //////////////////////////

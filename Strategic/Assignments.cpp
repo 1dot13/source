@@ -6617,6 +6617,9 @@ void HandleStrategicDiseaseAndBurial()
 								pSoldier->sSectorX == sX && pSoldier->sSectorY == sY && !pSoldier->bSectorZ && EnoughTimeOnAssignment( pSoldier ) )
 							{
 								StatChange( pSoldier, STRAMT, 8, FALSE );
+
+								if ( !pSectorInfo->usNumCorpses )
+									AssignmentDone( pSoldier, FALSE, FALSE );
 							}
 						}
 					}
@@ -8898,7 +8901,7 @@ void HandleEquipmentMove( INT16 sMapX, INT16 sMapY, INT8 bZ )
 		UINT16 moveditems_militiagear = 0;
 		UINT32 movedweight_militiagear = 0;
 		OBJECTTYPE* pObjectToMove = new OBJECTTYPE[uiTotalNumberOfRealItems_Target];
-		UINT8 moveobjectcounter = 0;
+		UINT32 moveobjectcounter = 0;
 
 		for( UINT32 uiCount = 0; uiCount < uiTotalNumberOfRealItems_Target; ++uiCount )				// ... for all items in the world ...
 		{
@@ -8954,7 +8957,7 @@ void HandleEquipmentMove( INT16 sMapX, INT16 sMapY, INT8 bZ )
 			if ( TileIsOutOfBounds( sDropOffGridNo ) )
 				flags |= WORLD_ITEM_GRIDNO_NOT_SET_USE_ENTRY_POINT;
 
-			for (UINT16 i = 0; i < moveobjectcounter; ++i )
+			for (UINT32 i = 0; i < moveobjectcounter; ++i )
 			{
 				AddItemToPool( sDropOffGridNo, &(pObjectToMove[i]), 1, 0, flags, -1 );
 			}

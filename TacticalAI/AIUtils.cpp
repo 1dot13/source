@@ -801,7 +801,7 @@ BOOLEAN IsActionAffordable(SOLDIERTYPE *pSoldier, INT8 bAction)
 
 		case AI_ACTION_DOCTOR:
 		case AI_ACTION_DOCTOR_SELF:
-			bMinPointsNeeded = 20;	// TODO
+			bMinPointsNeeded = APBPConstants[AP_START_FIRST_AID];
 			break;
 
 		case AI_ACTION_SELFDETONATE:
