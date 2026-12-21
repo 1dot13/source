@@ -34,6 +34,7 @@
 #include "SkillCheck.h"
 #include "Soldier Control.h"
 #include "soldier profile type.h"
+#include <vector>
 
 #define SIZE_OF_MILITIA_COMPLETED_TRAINING_LIST 50
 
@@ -44,16 +45,19 @@ INT16	gsTownSectorServerSkipY = -1;
 UINT8 gubTownSectorServerIndex = 0;
 BOOLEAN gfYesNoPromptIsForContinue = FALSE;		// this flag remembers whether we're starting new training, or continuing
 INT32 giTotalCostOfTraining = 0;
-BOOLEAN gfAreWePromotingGreen = FALSE;
-BOOLEAN gfAreWePromotingRegular = FALSE;
 
 
 //the completed list of sector soldiers for training militia
 SoldierID giListOfMercsInSectorsCompletedMilitiaTraining[ SIZE_OF_MILITIA_COMPLETED_TRAINING_LIST ];
 SOLDIERTYPE *pMilitiaTrainerSoldier = NULL;
 
-// note that these sector values are STRATEGIC INDEXES, not 0-255!
-INT16 gsUnpaidStrategicSector[ CODE_MAXIMUM_NUMBER_OF_PLAYER_SLOTS ];
+// Keep the price of each unpaid sector until the player answers the prompt.
+struct MilitiaTrainingCharge
+{
+	UINT8 sector;
+	INT32 cost;
+};
+static std::vector<MilitiaTrainingCharge> gMilitiaTrainingCharges;
 
 // the selected list of mercs
 extern BOOLEAN fSelectedListOfMercsForMapScreen[ CODE_MAXIMUM_NUMBER_OF_PLAYER_SLOTS ];
@@ -80,17 +84,11 @@ BOOLEAN gfMilitiaAllowedInTown[MAX_TOWNS] =
 void PayMilitiaTrainingYesNoBoxCallback( UINT8 bExitValue );
 void CantTrainMilitiaOkBoxCallback( UINT8 bExitValue );
 
-void PayForTrainingInSector( UINT8 ubSector );
+static void PayForTrainingInSector( const MilitiaTrainingCharge& charge );
 
 void InitFriendlyTownSectorServer(UINT8 ubTownId, INT16 sSkipSectorX, INT16 sSkipSectorY);
 BOOLEAN ServeNextFriendlySectorInTown( INT16 *sNeighbourX, INT16 *sNeighbourY );
 
-// HEADROCK HAM 3.6: Instead of adding more functions, I've added an argument that determines whether we're checking
-// Garrison Militia payment versus Mobile Militie payment.
-void BuildListOfUnpaidTrainableSectors( UINT8 ubMilitiaType );
-INT32 GetNumberOfUnpaidTrainableSectors( UINT8 ubMilitiaType );
-void ContinueTrainingInThisSector( UINT8 ubMilitiaType );
-void StartTrainingInAllUnpaidTrainableSectors( UINT8 ubMilitiaType );
 void ResetDoneFlagForAllMilitiaTrainersInSector( UINT8 ubSector, UINT8 ubMilitiaType );
 void MilitiaTrainingRejected( UINT8 ubMilitiaType );
 
@@ -827,15 +825,65 @@ BOOLEAN ServeNextFriendlySectorInTown( INT16 *sNeighbourX, INT16 *sNeighbourY )
 	return(TRUE);
 }
 
+static INT32 MilitiaTrainingCost( SOLDIERTYPE *pSoldier )
+{
+	const INT32 baseCost = gGameExternalOptions.iMilitiaTrainingCost * RebelCommand::GetMilitiaTrainingCostModifier();
+
+	if ( IsMilitiaTrainableFromSoldiersSectorMaxed( pSoldier, GREEN_MILITIA ) )
+		return baseCost * gGameExternalOptions.iRegularCostModifier;
+
+	if ( gGameExternalOptions.gfTrainVeteranMilitia &&
+		 GetWorldDay() >= gGameExternalOptions.guiTrainVeteranMilitiaDelay &&
+		 IsMilitiaTrainableFromSoldiersSectorMaxed( pSoldier, REGULAR_MILITIA ) )
+		return baseCost * gGameExternalOptions.iVeteranCostModifier;
+
+	return baseCost;
+}
+
+static void AddMilitiaTrainingCharge( SOLDIERTYPE *pSoldier )
+{
+	const UINT8 sector = SECTOR( pSoldier->sSectorX, pSoldier->sSectorY );
+	if ( SectorInfo[sector].fMilitiaTrainingPaid )
+		return;
+
+	// Several selected trainers can share the same order.
+	for ( const auto& charge : gMilitiaTrainingCharges )
+		if ( charge.sector == sector )
+			return;
+
+	const INT32 cost = MilitiaTrainingCost( pSoldier );
+	gMilitiaTrainingCharges.push_back( { sector, cost } );
+	giTotalCostOfTraining += cost;
+}
+
+static void QuoteMilitiaTraining( SOLDIERTYPE *pSoldier, BOOLEAN fContinue )
+{
+	gMilitiaTrainingCharges.clear();
+	giTotalCostOfTraining = 0;
+
+	if ( fContinue || !( guiTacticalInterfaceFlags & INTERFACE_MAPSCREEN ) )
+	{
+		AddMilitiaTrainingCharge( pSoldier );
+		return;
+	}
+
+	for ( INT32 i = 0; i < giMAXIMUM_NUMBER_OF_PLAYER_SLOTS; ++i )
+	{
+		if ( !gCharactersList[i].fValid || !( fSelectedListOfMercsForMapScreen[i] || i == bSelectedAssignChar ) )
+			continue;
+
+		SOLDIERTYPE *trainer = gCharactersList[i].usSolID;
+		if ( CanCharacterTrainMilitia( trainer ) )
+			AddMilitiaTrainingCharge( trainer );
+	}
+}
+
 void HandleInterfaceMessageForCostOfTrainingMilitia( SOLDIERTYPE *pSoldier )
 {
-	INT32 iMilitiaTrainingCost = gGameExternalOptions.iMilitiaTrainingCost * RebelCommand::GetMilitiaTrainingCostModifier();
 DebugMsg (TOPIC_JA2,DBG_LEVEL_3,"Militia2");
 
 	CHAR16 sString[ 128 ];
 	SGPRect pCenteringRect= {0 + xResOffset, 0, SCREEN_WIDTH - xResOffset, INV_INTERFACE_START_Y };
-	INT32 iNumberOfSectors = 0;
-
 	pMilitiaTrainerSoldier = pSoldier;
 
 	// HEADROCK HAM 3.6: Which kind of militia are we training?
@@ -845,35 +893,10 @@ DebugMsg (TOPIC_JA2,DBG_LEVEL_3,"Militia2");
 	else
 		return;
 
-	// grab total number of sectors
-	iNumberOfSectors = GetNumberOfUnpaidTrainableSectors( ubMilitiaType );
+	QuoteMilitiaTraining( pSoldier, FALSE );
+	const INT32 iNumberOfSectors = static_cast<INT32>( gMilitiaTrainingCharges.size() );
 	Assert( iNumberOfSectors > 0 );
-	
-	// get total cost
-	if (ubMilitiaType == TOWN_MILITIA) // Garrison
-	{
-		// If Regulars are maxed, and Elites are allowed, calculate cost to upgrade Regular->Elite
-		if (IsMilitiaTrainableFromSoldiersSectorMaxed( pSoldier, REGULAR_MILITIA )
-		&& (gGameExternalOptions.gfTrainVeteranMilitia)
-		&& (GetWorldDay( ) >= gGameExternalOptions.guiTrainVeteranMilitiaDelay))
-		{
-			giTotalCostOfTraining = (iMilitiaTrainingCost*gGameExternalOptions.iVeteranCostModifier) * iNumberOfSectors;
-			Assert( giTotalCostOfTraining > 0 );
-			gfAreWePromotingRegular = TRUE;
-		}
-		else if (IsMilitiaTrainableFromSoldiersSectorMaxed( pSoldier, GREEN_MILITIA ))
-		{
-			giTotalCostOfTraining = (iMilitiaTrainingCost*gGameExternalOptions.iRegularCostModifier) * iNumberOfSectors;
-			Assert( giTotalCostOfTraining > 0 );
-			gfAreWePromotingGreen = TRUE;
-		}
-		// Normal training.
-		else
-		{
-			giTotalCostOfTraining = iMilitiaTrainingCost * iNumberOfSectors;
-			Assert( giTotalCostOfTraining > 0 );
-		}
-	}
+	Assert( giTotalCostOfTraining > 0 );
 
 	gfYesNoPromptIsForContinue = FALSE;
 
@@ -934,7 +957,6 @@ void HandleInterfaceMessageForContinuingTrainingMilitia( SOLDIERTYPE *pSoldier )
 	INT32 iCounter = 0;
 
 	INT32 iMinLoyaltyToTrain = gGameExternalOptions.iMinLoyaltyToTrain;
-	INT32 iMilitiaTrainingCost = gGameExternalOptions.iMilitiaTrainingCost * RebelCommand::GetMilitiaTrainingCostModifier();
 
 DebugMsg (TOPIC_JA2,DBG_LEVEL_3,"Militia3");
 
@@ -990,24 +1012,7 @@ DebugMsg (TOPIC_JA2,DBG_LEVEL_3,"Militia3");
 		return;
 	}
 			
-	{
-		if (IsMilitiaTrainableFromSoldiersSectorMaxed( pSoldier, REGULAR_MILITIA )
-			&& (gGameExternalOptions.gfTrainVeteranMilitia)
-			&& (GetWorldDay( ) >= gGameExternalOptions.guiTrainVeteranMilitiaDelay))
-		{
-			giTotalCostOfTraining = (iMilitiaTrainingCost*gGameExternalOptions.iVeteranCostModifier);
-			gfAreWePromotingRegular = TRUE;
-		}
-		else if (IsMilitiaTrainableFromSoldiersSectorMaxed( pSoldier, GREEN_MILITIA ))
-		{
-			giTotalCostOfTraining = (iMilitiaTrainingCost*gGameExternalOptions.iRegularCostModifier);
-			gfAreWePromotingGreen = TRUE;
-		}
-		else
-		{
-			giTotalCostOfTraining = (iMilitiaTrainingCost);
-		}
-	}
+	QuoteMilitiaTraining( pSoldier, TRUE );
 
 	// can player afford to continue training?
 	if( LaptopSaveInfo.iCurrentBalance < giTotalCostOfTraining )
@@ -1051,14 +1056,12 @@ void PayMilitiaTrainingYesNoBoxCallback( UINT8 bExitValue )
 		// does the player have enough
 		if( LaptopSaveInfo.iCurrentBalance >= giTotalCostOfTraining )
 		{
-			if( gfYesNoPromptIsForContinue )
-			{
-				ContinueTrainingInThisSector( TOWN_MILITIA );
-			}
-			else
-			{
-				StartTrainingInAllUnpaidTrainableSectors( TOWN_MILITIA );
-			}
+			if ( !gfYesNoPromptIsForContinue )
+				SetAssignmentForList( TRAIN_TOWN, 0 );
+
+			for ( const auto& charge : gMilitiaTrainingCharges )
+				PayForTrainingInSector( charge );
+			gMilitiaTrainingCharges.clear();
 
 #ifdef JA2BETAVERSION
 			// put this BEFORE training gets handled to avoid detecting an error everytime a sector completes training
@@ -1094,9 +1097,7 @@ void CantTrainMilitiaOkBoxCallback( UINT8 bExitValue )
 // use 'gfYesNoPromptIsForContinue' flag to tell them apart
 void MilitiaTrainingRejected( UINT8 ubMilitiaType )
 {
-	// Discard the promotion price so it cannot carry over to the next order.
-	gfAreWePromotingGreen = FALSE;
-	gfAreWePromotingRegular = FALSE;
+	gMilitiaTrainingCharges.clear();
 
 	if( gfYesNoPromptIsForContinue )
 	{
@@ -1478,169 +1479,14 @@ void HandleContinueOfTownTraining( void )
 
 
 
-void BuildListOfUnpaidTrainableSectors( UINT8 ubMilitiaType )
+static void PayForTrainingInSector( const MilitiaTrainingCharge& charge )
 {
-	INT32 iCounter = 0, iCounterB = 0;
-	SOLDIERTYPE *pSoldier = NULL;
+	if ( SectorInfo[charge.sector].fMilitiaTrainingPaid )
+		return;
 
-    // WDS - make number of mercenaries, etc. be configurable
-	memset( gsUnpaidStrategicSector, 0, sizeof(gsUnpaidStrategicSector) );
-
-	if( guiTacticalInterfaceFlags & INTERFACE_MAPSCREEN )
-	{
-		for( iCounter = 0; iCounter < giMAXIMUM_NUMBER_OF_PLAYER_SLOTS; iCounter++ )
-		{
-			// valid character?
-			if( gCharactersList[ iCounter ].fValid )
-			{
-				// selected?
-				if( ( fSelectedListOfMercsForMapScreen[ iCounter ] == TRUE ) || ( iCounter == bSelectedAssignChar ) )
-				{
-					pSoldier = gCharactersList[ iCounter ].usSolID;
-
-					// HEADROCK HAM 3.6: Two different conditions depending on the type of militia being trained.
-					if( ubMilitiaType == TOWN_MILITIA )
-					{
-						if (CanCharacterTrainMilitia( pSoldier ) == TRUE )
-						{
-							if (SectorInfo[ SECTOR( pSoldier->sSectorX, pSoldier->sSectorY ) ].fMilitiaTrainingPaid == FALSE)
-							{
-								gsUnpaidStrategicSector[ iCounter ] = CALCULATE_STRATEGIC_INDEX( pSoldier->sSectorX, pSoldier->sSectorY );
-							}
-						}
-					}
-				}
-			}
-		}
-	}
-	else
-	{
-		// handle for tactical
-		pSoldier = gusUIFullTargetID;
-		iCounter = 0;
-
-		if (ubMilitiaType == TOWN_MILITIA)
-		{
-			if (CanCharacterTrainMilitia( pSoldier ) == TRUE )
-			{
-				if (SectorInfo[ SECTOR( pSoldier->sSectorX, pSoldier->sSectorY ) ].fMilitiaTrainingPaid == FALSE )
-				{
-					gsUnpaidStrategicSector[ iCounter ] = CALCULATE_STRATEGIC_INDEX( pSoldier->sSectorX, pSoldier->sSectorY );
-				}
-			}
-		}
-	}
-
-	// now clean out repeated sectors
-	for( iCounter = 0; iCounter < giMAXIMUM_NUMBER_OF_PLAYER_SLOTS - 1; iCounter++ )
-	{
-		if( gsUnpaidStrategicSector[ iCounter ] > 0 )
-		{
-			for( iCounterB = iCounter + 1 ; iCounterB < giMAXIMUM_NUMBER_OF_PLAYER_SLOTS; iCounterB++ )
-			{
-				if( gsUnpaidStrategicSector[ iCounterB ] == gsUnpaidStrategicSector[ iCounter ] )
-				{
-					gsUnpaidStrategicSector[ iCounterB ] = 0;
-				}
-			}
-		}
-	}
-}
-
-
-
-INT32 GetNumberOfUnpaidTrainableSectors( UINT8 ubMilitiaType )
-{
-	INT32 iCounter = 0;
-	INT32 iNumberOfSectors = 0;
-
-	BuildListOfUnpaidTrainableSectors( ubMilitiaType );
-
-	// now count up the results
-	for( iCounter = 0; iCounter < giMAXIMUM_NUMBER_OF_PLAYER_SLOTS; iCounter++ )
-	{
-		if( gsUnpaidStrategicSector[ iCounter ] > 0 )
-		{
-			iNumberOfSectors++;
-		}
-	}
-
-	// return the result
-	return( iNumberOfSectors );
-
-}
-
-void StartTrainingInAllUnpaidTrainableSectors( UINT8 ubMilitiaType )
-{
-	INT32 iCounter = 0;
-	UINT8 ubSector;
-
-	if (ubMilitiaType == TOWN_MILITIA)
-	{
-		SetAssignmentForList( TRAIN_TOWN, 0 );
-	}
-
-	BuildListOfUnpaidTrainableSectors( ubMilitiaType );
-
-	// pay up in each sector
-	for( iCounter = 0; iCounter < giMAXIMUM_NUMBER_OF_PLAYER_SLOTS; iCounter++ )
-	{
-		if( gsUnpaidStrategicSector[ iCounter ] > 0 )
-		{
-			// convert strategic sector to 0-255 system
-			ubSector = STRATEGIC_INDEX_TO_SECTOR_INFO( gsUnpaidStrategicSector[ iCounter ] );
-			PayForTrainingInSector( ubSector );
-		}
-	}
-}
-
-void ContinueTrainingInThisSector( UINT8 ubMilitiaType )
-{
-	UINT8 ubSector;
-
-	Assert( pMilitiaTrainerSoldier );
-
-	// pay up in the sector where pMilitiaTrainerSoldier is
-	ubSector = SECTOR( pMilitiaTrainerSoldier->sSectorX, pMilitiaTrainerSoldier->sSectorY );
-	PayForTrainingInSector( ubSector );
-}
-
-
-void PayForTrainingInSector( UINT8 ubSector )
-{
-	INT32 iMilitiaTrainingCost = gGameExternalOptions.iMilitiaTrainingCost * RebelCommand::GetMilitiaTrainingCostModifier();
-DebugMsg (TOPIC_JA2,DBG_LEVEL_3,"Militia6");
-
-	INT32 CostMultiplyer = 0;
-	UINT8 ubMilitiaType = 0;
-
-	// spend the money
-	
-	{
-		Assert( SectorInfo[ ubSector ].fMilitiaTrainingPaid == FALSE );
-		if ( gfAreWePromotingGreen)
-		{
-			CostMultiplyer = gGameExternalOptions.iRegularCostModifier;
-			gfAreWePromotingGreen = FALSE;
-		}
-		else if ( gfAreWePromotingRegular)
-		{
-			CostMultiplyer = gGameExternalOptions.iVeteranCostModifier;
-			gfAreWePromotingRegular = FALSE;
-		}
-		else
-		{
-			CostMultiplyer = 1;
-		}
-		// Mark sector as having paid
-		SectorInfo[ ubSector ].fMilitiaTrainingPaid = TRUE;
-		ubMilitiaType = TOWN_MILITIA;
-	}
-
-	AddTransactionToPlayersBook( TRAIN_TOWN_MILITIA, ubSector, GetWorldTotalMin(), -( iMilitiaTrainingCost*CostMultiplyer ) );
-
-	// reset done flags
-	ResetDoneFlagForAllMilitiaTrainersInSector( ubSector, ubMilitiaType );
+	SectorInfo[charge.sector].fMilitiaTrainingPaid = TRUE;
+	AddTransactionToPlayersBook( TRAIN_TOWN_MILITIA, charge.sector, GetWorldTotalMin(), -charge.cost );
+	ResetDoneFlagForAllMilitiaTrainersInSector( charge.sector, TOWN_MILITIA );
 }
 
 void ResetDoneFlagForAllMilitiaTrainersInSector( UINT8 ubSector, UINT8 ubMilitiaType )
