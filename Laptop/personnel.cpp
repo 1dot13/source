@@ -8404,22 +8404,23 @@ void AssignPersonalityHelpText( const SOLDIERTYPE* pSoldier, MOUSE_REGION* pMous
 	
 	if ( pSoldier )
 	{
-		swprintf(atStr, L"- %s %s %s %s %s\n", szPersonalityDisplayText[0], szAppearanceText[gMercProfiles[ pSoldier->ubProfile ].bAppearance], szPersonalityDisplayText[1], szCareLevelText[gMercProfiles[ pSoldier->ubProfile ].bAppearanceCareLevel], szPersonalityDisplayText[2] );
+		const CHAR16* are = PersonnelPersonalityText(PERSONALITYTEXT_YOUARE);
+		swprintf(atStr, L"- %s %s %s %s %s\n", PersonnelPersonalityText(PERSONALITYTEXT_YOULOOK), szAppearanceText[gMercProfiles[ pSoldier->ubProfile ].bAppearance], szPersonalityDisplayText[1], szCareLevelText[gMercProfiles[ pSoldier->ubProfile ].bAppearanceCareLevel], PersonnelPersonalityText(PERSONALITYTEXT_IMPORTANTTOYOU) );
 		wcscat( apStr, atStr );
 
-		swprintf(atStr, L"- %s %s %s %s %s\n", szPersonalityDisplayText[3], szRefinementText[gMercProfiles[ pSoldier->ubProfile ].bRefinement], szPersonalityDisplayText[4], szCareLevelText[gMercProfiles[ pSoldier->ubProfile ].bRefinementCareLevel], szPersonalityDisplayText[5] );
+		swprintf(atStr, L"- %s %s %s %s %s\n", PersonnelPersonalityText(PERSONALITYTEXT_YOUHAVE), szRefinementText[gMercProfiles[ pSoldier->ubProfile ].bRefinement], szPersonalityDisplayText[4], szCareLevelText[gMercProfiles[ pSoldier->ubProfile ].bRefinementCareLevel], szPersonalityDisplayText[5] );
 		wcscat( apStr, atStr );
 
 		if ( gMercProfiles[ pSoldier->ubProfile ].bHatedNationality < 0 )
-			swprintf(atStr, L"- %s %s %s\n", szPersonalityDisplayText[6], szNationalityText[gMercProfiles[ pSoldier->ubProfile ].bNationality], szNationalityText_Special[0] );
+			swprintf(atStr, L"- %s %s %s\n", are, szNationalityText[gMercProfiles[ pSoldier->ubProfile ].bNationality], szNationalityText_Special[0] );
 		else
-			swprintf(atStr, L"- %s %s %s %s %s.\n", szPersonalityDisplayText[6], szNationalityText[gMercProfiles[ pSoldier->ubProfile ].bNationality], szPersonalityDisplayText[7], szNationalityText[gMercProfiles[ pSoldier->ubProfile ].bHatedNationality], szCareLevelText[gMercProfiles[ pSoldier->ubProfile ].bHatedNationalityCareLevel] );
+			swprintf(atStr, L"- %s %s %s %s %s.\n", are, szNationalityText[gMercProfiles[ pSoldier->ubProfile ].bNationality], szPersonalityDisplayText[7], szNationalityText[gMercProfiles[ pSoldier->ubProfile ].bHatedNationality], szCareLevelText[gMercProfiles[ pSoldier->ubProfile ].bHatedNationalityCareLevel] );
 		wcscat( apStr, atStr );
 
-		swprintf(atStr, L"- %s %s %s-%s %s\n", szPersonalityDisplayText[6], szRacistText[gMercProfiles[ pSoldier->ubProfile ].bRacist], szPersonalityDisplayText[9], szRaceText[gMercProfiles[ pSoldier->ubProfile ].bRace], szPersonalityDisplayText[10] );
+		swprintf(atStr, L"- %s %s %s-%s %s\n", are, szRacistText[gMercProfiles[ pSoldier->ubProfile ].bRacist], PersonnelPersonalityText(PERSONALITYTEXT_RACISTAGAINSTNON), szRaceText[gMercProfiles[ pSoldier->ubProfile ].bRace], szPersonalityDisplayText[10] );
 		wcscat( apStr, atStr );
 
-		swprintf(atStr, L"- %s %s.\n", szPersonalityDisplayText[6], szSexistText[gMercProfiles[ pSoldier->ubProfile ].bSexist] );
+		swprintf(atStr, L"- %s %s.\n", are, szSexistText[gMercProfiles[ pSoldier->ubProfile ].bSexist] );
 		wcscat( apStr, atStr );
 	}
 
