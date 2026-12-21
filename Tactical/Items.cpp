@@ -6919,42 +6919,51 @@ BOOLEAN PlaceObject( SOLDIERTYPE * pSoldier, INT8 bPos, OBJECTTYPE * pObj )
 						{
 							if(!(gTacticalStatus.uiFlags & INCOMBAT))
 							{
-								UINT16		magSize, ubShotsLeft;
+								const MAGTYPE& box = Magazine[Item[pObj->usItem].ubClassIndex];
+								const UINT16 requestedSize = GetMagSize(pObjUsed);
+								UINT32 newItem = NOTHING;
+								UINT16 magSize = 0;
+
+								// Prefer an exact match, otherwise unpack the closest available size.
+								for ( UINT32 loop = 1; loop < gMAXITEMS_READ; ++loop )
+								{
+									if ( !(Item[loop].usItemClass & IC_AMMO) )
+										continue;
+
+									const MAGTYPE& mag = Magazine[Item[loop].ubClassIndex];
+									if ( mag.ubCalibre != box.ubCalibre || mag.ubAmmoType != box.ubAmmoType ||
+										mag.ubMagType >= AMMO_BOX || !mag.ubMagSize )
+										continue;
+
+									if ( !magSize || abs(mag.ubMagSize - requestedSize) < abs(magSize - requestedSize) )
+									{
+										newItem = loop;
+										magSize = mag.ubMagSize;
+										if ( magSize == requestedSize )
+											break;
+									}
+								}
+
+								if ( newItem == NOTHING )
+									return FALSE;
+
+								// Create up to five clips using the selected magazine's capacity.
 								OBJECTTYPE	tempClip;
 								OBJECTTYPE	tempStack;
-								bool		clipCreated;
-								UINT32		newItem = 0;
+								bool		clipCreated = false;
 								INT32		pocket=-1;
 								UINT8		capacity=0;
 								UINT8		bLoop;
-								//find the ammo item we want to try and create
-								for ( int loop = 0; loop < gMAXITEMS_READ; ++loop )
-								{
-									if(Item[loop].usItemClass & IC_AMMO)
-									{
-										if(Magazine[Item[loop].ubClassIndex].ubCalibre == Weapon[pObjUsed->usItem].ubCalibre && Magazine[Item[loop].ubClassIndex].ubAmmoType == Magazine[Item[pObj->usItem].ubClassIndex].ubAmmoType && Magazine[Item[loop].ubClassIndex].ubMagSize == GetMagSize(pObjUsed) && Magazine[Item[loop].ubClassIndex].ubMagType < AMMO_BOX )
-										{
-											newItem = loop;
-											break;
-										}
-									}
-								}
-								//Create a stack of up to 5 "newItem" clips 
 								tempStack.initialize();
-								clipCreated = false;
-								ubShotsLeft = (*pObj)[0]->data.ubShotsLeft;
-								for(UINT8 clip = 0; clip < 5; ++clip)
+								UINT16 ubShotsLeft = (*pObj)[0]->data.ubShotsLeft;
+								for(UINT8 clip = 0; clip < 5 && ubShotsLeft; ++clip)
 								{
-									magSize = GetMagSize(pObjUsed);
-									if(ubShotsLeft < magSize)
-										magSize = ubShotsLeft;
-									if(CreateAmmo(newItem, &tempClip, magSize))
+									const UINT16 shots = min(magSize, ubShotsLeft);
+									if(CreateAmmo(newItem, &tempClip, shots))
 									{
 										tempStack.AddObjectsToStack(tempClip, -1, pSoldier, NUM_INV_SLOTS, MAX_OBJECTS_PER_SLOT);
-										ubShotsLeft -= magSize;
+										ubShotsLeft -= shots;
 										clipCreated = true;
-										if(ubShotsLeft < 1)
-											break;
 									}
 								}
 								//Try to place the stack somewhere on the active merc
