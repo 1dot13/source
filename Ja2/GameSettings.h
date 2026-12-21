@@ -1520,6 +1520,8 @@ typedef struct
 	BOOLEAN	fPlayerCanAsktoSurrender;
 	UINT8	ubPrisonerReturntoQueenChance;
 	UINT8	ubPrisonerProcessChance[PRISONER_INTERROGATION_MAX];
+	UINT16	usPrisonerRansomBaseAmount;
+	UINT16	usPrisonerRansomPercent[PRISONER_MAX];
 	UINT16	ubPrisonerInterrogationPoints[8];		// points needed to interrogate a prisoner of a specific type
 	
 	// Flugente: sexism/racism/etc.

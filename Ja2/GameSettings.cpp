@@ -2149,6 +2149,16 @@ void LoadGameExternalOptions()
 	gGameExternalOptions.ubPrisonerProcessChance[PRISONER_INTERROGATION_DEFECT]		= iniReader.ReadInteger( "Strategic Gameplay Settings", "PRISONER_DEFECT_CHANCE", 25, 0, 100 );
 	gGameExternalOptions.ubPrisonerProcessChance[PRISONER_INTERROGATION_INTEL]		= iniReader.ReadInteger( "Strategic Gameplay Settings", "PRISONER_INTEL_CHANCE", 25, 0, 100 );
 	gGameExternalOptions.ubPrisonerProcessChance[PRISONER_INTERROGATION_RANSOM]		= iniReader.ReadInteger( "Strategic Gameplay Settings", "PRISONER_RANSOM_CHANCE", 25, 0, 100 );
+	gGameExternalOptions.usPrisonerRansomBaseAmount			= iniReader.ReadInteger( "Strategic Gameplay Settings", "PRISONER_RANSOM_BASE_AMOUNT", 100, 0, 10000 );
+
+	gGameExternalOptions.usPrisonerRansomPercent[PRISONER_ADMIN]		= iniReader.ReadInteger( "Strategic Gameplay Settings", "PRISONER_RANSOM_PERCENT_ADMIN", 50, 0, 2000 );
+	gGameExternalOptions.usPrisonerRansomPercent[PRISONER_REGULAR]		= iniReader.ReadInteger( "Strategic Gameplay Settings", "PRISONER_RANSOM_PERCENT_REGULAR", 100, 0, 2000 );
+	gGameExternalOptions.usPrisonerRansomPercent[PRISONER_ELITE]		= iniReader.ReadInteger( "Strategic Gameplay Settings", "PRISONER_RANSOM_PERCENT_ELITE", 150, 0, 2000 );
+	gGameExternalOptions.usPrisonerRansomPercent[PRISONER_OFFICER]		= iniReader.ReadInteger( "Strategic Gameplay Settings", "PRISONER_RANSOM_PERCENT_OFFICER", 300, 0, 2000 );
+	gGameExternalOptions.usPrisonerRansomPercent[PRISONER_GENERAL]		= iniReader.ReadInteger( "Strategic Gameplay Settings", "PRISONER_RANSOM_PERCENT_GENERAL", 1000, 0, 2000 );
+	gGameExternalOptions.usPrisonerRansomPercent[PRISONER_CIVILIAN]	= iniReader.ReadInteger( "Strategic Gameplay Settings", "PRISONER_RANSOM_PERCENT_CIVILIAN", 50, 0, 2000 );
+	gGameExternalOptions.usPrisonerRansomPercent[PRISONER_SECRET1]		= 100;
+	gGameExternalOptions.usPrisonerRansomPercent[PRISONER_SECRET2]		= 100;
 
 	gGameExternalOptions.ubPrisonerInterrogationPoints[PRISONER_ADMIN]		= iniReader.ReadInteger("Strategic Gameplay Settings","PRISONER_INTERROGATION_POINTS_ADMIN",	30, 10, 1000);
 	gGameExternalOptions.ubPrisonerInterrogationPoints[PRISONER_REGULAR]	= iniReader.ReadInteger("Strategic Gameplay Settings","PRISONER_INTERROGATION_POINTS_REGULAR",  50, gGameExternalOptions.ubPrisonerInterrogationPoints[PRISONER_ADMIN], 1000);
