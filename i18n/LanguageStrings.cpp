@@ -157,6 +157,20 @@ ENGLISH_TABLE_MATCHES_ENUM(zSaveLoadText, TEXT_NUM_SLG_TEXT)
 #undef ENGLISH_TABLE_MATCHES_ENUM
 
 
+// Personnel describes a merc. The I.M.P. editor addresses the player directly.
+auto PersonnelPersonalityText(UINT8 index) -> const CHAR16* {
+  if (szPersonalityDisplayText == lang_en::szPersonalityDisplayText) {
+    switch (index) {
+    case PERSONALITYTEXT_YOULOOK: return L"They look";
+    case PERSONALITYTEXT_IMPORTANTTOYOU: return L"important to them.";
+    case PERSONALITYTEXT_YOUHAVE: return L"They have";
+    case PERSONALITYTEXT_YOUARE: return L"They are";
+    case PERSONALITYTEXT_RACISTAGAINSTNON: return L"racist against non";
+    }
+  }
+  return szPersonalityDisplayText[index];
+}
+
 namespace {
 auto bind_en() -> void {
 #define X(NAME) NAME = lang_en::NAME;

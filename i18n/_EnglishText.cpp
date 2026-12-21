@@ -9691,7 +9691,7 @@ STR16		szRacistText[]=
 
 STR16		szSexistText[]=
 {
-	L"no sexist",
+	L"not sexist",
 	L"somewhat sexist",
 	L"very sexist",
 	L"a Gentleman",
