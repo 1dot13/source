@@ -1,4 +1,5 @@
 #include "Filter.h"
+#include <algorithm>
 
 namespace LogicalBodyTypes {
 
@@ -139,8 +140,34 @@ bool Filter::Match(SOLDIERTYPE* pSoldier) {
 			orReq = true;
 			operation = _REQ_OR;
 		}
-		char sgn;
-		if (r & _TYPE_INTEGER) {
+		const auto matches = [r](char sgn) {
+			return ((r & (_REQ_EQ | _REQ_IN | _REQ_BTWN)) && sgn == 0)
+				|| ((r & _REQ_GT) && sgn == 1)
+				|| ((r & _REQ_LT) && sgn == -1);
+		};
+		const auto matchesInteger = [&](INT32 value) {
+			if (r & _TYPE_LIST) {
+				const NumberList& list = *ii->second.numberList;
+				return std::find(list.begin(), list.end(), value) != list.end();
+			}
+			if (r & _TYPE_PAIR) {
+				const NumberPair& range = *ii->second.numberPair;
+				return range.first <= value && value <= range.second;
+			}
+			return matches((ii->second.number < value) ? -1 : (ii->second.number > value) ? 1 : 0);
+		};
+
+		bool matched = false;
+		if ((r & _TYPE_INTEGER) && (r & ~_UNSET_FLAGS) == REQ_SKILLTRAIT) {
+			// Only query real trait IDs. HAS_SKILL_TRAIT also handles special menu actions.
+			const int limit = gGameOptions.fNewTraitSystem ? static_cast<int>(NUM_SKILLTRAITS_NT) : EXPERT;
+			for (UINT8 trait : pSoldier->stats.ubSkillTraits) {
+				if (trait > 0 && trait < limit && matchesInteger(trait) && HAS_SKILL_TRAIT(pSoldier, trait)) {
+					matched = true;
+					break;
+				}
+			}
+		} else if (r & _TYPE_INTEGER) {
 			INT32 cmp_val;
 			UINT32 q = r & ~_UNSET_FLAGS;
 			switch (q) {
@@ -180,12 +207,12 @@ bool Filter::Match(SOLDIERTYPE* pSoldier) {
 				case REQ_WISDOM:
 					cmp_val = pSoldier->stats.bWisdom;
 					break;
-/*				case REQ_SKILLTRAIT1:
-					cmp_val = pSoldier->stats.ubSkillTrait1;
+				case REQ_SKILLTRAIT1:
+					cmp_val = pSoldier->stats.ubSkillTraits[0];
 					break;
 				case REQ_SKILLTRAIT2:
-					cmp_val = pSoldier->stats.ubSkillTrait2;
-					break;*/
+					cmp_val = pSoldier->stats.ubSkillTraits[1];
+					break;
 				case REQ_FACEINDEX:
 					if (pSoldier->ubProfile == NO_PROFILE
 						|| pSoldier->ubProfile < 1
@@ -278,28 +305,14 @@ bool Filter::Match(SOLDIERTYPE* pSoldier) {
 						return false;
 					}
 			}
-			if (r & _TYPE_LIST) {
-				NumberList* nl = ii->second.numberList;
-				sgn = -1; // -1 or 1 doesn't matter
-				for (NumberList::iterator i = nl->begin(); i != nl->end(); i++) {
-					if (*i == cmp_val) {
-						sgn = 0;
-						break;
-					}
-				}
-			} else if (r & _TYPE_PAIR) {
-				NumberPair* nl = ii->second.numberPair;
-				// TODO: resolve compiler warning about usigned/signed and the comparison ops?!?
-				sgn = (nl->second < cmp_val) ? -1 : (nl->first > cmp_val) ? 1 : 0;
-			} else {
-				sgn = (ii->second.number < cmp_val) ? -1 : (ii->second.number > cmp_val) ? 1 : 0;
-			}
+			matched = matchesInteger(cmp_val);
 		} else if (r & _TYPE_STRING) {
 			// string comparison is quite costly at the moment. should be avoided or reimplemented.
 			// would probably be much more sensible just to loop and make a wchar for wchar check.
 			// I wanted to use the signum compare as with the integer values. But since that 
 			// is more like a code gimmick than an actual useful feature, probably better to
 			// drop the check for > < for strings alltogether.
+			char sgn;
 			std::wstring cmp_val;
 			CHAR16 wStr[31];
 			switch (r & ~_UNSET_FLAGS) {
@@ -339,23 +352,18 @@ bool Filter::Match(SOLDIERTYPE* pSoldier) {
 				std::wstring* sp = ii->second.string;
 				sgn = cmp_val.compare(*sp);
 			}
+			matched = matches(sgn);
 		} else if (r & _TYPE_FILTER) {
 			if (ii->second.filter == NULL) {
 				// TODO: log or exception
 				return false;
 			}
-			sgn = (ii->second.filter->Match(pSoldier)) ? 0 : -1; // -1 or 1 doesn't matter
+			matched = matches(ii->second.filter->Match(pSoldier) ? 0 : -1);
 		} else {
 			// TODO: log or exception
 			return false;
 		}
-		bool res = ((r & _REQ_NOT) == _REQ_NOT) ^ (
-				   (((r & _REQ_EQ) == _REQ_EQ) && sgn == 0)
-				|| (((r & _REQ_IN) == _REQ_IN) && sgn == 0)
-				|| (((r & _REQ_BTWN) == _REQ_BTWN) && sgn == 0)
-				|| (((r & _REQ_GT) == _REQ_GT) && sgn == 1)
-				|| (((r & _REQ_LT) == _REQ_LT) && sgn == -1)
-			);
+		const bool res = (r & _REQ_NOT) ? !matched : matched;
 
 		if (operation == _REQ_AND) {
 			if (!res) return false;
