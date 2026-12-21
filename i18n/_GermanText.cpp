@@ -9304,124 +9304,123 @@ STR16		szRefinementTextTypes[] =
 	L"Snobs",
 };
 
-// TODO.Translate
 STR16		szNationalityText[]=
 {
-	L"American",		// 0
-	L"Arab",
-	L"Australian",
-	L"British",
-	L"Canadian",
-	L"Cuban",			// 5
-	L"Danish",
-	L"French",
-	L"Russian",
-	L"Traconian",
-	L"Swiss",			// 10
-	L"Jamaican",
-	L"Polish",
+	L"Amerikaner",		// 0
+	L"Araber",
+	L"Australier",
+	L"Brite",
+	L"Kanadier",
+	L"Kubaner",			// 5
+	L"Däne",
+	L"Franzose",
+	L"Russe",
+	L"Traconier",
+	L"Schweizer",			// 10
+	L"Jamaikaner",
+	L"Pole",
 	L"Chinese",
-	L"Irish",
-	L"South African",	// 15
-	L"Hungarian",
-	L"Scottish",
-	L"Arulcan",
-	L"German",
-	L"African",			// 20
-	L"Italian",
-	L"Dutch",
-	L"Romanian",
-	L"Metaviran",
+	L"Ire",
+	L"Südafrikaner",	// 15
+	L"Ungar",
+	L"Schotte",
+	L"Arulcaner",
+	L"Deutscher",
+	L"Afrikaner",			// 20
+	L"Italiener",
+	L"Niederländer",
+	L"Rumäne",
+	L"Metaviraner",
 
 	// newly added from here on
-	L"Afghan",       // 25 
-	L"Albanian",
-	L"Argentinian",
-	L"Armenian",
-	L"Azerbaijani",
-	L"Bangladeshi ", // 30
-	L"Belarusian",
-	L"Belgian",
-	L"Beninese",
-	L"Bolivian",
-	L"Bosnian",     // 35
-	L"Brasilian",
-	L"Bulgarian",
-	L"Cambodian",
-	L"Chadian",
-	L"Chilean",     // 40
-	L"Columbian",
-	L"Congolese",
-	L"Croatian",
-	L"Ecuadorian",
-	L"Egyptian",    // 45 
-	L"English",
-	L"Eritrean",
-	L"Estonian",
-	L"Ethiopian",
+	L"Afghane",       // 25
+	L"Albaner",
+	L"Argentinier",
+	L"Armenier",
+	L"Aserbaidschaner",
+	L"Bangladescher", // 30
+	L"Belarusse",
+	L"Belgier",
+	L"Beniner",
+	L"Bolivianer",
+	L"Bosnier",     // 35
+	L"Brasilianer",
+	L"Bulgare",
+	L"Kambodschaner",
+	L"Tschader",
+	L"Chilene",     // 40
+	L"Kolumbianer",
+	L"Kongolese",
+	L"Kroate",
+	L"Ecuadorianer",
+	L"Ägypter",    // 45
+	L"Engländer",
+	L"Eritreer",
+	L"Este",
+	L"Äthiopier",
 	L"Filipino",    // 50
-	L"Finnish",
-	L"Georgian",
-	L"Greek",
-	L"Guatemalan",
-	L"Haitian",      // 55
-	L"Honduran",
-	L"Indian",
-	L"Indonesian",
-	L"Iranian",
-	L"Iraqi",      // 60
-	L"Islandic",
+	L"Finne",
+	L"Georgier",
+	L"Grieche",
+	L"Guatemalteke",
+	L"Haitianer",      // 55
+	L"Honduraner",
+	L"Inder",
+	L"Indonesier",
+	L"Iraner",
+	L"Iraker",      // 60
+	L"Isländer",
 	L"Israeli",
-	L"Japanese",
-	L"Jordanian",
-	L"Kazakhstani",  // 65
-	L"Korean",
-	L"Kyrgyzstani",
-	L"Laotian",
-	L"Latvian",
-	L"Lebanese",    // 70
-	L"Lithuanian",
-	L"Lybian",
-	L"Macedonian",
-	L"Malaysian",
-	L"Mexican",    // 75
-	L"Mongolian",
-	L"Moroccan",
-	L"Mozambican",
-	L"Myanma",
-	L"Namibian",   // 80
-	L"Nicaraguan",
-	L"Nigerian",
-	L"Nigerien",
-	L"Norwegian",
-	L"Pakistani",   // 85
-	L"Panamanian",
-	L"Portoguese",
-	L"Rwandanese",
-	L"Salvadoran",
-	L"Saudi",     // 90
-	L"Serbian",
-	L"Slovakian",
-	L"Slovenian",
-	L"Somali",
-	L"Spanish",     // 95
+	L"Japaner",
+	L"Jordanier",
+	L"Kasache",  // 65
+	L"Koreaner",
+	L"Kirgise",
+	L"Laote",
+	L"Lette",
+	L"Libanese",    // 70
+	L"Litauer",
+	L"Libyer",
+	L"Mazedonier",
+	L"Malaysier",
+	L"Mexikaner",    // 75
+	L"Mongole",
+	L"Marokkaner",
+	L"Mosambikaner",
+	L"Birmaner",
+	L"Namibier",   // 80
+	L"Nicaraguaner",
+	L"Nigerianer",
+	L"Nigrer",
+	L"Norweger",
+	L"Pakistaner",   // 85
+	L"Panamaer",
+	L"Portugiese",
+	L"Ruander",
+	L"Salvadorianer",
+	L"Saudi-Araber",     // 90
+	L"Serbe",
+	L"Slowake",
+	L"Slowene",
+	L"Somalier",
+	L"Spanier",     // 95
 	L"Sudanese",
-	L"Swedish",
-	L"Syrian",
-	L"Thai",
-	L"Togolese",    // 100
-	L"Tunisian",
-	L"Turkish",
-	L"Ugandan",
-	L"Ukrainian",
-	L"Uruguayan",   // 105
-	L"Uzbekistani",
-	L"Venezuelan",
+	L"Schwede",
+	L"Syrer",
+	L"Thailänder",
+	L"Togoer",    // 100
+	L"Tunesier",
+	L"Türke",
+	L"Ugander",
+	L"Ukrainer",
+	L"Uruguayer",   // 105
+	L"Usbeke",
+	L"Venezolaner",
 	L"Vietnamese",
-	L"Welsh",
-	L"Yemeni",     // 110
-	L"Zamundan",   // Zamunda 
-	L"Zimbabwean",
+	L"Waliser",
+	L"Jemenit",     // 110
+	L"Zamunder",   // Zamunda
+	L"Simbabwer",
 };
 
 // TODO.Translate

@@ -9457,121 +9457,121 @@ STR16		szRefinementTextTypes[] =
 
 STR16		szNationalityText[]=
 {
-	L"American",		// 0
-	L"Arab",
-	L"Australian",
-	L"British",
-	L"Canadian",
-	L"Cuban",			// 5
-	L"Danish",
-	L"French",
-	L"Russian",
-	L"Traconian",
-	L"Swiss",			// 10
-	L"Jamaican",
-	L"Polish",
-	L"Chinese",
-	L"Irish",
-	L"South African",	// 15
-	L"Hungarian",
-	L"Scottish",
-	L"Arulcan",
-	L"German",
-	L"African",			// 20
-	L"Italian",
-	L"Dutch",
-	L"Romanian",
-	L"Metaviran",
+	L"americano",		// 0
+	L"arabo",
+	L"australiano",
+	L"britannico",
+	L"canadese",
+	L"cubano",			// 5
+	L"danese",
+	L"francese",
+	L"russo",
+	L"traconiano",
+	L"svizzero",			// 10
+	L"giamaicano",
+	L"polacco",
+	L"cinese",
+	L"irlandese",
+	L"sudafricano",	// 15
+	L"ungherese",
+	L"scozzese",
+	L"arulcano",
+	L"tedesco",
+	L"africano",			// 20
+	L"italiano",
+	L"olandese",
+	L"romeno",
+	L"metaviriano",
 
 	// newly added from here on
-	L"Afghan",       // 25 
-	L"Albanian",
-	L"Argentinian",
-	L"Armenian",
-	L"Azerbaijani",
-	L"Bangladeshi ", // 30
-	L"Belarusian",
-	L"Belgian",
-	L"Beninese",
-	L"Bolivian",
-	L"Bosnian",     // 35
-	L"Brasilian",
-	L"Bulgarian",
-	L"Cambodian",
-	L"Chadian",
-	L"Chilean",     // 40
-	L"Columbian",
-	L"Congolese",
-	L"Croatian",
-	L"Ecuadorian",
-	L"Egyptian",    // 45 
-	L"English",
-	L"Eritrean",
-	L"Estonian",
-	L"Ethiopian",
-	L"Filipino",    // 50
-	L"Finnish",
-	L"Georgian",
-	L"Greek",
-	L"Guatemalan",
-	L"Haitian",      // 55
-	L"Honduran",
-	L"Indian",
-	L"Indonesian",
-	L"Iranian",
-	L"Iraqi",      // 60
-	L"Islandic",
-	L"Israeli",
-	L"Japanese",
-	L"Jordanian",
-	L"Kazakhstani",  // 65
-	L"Korean",
-	L"Kyrgyzstani",
-	L"Laotian",
-	L"Latvian",
-	L"Lebanese",    // 70
-	L"Lithuanian",
-	L"Lybian",
-	L"Macedonian",
-	L"Malaysian",
-	L"Mexican",    // 75
-	L"Mongolian",
-	L"Moroccan",
-	L"Mozambican",
-	L"Myanma",
-	L"Namibian",   // 80
-	L"Nicaraguan",
-	L"Nigerian",
-	L"Nigerien",
-	L"Norwegian",
-	L"Pakistani",   // 85
-	L"Panamanian",
-	L"Portoguese",
-	L"Rwandanese",
-	L"Salvadoran",
-	L"Saudi",     // 90
-	L"Serbian",
-	L"Slovakian",
-	L"Slovenian",
-	L"Somali",
-	L"Spanish",     // 95
-	L"Sudanese",
-	L"Swedish",
-	L"Syrian",
-	L"Thai",
-	L"Togolese",    // 100
-	L"Tunisian",
-	L"Turkish",
-	L"Ugandan",
-	L"Ukrainian",
-	L"Uruguayan",   // 105
-	L"Uzbekistani",
-	L"Venezuelan",
-	L"Vietnamese",
-	L"Welsh",
-	L"Yemeni",     // 110
-	L"Zamundan",   // Zamunda 
-	L"Zimbabwean",
+	L"afghano",       // 25
+	L"albanese",
+	L"argentino",
+	L"armeno",
+	L"azero",
+	L"bengalese", // 30
+	L"bielorusso",
+	L"belga",
+	L"beninese",
+	L"boliviano",
+	L"bosniaco",     // 35
+	L"brasiliano",
+	L"bulgaro",
+	L"cambogiano",
+	L"ciadiano",
+	L"cileno",     // 40
+	L"colombiano",
+	L"congolese",
+	L"croato",
+	L"ecuadoriano",
+	L"egiziano",    // 45
+	L"inglese",
+	L"eritreo",
+	L"estone",
+	L"etiope",
+	L"filippino",    // 50
+	L"finlandese",
+	L"georgiano",
+	L"greco",
+	L"guatemalteco",
+	L"haitiano",      // 55
+	L"honduregno",
+	L"indiano",
+	L"indonesiano",
+	L"iraniano",
+	L"iracheno",      // 60
+	L"islandese",
+	L"israeliano",
+	L"giapponese",
+	L"giordano",
+	L"kazako",  // 65
+	L"coreano",
+	L"kirghiso",
+	L"laotiano",
+	L"lettone",
+	L"libanese",    // 70
+	L"lituano",
+	L"libico",
+	L"macedone",
+	L"malese",
+	L"messicano",    // 75
+	L"mongolo",
+	L"marocchino",
+	L"mozambicano",
+	L"birmano",
+	L"namibiano",   // 80
+	L"nicaraguense",
+	L"nigeriano",
+	L"nigerino",
+	L"norvegese",
+	L"pakistano",   // 85
+	L"panamense",
+	L"portoghese",
+	L"ruandese",
+	L"salvadoregno",
+	L"saudita",     // 90
+	L"serbo",
+	L"slovacco",
+	L"sloveno",
+	L"somalo",
+	L"spagnolo",     // 95
+	L"sudanese",
+	L"svedese",
+	L"siriano",
+	L"thailandese",
+	L"togolese",    // 100
+	L"tunisino",
+	L"turco",
+	L"ugandese",
+	L"ucraino",
+	L"uruguaiano",   // 105
+	L"uzbeko",
+	L"venezuelano",
+	L"vietnamita",
+	L"gallese",
+	L"yemenita",     // 110
+	L"zamundiano",   // Zamunda
+	L"zimbabwese",
 };
 
 STR16		szNationalityTextAdjective[] = // TODO.Translate

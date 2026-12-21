@@ -9449,19 +9449,19 @@ STR16		szNationalityText[]=
 	L"Américain",		// 0
 	L"Arabe",
 	L"Australien",
-	L"Anglais",
+	L"Britannique",
 	L"Canadien",
 	L"Cubain",			// 5
 	L"Danois",
 	L"Français",
 	L"Russe",
-	L"Traconian",
+	L"Traconien",
 	L"Suisse",			// 10
 	L"Jamaïcain",
 	L"Polonais",
 	L"Chinois",
 	L"Irlandais",
-	L"Sud Africain",	// 15
+	L"Sud-Africain",	// 15
 	L"Hongrois",
 	L"Écossais",
 	L"Arulcain",
@@ -9474,93 +9474,93 @@ STR16		szNationalityText[]=
 
 	// newly added from here on
 	L"Afghan",       // 25 
-	L"Albanian",
-	L"Argentinian",
-	L"Armenian",
-	L"Azerbaijani",
-	L"Bangladeshi ", // 30
-	L"Belarusian",
+	L"Albanais",
+	L"Argentin",
+	L"Arménien",
+	L"Azerbaïdjanais",
+	L"Bangladais", // 30
+	L"Biélorusse",
 	L"Belge",
-	L"Beninese",
-	L"Bolivian",
-	L"Bosnian",     // 35
+	L"Béninois",
+	L"Bolivien",
+	L"Bosnien",     // 35
 	L"Brésilien",
 	L"Bulgare",
-	L"Cambodian",
-	L"Chadian",
-	L"Chilean",     // 40
-	L"Columbian",
-	L"Congolese",
-	L"Croatian",
-	L"Ecuadorian",
-	L"Egyptian",    // 45 
-	L"English",
-	L"Eritrean",
+	L"Cambodgien",
+	L"Tchadien",
+	L"Chilien",     // 40
+	L"Colombien",
+	L"Congolais",
+	L"Croate",
+	L"Équatorien",
+	L"Égyptien",    // 45
+	L"Anglais",
+	L"Érythréen",
 	L"Estonien",
-	L"Ethiopian",
-	L"Filipino",    // 50
+	L"Éthiopien",
+	L"Philippin",    // 50
 	L"Finlandais",
-	L"Georgian",
+	L"Géorgien",
 	L"Grec",
-	L"Guatemalan",
-	L"Haitian",      // 55
-	L"Honduran",
+	L"Guatémaltèque",
+	L"Haïtien",      // 55
+	L"Hondurien",
 	L"Indien",
-	L"Indonesian",
+	L"Indonésien",
 	L"Iranien",
 	L"Irakien",	    // 60
-	L"Islandic",
+	L"Islandais",
 	L"Israélien",
 	L"Japonais",
-	L"Jordanian",
-	L"Kazakhstani",  // 65
-	L"Korean",
-	L"Kyrgyzstani",
-	L"Laotian",
-	L"Latvian",
-	L"Lebanese",    // 70
-	L"Lithuanian",
-	L"Lybian",
-	L"Macedonian",
-	L"Malaysian",
+	L"Jordanien",
+	L"Kazakhstanais",  // 65
+	L"Coréen",
+	L"Kirghiz",
+	L"Laotien",
+	L"Letton",
+	L"Libanais",    // 70
+	L"Lituanien",
+	L"Libyen",
+	L"Macédonien",
+	L"Malaisien",
 	L"Mexicain",    // 75
-	L"Mongolian",
-	L"Moroccan",
-	L"Mozambican",
-	L"Myanma",
-	L"Namibian",   // 80
-	L"Nicaraguan",
+	L"Mongol",
+	L"Marocain",
+	L"Mozambicain",
+	L"Birman",
+	L"Namibien",   // 80
+	L"Nicaraguayen",
 	L"Nigérian",
-	L"Nigerien",
+	L"Nigérien",
 	L"Norvégien",
-	L"Pakistani",   // 85
-	L"Panamanian",
+	L"Pakistanais",   // 85
+	L"Panaméen",
 	L"Portugais",
-	L"Rwandanese",
-	L"Salvadoran",
-	L"Saudi",     // 90
-	L"Serbian",
-	L"Slovakian",
-	L"Slovenian",
-	L"Somali",
+	L"Rwandais",
+	L"Salvadorien",
+	L"Saoudien",     // 90
+	L"Serbe",
+	L"Slovaque",
+	L"Slovène",
+	L"Somalien",
 	L"Espagnol",     // 95
-	L"Sudanese",
+	L"Soudanais",
 	L"Suédois",
 	L"Syrien",
-	L"Thai",
-	L"Togolese",    // 100
-	L"Tunisian",
+	L"Thaïlandais",
+	L"Togolais",    // 100
+	L"Tunisien",
 	L"Turc",
-	L"Ugandan",
-	L"Ukrainian",
-	L"Uruguayan",   // 105
-	L"Uzbekistani",
+	L"Ougandais",
+	L"Ukrainien",
+	L"Uruguayen",   // 105
+	L"Ouzbek",
 	L"Vénézuélien",
-	L"Vietnamese",
-	L"Welsh",
-	L"Yemeni",     // 110
-	L"Zamundan",   // Zamunda 
-	L"Zimbabwean",
+	L"Vietnamien",
+	L"Gallois",
+	L"Yéménite",     // 110
+	L"Zamundais",   // Zamunda
+	L"Zimbabwéen",
 };
 
 STR16		szNationalityTextAdjective[] = // TODO.Translate

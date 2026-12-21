@@ -9462,121 +9462,121 @@ STR16		szRefinementTextTypes[] =
 
 STR16		szNationalityText[]=
 {
-	L"American",		// 0
-	L"Arab",
-	L"Australian",
-	L"British",
-	L"Canadian",
-	L"Cuban",			// 5
-	L"Danish",
-	L"French",
-	L"Russian",
-	L"Traconian",
-	L"Swiss",			// 10
-	L"Jamaican",
-	L"Polish",
-	L"Chinese",
-	L"Irish",
-	L"South African",	// 15
-	L"Hungarian",
-	L"Scottish",
-	L"Arulcan",
-	L"German",
-	L"African",			// 20
-	L"Italian",
-	L"Dutch",
-	L"Romanian",
-	L"Metaviran",
+	L"amerykańska",		// 0
+	L"arabska",
+	L"australijska",
+	L"brytyjska",
+	L"kanadyjska",
+	L"kubańska",			// 5
+	L"duńska",
+	L"francuska",
+	L"rosyjska",
+	L"trakońska",
+	L"szwajcarska",			// 10
+	L"jamajska",
+	L"polska",
+	L"chińska",
+	L"irlandzka",
+	L"z RPA",	// 15
+	L"węgierska",
+	L"szkocka",
+	L"arulkańska",
+	L"niemiecka",
+	L"afrykańska",			// 20
+	L"włoska",
+	L"holenderska",
+	L"rumuńska",
+	L"metawirska",
 
 	// newly added from here on
-	L"Afghan",       // 25 
-	L"Albanian",
-	L"Argentinian",
-	L"Armenian",
-	L"Azerbaijani",
-	L"Bangladeshi ", // 30
-	L"Belarusian",
-	L"Belgian",
-	L"Beninese",
-	L"Bolivian",
-	L"Bosnian",     // 35
-	L"Brasilian",
-	L"Bulgarian",
-	L"Cambodian",
-	L"Chadian",
-	L"Chilean",     // 40
-	L"Columbian",
-	L"Congolese",
-	L"Croatian",
-	L"Ecuadorian",
-	L"Egyptian",    // 45 
-	L"English",
-	L"Eritrean",
-	L"Estonian",
-	L"Ethiopian",
-	L"Filipino",    // 50
-	L"Finnish",
-	L"Georgian",
-	L"Greek",
-	L"Guatemalan",
-	L"Haitian",      // 55
-	L"Honduran",
-	L"Indian",
-	L"Indonesian",
-	L"Iranian",
-	L"Iraqi",      // 60
-	L"Islandic",
-	L"Israeli",
-	L"Japanese",
-	L"Jordanian",
-	L"Kazakhstani",  // 65
-	L"Korean",
-	L"Kyrgyzstani",
-	L"Laotian",
-	L"Latvian",
-	L"Lebanese",    // 70
-	L"Lithuanian",
-	L"Lybian",
-	L"Macedonian",
-	L"Malaysian",
-	L"Mexican",    // 75
-	L"Mongolian",
-	L"Moroccan",
-	L"Mozambican",
-	L"Myanma",
-	L"Namibian",   // 80
-	L"Nicaraguan",
-	L"Nigerian",
-	L"Nigerien",
-	L"Norwegian",
-	L"Pakistani",   // 85
-	L"Panamanian",
-	L"Portoguese",
-	L"Rwandanese",
-	L"Salvadoran",
-	L"Saudi",     // 90
-	L"Serbian",
-	L"Slovakian",
-	L"Slovenian",
-	L"Somali",
-	L"Spanish",     // 95
-	L"Sudanese",
-	L"Swedish",
-	L"Syrian",
-	L"Thai",
-	L"Togolese",    // 100
-	L"Tunisian",
-	L"Turkish",
-	L"Ugandan",
-	L"Ukrainian",
-	L"Uruguayan",   // 105
-	L"Uzbekistani",
-	L"Venezuelan",
-	L"Vietnamese",
-	L"Welsh",
-	L"Yemeni",     // 110
-	L"Zamundan",   // Zamunda 
-	L"Zimbabwean",
+	L"afgańska",       // 25
+	L"albańska",
+	L"argentyńska",
+	L"ormiańska",
+	L"azerska",
+	L"bangladeska", // 30
+	L"białoruska",
+	L"belgijska",
+	L"benińska",
+	L"boliwijska",
+	L"bośniacka",     // 35
+	L"brazylijska",
+	L"bułgarska",
+	L"kambodżańska",
+	L"czadyjska",
+	L"chilijska",     // 40
+	L"kolumbijska",
+	L"kongijska",
+	L"chorwacka",
+	L"ekwadorska",
+	L"egipska",    // 45
+	L"angielska",
+	L"erytrejska",
+	L"estońska",
+	L"etiopska",
+	L"filipińska",    // 50
+	L"fińska",
+	L"gruzińska",
+	L"grecka",
+	L"gwatemalska",
+	L"haitańska",      // 55
+	L"honduraska",
+	L"indyjska",
+	L"indonezyjska",
+	L"irańska",
+	L"iracka",      // 60
+	L"islandzka",
+	L"izraelska",
+	L"japońska",
+	L"jordańska",
+	L"kazachska",  // 65
+	L"koreańska",
+	L"kirgiska",
+	L"laotańska",
+	L"łotewska",
+	L"libańska",    // 70
+	L"litewska",
+	L"libijska",
+	L"macedońska",
+	L"malezyjska",
+	L"meksykańska",    // 75
+	L"mongolska",
+	L"marokańska",
+	L"mozambicka",
+	L"birmańska",
+	L"namibijska",   // 80
+	L"nikaraguańska",
+	L"nigeryjska",
+	L"nigerska",
+	L"norweska",
+	L"pakistańska",   // 85
+	L"panamska",
+	L"portugalska",
+	L"rwandyjska",
+	L"salwadorska",
+	L"saudyjska",     // 90
+	L"serbska",
+	L"słowacka",
+	L"słoweńska",
+	L"somalijska",
+	L"hiszpańska",     // 95
+	L"sudańska",
+	L"szwedzka",
+	L"syryjska",
+	L"tajska",
+	L"togijska",    // 100
+	L"tunezyjska",
+	L"turecka",
+	L"ugandyjska",
+	L"ukraińska",
+	L"urugwajska",   // 105
+	L"uzbecka",
+	L"wenezuelska",
+	L"wietnamska",
+	L"walijska",
+	L"jemeńska",     // 110
+	L"zamundyjska",   // Zamunda
+	L"zimbabwejska",
 };
 
 STR16		szNationalityTextAdjective[] = // TODO.Translate
