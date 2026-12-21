@@ -1094,6 +1094,10 @@ void CantTrainMilitiaOkBoxCallback( UINT8 bExitValue )
 // use 'gfYesNoPromptIsForContinue' flag to tell them apart
 void MilitiaTrainingRejected( UINT8 ubMilitiaType )
 {
+	// Discard the promotion price so it cannot carry over to the next order.
+	gfAreWePromotingGreen = FALSE;
+	gfAreWePromotingRegular = FALSE;
+
 	if( gfYesNoPromptIsForContinue )
 	{
 		// take all mercs in that sector off militia training
@@ -1183,6 +1187,15 @@ BOOLEAN CanSomeoneNearbyScoutThisSector( INT16 sSectorX, INT16 sSectorY, BOOLEAN
 	return FALSE;
 }
 
+// Training fills vacancies in every friendly sector before promoting greens, then regulars.
+static BOOLEAN SectorAllowsMilitiaPromotion( INT16 sSectorX, INT16 sSectorY, INT8 iMilitiaType )
+{
+	if ( NumNonPlayerTeamMembersInSector( sSectorX, sSectorY, MILITIA_TEAM ) < gGameExternalOptions.iMaxMilitiaPerSector )
+		return FALSE;
+
+	return iMilitiaType == GREEN_MILITIA || MilitiaInSectorOfRank( sSectorX, sSectorY, GREEN_MILITIA ) == 0;
+}
+
 BOOLEAN IsTownFullMilitia( INT8 bTownId, INT8 iMilitiaType )
 {
 	INT32 iMaxMilitiaPerSector = gGameExternalOptions.iMaxMilitiaPerSector;
@@ -1204,24 +1217,12 @@ BOOLEAN IsTownFullMilitia( INT8 bTownId, INT8 iMilitiaType )
 			// if sector is ours get number of militia here
 			if( SectorOursAndPeaceful( sSectorX, sSectorY, 0 ) )
 			{
-				//Kaiden: Checking for Price Hikes.
-				if (iMilitiaType == GREEN_MILITIA)
+				if ( iMilitiaType == GREEN_MILITIA || iMilitiaType == REGULAR_MILITIA )
 				{
-					iNumberOfMilitia += MilitiaInSectorOfRank( sSectorX, sSectorY, GREEN_MILITIA );
-					iNumberOfMilitia += MilitiaInSectorOfRank( sSectorX, sSectorY, REGULAR_MILITIA );
-					iNumberOfMilitia += MilitiaInSectorOfRank( sSectorX, sSectorY, ELITE_MILITIA );
-					iMaxNumber += iMaxMilitiaPerSector;
+					if ( !SectorAllowsMilitiaPromotion( sSectorX, sSectorY, iMilitiaType ) )
+						return FALSE;
 
-					if (MilitiaInSectorOfRank( sSectorX, sSectorY, GREEN_MILITIA ) > 0)
-						fIncreaseCost = TRUE;
-				}
-				else if (iMilitiaType == REGULAR_MILITIA)
-				{
-					iNumberOfMilitia += MilitiaInSectorOfRank( sSectorX, sSectorY, REGULAR_MILITIA );
-					iNumberOfMilitia += MilitiaInSectorOfRank( sSectorX, sSectorY, ELITE_MILITIA );
-					iMaxNumber += iMaxMilitiaPerSector;
-
-					if (MilitiaInSectorOfRank( sSectorX, sSectorY, REGULAR_MILITIA ) > 0)
+					if ( MilitiaInSectorOfRank( sSectorX, sSectorY, iMilitiaType ) > 0 )
 						fIncreaseCost = TRUE;
 				}
 
@@ -1250,21 +1251,8 @@ BOOLEAN IsTownFullMilitia( INT8 bTownId, INT8 iMilitiaType )
 		++iCounter;
 	}
 
-	if (iMilitiaType == GREEN_MILITIA)
-	{
-		if (( iNumberOfMilitia == iMaxNumber ) && fIncreaseCost )
-			return( TRUE );
-		else
-			return( FALSE );
-
-	}
-	else if (iMilitiaType == REGULAR_MILITIA)
-	{
-		if (( iNumberOfMilitia == iMaxNumber ) && fIncreaseCost)
-			return( TRUE );
-		else
-			return( FALSE );
-	}
+	if ( iMilitiaType == GREEN_MILITIA || iMilitiaType == REGULAR_MILITIA )
+		return fIncreaseCost;
 
 	// now check the number of militia
 	if ( iMaxNumber > iNumberOfMilitia )
@@ -1293,31 +1281,12 @@ DebugMsg (TOPIC_JA2,DBG_LEVEL_3,"Militia5");
 	if( SectorOursAndPeaceful( sSectorX, sSectorY, 0 ) )
 	{
 
-		//Kaiden: If we're checking for specific Militia for Price Hikes:
-		if (iMilitiaType == GREEN_MILITIA)
+		if ( iMilitiaType == GREEN_MILITIA || iMilitiaType == REGULAR_MILITIA )
 		{
-			iNumberOfMilitia += MilitiaInSectorOfRank( sSectorX, sSectorY, GREEN_MILITIA );
-			iNumberOfMilitia += MilitiaInSectorOfRank( sSectorX, sSectorY, REGULAR_MILITIA );
-			iNumberOfMilitia += MilitiaInSectorOfRank( sSectorX, sSectorY, ELITE_MILITIA );
-
-			if (( iNumberOfMilitia == iMaxMilitiaPerSector) &&
-				(MilitiaInSectorOfRank( sSectorX, sSectorY, GREEN_MILITIA ) > 0))
-				return( TRUE );
-			else
-				return( FALSE );
-
+			return SectorAllowsMilitiaPromotion( sSectorX, sSectorY, iMilitiaType ) &&
+				MilitiaInSectorOfRank( sSectorX, sSectorY, iMilitiaType ) > 0;
 		}
-		else if (iMilitiaType == REGULAR_MILITIA)
-		{
-			iNumberOfMilitia += MilitiaInSectorOfRank( sSectorX, sSectorY, REGULAR_MILITIA );
-			iNumberOfMilitia += MilitiaInSectorOfRank( sSectorX, sSectorY, ELITE_MILITIA );
 
-			if (( iNumberOfMilitia == iMaxMilitiaPerSector) &&
-				(MilitiaInSectorOfRank( sSectorX, sSectorY, REGULAR_MILITIA ) > 0))
-				return( TRUE );
-			else
-				return( FALSE );
-		}
 		// Kaiden: Ok we're not checking for militia promotions now,
 		// so MilitiaType should be ELITE_MILITIA for purposes
 		// of training Roaming or not.
