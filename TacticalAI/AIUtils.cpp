@@ -796,8 +796,12 @@ BOOLEAN IsActionAffordable(SOLDIERTYPE *pSoldier, INT8 bAction)
 			break;
 
 		case AI_ACTION_USE_SKILL:
-			bMinPointsNeeded = 10;	// TODO
+		{
+			const int skill = pSoldier->usAISkillUse;
+			bMinPointsNeeded = (skill >= SKILLS_RADIO_FIRST && skill <= SKILLS_RADIO_LAST)
+				? APBPConstants[AP_RADIO] : 10;
 			break;
+		}
 
 		case AI_ACTION_DOCTOR:
 		case AI_ACTION_DOCTOR_SELF:
