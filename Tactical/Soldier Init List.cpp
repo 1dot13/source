@@ -167,19 +167,10 @@ void RemoveSoldierNodeFromInitList( SOLDIERINITNODE *pNode )
 		delete( pNode->pDetailedPlacement );
 		pNode->pDetailedPlacement = NULL;
 	}
-	if( pNode->pSoldier )
+	// As in TrashWorld, player soldiers persist across sectors.
+	if( pNode->pSoldier && pNode->pSoldier->bTeam != gbPlayerNum )
 	{
-		if( pNode->pSoldier->ubID >= 20 )
-		{
-			TacticalRemoveSoldier( pNode->pSoldier->ubID );
-		}
-		else
-		{
-			//bug if gets here and we aren't exiting the game, maybe a bug even if we are exiting (but who cares)
-			//bug exists since beginning of SVN
-			DebugBreakpoint();
-			//INT8 bug = 0;
-		}
+		TacticalRemoveSoldier( pNode->pSoldier->ubID );
 	}
 	if( pNode == gSoldierInitHead )
 	{
