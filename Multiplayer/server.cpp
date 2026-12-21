@@ -18,6 +18,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
+#include <iterator>
 #include <list>
 #include "connect.h"
 #include "types.h"
@@ -583,33 +584,19 @@ void HandleDisconnect(SystemAddress sender)
 
 // OJW - 20081218
 // shuffle an integer array
-//<TODO> remove shuffledList and put directly into arr[]
 void rSortArray(int* arr, int len)
 {
-	std::list<int> tmpList;
-	std::list<int> shuffledList;
-	std::list<int>::iterator Iter;
-	int i=0;
+	std::list<int> remaining;
+	for (int i = 0; i < len; ++i)
+		remaining.push_front(arr[i]);
 
-	// add all our array items
-	for(i=0; i<len; i++)
-		tmpList.push_front(arr[i]);
-
-	// shuffle the items
-	while(tmpList.size())
+	// Keep the original draw order and number of random calls.
+	for (int i = 0; i < len; ++i)
 	{
-		int iRandPos =  rand() % tmpList.size();
-		for(Iter = tmpList.begin(); iRandPos>0; iRandPos--, Iter++);
-		
-		shuffledList.push_front(*Iter);
-		tmpList.erase(Iter);
-	}
-
-	// add all our elements
-	for(i=0; i<len; i++)
-	{
-		arr[i] = shuffledList.back();
-		shuffledList.pop_back();
+		auto selected = remaining.begin();
+		std::advance(selected, rand() % remaining.size());
+		arr[i] = *selected;
+		remaining.erase(selected);
 	}
 }
 
