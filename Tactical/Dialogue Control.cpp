@@ -2484,6 +2484,30 @@ BOOLEAN DialogueDataFileExistsForProfile( UINT8 ubCharacterNum, UINT16 usQuoteNu
 
 	pFilename = GetDialogueDataFilename( ubCharacterNum, usQuoteNum, fWavFile );
 
+#ifdef JA2UB
+	// Some IMP voice sets have no fortified-door line (a short EDT or a blank record).
+	// Borrow just the localized subtitle, never another IMP's recording.
+	if ( !fWavFile && !gfUseAlternateDialogueFile && usQuoteNum == QUOTE_LENGTH_OF_CONTRACT &&
+		gMercProfiles[ubCharacterNum].Type == PROFILETYPE_IMP )
+	{
+		auto hasText = []( STR8 filename )
+		{
+			CHAR16 text[DIALOGUESIZE] = {};
+			const UINT32 offset = QUOTE_LENGTH_OF_CONTRACT * DIALOGUESIZE;
+			return FileSize( filename ) >= offset + DIALOGUESIZE &&
+				LoadEncryptedDataFromFile( filename, text, offset, DIALOGUESIZE ) && text[0] != 0;
+		};
+
+		if ( !hasText( pFilename ) )
+		{
+			static CHAR8 fallback[] = "MERCEDT\\052.EDT";
+			if ( !hasText( fallback ) )
+				return FALSE;
+			pFilename = fallback;
+		}
+	}
+#endif
+
 	if ( ppStr )
 	{
 		(*ppStr ) = pFilename;
@@ -2514,7 +2538,7 @@ BOOLEAN GetDialogue( UINT8 ubCharacterNum, UINT16 usQuoteNum, UINT32 iDataSize, 
 	// first things first	- grab the text (if player has SUBTITLE PREFERENCE ON)
 	//if ( gGameSettings.fOptions[ TOPTION_SUBTITLES ] )
 	{
-		if ( DialogueDataFileExistsForProfile( ubCharacterNum, 0, FALSE, &pFilename ) )
+		if ( DialogueDataFileExistsForProfile( ubCharacterNum, usQuoteNum, FALSE, &pFilename ) )
 		{
 			LoadEncryptedDataFromFile( pFilename, zDialogueText, usQuoteNum * iDataSize, iDataSize );
 			if(zDialogueText[0] == 0)

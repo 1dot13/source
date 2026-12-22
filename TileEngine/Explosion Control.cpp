@@ -51,6 +51,7 @@
 #include "Ja25 Strategic Ai.h"
 #include "Dialogue Control.h"
 #include "ub_config.h"
+#include <algorithm>
 #endif
 
 
@@ -5753,24 +5754,34 @@ void HandleSeeingFortifiedDoor( UINT32 sGridNo )
 		return;
 	}
 
-	//Remeber that we have said the quote
-	gJa25SaveStruct.uiJa25GeneralFlags |= JA_GF__PLAYER_HAS_SEEN_FORTIFIED_DOOR;
+	// Prefer the merc on the trigger, then try the other qualified teammates in random order.
+	SoldierID candidates[CODE_MAXIMUM_NUMBER_OF_PLAYER_SLOTS];
+	const UINT8 count = GetNumSoldierIdAndProfileIdOfTheNewMercsOnPlayerTeam( candidates, nullptr );
+	for ( UINT8 i = 1; i < count; ++i )
+		std::swap( candidates[i], candidates[Random( i + 1 )] );
 
-	//find out whos is the one walking across the trap
-	SoldierID sID = WhoIsThere2( sGridNo, 0 );
-	if( sID != NOBODY && IsSoldierQualifiedMerc( sID ) )
-	{
-	}
-	else
-	{
-		//Get a random merc to say quote
-		sID = RandomSoldierIdFromNewMercsOnPlayerTeam();
-	}
+	const SoldierID walker = WhoIsThere2( sGridNo, 0 );
+	auto it = std::find( candidates, candidates + count, walker );
+	if ( it != candidates + count )
+		std::iter_swap( candidates, it );
 
-	if( sID != NOBODY )
+	// Prefer recorded speech over text-only dialogue.
+	for ( bool voiced : { true, false } )
 	{
-		//say the quote
-		TacticalCharacterDialogue( sID, QUOTE_LENGTH_OF_CONTRACT );
+		for ( UINT8 i = 0; i < count; ++i )
+		{
+			SoldierID id = candidates[i];
+			if ( id->ubProfile == NO_PROFILE ||
+				DialogueDataFileExistsForProfile( id->ubProfile, QUOTE_LENGTH_OF_CONTRACT, TRUE, nullptr ) != voiced )
+				continue;
+
+			if ( DialogueDataFileExistsForProfile( id->ubProfile, QUOTE_LENGTH_OF_CONTRACT, FALSE, nullptr ) &&
+				TacticalCharacterDialogue( id, QUOTE_LENGTH_OF_CONTRACT ) )
+			{
+				gJa25SaveStruct.uiJa25GeneralFlags |= JA_GF__PLAYER_HAS_SEEN_FORTIFIED_DOOR;
+				return;
+			}
+		}
 	}
 }
 
