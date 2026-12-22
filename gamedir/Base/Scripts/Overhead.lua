@@ -1,5 +1,4 @@
 local NPC_TALK_RADIUS = 4
-local sDesiredMercDist
 local NO_PROFILE = 200
 
 Facts = 
@@ -416,8 +415,6 @@ end
 -- local function
 local function HandleMaryArrival( ID )
 
-	local sDist
-	
 	if ( not ID ) then
 		ID = FindSoldierByProfileID (Profil.MARY)
 		if ( not ID ) then
@@ -430,7 +427,8 @@ local function HandleMaryArrival( ID )
 	--new requirements: player close by
 	elseif ( PythSpacesAway( ID,8228) < 40 ) then
 	
-		if ( not TileIsOutOfBounds ( ClosestPC( ID, sDist )) and sDist > NPC_TALK_RADIUS * 2 ) then
+		local gridNo, sDist = ClosestPC( ID )
+		if ( not gridNo or ( not TileIsOutOfBounds( gridNo ) and sDist > NPC_TALK_RADIUS * 2 ) ) then
 			--too far away
 			return
 		end
@@ -521,7 +519,8 @@ function HandleAtNewGridNo( ProfileId )
 	
 		if ( ProfileId == Profil.JIM or ProfileId == Profil.JACK or ProfileId == Profil.OLAF or ProfileId == Profil.RAY or ProfileId == Profil.OLGA or ProfileId == Profil.TYRONE ) then
 	
-			if ( not TileIsOutOfBounds( ClosestPC( ProfileId, sDesiredMercDist )) ) then 
+			local gridNo, sDesiredMercDist = ClosestPC( ProfileId )
+			if ( gridNo and not TileIsOutOfBounds( gridNo ) ) then
 				if ( sDesiredMercDist <= NPC_TALK_RADIUS * 2 ) then
 					CancelAIAction ( ProfileId ) 
 					AddToShouldBecomeHostileOrSayQuoteList( GetPlayerMercID(ProfileId) )
