@@ -1146,7 +1146,6 @@ static bool DetermineIfStructureShouldBeLit(INT16 iSrcX, INT16 iSrcY, INT16 iX, 
             break;
 
         default:
-            // NO_ORIENTATION: fences/vegetation/rubble stay lit as before; ray-stopping billboards (trees, tall objects) only light from the camera half
             if ( fFullTileWallPiece )
             {
                 // Whole-tile block: its art fills the tile, so it shows the two camera-facing sides
@@ -1156,7 +1155,12 @@ static bool DetermineIfStructureShouldBeLit(INT16 iSrcX, INT16 iSrcY, INT16 iX, 
             }
             else
             {
-                bLit = fBillboardBlocker ? (iStartY > iY || iStartX > iX) : true;
+                // A ray stopped at a wall can still light its face. A prop behind
+                // that wall must be reachable on its own tile, even at a junction.
+                bLit = !fBillboardBlocker || iStartY > iY || iStartX > iX;
+                iFrontX = iX;
+                iFrontY = iY;
+                bHasFront = true;
             }
             break;
     }
