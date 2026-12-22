@@ -1811,7 +1811,7 @@ BOOLEAN AnyUsableRealMercenariesOnTeam( void )
 void RequestTriggerExitFromMapscreen( INT8 bExitToWhere )
 {
 #ifdef JA2UB
-	Assert( ( bExitToWhere >= MAP_EXIT_TO_LAPTOP ) && ( bExitToWhere <= MAP_EXIT_TO_INTRO_SCREEN ));//MAP_EXIT_TO_MAINMENU ) );
+	Assert( ( bExitToWhere >= MAP_EXIT_TO_LAPTOP ) && ( bExitToWhere <= MAP_EXIT_TO_MAINMENU )); // UB: MAINMENU comes after INTRO_SCREEN
 #else
 	Assert( ( bExitToWhere >= MAP_EXIT_TO_LAPTOP ) && ( bExitToWhere <= MAP_EXIT_TO_MAINMENU ));
 #endif
@@ -1870,7 +1870,7 @@ void RequestTriggerExitFromMapscreen( INT8 bExitToWhere )
 BOOLEAN AllowedToExitFromMapscreenTo( INT8 bExitToWhere )
 {
 #ifdef JA2UB
-	Assert( ( bExitToWhere >= MAP_EXIT_TO_LAPTOP ) && ( bExitToWhere <= MAP_EXIT_TO_INTRO_SCREEN)); //MAP_EXIT_TO_MAINMENU ) );
+	Assert( ( bExitToWhere >= MAP_EXIT_TO_LAPTOP ) && ( bExitToWhere <= MAP_EXIT_TO_MAINMENU )); // UB: MAINMENU comes after INTRO_SCREEN
 #else
 	Assert( ( bExitToWhere >= MAP_EXIT_TO_LAPTOP ) && ( bExitToWhere <= MAP_EXIT_TO_MAINMENU ) );
 #endif
@@ -2048,8 +2048,7 @@ void HandleExitsFromMapScreen( void )
 					break;
 				// OJW - 20090210 - clean resources on disconnect
 				case MAP_EXIT_TO_MAINMENU:
-					// Re-initialise the game
-					ReStartingGame();
+					// GameLoop re-initialises the game once the map screen is closed: its mouse regions still work until then
 					SetPendingNewScreen( MAINMENU_SCREEN );
 					break;
 #ifdef JA2UB
