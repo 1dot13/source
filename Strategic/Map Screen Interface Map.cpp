@@ -3593,6 +3593,8 @@ void ShowPeopleInMotion( INT16 sX, INT16 sY )
 				while (curr)
 				{
 					if ( curr->usGroupTeam == OUR_TEAM &&	// Player group
+						curr->fBetweenSectors == TRUE && // Currently in motion (a waiting group's next sector can be its own)
+						curr->ubSectorX == tXD && curr->ubSectorY == tYD && // Coming from the examined direction
 						curr->ubNextX == tXS && curr->ubNextY == tYS && // Heading into this sector
 						!IsGroupTheHelicopterGroup( curr ) )	// Not a helicopter group!
 					{
@@ -3664,7 +3666,7 @@ void ShowPeopleInMotion( INT16 sX, INT16 sY )
 					}
 					else
 					{
-						sOffsetY -= usArrowHeight+1;
+						sOffsetY -= usArrowHeight-1; // right above the other arrow: a pixel gap put its tip over the border
 					}
 				}
 				else
