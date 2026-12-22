@@ -217,14 +217,14 @@ void LuaUnderground::GetSectorName(INT16 x, INT16 y, INT16 z, const UNDERGROUND_
 	SGP_THROW_IFFALSE(getSectorName_func.Call(1), "call to lua func GetSectorName failed");
 
 
-	// TODO: check if this still makes a whole lot of sense now
 	{
 		memset(buffer, 0, bufSizeInWChar * sizeof(CHAR16));
 
 		if (lua_isstring(L(), -1))
 		{
 			const char * utf8 = lua_tostring(L(), -1);
-			int result = MultiByteToWideChar(CP_UTF8, 0, lua_tostring(L(), -1), -1, buffer, bufSizeInWChar-1);
+			// With a source length of -1 the conversion includes the terminator.
+			int result = MultiByteToWideChar(CP_UTF8, 0, utf8, -1, buffer, static_cast<int>(bufSizeInWChar));
 			if (result == 0)
 			{
 				// Houston, we have a problem...
