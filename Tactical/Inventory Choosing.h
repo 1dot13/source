@@ -9,10 +9,13 @@
 #define RPG_GRENADE_CLASS	101
 
 
+// Enemy and militia gun and item tables use one-based bItemNo tags.
+constexpr int MAX_ARMY_CHOICES = 255; // ubChoices is a UINT8
+
 typedef struct ARMY_GUN_CHOICE_TYPE
 {
 	UINT8		ubChoices;						// how many valid choices there are in this category
-	INT16		bItemNo[50];						// room for up to 50 choices of gun in each category
+	INT16		bItemNo[MAX_ARMY_CHOICES];
 
 	UINT32		uiIndex;						
 } ARMY_GUN_CHOICE_TYPE;
