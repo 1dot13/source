@@ -7256,6 +7256,10 @@ void SoldierStealItemFromSoldier( SOLDIERTYPE *pSoldier, SOLDIERTYPE *pOpponent,
 			}
 			// Increment counter...
 			cnt++;
+			if ( fPickup && !pOpponent->inv[pTempItemPool->iItemIndex].exists() )
+			{
+				fPickup = FALSE;
+			}
 			if ( fPickup )
 			{
 				////////////////////////////////////////////////////////////////////
@@ -7264,8 +7268,7 @@ void SoldierStealItemFromSoldier( SOLDIERTYPE *pSoldier, SOLDIERTYPE *pOpponent,
 				{
 					if (pSoldier->bActionPoints >= GetBasicAPsToPickupItem( pSoldier ) )
 					{					
-						// Make copy of item
-						gTempObject = pOpponent->inv[pTempItemPool->iItemIndex];
+						pOpponent->inv[pTempItemPool->iItemIndex].MoveThisObjectTo( gTempObject, ALL_OBJECTS, pOpponent, pTempItemPool->iItemIndex );
 						if ( ItemIsCool( &gTempObject ) )
 						{
 							fShouldSayCoolQuote = TRUE;
@@ -7289,8 +7292,7 @@ void SoldierStealItemFromSoldier( SOLDIERTYPE *pSoldier, SOLDIERTYPE *pOpponent,
 				}
 				else // original code
 				{
-					// Make copy of item
-					gTempObject = pOpponent->inv[pTempItemPool->iItemIndex];
+					pOpponent->inv[pTempItemPool->iItemIndex].MoveThisObjectTo( gTempObject, ALL_OBJECTS, pOpponent, pTempItemPool->iItemIndex );
 					if ( ItemIsCool( &gTempObject ) )
 					{
 						fShouldSayCoolQuote = TRUE;
