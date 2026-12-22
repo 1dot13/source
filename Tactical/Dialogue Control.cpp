@@ -2477,6 +2477,39 @@ static CHAR8 *GetSnitchDialogueDataFilename( UINT8 ubCharacterNum, UINT16 usQuot
 	return( zFilename_Used );
 }
 
+static BOOLEAN HasDialogueText( STR8 filename, UINT16 usQuoteNum )
+{
+	CHAR16 text[DIALOGUESIZE] = {};
+	const UINT32 offset = usQuoteNum * DIALOGUESIZE;
+	return FileSize( filename ) >= offset + DIALOGUESIZE &&
+		LoadEncryptedDataFromFile( filename, text, offset, DIALOGUESIZE ) && text[0] != 0;
+}
+
+BOOLEAN MercHasItemOrGunQuote( UINT8 ubProfile, UINT16 usQuoteNum )
+{
+	if ( ubProfile == NO_PROFILE || ubProfile >= NUM_PROFILES )
+		return FALSE;
+
+	const MERCPROFILESTRUCT& profile = gMercProfiles[ubProfile];
+	if ( profile.Type != PROFILETYPE_IMP )
+		return QuoteExp[ubProfile].QuoteExpGotGunOrUsedGun == usQuoteNum;
+
+	// An IMP gets the next free profile slot, independently of the selected voice.
+	const UINT32 voice = profile.usVoiceIndex;
+	if ( voice < NUM_PROFILES && QuoteExp[voice].QuoteExpGotGunOrUsedGun )
+		return QuoteExp[voice].QuoteExpGotGunOrUsedGun == usQuoteNum;
+
+	// Voice sets without a MercQuote.xml entry can be outside the profile table.
+	// GetDialogue requires text. Prefer recorded lines, but allow text-only sets.
+	if ( !HasDialogueText( GetDialogueDataFilename( ubProfile, usQuoteNum, FALSE ), usQuoteNum ) )
+		return FALSE;
+
+	const UINT16 otherQuote = usQuoteNum == QUOTE_FOUND_SOMETHING_SPECIAL
+		? QUOTE_SATISFACTION_WITH_GUN_AFTER_KILL : QUOTE_FOUND_SOMETHING_SPECIAL;
+	return DialogueDataFileExistsForProfile( ubProfile, usQuoteNum, TRUE, NULL ) ||
+		!DialogueDataFileExistsForProfile( ubProfile, otherQuote, TRUE, NULL );
+}
+
 // Used to see if the dialog text file exists
 BOOLEAN DialogueDataFileExistsForProfile( UINT8 ubCharacterNum, UINT16 usQuoteNum, BOOLEAN fWavFile, STR8 *ppStr )
 {
@@ -2490,18 +2523,10 @@ BOOLEAN DialogueDataFileExistsForProfile( UINT8 ubCharacterNum, UINT16 usQuoteNu
 	if ( !fWavFile && !gfUseAlternateDialogueFile && usQuoteNum == QUOTE_LENGTH_OF_CONTRACT &&
 		gMercProfiles[ubCharacterNum].Type == PROFILETYPE_IMP )
 	{
-		auto hasText = []( STR8 filename )
-		{
-			CHAR16 text[DIALOGUESIZE] = {};
-			const UINT32 offset = QUOTE_LENGTH_OF_CONTRACT * DIALOGUESIZE;
-			return FileSize( filename ) >= offset + DIALOGUESIZE &&
-				LoadEncryptedDataFromFile( filename, text, offset, DIALOGUESIZE ) && text[0] != 0;
-		};
-
-		if ( !hasText( pFilename ) )
+		if ( !HasDialogueText( pFilename, usQuoteNum ) )
 		{
 			static CHAR8 fallback[] = "MERCEDT\\052.EDT";
-			if ( !hasText( fallback ) )
+			if ( !HasDialogueText( fallback, usQuoteNum ) )
 				return FALSE;
 			pFilename = fallback;
 		}
