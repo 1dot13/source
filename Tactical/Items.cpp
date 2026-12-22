@@ -11324,6 +11324,20 @@ INT16 GetPercentBurstFireAPReduction( OBJECTTYPE * pObj )
 }
 
 
+static bool AppliesToVisionRange(UINT16 usItem, int slot, INT16 bonus)
+{
+	const auto itemClass = Item[usItem].usItemClass;
+	if ((slot == HANDPOS || slot == SECONDHANDPOS) && (itemClass & (IC_ARMOUR | IC_FACE)))
+		return false;
+
+	// Binoculars only help in the primary hand. Keep any off-hand penalties.
+	if (slot == SECONDHANDPOS && (itemClass & IC_MISC) && bonus > 0)
+		return false;
+
+	// Readied weapons and their scopes are handled separately.
+	return !IsWeapon(usItem);
+}
+
 INT16 GetVisionRangeBonus( SOLDIERTYPE * pSoldier )
 {
 	INT16 bonus=0;
@@ -11342,20 +11356,7 @@ INT16 GetVisionRangeBonus( SOLDIERTYPE * pSoldier )
 			usItem = pObj->usItem;
 			pItem = &(Item[usItem]);
 
-			// Snap (TODO): binoculars and such should not be active by default
-			if ( (i == HANDPOS || i == SECONDHANDPOS) && (pItem->usItemClass & IC_ARMOUR || pItem->usItemClass & IC_FACE ))
-			{
-				continue;
-			}
-
-			//CHRISL: Binoculars can only be used in the primary hand
-			if(i == SECONDHANDPOS && pItem->usItemClass & IC_MISC && pItem->visionrangebonus > 0)
-			{
-				continue;
-			}
-
-			// Flugente: weapons are checked later on...
-			if (!IsWeapon(usItem) )//|| (IsWeapon(usItem) && usingGunScope == true) )
+			if (AppliesToVisionRange(usItem, i, pItem->visionrangebonus))
 			{
 				bonus += BonusReduceMore( pItem->visionrangebonus,	(*pObj)[0]->data.objectStatus );
 			}
@@ -11455,20 +11456,7 @@ INT16 GetNightVisionRangeBonus( SOLDIERTYPE * pSoldier, UINT8 bLightLevel )
 			usItem = pObj->usItem;
 			pItem = &(Item[usItem]);
 
-			// Snap (TODO): binoculars and such should not be active by default
-			if ( (i == HANDPOS || i == SECONDHANDPOS) && (pItem->usItemClass & IC_ARMOUR || pItem->usItemClass & IC_FACE ))
-			{
-				continue;
-			}
-
-			//CHRISL: Binoculars can only be used in the primary hand
-			if(i == SECONDHANDPOS && pItem->usItemClass & IC_MISC && pItem->nightvisionrangebonus > 0)
-			{
-				continue;
-			}
-
-			// Flugente: weapons are checked later on...
-			if (!IsWeapon(usItem) )//|| (IsWeapon(usItem) && usingGunScope == true ) )
+			if (AppliesToVisionRange(usItem, i, pItem->nightvisionrangebonus))
 			{
 				bonus += BonusReduceMore(
 					NightBonusScale( pItem->nightvisionrangebonus, bLightLevel ),
@@ -11560,21 +11548,7 @@ INT16 GetCaveVisionRangeBonus( SOLDIERTYPE * pSoldier, UINT8 bLightLevel )
 			usItem = pObj->usItem;
 			pItem = &(Item[usItem]);
 
-			// Snap (TODO): binoculars and such should not be active by default
-			if ( (i == HANDPOS || i == SECONDHANDPOS) &&
-				   (pItem->usItemClass & IC_ARMOUR || pItem->usItemClass & IC_FACE ))
-			{
-				continue;
-			}
-
-			//CHRISL: Binoculars can only be used in the primary hand
-			if(i == SECONDHANDPOS && pItem->usItemClass & IC_MISC && pItem->cavevisionrangebonus > 0)
-			{
-				continue;
-			}
-
-			// Flugente: weapons are checked later on...
-			if (!IsWeapon(usItem) )//|| (IsWeapon(usItem) && usingGunScope == true ) )
+			if (AppliesToVisionRange(usItem, i, pItem->cavevisionrangebonus))
 			{
 				bonus += BonusReduceMore(
 					NightBonusScale( pItem->cavevisionrangebonus, bLightLevel ),
@@ -11671,21 +11645,7 @@ INT16 GetDayVisionRangeBonus( SOLDIERTYPE * pSoldier, UINT8 bLightLevel )
 			usItem = pObj->usItem;
 			pItem = &(Item[usItem]);
 
-			// Snap (TODO): binoculars and such should not be active by default
-			if ( (i == HANDPOS || i == SECONDHANDPOS) &&
-				   (pItem->usItemClass & IC_ARMOUR || pItem->usItemClass & IC_FACE ))
-			{
-				continue;
-			}
-
-			//CHRISL: Binoculars can only be used in the primary hand
-			if(i == SECONDHANDPOS && pItem->usItemClass & IC_MISC && pItem->dayvisionrangebonus > 0)
-			{
-				continue;
-			}
-
-			// Flugente: weapons are checked later on...
-			if (!IsWeapon(usItem) )//|| (IsWeapon(usItem) && usingGunScope == true ) )
+			if (AppliesToVisionRange(usItem, i, pItem->dayvisionrangebonus))
 			{
 				bonus += BonusReduceMore( idiv( pItem->dayvisionrangebonus
 					* lightlevelmultiplier, lightleveldivisor ),
@@ -11773,21 +11733,7 @@ INT16 GetBrightLightVisionRangeBonus( SOLDIERTYPE * pSoldier, UINT8 bLightLevel 
 			usItem = pObj->usItem;
 			pItem = &(Item[usItem]);
 
-			// Snap (TODO): binoculars and such should not be active by default
-			if ( (i == HANDPOS || i == SECONDHANDPOS) &&
-				   (pItem->usItemClass & IC_ARMOUR || pItem->usItemClass & IC_FACE ))
-			{
-				continue;
-			}
-
-			//CHRISL: Binoculars can only be used in the primary hand
-			if(i == SECONDHANDPOS && pItem->usItemClass & IC_MISC && pItem->brightlightvisionrangebonus > 0)
-			{
-				continue;
-			}
-
-			// Flugente: weapons are checked later on...
-			if (!IsWeapon(usItem) )//|| (IsWeapon(usItem) && usingGunScope == true ) )
+			if (AppliesToVisionRange(usItem, i, pItem->brightlightvisionrangebonus))
 			{
 				bonus += BonusReduceMore( idiv( pItem->brightlightvisionrangebonus
 					* (NORMAL_LIGHTLEVEL_DAY - bLightLevel), NORMAL_LIGHTLEVEL_DAY ),
