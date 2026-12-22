@@ -687,7 +687,7 @@ static BOOLEAN LightSolidTileAt(INT16 iX, INT16 iY)
 // iX/iY. Cardinal steps cross one edge; diagonal steps pass through the vertex shared by the
 // four tiles and are closed by any wall edge meeting it, mirroring how movement costs treat
 // diagonal wall corners.
-static BOOLEAN LightStepWallBlocked(INT16 iPrevX, INT16 iPrevY, INT16 iX, INT16 iY, BOOLEAN bCountWindows)
+BOOLEAN LightStepWallBlocked(INT16 iPrevX, INT16 iPrevY, INT16 iX, INT16 iY, BOOLEAN bCountWindows)
 {
     const INT16 iDx = (INT16)(iX - iPrevX);
     const INT16 iDy = (INT16)(iY - iPrevY);

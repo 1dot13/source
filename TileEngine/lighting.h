@@ -175,6 +175,9 @@ void		CreateTilePaletteTables(HVOBJECT pObj);
 BOOLEAN		CreateSoldierShadedPalette( SOLDIERTYPE *pSoldier, UINT32 uiBase, SGPPaletteEntry *pShadePal);
 UINT16		CreateSoldierPaletteTables(SOLDIERTYPE *pSoldier, UINT32 uiType);
 
+// Adjacent tiles only. Include windows when testing continuity between wall faces.
+BOOLEAN LightStepWallBlocked(INT16 iPrevX, INT16 iPrevY, INT16 iX, INT16 iY, BOOLEAN bCountWindows);
+
 // returns the true light value at a tile (ignoring fake/merc lights)
 UINT8 LightTrueLevel( INT32 sGridNo, INT16 bLevel );
 

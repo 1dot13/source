@@ -1179,6 +1179,67 @@ inline static UINT16 * GetShadeTable(LEVELNODE * pNode, SOLDIERTYPE * pSoldier, 
 
 
 
+// Only borrow a shade from the continuation of the same visible face. At
+// a T junction the two front cells can be separated by a perpendicular wall.
+static UINT8 AdjacentWallShade(INT32 x, INT32 y, INT32 step, bool topLeft, UINT16 orientation, UINT8 own)
+{
+	const INT32 nx = topLeft ? x + step : x;
+	const INT32 ny = topLeft ? y : y - step;
+	const UINT32 grid = MAPROWCOLTOPOS(ny, nx);
+	if ( TileIsOutOfBounds(grid) )
+		return own;
+
+	for ( const LEVELNODE* p = gpWorldLevelData[grid].pStructHead; p; p = p->pNext )
+	{
+		if ( p->usIndex >= giNumberOfTiles || (p->uiFlags & (LEVELNODE_HIDDEN | LEVELNODE_DYNAMIC)) )
+			continue;
+		const TILE_ELEMENT& tile = gTileDatabase[p->usIndex];
+		if ( !(tile.uiFlags & WALL_TILE) || (tile.uiFlags & (AFRAME_TILE | MULTI_Z_TILE)) ||
+			tile.usWallOrientation != orientation || (p->ubShadeLevel & 0x30) != (own & 0x30) )
+			continue;
+
+		const INT32 dx = topLeft ? 0 : 1;
+		const INT32 dy = topLeft ? 1 : 0;
+		if ( p->ubShadeLevel != own && !LightStepWallBlocked(x + dx, y + dy, nx + dx, ny + dy, TRUE) )
+			return p->ubShadeLevel;
+		break;
+	}
+	return own;
+}
+
+// Consecutive walls are 20 screen pixels apart. Interpolate between their
+// centres, keeping each vertical column at one shade regardless of clipping.
+static bool GetWallGradShades(const LEVELNODE* node, INT32 grid, const TILE_ELEMENT& tile, UINT8* shades)
+{
+	if ( !gGameSettings.fOptions[TOPTION_IMPROVED_LIGHTING] || (tile.uiFlags & AFRAME_TILE) )
+		return false;
+
+	const UINT16 orientation = tile.usWallOrientation;
+	const bool topLeft = orientation == INSIDE_TOP_LEFT || orientation == OUTSIDE_TOP_LEFT;
+	if ( !topLeft && orientation != INSIDE_TOP_RIGHT && orientation != OUTSIDE_TOP_RIGHT )
+		return false;
+
+	const INT32 x = grid % WORLD_COLS;
+	const INT32 y = grid / WORLD_COLS;
+	const UINT8 own = node->ubShadeLevel;
+	const UINT8 left = AdjacentWallShade(x, y, -1, topLeft, orientation, own);
+	const UINT8 right = AdjacentWallShade(x, y, 1, topLeft, orientation, own);
+	if ( left == own && right == own )
+		return false;
+
+	// TOP_LEFT runs east towards screen right, TOP_RIGHT runs north.
+	// All three values are in the same 16-shade palette bank.
+	const INT32 spacing = WORLD_TILE_X / 2;
+	const INT32 centre = topLeft ? spacing / 2 : spacing + spacing / 2;
+	for ( INT32 col = 0; col < WORLD_TILE_X; ++col )
+	{
+		const INT32 neighbour = col < centre ? left : right;
+		const INT32 distance = __min(abs(col - centre), spacing);
+		shades[col] = (UINT8)((own * (spacing - distance) + neighbour * distance + spacing / 2) / spacing);
+	}
+	return true;
+}
+
 // Land gradient helper (Tier A of lightingsystem.md).
 // Fetches ubShadeLevel of the land nodes of the own tile and of its east / south / southeast
 // neighbors for the bilinear corner lattice used by Blt8BPPDataTo16BPPBufferTransZClipLandGrad.
@@ -1333,6 +1394,7 @@ static void RenderTiles(UINT32 uiFlags, INT32 iStartPointX_M, INT32 iStartPointY
 	INT16					sZOffsetY = -1;
 	BOOLEAN				fIntensityBlitter;
 	BOOLEAN						 fGradientBlitter;
+	UINT8 wallShades[WORLD_TILE_X];
 	INT16						 iGradPatch[16];
 	UINT16					 usGradTint;
 	INT16						gsForceSoldierZLevel;
@@ -2556,6 +2618,12 @@ static void RenderTiles(UINT32 uiFlags, INT32 iStartPointX_M, INT32 iStartPointY
 										{
 											Blt8BPPDataTo16BPPBufferTransparentClip((UINT16*)pDestBuf, uiDestPitchBYTES, hVObject, sXPos, sYPos, usImageIndex, &gClippingRect);
 										}
+									}
+									else if (fWallTile && uiRowFlags == TILES_STATIC_STRUCTURES && fZBlitter && fZWrite &&
+										!fObscuredBlitter && !fPixelate && GetWallGradShades(pNode, uiTileIndex, *TileElem, wallShades))
+									{
+										Blt8BPPDataTo16BPPBufferTransZClipColumns((UINT16*)pDestBuf, uiDestPitchBYTES, gpZBuffer,
+											sZLevel, hVObject, wallShades, WORLD_TILE_X, sXPos, sYPos, usImageIndex, &gClippingRect);
 									}
 									else
 									{
