@@ -13,6 +13,7 @@
 #include "Handle UI.h"
 #include "Squads.h"
 #include "Font Control.h"
+#include "Coop.h" // coop
 
 // sevenfm: need this for correct calculation of vehicle menu position
 extern INT16 gsInterfaceLevel;
@@ -159,7 +160,8 @@ VehicleSelection::Functions( UINT32 aVal  )
 
 	if( pCurrentSoldier->flags.uiStatusFlags & ( SOLDIER_DRIVER | SOLDIER_PASSENGER ) && pCurrentSoldier->iVehicleId == pCurrentVehicle->bVehicleID )
 	{
-		if( SwapVehicleSeat( pCurrentVehicle, pCurrentSoldier, aVal ) )
+		if ( coop::UIVehicle( pCurrentSoldier, coop::VEHICLE_OP_SWAP, pCurrentVehicle, (UINT8)aVal ) ) {} // coop: a client's seat swap runs on the host
+		else if( SwapVehicleSeat( pCurrentVehicle, pCurrentSoldier, aVal ) )
 		{
 			sTempSelectedSoldier = gusSelectedSoldier;
 			SetCurrentSquad( CurrentSquad(), TRUE );
@@ -179,7 +181,14 @@ VehicleSelection::Functions( UINT32 aVal  )
 
 			if ( EnoughPoints( pCurrentSoldier, sAPCost, 0, TRUE ) )
 			{
-				pCurrentSoldier->DoMercBattleSound( BATTLE_SOUND_OK1 );
+				{ coop::LocalSound coopLocal; pCurrentSoldier->DoMercBattleSound( BATTLE_SOUND_OK1 ); } // coop: local (UI)
+
+				if ( coop::UIVehicle( pCurrentSoldier, coop::VEHICLE_OP_ENTER, pCurrentVehicle, (UINT8)aVal ) ) // coop: a client's entry runs on the host
+				{
+					Cancel();
+					gVehicleSelection.Cancel();
+					return;
+				}
 
 				// CHECK IF WE ARE AT THIS GRIDNO NOW
 				if ( pCurrentSoldier->sGridNo != sActionGridNo )

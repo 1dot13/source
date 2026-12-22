@@ -52,6 +52,7 @@
 // anv: for taunts on miss
 #include "Civ Quotes.h"
 #include "GameInitOptionsScreen.h"
+#include "Coop.h" // coop
 
 
 //forward declarations of common classes to eliminate includes
@@ -1985,6 +1986,7 @@ void PrepareCommonWeaponSoundData(void)
 
 void PlayWeaponSound(SOLDIERTYPE *pSoldier, OBJECTTYPE *pObjHand, OBJECTTYPE *pObjAttHand, UINT16 usUBItem)
 {
+	coop::WeaponSound( pSoldier, usUBItem ); // coop
 	CHAR8	zFilename[512];
 	BOOLEAN fSilenced = FALSE;
 	BOOLEAN fSuppressed = FALSE;
@@ -5207,9 +5209,9 @@ BOOLEAN UseLauncher( SOLDIERTYPE *pSoldier, INT32 sTargetGridNo )
 	if ( Weapon[ usItemNum ].sSound != NO_WEAPON_SOUND  )
 	{
 		if (Item[ usItemNum ].usItemClass == IC_GUN  )
-			PlayJA2Sample( Weapon[ UNDER_GLAUNCHER ].sSound, RATE_11025, SoundVolume( HIGHVOLUME, pSoldier->sGridNo ), 1, SoundDir( pSoldier->sGridNo ) );
+			{ if ( !coop::WorldSound( Weapon[ UNDER_GLAUNCHER ].sSound, HIGHVOLUME, pSoldier->sGridNo, "launcher" ) ) PlayJA2Sample( Weapon[ UNDER_GLAUNCHER ].sSound, RATE_11025, SoundVolume( HIGHVOLUME, pSoldier->sGridNo ), 1, SoundDir( pSoldier->sGridNo ) ); } // coop: every player hears it
 		else
-			PlayJA2Sample( Weapon[ usItemNum ].sSound, RATE_11025, SoundVolume( HIGHVOLUME, pSoldier->sGridNo ), 1, SoundDir( pSoldier->sGridNo ) );
+			{ if ( !coop::WorldSound( Weapon[ usItemNum ].sSound, HIGHVOLUME, pSoldier->sGridNo, "launcher" ) ) PlayJA2Sample( Weapon[ usItemNum ].sSound, RATE_11025, SoundVolume( HIGHVOLUME, pSoldier->sGridNo ), 1, SoundDir( pSoldier->sGridNo ) ); } // coop
 	}
 
 	uiHitChance = CalcThrownChanceToHit( pSoldier, sTargetGridNo, pSoldier->aiData.bAimTime, AIM_SHOT_TORSO );
@@ -6042,7 +6044,7 @@ void StructureHit( INT32 iBullet, UINT16 usWeaponIndex, INT16 bWeaponStatus, Sol
 				// ATE: Show misses...( if our team )
 				if ( gGameSettings.fOptions[ TOPTION_SHOW_MISSES ] )
 				{
-					if ( ubAttackerID != NOBODY && ubAttackerID->bTeam == gbPlayerNum )
+					if ( ubAttackerID != NOBODY && ubAttackerID->bTeam == gbPlayerNum && !coop::OthersMercCamera( ubAttackerID ) ) // coop
 					{
 						LocateGridNo( sGridNo );
 					}
@@ -6090,6 +6092,7 @@ void StructureHit( INT32 iBullet, UINT16 usWeaponIndex, INT16 bWeaponStatus, Sol
 
 void WindowHit( INT32 sGridNo, UINT16 usStructureID, BOOLEAN fBlowWindowSouth, BOOLEAN fLargeForce )
 {
+	if ( coop::WindowHitHook( sGridNo, usStructureID, fBlowWindowSouth, fLargeForce ) ) return; // coop
 	STRUCTURE *			pWallAndWindow;
 	DB_STRUCTURE *	pWallAndWindowInDB;
 	INT32						sShatterGridNo;
@@ -9147,7 +9150,7 @@ void ShotMiss( SoldierID ubAttackerID, INT32 iBullet )
 		{
 			pBullet = GetBulletPtr( iBullet );
 
-			if ( pAttacker->bTeam == gbPlayerNum )
+			if ( pAttacker->bTeam == gbPlayerNum && !coop::OthersMercCamera( pAttacker ) ) // coop
 			{
 				LocateGridNo( pBullet->sGridNo );
 			}

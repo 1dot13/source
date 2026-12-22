@@ -53,6 +53,7 @@
 
 #include "LaptopSave.h"
 #include "BufferMan.h"
+#include "Coop.h" // coop
 #include <language.hpp>
 
 // added by Flugente
@@ -8033,6 +8034,7 @@ void MilitiaGroupBoxRegionClickCallback( MOUSE_REGION *pRegion, INT32 iReason )
 
 void MilitiaGroupBoxButtonCallback( GUI_BUTTON *btn, INT32 reason )
 {
+	if ( coop::ClientNotYet( "Changing a militia group" ) ) return; // coop: not a command yet
 	if ( reason & MSYS_CALLBACK_REASON_LBUTTON_DWN )
 	/*{
 		btn->uiFlags |= (BUTTON_CLICKED_ON);

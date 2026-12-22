@@ -14,6 +14,9 @@ void StartHelicopterRun();
 
 void HandleHeliDrop( BOOLEAN fPlayer = TRUE );
 
+// coop: end the heli display at once (a client; Coop/CoopHeli.cpp)
+void EndHelicopterDisplay();
+
 SoldierID SpawnAirDropElite( INT32 sGridNo );
 
 void InitiateEnemyAirDropSoldiers( INT32 sGridNo );

@@ -36,6 +36,7 @@
 #include "SaveLoadGame.h"//dnl ch51 081009
 #include "Food.h"	// added by Flugente
 #include "mapscreen.h"
+#include "Coop.h" // coop
 
 //forward declarations of common classes to eliminate includes
 class OBJECTTYPE;
@@ -926,6 +927,7 @@ void CreateDestroyMapInventoryPoolButtons( BOOLEAN fExitFromMapScreen )
 		BuildStashForSelectedSector( sSelMapX, sSelMapY, ( INT16 )( iCurrentMapSectorZ ) );
 
 		//Moa: added the handling function instead of SectorInventoryCooldown, which has loaded the items from the tempfile (loading also done in BuildStashForSelectedSector)
+		if ( !coop::SectorInvViewing() ) // coop: the host's shared list had the cool-down
 		HandleSectorCooldownFunctions( sSelMapX, sSelMapY, (INT8)iCurrentMapSectorZ, pInventoryPoolList, pInventoryPoolList.size(), TRUE );//dnl ch75 271013
 		//SetLastTimePlayerWasInSector( sSelMapX, sSelMapY, (INT8)iCurrentMapSectorZ );
 		//SaveWorldItemsToTempItemFile( sSelMapX, sSelMapY, (INT8)iCurrentMapSectorZ, pInventoryPoolList.size(), (WORLDITEM*) &(*pInventoryPoolList.begin()) );
@@ -988,12 +990,15 @@ void CreateDestroyMapInventoryPoolButtons( BOOLEAN fExitFromMapScreen )
 		// undo item decay (will be saved once and only when entering sector)
 //		HandleSectorCooldownFunctions( sSelMapX, sSelMapY, (INT8)iCurrentMapSectorZ, (WORLDITEM*) &(*pInventoryPoolList.begin()) , pInventoryPoolList.size(), TRUE , TRUE);
 
+		if ( !coop::SectorInvCloseSkipsSave( ) ) // coop: a co-op stash is a view of the shared list, not saved back
+		{
 		// silversurfer: temporary bugfix for superheated weapons in loaded sector inventory after saving the game
 		// save time we have viewed those items to make the changes by HandleSectorCooldownFunctions() permanent
 		SetLastTimePlayerWasInSector( sSelMapX, sSelMapY, (INT8)iCurrentMapSectorZ );
 
 		// now save results
 		SaveSeenAndUnseenItems( );
+		}
 #ifdef INVFIX_Moa//dnl ch75 311013
 		DestroyStash( );
 #endif
@@ -1023,6 +1028,55 @@ void CreateDestroyMapInventoryPoolButtons( BOOLEAN fExitFromMapScreen )
 	HandleMapSectorInventory( );
 }
 
+
+// coop (test aids): ubWhat 0: open the sector inventory of the loaded sector (as the map screen's key does),
+// 1: close it, 2: the left click on stash entry iIndex (MapInvenPoolSlots as its region calls it; ubHow bit 1: with
+// Shift, the whole stack; bit 2 with Ctrl, bit 4 the right click). 1: done, -1: not possible here.
+INT8 MapPoolAid( UINT8 ubWhat, INT32 iIndex, UINT8 ubHow )
+{
+	if ( guiCurrentScreen != MAP_SCREEN )
+		return( -1 );
+	if ( ubWhat == 0 )
+	{
+		if ( fShowMapInventoryPool )
+			return( 1 );
+		ChangeSelectedMapSector( gWorldSectorX, gWorldSectorY, gbWorldSectorZ );
+		fShowMapInventoryPool = TRUE;
+		CreateDestroyMapInventoryPoolButtons( FALSE );
+		return( 1 );
+	}
+	if ( ubWhat == 3 ) // coop (test aid): open another sector's inventory (iIndex = x + 100 * y + 10000 * z)
+	{
+		if ( fShowMapInventoryPool )
+			return( -1 );
+		ChangeSelectedMapSector( (INT16)( iIndex % 100 ), (INT16)( ( iIndex / 100 ) % 100 ), (INT8)( iIndex / 10000 ) );
+		fShowMapInventoryPool = TRUE;
+		CreateDestroyMapInventoryPoolButtons( FALSE );
+		return( 1 );
+	}
+	if ( ubWhat == 1 )
+	{
+		if ( !fShowMapInventoryPool || gpItemPointer != NULL )
+			return( -1 );
+		fShowMapInventoryPool = FALSE;
+		CreateDestroyMapInventoryPoolButtons( FALSE );
+		return( 1 );
+	}
+	if ( !fShowMapInventoryPool || iIndex < 0 || iIndex >= (INT32)pInventoryPoolList.size( ) || MAP_INVENTORY_POOL_SLOT_COUNT <= 0 )
+		return( -1 );
+	iCurrentInventoryPoolPage = iIndex / MAP_INVENTORY_POOL_SLOT_COUNT;
+	MOUSE_REGION region;
+	memset( &region, 0, sizeof( region ) );
+	region.UserData[ 0 ] = iIndex % MAP_INVENTORY_POOL_SLOT_COUNT;
+	BOOLEAN fShift = gfKeyState[ SHIFT ], fCtrl = gfKeyState[ CTRL ];
+	gfKeyState[ SHIFT ] = ( ubHow & 1 ) != 0;
+	gfKeyState[ CTRL ] = ( ubHow & 2 ) != 0;
+	MapInvenPoolSlots( &region, ( ubHow & 4 ) ? MSYS_CALLBACK_REASON_RBUTTON_UP : MSYS_CALLBACK_REASON_LBUTTON_UP );
+	gfKeyState[ SHIFT ] = fShift;
+	gfKeyState[ CTRL ] = fCtrl;
+	fMapPanelDirty = TRUE;
+	return( 1 );
+}
 
 void CancelSectorInventoryDisplayIfOn( BOOLEAN fExitFromMapScreen )
 {
@@ -1391,6 +1445,8 @@ void MapInvenPoolSlots(MOUSE_REGION * pRegion, INT32 iReason )
 			{
 				if(OK_CONTROL_MERC( pSelectedSoldier ))
 				{
+					// coop: converting changes the stash itself; a client's stash is a view of the host's items
+					if ( _KeyDown( ALT ) && coop::UIPoolActionRefused( "Converting sector items" ) ) return;
 					//CHRISL: The old setup had a flaw I didn't consider.  if, for some reason, the ItemSlotLimit = 0
 					//	nothing might happen.  Now we setup a flag to determine if our cursor is value for the item we're
 					//	clicking on.  If it's not valid, we can't do anything so all conditions rely on it being true.
@@ -1484,6 +1540,7 @@ void MapInvenPoolSlots(MOUSE_REGION * pRegion, INT32 iReason )
 						{
 							if ( _KeyDown(SHIFT) && gpItemPointer == NULL && Item[twItem->object.usItem].usItemClass == IC_GUN && (twItem->object)[0]->data.gun.ubGunShotsLeft && !ItemIsSingleShotRocketLauncher(twItem->object.usItem))
 							{
+								if ( coop::UIPoolUnload( &twItem->object, pSelectedSoldier ) ) return; // coop: the host's code on the shared list
 								EmptyWeaponMagazine( &twItem->object, &gItemPointer );
 								InternalMAPBeginItemPointer( pSelectedSoldier );
 							}
@@ -1520,6 +1577,8 @@ void MapInvenPoolSlots(MOUSE_REGION * pRegion, INT32 iReason )
 	}
 	else if( iReason & MSYS_CALLBACK_REASON_LBUTTON_UP )
 	{
+		if ( !fWaitingForZoomInput && coop::UIPoolClickRefused( ( iCurrentInventoryPoolPage * MAP_INVENTORY_POOL_SLOT_COUNT ) + iCounter ) ) return; // coop: a click the host's shared list does not allow now
+
 		// HEADROCK HAM 5: If in Zoom Input mode, enter zoom mode using this item's location to determine
 		// which page we want to view.
 		if (fWaitingForZoomInput)
@@ -1610,6 +1669,7 @@ void MapInvenPoolSlots(MOUSE_REGION * pRegion, INT32 iReason )
 				{
 					if ( _KeyDown ( TAB ) && _KeyDown ( CTRL ) && fShowMoveItem )
 					{
+						if ( coop::UIPoolTabFlags( ( iCurrentInventoryPoolPage * MAP_INVENTORY_POOL_SLOT_COUNT ) + iCounter, TRUE ) ) return; // coop: a host command on the shared list
 						if ( pInventoryPoolList[ ( iCurrentInventoryPoolPage * MAP_INVENTORY_POOL_SLOT_COUNT ) + iCounter ].usFlags & WORLD_ITEM_MOVE_ASSIGNMENT_IGNORE )
 							pInventoryPoolList[ ( iCurrentInventoryPoolPage * MAP_INVENTORY_POOL_SLOT_COUNT ) + iCounter ].usFlags &= ~WORLD_ITEM_MOVE_ASSIGNMENT_IGNORE;
 						else
@@ -1617,6 +1677,7 @@ void MapInvenPoolSlots(MOUSE_REGION * pRegion, INT32 iReason )
 					}
 					else if ( _KeyDown ( TAB ) && gGameExternalOptions.fMilitiaUseSectorInventory )
 					{
+						if ( coop::UIPoolTabFlags( ( iCurrentInventoryPoolPage * MAP_INVENTORY_POOL_SLOT_COUNT ) + iCounter, FALSE ) ) return; // coop: as above
 						pInventoryPoolList[ ( iCurrentInventoryPoolPage * MAP_INVENTORY_POOL_SLOT_COUNT ) + iCounter ].object[0]->data.sObjectFlag &= ~(TAKEN_BY_MILITIA_TABOO_GREEN|TAKEN_BY_MILITIA_TABOO_BLUE);
 
 						if ( pInventoryPoolList[ ( iCurrentInventoryPoolPage * MAP_INVENTORY_POOL_SLOT_COUNT ) + iCounter ].usFlags & WORLD_ITEM_TABOO_FOR_MILITIA_EQ_ELITE )
@@ -1692,6 +1753,7 @@ void MapInvenPoolSlots(MOUSE_REGION * pRegion, INT32 iReason )
 
 			if ( _KeyDown ( TAB ) && _KeyDown ( CTRL ) && fShowMoveItem )
 			{
+				if ( coop::UIPoolTabFlags( ( iCurrentInventoryPoolPage * MAP_INVENTORY_POOL_SLOT_COUNT ) + iCounter, TRUE ) ) return; // coop: a host command on the shared list
 				if ( pInventoryPoolList[ ( iCurrentInventoryPoolPage * MAP_INVENTORY_POOL_SLOT_COUNT ) + iCounter ].usFlags & WORLD_ITEM_MOVE_ASSIGNMENT_IGNORE )
 					pInventoryPoolList[ ( iCurrentInventoryPoolPage * MAP_INVENTORY_POOL_SLOT_COUNT ) + iCounter ].usFlags &= ~WORLD_ITEM_MOVE_ASSIGNMENT_IGNORE;
 				else
@@ -1699,6 +1761,7 @@ void MapInvenPoolSlots(MOUSE_REGION * pRegion, INT32 iReason )
 			}
 			else if ( _KeyDown ( TAB ) && gGameExternalOptions.fMilitiaUseSectorInventory )
 			{
+				if ( coop::UIPoolTabFlags( ( iCurrentInventoryPoolPage * MAP_INVENTORY_POOL_SLOT_COUNT ) + iCounter, FALSE ) ) return; // coop: as above
 				pInventoryPoolList[ ( iCurrentInventoryPoolPage * MAP_INVENTORY_POOL_SLOT_COUNT ) + iCounter ].object[0]->data.sObjectFlag &= ~(TAKEN_BY_MILITIA_TABOO_GREEN|TAKEN_BY_MILITIA_TABOO_BLUE);
 
 				if ( pInventoryPoolList[ ( iCurrentInventoryPoolPage * MAP_INVENTORY_POOL_SLOT_COUNT ) + iCounter ].usFlags & WORLD_ITEM_TABOO_FOR_MILITIA_EQ_ELITE )
@@ -1717,7 +1780,12 @@ void MapInvenPoolSlots(MOUSE_REGION * pRegion, INT32 iReason )
 				}
 			}
 			else
+			{
+				if ( coop::UIPoolCtrlToMerc( ( iCurrentInventoryPoolPage * MAP_INVENTORY_POOL_SLOT_COUNT ) + iCounter ) ) return; // coop: a client's Ctrl+click is a command
+				coop::UIPoolBegins( ( iCurrentInventoryPoolPage * MAP_INVENTORY_POOL_SLOT_COUNT ) + iCounter ); // coop: the world item it came from
 				BeginInventoryPoolPtr( &( pInventoryPoolList[ ( iCurrentInventoryPoolPage * MAP_INVENTORY_POOL_SLOT_COUNT ) + iCounter ].object ) );
+				coop::UIPoolBegun( ( iCurrentInventoryPoolPage * MAP_INVENTORY_POOL_SLOT_COUNT ) + iCounter ); // coop
+			}
 		}
 		else
 		{//we have an item on cursor
@@ -1739,6 +1807,7 @@ void MapInvenPoolSlots(MOUSE_REGION * pRegion, INT32 iReason )
 			//Curretly, screen isn't automatically refreshing.  You have to move your cursor after CTRL+LMB to see the results.
 			if ( _KeyDown(CTRL) )
 			{
+				if ( coop::UIPoolCleanStack( ( iCurrentInventoryPoolPage * MAP_INVENTORY_POOL_SLOT_COUNT ) + iCounter ) ) return; // coop: the host's code on the shared list
 				CleanUpStack( &( pInventoryPoolList[ ( iCurrentInventoryPoolPage * MAP_INVENTORY_POOL_SLOT_COUNT ) + iCounter ].object ), gpItemPointer );
 				if ( gpItemPointer->exists() == false )
 				{
@@ -1746,6 +1815,8 @@ void MapInvenPoolSlots(MOUSE_REGION * pRegion, INT32 iReason )
 				}
 				return;
 			}
+
+			if ( coop::UIPoolPlaceBegins( ( iCurrentInventoryPoolPage * MAP_INVENTORY_POOL_SLOT_COUNT ) + iCounter ) ) return; // coop: a client's placement is a command
 
 			// Else, try to place here
 			if ( PlaceObjectInInventoryStash( &( pInventoryPoolList[ ( iCurrentInventoryPoolPage * MAP_INVENTORY_POOL_SLOT_COUNT ) + iCounter ].object ), gpItemPointer,
@@ -1802,6 +1873,7 @@ void MapInvenPoolSlots(MOUSE_REGION * pRegion, INT32 iReason )
 					ReevaluateItemHatches( gCharactersList[ bSelectedInfoChar ].usSolID, FALSE );
 				}
 				*/
+				coop::UIPoolPlaced( ( iCurrentInventoryPoolPage * MAP_INVENTORY_POOL_SLOT_COUNT ) + iCounter ); // coop: a client sends it
 			}
 		}
 
@@ -2103,6 +2175,7 @@ void DestroyMapInventoryButtons( void )
 ////////////////////////////
 void BuildStashForSelectedSector( INT16 sMapX, INT16 sMapY, INT16 sMapZ )
 {
+	if ( coop::SectorInvBuildView( sMapX, sMapY, sMapZ ) ) return; // coop: my view of the host's shared list
 #ifdef INVFIX_Moa//dnl ch75 301013
 	UINT32 fNumTotal = 0, fNumShown = 0, fNumFiltered = 0, fNumFlagsSet = 0; //itemstack count
 	std::vector<WORLDITEM> fFilteredItems;	//store filtered items to be converted later to an array.
@@ -2842,7 +2915,8 @@ void MapInventoryPoolSortAmmoBtn( GUI_BUTTON *btn, INT32 reason )
 	{
 		if (btn->uiFlags & (BUTTON_CLICKED_ON))
 		{
-			SortSectorInventoryAmmo(false);
+			if ( !coop::UIPoolSort( coop::SORT_AMMO ) ) // coop: a host command on the shared list
+				SortSectorInventoryAmmo(false);
 			btn->uiFlags &=~ (BUTTON_CLICKED_ON);
 		}
 	}
@@ -2850,7 +2924,8 @@ void MapInventoryPoolSortAmmoBtn( GUI_BUTTON *btn, INT32 reason )
 	{
 		if (btn->uiFlags & (BUTTON_CLICKED_ON))
 		{
-			SortSectorInventoryAmmo(true);
+			if ( !coop::UIPoolSort( coop::SORT_AMMO_BOXES ) ) // coop: a host command on the shared list
+				SortSectorInventoryAmmo(true);
 			btn->uiFlags &=~ (BUTTON_CLICKED_ON);
 		}
 	}
@@ -2870,7 +2945,8 @@ void MapInventoryPoolStackAndMergeBtn( GUI_BUTTON *btn, INT32 reason )
 	{
 		if (btn->uiFlags & (BUTTON_CLICKED_ON))
 		{
-			SortSectorInventoryStackAndMerge(false);
+			if ( !coop::UIPoolSort( coop::SORT_STACK_MERGE ) ) // coop: a host command on the shared list
+				SortSectorInventoryStackAndMerge(false);
 			btn->uiFlags &=~ (BUTTON_CLICKED_ON);
 		}
 	}
@@ -2890,7 +2966,8 @@ void MapInventoryPoolSortAttachmentsBtn( GUI_BUTTON *btn, INT32 reason )
 	{
 		if (btn->uiFlags & (BUTTON_CLICKED_ON))
 		{
-			SortSectorInventoryEmptyLBE();
+			if ( !coop::UIPoolSort( coop::SORT_EMPTY_LBE ) ) // coop: a host command on the shared list
+				SortSectorInventoryEmptyLBE();
 			btn->uiFlags &= ~(BUTTON_CLICKED_ON);
 		}
 	}
@@ -2898,7 +2975,8 @@ void MapInventoryPoolSortAttachmentsBtn( GUI_BUTTON *btn, INT32 reason )
 	{
 		if (btn->uiFlags & (BUTTON_CLICKED_ON))
 		{
-			SortSectorInventorySeparateAttachments();
+			if ( !coop::UIPoolSort( coop::SORT_ATTACHMENTS ) ) // coop: a host command on the shared list
+				SortSectorInventorySeparateAttachments();
 			btn->uiFlags &=~ (BUTTON_CLICKED_ON);
 		}
 	}
@@ -2919,7 +2997,8 @@ void MapInventoryPoolEjectAmmoBtn( GUI_BUTTON *btn, INT32 reason )
 	{
 		if (btn->uiFlags & (BUTTON_CLICKED_ON))
 		{
-			SortSectorInventoryEjectAmmo();
+			if ( !coop::UIPoolSort( coop::SORT_EJECT_AMMO ) ) // coop: a host command on the shared list
+				SortSectorInventoryEjectAmmo();
 			btn->uiFlags &=~ (BUTTON_CLICKED_ON);
 		}
 	}
@@ -5321,6 +5400,7 @@ BOOL GetFittingAmmo_InventoryPool( UINT8 usCalibre, UINT8 usAmmoType, UINT32& ar
 // NOTE: Never run this function when the pool is closed or not yet created!
 void RefreshSeenAndUnseenPools()
 {
+	if ( coop::SectorInvRefreshView() ) return; // coop: the view again with the new filter
 #ifdef INVFIX_Moa//dnl ch75 011113
 	INT32 iItemCount = 0;
 

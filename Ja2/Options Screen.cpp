@@ -1,4 +1,5 @@
 	#include	"types.h"
+#include "Coop.h" // coop
 	#include	"Options Screen.h"
 	#include	"video.h"
 	#include	"Font Control.h"
@@ -636,6 +637,8 @@ BOOLEAN EnterOptionsScreen()
 													TEXT_CJUSTIFIED,
 													OPT_LOAD_BTN_X, OPT_LOAD_BTN_Y, BUTTON_TOGGLE, MSYS_PRIORITY_HIGH,
 													DEFAULT_MOVE_CALLBACK, BtnOptGotoLoadGameCallback);
+	SpecifyDisabledButtonStyle( guiOptGotoLoadGameBtn, DISABLED_STYLE_HATCHED );
+	if ( coop::ClientCannotLoad() ) DisableButton( guiOptGotoLoadGameBtn ); // coop: only the host loads
 //	SpecifyDisabledButtonStyle( guiBobbyRAcceptOrder, DISABLED_STYLE_SHADED );
 
 	//Quit to main menu button
@@ -988,6 +991,7 @@ void GetOptionsScreenUserInput()
 				//Enter the Load game screen
 				case 'l':
 				case 'L':
+					if ( coop::ClientRefusesLoad() ) break; // coop
 					SetOptionsExitScreen( SAVE_LOAD_SCREEN );
 					gfSaveGame = FALSE;
 					break;
@@ -1608,6 +1612,7 @@ void ConfirmQuitToMainMenuMessageBoxCallBack( UINT8 bExitValue )
 		}
 
 		//We want to reinitialize the game
+		coop::HostQuitStarts(); // coop: co-op closes before the game is wiped
 		ReStartingGame();
 	}
 	else

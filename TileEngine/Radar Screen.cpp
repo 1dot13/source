@@ -23,6 +23,7 @@ extern std::vector<std::wstring> gSquadNameVector;
 extern INT8	gbWorldSectorZ;
 extern BOOLEAN AreInMeanwhile();
 #include "connect.h"
+#include "Coop.h" // coop
 
 extern BOOLEAN gfTacticalPlacementGUIActive;
 extern INT32 iCurrentMapSectorZ;
@@ -267,6 +268,8 @@ void RadarRegionMoveCallback( MOUSE_REGION * pRegion, INT32 iReason )
 		return;
 	}
 
+	if ( coop::PingRadarClick( pRegion, iReason ) ) return; // coop: a ping click's drag does not scroll
+
 	if (iReason == MSYS_CALLBACK_REASON_MOVE )
 	{
 		if ( pRegion->ButtonState & MSYS_LEFT_BUTTON )
@@ -301,6 +304,8 @@ void RadarRegionButtonCallback( MOUSE_REGION * pRegion, INT32 iReason )
 	{
 		return;
 	}
+
+	if ( coop::PingRadarClick( pRegion, iReason ) ) return; // coop: Ctrl+Alt+left click is a ping
 
 	if (iReason & MSYS_CALLBACK_REASON_LBUTTON_DWN)
 	{
@@ -675,6 +680,8 @@ void RenderRadarScreen( )
 				RectangleDraw( TRUE, sXSoldRadar, sYSoldRadar, sXSoldRadar+1, sYSoldRadar+1, usLineColor, pDestBuf );
 			}
 		}
+
+		coop::RenderRadarPings( pDestBuf ); // coop
 	}
 
 	UnLockVideoSurface( FRAME_BUFFER );

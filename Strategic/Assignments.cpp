@@ -71,6 +71,7 @@
 #include <queue>
 #include "GameInitOptionsScreen.h"
 #include "Facilities.h"
+#include "Coop.h" // coop
 
 //forward declarations of common classes to eliminate includes
 extern int POP_UP_BOX_X;
@@ -9893,6 +9894,16 @@ void VehicleMenuBtnCallback( MOUSE_REGION * pRegion, INT32 iReason )
 		pSoldier = GetSelectedAssignSoldier( FALSE );
 		iVehicleID = MSYS_GetRegionUserData( pRegion, 1 );
 
+		if ( coop::AssignmentChoice( pSoldier, VEHICLE, iVehicleID, 0, 0 ) ) // coop: a client's choice goes to the host (SetSoldierAssignment's VEHICLE)
+		{
+			fShowAssignmentMenu = FALSE;
+			fTeamPanelDirty = TRUE;
+			fCharacterInfoPanelDirty = TRUE;
+			fMapScreenBottomDirty = TRUE;
+			giAssignHighLine = -1;
+			return;
+		}
+
 		// inaccessible vehicles shouldn't be listed in the menu!
 //		AssertT( IsThisVehicleAccessibleToSoldier( pSoldier, iVehicleID ) );
 
@@ -10278,6 +10289,16 @@ void RepairMenuBtnCallback( MOUSE_REGION * pRegion, INT32 iReason )
 
 	if ( pSoldier && pSoldier->bActive && ( iReason & MSYS_CALLBACK_REASON_LBUTTON_UP ) )
 	{
+		// coop: a client's choice goes to the host (SetSoldierAssignment's REPAIR parameters: SAM site, robot, vehicle)
+		BOOLEAN fCoopVehicle = ( iRepairWhat >= REPAIR_MENU_VEHICLE1 ) && ( iRepairWhat <= REPAIR_MENU_VEHICLE3 );
+		if ( ( fCoopVehicle || iRepairWhat == REPAIR_MENU_SAM_SITE || iRepairWhat == REPAIR_MENU_ROBOT || iRepairWhat == REPAIR_MENU_ITEMS ) &&
+			coop::AssignmentChoice( pSoldier, REPAIR, iRepairWhat == REPAIR_MENU_SAM_SITE, iRepairWhat == REPAIR_MENU_ROBOT, fCoopVehicle ? iRepairWhat : -1 ) )
+		{
+			fShowAssignmentMenu = FALSE; giAssignHighLine = -1;
+			fCharacterInfoPanelDirty = TRUE; fTeamPanelDirty = TRUE; fMapScreenBottomDirty = TRUE;
+			return;
+		}
+
 		if( ( iRepairWhat >= REPAIR_MENU_VEHICLE1 ) && ( iRepairWhat <= REPAIR_MENU_VEHICLE3 ) )
 		{
 			// repair VEHICLE
@@ -12645,6 +12666,7 @@ void RemoveMercMenuBtnCallback( MOUSE_REGION * pRegion, INT32 iReason )
 
 				break;
 			case( REMOVE_MERC ):
+				if ( coop::MapActionRefused( "removing a merc from the list" ) ) break; // coop
 				StrategicRemoveMerc( pSoldier );
 
 				// dirty region
@@ -12782,10 +12804,19 @@ static void BeginRemoveMercFromContract( SOLDIERTYPE *pSoldier )
 }
 
 
+// coop: MercDismissConfirmCallBack's "yes" for an explicit merc (a client's dismissal, run on the host)
+void DismissMercFromContract( SOLDIERTYPE *pSoldier )
+{
+	pSoldier->ubLeaveHistoryCode = HISTORY_MERC_FIRED;
+	BeginRemoveMercFromContract( pSoldier );
+}
+
 static void MercDismissConfirmCallBack( UINT8 bExitValue )
 {
 	if ( bExitValue == MSG_BOX_RETURN_YES )
 	{
+		if ( coop::DismissRequest( gpDismissSoldier ) ) return; // coop: a client's dismissal goes to the host
+
 		// Setup history code
 		gpDismissSoldier->ubLeaveHistoryCode = HISTORY_MERC_FIRED;
 
@@ -12800,6 +12831,8 @@ void ContractMenuBtnCallback( MOUSE_REGION * pRegion, INT32 iReason )
 	INT32 iValue = -1;
 	BOOLEAN fOkToClose = FALSE;
 	SOLDIERTYPE * pSoldier = NULL;
+
+	if ( coop::ContractMenuClick( pRegion, iReason ) ) return; // coop: the renewal menu of a client's merc is its owner's
 
 
 	if ( (guiTacticalInterfaceFlags & INTERFACE_MAPSCREEN ) )
@@ -13024,6 +13057,13 @@ void SquadMenuBtnCallback( MOUSE_REGION * pRegion, INT32 iReason )
 			fCharacterInfoPanelDirty = TRUE;
 			gfRenderPBInterface = TRUE;
 
+			return;
+		}
+
+		if ( coop::SquadChoice( pSoldier, ( INT8 )iValue ) ) // coop: a client's choice goes to the host
+		{
+			fShowAssignmentMenu = FALSE; giAssignHighLine = -1;
+			fTeamPanelDirty = TRUE; fMapScreenBottomDirty = TRUE; fCharacterInfoPanelDirty = TRUE; gfRenderPBInterface = TRUE;
 			return;
 		}
 
@@ -13321,6 +13361,12 @@ void TrainingMenuBtnCallback( MOUSE_REGION * pRegion, INT32 iReason )
 					// encountered at all.
 					break;
 				}
+
+				if ( coop::AssignmentChoice( pSoldier, TRAIN_WORKERS, 0, 0, 0 ) ) // coop: a client's choice goes to the host
+				{
+					fShowAssignmentMenu = FALSE; giAssignHighLine = -1;
+					break;
+				}
 				
 				pSoldier->bOldAssignment = pSoldier->bAssignment;
 
@@ -13426,6 +13472,12 @@ void AttributesMenuBtnCallback( MOUSE_REGION * pRegion, INT32 iReason )
 		}
 		else if( CanCharacterTrainStat( pSoldier, ( INT8 )( iValue ), ( BOOLEAN )( ( gbTrainingMode == TRAIN_SELF ) || ( gbTrainingMode == TRAIN_BY_OTHER ) ), ( BOOLEAN )( gbTrainingMode == TRAIN_TEAMMATE ) ) )
 		{
+			if ( coop::AssignmentChoice( pSoldier, gbTrainingMode, iValue, 0, 0 ) ) // coop: a client's choice goes to the host
+			{
+				fShowAttributeMenu = FALSE; fShowAssignmentMenu = FALSE; giAssignHighLine = -1;
+				gfRenderPBInterface = TRUE; fTeamPanelDirty = TRUE; fMapScreenBottomDirty = TRUE;
+				return;
+			}
 			pSoldier->bOldAssignment = pSoldier->bAssignment;
 
 			if( ( pSoldier->bAssignment != gbTrainingMode ) )
@@ -13832,6 +13884,12 @@ void AssignmentMenuBtnCallback( MOUSE_REGION * pRegion, INT32 iReason )
 		}
 
 		UnHighLightBox( ghAssignmentBox );
+
+		if ( coop::AssignmentMenuClick( pSoldier, iValue, pSoldier->ubWhatKindOfMercAmI == MERC_TYPE__EPC ) ) // coop: a client's choice goes to the host
+		{
+			fShowAssignmentMenu = FALSE; giAssignHighLine = -1; fTeamPanelDirty = TRUE; fMapScreenBottomDirty = TRUE;
+			return;
+		}
 
 		if( pSoldier->ubWhatKindOfMercAmI == MERC_TYPE__EPC )
 		{
@@ -18337,6 +18395,8 @@ BOOLEAN HandleSelectedMercsBeingPutAsleep( BOOLEAN fWakeUp, BOOLEAN fDisplayWarn
 			{
 				continue;
 			}
+
+			if ( coop::KeySkipsMerc( pSoldier ) ) continue; // coop: each player's own mercs
 
 			// up the total number of soldiers
 			ubNumberOfSelectedSoldiers++;
@@ -23505,6 +23565,12 @@ void MilitiaMenuBtnCallback( MOUSE_REGION * pRegion, INT32 iReason )
 				break;
 			}
 
+			if ( coop::MilitiaTrainChoice( pSoldier ) ) // coop: a client shows the cost box, its "yes" goes to the host
+			{
+				fShowAssignmentMenu = FALSE; giAssignHighLine = -1; gfRenderPBInterface = TRUE;
+				break;
+			}
+
 			// PASSED ALL THE TESTS - ALLOW SOLDIER TO TRAIN MILITIA HERE
 
 			pSoldier->bOldAssignment = pSoldier->bAssignment;
@@ -23550,6 +23616,12 @@ void MilitiaMenuBtnCallback( MOUSE_REGION * pRegion, INT32 iReason )
 			{
 				break;
 			}
+
+			if ( coop::AssignmentChoice( pSoldier, DRILL_MILITIA, 0, 0, 0 ) ) // coop: a client's choice goes to the host
+			{
+				fShowAssignmentMenu = FALSE;
+				break;
+			}
 			
 			pSoldier->bOldAssignment = pSoldier->bAssignment;
 
@@ -23572,6 +23644,11 @@ void MilitiaMenuBtnCallback( MOUSE_REGION * pRegion, INT32 iReason )
 			break;
 
 		case MILITIA_MENU_DOCTOR:
+			if ( coop::AssignmentChoice( pSoldier, DOCTOR_MILITIA, 0, 0, 0 ) ) // coop: a client's choice goes to the host
+			{
+				fShowAssignmentMenu = FALSE;
+				break;
+			}
 			pSoldier->bOldAssignment = pSoldier->bAssignment;
 			
 			if ( pSoldier->bAssignment != DOCTOR_MILITIA )

@@ -1,5 +1,6 @@
 	#include "laptop.h"
 	#include "history.h"
+#include "Coop.h" // coop
 	#include "Game Clock.h"
 	#include "Utilities.h"
 	#include "WCheck.h"
@@ -192,6 +193,9 @@ UINT32 AddHistoryToPlayersLog(UINT8 ubCode, UINT8 ubSecondCode, UINT32 uiDate, I
 	// outside of the History system(the code in this .c file), this is the only function you'll ever need
 	UINT32 uiId=0;
 	HistoryUnitPtr pHistory = pHistoryListHead;
+
+	if ( coop::ClientSkipsHostLogicAt( "AddHistoryToPlayersLog" ) ) // coop: the history file is the host's
+		return 0;
 
 	// clear the list
 	ClearHistoryList( );

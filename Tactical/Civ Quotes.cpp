@@ -34,6 +34,7 @@
 #include "opplist.h"
 #include "Sound Control.h"	// sevenfm: voice taunts
 #include "BufferMan.h"
+#include "Coop.h" // coop
 
 #define			DIALOGUE_DEFAULT_WIDTH			200
 #define			EXTREAMLY_LOW_TOWN_LOYALTY	20
@@ -129,6 +130,7 @@ typedef struct
 
 
 QUOTE_SYSTEM_STRUCT	gCivQuoteData;
+SOLDIERTYPE *&CoopCivQuoteCiv() { return gCivQuoteData.pCiv; } // coop: the surrender box's civilian (CoopBox.cpp)
 
 CHAR16	gzCivQuote[ 320 ];
 UINT16	gusCivQuoteBoxWidth;
@@ -367,6 +369,8 @@ void BeginCivQuote( SOLDIERTYPE *pCiv, UINT16 ubCivQuoteID, UINT16 ubEntryID, IN
 	VIDEO_OVERLAY_DESC		VideoOverlayDesc;
 	CHAR16					zQuote[ 320 ];	
 	
+	coop::CivQuoteBegins( pCiv, ubCivQuoteID, ubEntryID ); // coop: the same quote on every client
+
 	// OK, do we have another on?
 	if ( gCivQuoteData.bActive )
 	{

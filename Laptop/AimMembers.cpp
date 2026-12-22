@@ -44,6 +44,7 @@
 	#include "Encyclopedia_new.h"	//update encyclopedia item visibility when viewing that item
 
 #include "Strategic Town Loyalty.h"
+#include "Coop.h" // coop
 #include "connect.h"
 #include "fresh_header.h"
 #include "Encrypted File.h"
@@ -2353,14 +2354,101 @@ if (LaptopSaveInfo.iCurrentBalance == 4500001) {
 
 
 
-INT8 AimMemberHireMerc()
+// coop: AimMemberHireMerc's hiring with explicit values instead of the page globals (gbCurrentSoldier,
+// gubContractLength, gfBuyEquipment, giContractAmount): a co-op host runs a client's hire order with it. The lines are
+// AimMemberHireMerc's after its balance check. Returns HireMerc's code (MERC_HIRE_OK, MERC_HIRE_FAILED,
+// MERC_HIRE_OVER_PLAYER_LIMIT; the page shows the box for the last).
+INT8 AimHireMercWith( UINT8 ubCurrentSoldier, UINT8 ubContractLength, BOOLEAN fBuyEquipment, INT32 iContractAmount )
 {
 	MERC_HIRE_STRUCT HireMercStruct;
-//	UINT8		ubCurrentSoldier = AimMercArray[gbCurrentIndex];
-	UINT8		ubCurrentSoldier =  gAimAvailability[AimMercArray[gbCurrentIndex]].ProfilId;
 	INT8			bReturnCode;
 	SoldierID	sSoldierID = NOBODY;
 	INT8			bTypeOfContract=0;
+
+	memset(&HireMercStruct, 0, sizeof(MERC_HIRE_STRUCT));
+
+	HireMercStruct.ubProfileID = ubCurrentSoldier;
+
+	//DEF: temp
+	HireMercStruct.sSectorX = gsMercArriveSectorX;
+	HireMercStruct.sSectorY = gsMercArriveSectorY;
+	HireMercStruct.fUseLandingZoneForArrival = TRUE;
+	HireMercStruct.ubInsertionCode	= INSERTION_CODE_ARRIVING_GAME;
+
+	HireMercStruct.fCopyProfileItemsOver = fBuyEquipment;
+	//if the players is buying the equipment
+	if( fBuyEquipment )
+	{
+		gMercProfiles[ ubCurrentSoldier ].usOptionalGearCost = 0;
+		gMercProfiles[ ubCurrentSoldier ].ubMiscFlags |= PROFILE_MISC_FLAG_ALREADY_USED_ITEMS;
+	}
+
+		//If 1 day
+	if( ubContractLength == AIM_CONTRACT_LENGTH_ONE_DAY)
+	{
+		bTypeOfContract = CONTRACT_EXTEND_1_DAY;
+		HireMercStruct.iTotalContractLength = 1;
+	}
+	else if( ubContractLength == AIM_CONTRACT_LENGTH_ONE_WEEK)
+	{
+		bTypeOfContract = CONTRACT_EXTEND_1_WEEK;
+		HireMercStruct.iTotalContractLength = 7;
+	}
+	else if( ubContractLength == AIM_CONTRACT_LENGTH_TWO_WEEKS)
+	{
+		bTypeOfContract = CONTRACT_EXTEND_2_WEEK;
+		HireMercStruct.iTotalContractLength = 14;
+	}
+
+	//specify when the merc should arrive
+	HireMercStruct.uiTimeTillMercArrives = GetMercArrivalTimeOfDay( );// + ubCurrentSoldier
+
+	//if we succesfully hired the merc
+	bReturnCode = HireMerc( &HireMercStruct );
+	if( bReturnCode != MERC_HIRE_OK )
+		return( bReturnCode );
+
+	//Set the type of contract the merc is on
+	sSoldierID = GetSoldierIDFromMercID( ubCurrentSoldier );
+	if( sSoldierID == NOBODY )
+		return( MERC_HIRE_FAILED );
+
+	sSoldierID->bTypeOfLastContract = bTypeOfContract;
+
+
+	//add an entry in the finacial page for the hiring of the merc
+	AddTransactionToPlayersBook(HIRED_MERC, ubCurrentSoldier, GetWorldTotalMin(), -( iContractAmount - gMercProfiles[ubCurrentSoldier].sMedicalDepositAmount ) );
+
+	if( gMercProfiles[ ubCurrentSoldier ].bMedicalDeposit )
+	{
+		//add an entry in the finacial page for the medical deposit
+		AddTransactionToPlayersBook(	MEDICAL_DEPOSIT, ubCurrentSoldier, GetWorldTotalMin(), -(gMercProfiles[ubCurrentSoldier].sMedicalDepositAmount) );
+	}
+
+	//add an entry in the history page for the hiring of the merc
+	if(!is_client)AddHistoryToPlayersLog(HISTORY_HIRED_MERC_FROM_AIM, ubCurrentSoldier, GetWorldTotalMin(), -1, -1 );
+	return( MERC_HIRE_OK );
+}
+
+// coop: the host hired the merc this client asked for: the page's own success steps (BtnAuthorizeButtonCallback), if
+// the call with that merc is still open here. The box's OK ends the call as in single player.
+void AimMemberHireDoneByHost( UINT8 ubProfile )
+{
+	if ( gubVideoConferencingMode != AIM_VIDEO_HIRE_MERC_MODE || gbCurrentSoldier != ubProfile )
+		return;
+	InitCreateDeleteAimPopUpBox(AIM_POPUP_CREATE, AimPopUpText[AIM_MEMBER_FUNDS_TRANSFER_SUCCESFUL], NULL, AIM_POPUP_BOX_X, AIM_POPUP_BOX_Y, AIM_POPUP_BOX_SUCCESS);
+	DelayMercSpeech( gbCurrentSoldier, QUOTE_CONTRACT_ACCEPTANCE, 750, TRUE, FALSE );
+	EnableDisableCurrentVideoConferenceButtons( TRUE );
+	SpecifyDisabledButtonStyle( giBuyEquipmentButton[0], DISABLED_STYLE_NONE );
+	SpecifyDisabledButtonStyle( giBuyEquipmentButton[1], DISABLED_STYLE_NONE );
+	giIdOfLastHiredMerc = ubProfile;
+}
+
+INT8 AimMemberHireMerc()
+{
+//	UINT8		ubCurrentSoldier = AimMercArray[gbCurrentIndex];
+	UINT8		ubCurrentSoldier =  gAimAvailability[AimMercArray[gbCurrentIndex]].ProfilId;
+	INT8			bReturnCode;
 
 
 	if( LaptopSaveInfo.iCurrentBalance < giContractAmount )
@@ -2379,84 +2467,66 @@ INT8 AimMemberHireMerc()
 		return(FALSE);
 	}
 
-	memset(&HireMercStruct, 0, sizeof(MERC_HIRE_STRUCT));
-
-	HireMercStruct.ubProfileID = ubCurrentSoldier;
-
-	//DEF: temp
-	HireMercStruct.sSectorX = gsMercArriveSectorX;
-	HireMercStruct.sSectorY = gsMercArriveSectorY;
-	HireMercStruct.fUseLandingZoneForArrival = TRUE;
-	HireMercStruct.ubInsertionCode	= INSERTION_CODE_ARRIVING_GAME;
-
-	HireMercStruct.fCopyProfileItemsOver = gfBuyEquipment;
-	//if the players is buying the equipment
-	if( gfBuyEquipment )
-	{
-		gMercProfiles[ ubCurrentSoldier ].usOptionalGearCost = 0;
-		gMercProfiles[ ubCurrentSoldier ].ubMiscFlags |= PROFILE_MISC_FLAG_ALREADY_USED_ITEMS;
-	}
-
-		//If 1 day
-	if( gubContractLength == AIM_CONTRACT_LENGTH_ONE_DAY)
-	{
-		bTypeOfContract = CONTRACT_EXTEND_1_DAY;
-		HireMercStruct.iTotalContractLength = 1;
-	}
-	else if( gubContractLength == AIM_CONTRACT_LENGTH_ONE_WEEK)
-	{
-		bTypeOfContract = CONTRACT_EXTEND_1_WEEK;
-		HireMercStruct.iTotalContractLength = 7;
-	}
-	else if( gubContractLength == AIM_CONTRACT_LENGTH_TWO_WEEKS)
-	{
-		bTypeOfContract = CONTRACT_EXTEND_2_WEEK;
-		HireMercStruct.iTotalContractLength = 14;
-	}
-
-	//specify when the merc should arrive
-	HireMercStruct.uiTimeTillMercArrives = GetMercArrivalTimeOfDay( );// + ubCurrentSoldier
+	// coop: a client's hire goes to the host with the price shown (the merc arrives on this side as the host's)
+	if ( coop::HireRequest( ubCurrentSoldier, gubContractLength, gfBuyEquipment, giContractAmount ) )
+		return(FALSE);
 
 	//Set the time and ID of the last hired merc will arrive
 //	LaptopSaveInfo.sLastHiredMerc.iIdOfMerc = HireMercStruct.ubProfileID;
 //	LaptopSaveInfo.sLastHiredMerc.uiArrivalTime = HireMercStruct.uiTimeTillMercArrives;
 
-	//if we succesfully hired the merc
-	bReturnCode = HireMerc( &HireMercStruct );
+	//if we succesfully hired the merc (coop: the hiring itself moved into AimHireMercWith, unchanged)
+	bReturnCode = AimHireMercWith( ubCurrentSoldier, gubContractLength, gfBuyEquipment, giContractAmount );
 	if( bReturnCode == MERC_HIRE_OVER_PLAYER_LIMIT )
 	{
 		//display a warning saying u cant hire more than the max mercs
 		DoLapTopMessageBox( MSG_BOX_LAPTOP_DEFAULT, AimPopUpText[ AIM_MEMBER_ALREADY_HAVE_MAX_MERCS ], LAPTOP_SCREEN, MSG_BOX_FLAG_OK, NULL);
 		return(FALSE);
 	}
-	else if( bReturnCode == MERC_HIRE_FAILED )
+	else if( bReturnCode != MERC_HIRE_OK )
 	{
 		return(FALSE);
 	}
-
-	//Set the type of contract the merc is on
-	sSoldierID = GetSoldierIDFromMercID( ubCurrentSoldier );
-	if( sSoldierID == NOBODY )
-		return( FALSE );
-
-	sSoldierID->bTypeOfLastContract = bTypeOfContract;
-
-
-	//add an entry in the finacial page for the hiring of the merc
-	AddTransactionToPlayersBook(HIRED_MERC, ubCurrentSoldier, GetWorldTotalMin(), -( giContractAmount - gMercProfiles[gbCurrentSoldier].sMedicalDepositAmount ) );
-
-	if( gMercProfiles[ gbCurrentSoldier ].bMedicalDeposit )
-	{
-		//add an entry in the finacial page for the medical deposit
-		AddTransactionToPlayersBook(	MEDICAL_DEPOSIT, ubCurrentSoldier, GetWorldTotalMin(), -(gMercProfiles[gbCurrentSoldier].sMedicalDepositAmount) );
-	}
-
-	//add an entry in the history page for the hiring of the merc
-	if(!is_client)AddHistoryToPlayersLog(HISTORY_HIRED_MERC_FROM_AIM, ubCurrentSoldier, GetWorldTotalMin(), -1, -1 );
 	return(TRUE);
 }
 
 
+
+// coop: the contract price the hire page shows (giContractAmount, DisplayVideoConferencingDisplay's lines) for
+// these values.
+INT32 AimContractAmount( UINT8 ubProfile, UINT8 ubContractLength, BOOLEAN fBuyEquipment )
+{
+	INT32 iContractAmount = 0;
+
+		//the contract charge amount
+#ifdef JA2UB
+		// Special offer for a limited time! Act fast!
+		iContractAmount = gMercProfiles[ubProfile].uiWeeklySalary;
+#else
+		// Get the salary rate
+		if( ubContractLength == AIM_CONTRACT_LENGTH_ONE_DAY)
+			iContractAmount = gMercProfiles[ubProfile].sSalary;
+
+		else if( ubContractLength == AIM_CONTRACT_LENGTH_ONE_WEEK)
+			iContractAmount = gMercProfiles[ubProfile].uiWeeklySalary;
+
+		else if( ubContractLength == AIM_CONTRACT_LENGTH_TWO_WEEKS)
+			iContractAmount = gMercProfiles[ubProfile].uiBiWeeklySalary;
+
+		// if there is a medical deposit, add it in
+		if( gMercProfiles[ ubProfile ].bMedicalDeposit )
+		{
+			if(!is_client)iContractAmount += gMercProfiles[ubProfile].sMedicalDepositAmount;//hayden
+		}
+
+		//If hired with the equipment, add it in aswell
+		if( fBuyEquipment )
+		{
+			iContractAmount += gMercProfiles[ubProfile].usOptionalGearCost;
+		}
+#endif
+	return iContractAmount;
+}
 
 BOOLEAN DisplayVideoConferencingDisplay()
 {
@@ -2631,35 +2701,8 @@ UINT32 DisplayMercChargeAmount()
 
 	if( FindSoldierByProfileID( gbCurrentSoldier, TRUE ) == NULL )
 	{
-		giContractAmount = 0;
-
-		//the contract charge amount
-#ifdef JA2UB
-		// Special offer for a limited time! Act fast!
-		giContractAmount = gMercProfiles[gbCurrentSoldier].uiWeeklySalary;
-#else
-		// Get the salary rate
-		if( gubContractLength == AIM_CONTRACT_LENGTH_ONE_DAY)
-			giContractAmount = gMercProfiles[gbCurrentSoldier].sSalary;
-
-		else if( gubContractLength == AIM_CONTRACT_LENGTH_ONE_WEEK)
-			giContractAmount = gMercProfiles[gbCurrentSoldier].uiWeeklySalary;
-
-		else if( gubContractLength == AIM_CONTRACT_LENGTH_TWO_WEEKS)
-			giContractAmount = gMercProfiles[gbCurrentSoldier].uiBiWeeklySalary;
-
-		// if there is a medical deposit, add it in
-		if( gMercProfiles[ gbCurrentSoldier ].bMedicalDeposit )
-		{
-			if(!is_client)giContractAmount += gMercProfiles[gbCurrentSoldier].sMedicalDepositAmount;//hayden
-		}
-
-		//If hired with the equipment, add it in aswell
-		if( gfBuyEquipment )
-		{
-			giContractAmount += gMercProfiles[gbCurrentSoldier].usOptionalGearCost;
-		}
-#endif
+		// coop: the price lines moved unchanged into AimContractAmount (a co-op host checks a client's price with it)
+		giContractAmount = AimContractAmount( gbCurrentSoldier, gubContractLength, gfBuyEquipment );
 	}
 
 
@@ -2914,6 +2957,7 @@ void BtnAnsweringMachineButtonCallback(GUI_BUTTON *btn,INT32 reason)
 			if( ubRetValue == 0)
 			{
 				//Set a flag indicating that the merc has a message
+				if ( !coop::AimCallRequest( gbCurrentSoldier, 1 ) ) // coop: a client's message goes to the host
 				gMercProfiles[ gbCurrentSoldier ].ubMiscFlags3 |= PROFILE_MISC_FLAG3_PLAYER_LEFT_MSG_FOR_MERC_AT_AIM;
 				WaitForMercToFinishTalkingOrUserToClick();
 
@@ -3159,23 +3203,25 @@ UINT8 WillMercAcceptCall()
 
 
 
-BOOLEAN CanMercBeHired()
+// coop: CanMercBeHired's decision without the talking (a co-op host checks a client's hire order with it; the lines
+// are CanMercBeHired's, in the same order): TRUE when the merc joins; *piQuote: the quote the page plays (-1: none);
+// *pfWait: the page waits for the merc to finish talking before it.
+BOOLEAN AimMercJoinDecision( UINT8 ubProfile, INT32 *piQuote, BOOLEAN *pfWait )
 {
 	UINT8	bMercID;
-	BOOLEAN fRetVal = FALSE;
 	BOOLEAN	fBuddyOnTeam=FALSE;
-	
-	StopMercTalking();
+
+	*piQuote = -1;
+	*pfWait = FALSE;
 
 	// if the merc recently came back with poor morale, and hasn't gotten over it yet
-	if (gMercProfiles[ gbCurrentSoldier ].ubDaysOfMoraleHangover > 0)
+	if (gMercProfiles[ ubProfile ].ubDaysOfMoraleHangover > 0)
 	{
 		// then he refuses with a lame excuse.	Buddy or no buddy.
-		WaitForMercToFinishTalkingOrUserToClick();
-		InitVideoFaceTalking( gbCurrentSoldier, QUOTE_LAME_REFUSAL );
+		*pfWait = TRUE;
+		*piQuote = QUOTE_LAME_REFUSAL;
 		return( FALSE );
 	}
-
 
 	// loop through the list of people the merc hates
 	for ( UINT8 i = 0; i< NUMBER_HATED_MERCS_ONTEAM; ++i )
@@ -3183,14 +3229,14 @@ BOOLEAN CanMercBeHired()
 		//see if someone the merc hates is on the team
 		if( i< NUMBER_HATED_MERCS_ONTEAM - 1 )
 		{
-			bMercID = gMercProfiles[ gbCurrentSoldier ].bHated[i];
+			bMercID = gMercProfiles[ ubProfile ].bHated[i];
 		}
 		else
 		{
-			bMercID = gMercProfiles[ gbCurrentSoldier ].bLearnToHate;
+			bMercID = gMercProfiles[ ubProfile ].bLearnToHate;
 
 			// ignore learn to hate, if he's not a foe yet
-			if( gMercProfiles[ gbCurrentSoldier ].bLearnToHateCount > 0 )
+			if( gMercProfiles[ ubProfile ].bLearnToHateCount > 0 )
 				continue;
 		}
 
@@ -3212,14 +3258,14 @@ BOOLEAN CanMercBeHired()
 				//if a buddy is on the team, the merc will join
 				if( j < NUMBER_HATED_MERCS_ONTEAM - 1 )
 				{
-					bMercID = gMercProfiles[ gbCurrentSoldier ].bBuddy[j];
+					bMercID = gMercProfiles[ ubProfile ].bBuddy[j];
 				}
 				else
 				{
-					bMercID = gMercProfiles[ gbCurrentSoldier ].bLearnToLike;
+					bMercID = gMercProfiles[ ubProfile ].bLearnToLike;
 
 					// ignore learn to like, if he's not a buddy yet
-					if( gMercProfiles[ gbCurrentSoldier ].bLearnToLikeCount > 0 )
+					if( gMercProfiles[ ubProfile ].bLearnToLikeCount > 0 )
 						continue;
 				}
 
@@ -3229,29 +3275,17 @@ BOOLEAN CanMercBeHired()
 				if( IsMercOnTeam( bMercID, FALSE, FALSE ) && !IsMercDead( bMercID ) )
 				{
 					if ( j == 0 )
-					{
-						InitVideoFaceTalking(gbCurrentSoldier, QUOTE_JOINING_CAUSE_BUDDY_1_ON_TEAM);
-					}
+						*piQuote = QUOTE_JOINING_CAUSE_BUDDY_1_ON_TEAM;
 					else if(j == 1 )
-					{
-						InitVideoFaceTalking(gbCurrentSoldier, QUOTE_JOINING_CAUSE_BUDDY_2_ON_TEAM);
-					}
+						*piQuote = QUOTE_JOINING_CAUSE_BUDDY_2_ON_TEAM;
 					else if(j == 2 )
-					{
-						InitVideoFaceTalking(gbCurrentSoldier, QUOTE_JOINING_CAUSE_BUDDY_3_ON_TEAM);
-					}
+						*piQuote = QUOTE_JOINING_CAUSE_BUDDY_3_ON_TEAM;
 					else if(j == 3 )
-					{
-						InitVideoFaceTalking(gbCurrentSoldier, QUOTE_JOINING_CAUSE_BUDDY_4_ON_TEAM);
-					}
+						*piQuote = QUOTE_JOINING_CAUSE_BUDDY_4_ON_TEAM;
 					else if(j == 4 )
-					{
-						InitVideoFaceTalking(gbCurrentSoldier, QUOTE_JOINING_CAUSE_BUDDY_5_ON_TEAM);
-					}
+						*piQuote = QUOTE_JOINING_CAUSE_BUDDY_5_ON_TEAM;
 					else
-					{
-						InitVideoFaceTalking(gbCurrentSoldier, QUOTE_JOINING_CAUSE_LEARNED_TO_LIKE_BUDDY_ON_TEAM);
-					}
+						*piQuote = QUOTE_JOINING_CAUSE_LEARNED_TO_LIKE_BUDDY_ON_TEAM;
 
 					return(TRUE);
 				}
@@ -3259,112 +3293,67 @@ BOOLEAN CanMercBeHired()
 
 			// the merc doesnt like anybody on the team
 			//if merc doesnt like first hated merc
-			if( i == 0)
+			static const INT32 iHatedQuote[ 5 ] = { QUOTE_HATED_1_ON_TEAM, QUOTE_HATED_2_ON_TEAM, QUOTE_HATED_3_ON_TEAM,
+				QUOTE_HATED_4_ON_TEAM, QUOTE_HATED_5_ON_TEAM };
+			static const INT32 iHatedLongQuote[ 5 ] = { QUOTE_HATED_1_ON_TEAM_LONGTIMETOHATE, QUOTE_HATED_2_ON_TEAM_LONGTIMETOHATE,
+				QUOTE_HATED_3_ON_TEAM_LONGTIMETOHATE, QUOTE_HATED_4_ON_TEAM_LONGTIMETOHATE, QUOTE_HATED_5_ON_TEAM_LONGTIMETOHATE };
+			if( i < 5 )
 			{
-				if( gMercProfiles[ gbCurrentSoldier ].bHatedTime[ i ] < 24 )
+				if( gMercProfiles[ ubProfile ].bHatedTime[ i ] < 24 )
 				{
-					WaitForMercToFinishTalkingOrUserToClick();
-					InitVideoFaceTalking(gbCurrentSoldier, QUOTE_HATED_1_ON_TEAM );
-					fRetVal = FALSE;
+					*pfWait = TRUE;
+					*piQuote = iHatedQuote[ i ];
+					return( FALSE );
 				}
-				else
-				{
-					InitVideoFaceTalking(gbCurrentSoldier, QUOTE_HATED_1_ON_TEAM_LONGTIMETOHATE );
-					fRetVal = TRUE;
-				}
+				*piQuote = iHatedLongQuote[ i ];
+				return( TRUE );
 			}
-			else if( i == 1)
-			{
-				if( gMercProfiles[ gbCurrentSoldier ].bHatedTime[ i ] < 24 )
-				{
-					WaitForMercToFinishTalkingOrUserToClick();
-					InitVideoFaceTalking(gbCurrentSoldier, QUOTE_HATED_2_ON_TEAM );
-					fRetVal = FALSE;
-				}
-				else
-				{
-					InitVideoFaceTalking(gbCurrentSoldier, QUOTE_HATED_2_ON_TEAM_LONGTIMETOHATE );
-//					DelayMercSpeech( gbCurrentSoldier, QUOTE_HATED_2_ON_TEAM_LONGTIMETOHATE, 750, TRUE, FALSE );
-					fRetVal = TRUE;
-				}
-			}
-			else if( i == 2)
-			{
-				if( gMercProfiles[ gbCurrentSoldier ].bHatedTime[ i ] < 24 )
-				{
-					WaitForMercToFinishTalkingOrUserToClick();
-					InitVideoFaceTalking(gbCurrentSoldier, QUOTE_HATED_3_ON_TEAM );
-					fRetVal = FALSE;
-				}
-				else
-				{
-					InitVideoFaceTalking(gbCurrentSoldier, QUOTE_HATED_3_ON_TEAM_LONGTIMETOHATE );
-					fRetVal = TRUE;
-				}
-			}
-			else if( i == 3)
-			{
-				if( gMercProfiles[ gbCurrentSoldier ].bHatedTime[ i ] < 24 )
-				{
-					WaitForMercToFinishTalkingOrUserToClick();
-					InitVideoFaceTalking(gbCurrentSoldier, QUOTE_HATED_4_ON_TEAM );
-					fRetVal = FALSE;
-				}
-				else
-				{
-					InitVideoFaceTalking(gbCurrentSoldier, QUOTE_HATED_4_ON_TEAM_LONGTIMETOHATE );
-					fRetVal = TRUE;
-				}
-			}
-			else if( i == 4)
-			{
-				if( gMercProfiles[ gbCurrentSoldier ].bHatedTime[ i ] < 24 )
-				{
-					WaitForMercToFinishTalkingOrUserToClick();
-					InitVideoFaceTalking(gbCurrentSoldier, QUOTE_HATED_5_ON_TEAM );
-					fRetVal = FALSE;
-				}
-				else
-				{
-					InitVideoFaceTalking(gbCurrentSoldier, QUOTE_HATED_5_ON_TEAM_LONGTIMETOHATE );
-					fRetVal = TRUE;
-				}
-			}
-			else
-			{
-				WaitForMercToFinishTalkingOrUserToClick();
-				InitVideoFaceTalking(gbCurrentSoldier, QUOTE_LEARNED_TO_HATE_MERC_ON_TEAM);
-				fRetVal = FALSE;
-			}
-
-			return( fRetVal );
+			*pfWait = TRUE;
+			*piQuote = QUOTE_LEARNED_TO_HATE_MERC_ON_TEAM;
+			return( FALSE );
 		}
 	}
 
 	//Is a buddy working on the team
-	fBuddyOnTeam = DoesMercHaveABuddyOnTheTeam( gbCurrentSoldier );
+	fBuddyOnTeam = DoesMercHaveABuddyOnTheTeam( ubProfile );
 
 	//If the merc doesnt have a buddy on the team
 	if( !fBuddyOnTeam )
 	{
 		// Check the players Death rate
-		if( MercThinksDeathRateTooHigh( gbCurrentSoldier ) )
+		if( MercThinksDeathRateTooHigh( ubProfile ) )
 		{
-			WaitForMercToFinishTalkingOrUserToClick();
-			InitVideoFaceTalking( gbCurrentSoldier, QUOTE_DEATH_RATE_REFUSAL );
+			*pfWait = TRUE;
+			*piQuote = QUOTE_DEATH_RATE_REFUSAL;
 			return( FALSE );
 		}
 
 		// Check the players Reputation
-		if( MercThinksBadReputationTooHigh( gbCurrentSoldier ) )
+		if( MercThinksBadReputationTooHigh( ubProfile ) )
 		{
-			WaitForMercToFinishTalkingOrUserToClick();
-			InitVideoFaceTalking( gbCurrentSoldier, QUOTE_REPUTATION_REFUSAL );
+			*pfWait = TRUE;
+			*piQuote = QUOTE_REPUTATION_REFUSAL;
 			return( FALSE );
 		}
 	}
 
 	return(TRUE);
+}
+
+BOOLEAN CanMercBeHired()
+{
+	INT32	iQuote = -1;
+	BOOLEAN	fWait = FALSE;
+
+	StopMercTalking();
+
+	// coop: the decision moved into AimMercJoinDecision; the talking stays here, in the same order
+	BOOLEAN fRetVal = AimMercJoinDecision( gbCurrentSoldier, &iQuote, &fWait );
+	if ( fWait )
+		WaitForMercToFinishTalkingOrUserToClick();
+	if ( iQuote >= 0 )
+		InitVideoFaceTalking( gbCurrentSoldier, (UINT16)iQuote );
+	return( fRetVal );
 }
 
 
@@ -3700,6 +3689,24 @@ UINT8 DisplayPixelatedImage(UINT8 ubMaxImages)
 		return(VC_PIXELATE);
 }
 
+// coop: HandleMercAttitude's hang-up annoyance for a given profile (gbCurrentSoldier there): a co-op host runs it for a
+// client's hang-up (CMD_AIM_CALL).
+void AimMercAnnoyedByWait( UINT8 ubProfile )
+{
+			UINT32	uiResetTime;
+
+			//increments the merc 'annoyance' at the player
+			if( gMercProfiles[ ubProfile ].bMercStatus == 0 )
+				gMercProfiles[ ubProfile ].bMercStatus = MERC_ANNOYED_BUT_CAN_STILL_CONTACT;
+			else if( gMercProfiles[ ubProfile ].bMercStatus == MERC_ANNOYED_BUT_CAN_STILL_CONTACT )
+				gMercProfiles[ ubProfile ].bMercStatus = MERC_ANNOYED_WONT_CONTACT;
+
+			// add an event so we can reset the 'annoyance factor'
+			uiResetTime =	( Random( 600 ) );
+			uiResetTime += GetWorldTotalMin() + MERC_ANNOYED_WONT_CONTACT_TIME_MINUTES;
+			AddStrategicEvent( EVENT_AIM_RESET_MERC_ANNOYANCE, uiResetTime, ubProfile );
+}
+
 void HandleMercAttitude()
 {
 	UINT32		uiCurrentTime = 0;
@@ -3725,7 +3732,6 @@ void HandleMercAttitude()
 		}
 		else if( gubMercAttitudeLevel == QUOTE_DELAY_HANGUP_TALK)
 		{
-			UINT32	uiResetTime;
 			InitVideoFaceTalking(gbCurrentSoldier, QUOTE_COMMENT_BEFORE_HANG_UP);
 
 			//if the merc is going to hang up disable the buttons, so user cant press any buttons
@@ -3737,16 +3743,9 @@ void HandleMercAttitude()
 			}
 
 
-			//increments the merc 'annoyance' at the player
-			if( gMercProfiles[ gbCurrentSoldier ].bMercStatus == 0 )
-				gMercProfiles[ gbCurrentSoldier ].bMercStatus = MERC_ANNOYED_BUT_CAN_STILL_CONTACT;
-			else if( gMercProfiles[ gbCurrentSoldier ].bMercStatus == MERC_ANNOYED_BUT_CAN_STILL_CONTACT )
-				gMercProfiles[ gbCurrentSoldier ].bMercStatus = MERC_ANNOYED_WONT_CONTACT;
-
-			// add an event so we can reset the 'annoyance factor'
-			uiResetTime =	( Random( 600 ) );
-			uiResetTime += GetWorldTotalMin() + MERC_ANNOYED_WONT_CONTACT_TIME_MINUTES;
-			AddStrategicEvent( EVENT_AIM_RESET_MERC_ANNOYANCE, uiResetTime, gbCurrentSoldier );
+			// coop: the annoyance lines moved unchanged into AimMercAnnoyedByWait; a client's hang-up goes to the host
+			if ( !coop::AimCallRequest( gbCurrentSoldier, 0 ) )
+				AimMercAnnoyedByWait( gbCurrentSoldier );
 
 			gfHangUpMerc = TRUE;
 		}
@@ -5643,25 +5642,27 @@ void EnableWeaponKitSelectionButtons()
 	}
 }
 
-void WeaponKitSelectionUpdate(UINT8 selectedInventory = 0)
+// coop: WeaponKitSelectionUpdate's lines for a given profile (gbCurrentSoldier there): a co-op host applies the kit a
+// client chose to the profile before hiring.
+void WeaponKitApplyToProfile( UINT8 ubProfile, UINT8 selectedInventory )
 {	
 	UINT32 uiLoop;
 	INT16 usItem;
 	if(UsingNewInventorySystem() == true){
 		// Start by resetting all profile inventory values to 0
-		gMercProfiles[gbCurrentSoldier].clearInventory();
-		gMercProfiles[gbCurrentSoldier].ubInvUndroppable = 0;
+		gMercProfiles[ubProfile].clearInventory();
+		gMercProfiles[ubProfile].ubInvUndroppable = 0;
 		// Next, go through and assign everything but lbe gear
 		for(uiLoop=INV_START_POS; uiLoop<NUM_INV_SLOTS; uiLoop++)
 		{
-			if(gMercProfileGear[gbCurrentSoldier][selectedInventory].inv[uiLoop] != NONE)
+			if(gMercProfileGear[ubProfile][selectedInventory].inv[uiLoop] != NONE)
 			{
-				gMercProfiles[gbCurrentSoldier].inv[uiLoop] = gMercProfileGear[gbCurrentSoldier][selectedInventory].inv[uiLoop];
-				gMercProfiles[gbCurrentSoldier].bInvStatus[uiLoop] = gMercProfileGear[gbCurrentSoldier][selectedInventory].iStatus[uiLoop];
+				gMercProfiles[ubProfile].inv[uiLoop] = gMercProfileGear[ubProfile][selectedInventory].inv[uiLoop];
+				gMercProfiles[ubProfile].bInvStatus[uiLoop] = gMercProfileGear[ubProfile][selectedInventory].iStatus[uiLoop];
 				if(uiLoop > 5)
-					gMercProfiles[gbCurrentSoldier].bInvNumber[uiLoop] = gMercProfileGear[gbCurrentSoldier][selectedInventory].iNumber[uiLoop];
+					gMercProfiles[ubProfile].bInvNumber[uiLoop] = gMercProfileGear[ubProfile][selectedInventory].iNumber[uiLoop];
 				else
-					gMercProfiles[gbCurrentSoldier].bInvNumber[uiLoop] = 1;
+					gMercProfiles[ubProfile].bInvNumber[uiLoop] = 1;
 			}
 		}
 		// Last, go through and assign LBE items.  Only needed for new inventory system
@@ -5670,77 +5671,83 @@ void WeaponKitSelectionUpdate(UINT8 selectedInventory = 0)
 			for(uiLoop=0; uiLoop<5; uiLoop++)
 			{
 				UINT32 uiLoop2 = uiLoop + VESTPOCKPOS;
-				if(gMercProfileGear[gbCurrentSoldier][selectedInventory].lbe[uiLoop] != NONE){
-					gMercProfiles[gbCurrentSoldier].inv[uiLoop2] = gMercProfileGear[gbCurrentSoldier][selectedInventory].lbe[uiLoop];
-					gMercProfiles[gbCurrentSoldier].bInvStatus[uiLoop2] = gMercProfileGear[gbCurrentSoldier][selectedInventory].lStatus[uiLoop];
-					gMercProfiles[gbCurrentSoldier].bInvNumber[uiLoop2] = 1;
+				if(gMercProfileGear[ubProfile][selectedInventory].lbe[uiLoop] != NONE){
+					gMercProfiles[ubProfile].inv[uiLoop2] = gMercProfileGear[ubProfile][selectedInventory].lbe[uiLoop];
+					gMercProfiles[ubProfile].bInvStatus[uiLoop2] = gMercProfileGear[ubProfile][selectedInventory].lStatus[uiLoop];
+					gMercProfiles[ubProfile].bInvNumber[uiLoop2] = 1;
 				}
 			}
 		}
 	}
-	gMercProfiles[gbCurrentSoldier].bMainGunAttractiveness		= -1;
-	gMercProfiles[gbCurrentSoldier].bArmourAttractiveness			= -1;
+	gMercProfiles[ubProfile].bMainGunAttractiveness		= -1;
+	gMercProfiles[ubProfile].bArmourAttractiveness			= -1;
 
-	UINT32 invsize = gMercProfiles[ gbCurrentSoldier ].inv.size();
+	UINT32 invsize = gMercProfiles[ ubProfile ].inv.size();
 	for ( uiLoop = 0; uiLoop < invsize; ++uiLoop )
 	{
-		usItem = gMercProfiles[gbCurrentSoldier].inv[ uiLoop ];
+		usItem = gMercProfiles[ubProfile].inv[ uiLoop ];
 
 		if ( usItem != NOTHING )
 		{
 			// Check if it's a gun
 			if ( Item[ usItem ].usItemClass & IC_GUN )
 			{
-				gMercProfiles[gbCurrentSoldier].bMainGunAttractiveness = Weapon[ usItem ].ubDeadliness;
+				gMercProfiles[ubProfile].bMainGunAttractiveness = Weapon[ usItem ].ubDeadliness;
 			}
 
 			// If it's armour
 			if ( Item[ usItem ].usItemClass & IC_ARMOUR )
 			{
-				gMercProfiles[gbCurrentSoldier].bArmourAttractiveness = min(128,Armour[ Item[ usItem ].ubClassIndex ].ubProtection);
+				gMercProfiles[ubProfile].bArmourAttractiveness = min(128,Armour[ Item[ usItem ].ubClassIndex ].ubProtection);
 			}
 		}
 	}
 
-	gMercProfiles[ gbCurrentSoldier ].usOptionalGearCost = 0;
+	gMercProfiles[ ubProfile ].usOptionalGearCost = 0;
 	//tais: new tag in gearkit that sets an absolute price for gearkit that will override item value and price modifier if it's a sensible value between 0 and 32000
-	if(gMercProfileGear[gbCurrentSoldier][selectedInventory].AbsolutePrice >= 0 && gMercProfileGear[gbCurrentSoldier][selectedInventory].AbsolutePrice <= 32000)
+	if(gMercProfileGear[ubProfile][selectedInventory].AbsolutePrice >= 0 && gMercProfileGear[ubProfile][selectedInventory].AbsolutePrice <= 32000)
 	{
-		gMercProfiles[ gbCurrentSoldier ].usOptionalGearCost = gMercProfileGear[gbCurrentSoldier][selectedInventory].AbsolutePrice;
+		gMercProfiles[ ubProfile ].usOptionalGearCost = gMercProfileGear[ubProfile][selectedInventory].AbsolutePrice;
 	}
 	else
 	{
 		UINT16 tempGearCost = 0;
-		UINT32 invsize = gMercProfiles[ gbCurrentSoldier ].inv.size();
+		UINT32 invsize = gMercProfiles[ ubProfile ].inv.size();
 		for ( uiLoop = 0; uiLoop< invsize; ++uiLoop )
 		{
-			if ( gMercProfiles[ gbCurrentSoldier ].inv[ uiLoop ] != NOTHING )
+			if ( gMercProfiles[ ubProfile ].inv[ uiLoop ] != NOTHING )
 			{
 				//get the item
-				usItem = gMercProfiles[ gbCurrentSoldier ].inv[ uiLoop ];
+				usItem = gMercProfiles[ ubProfile ].inv[ uiLoop ];
 
 				// for an item stack, we obviously need to account fot the number of items
 				// for single items, the number is not always set, so just to be sure...
 				int number = 1;
-				if ( gMercProfileGear[gbCurrentSoldier][selectedInventory].iNumber.size( ) >= uiLoop )
-					number = max( 1, gMercProfileGear[gbCurrentSoldier][selectedInventory].iNumber[uiLoop] );
+				if ( gMercProfileGear[ubProfile][selectedInventory].iNumber.size( ) >= uiLoop )
+					number = max( 1, gMercProfileGear[ubProfile][selectedInventory].iNumber[uiLoop] );
 
 				//add the cost
 				tempGearCost += number * Item[usItem].usPrice;
 			}
 		}
 		//tais: added optional price modifier for gearkits, reads the xml tag mPriceMod from MercStartingGear.xml
-		if(gMercProfileGear[gbCurrentSoldier][selectedInventory].PriceModifier != 0 &&
-			gMercProfileGear[gbCurrentSoldier][selectedInventory].PriceModifier <= 200 &&
-			gMercProfileGear[gbCurrentSoldier][selectedInventory].PriceModifier >= -100)
+		if(gMercProfileGear[ubProfile][selectedInventory].PriceModifier != 0 &&
+			gMercProfileGear[ubProfile][selectedInventory].PriceModifier <= 200 &&
+			gMercProfileGear[ubProfile][selectedInventory].PriceModifier >= -100)
 		{
 			FLOAT mod;
-			mod = (FLOAT) (gMercProfileGear[gbCurrentSoldier][selectedInventory].PriceModifier + 100) / 100;
-			gMercProfiles[ gbCurrentSoldier ].usOptionalGearCost = (UINT16)(tempGearCost * mod);
+			mod = (FLOAT) (gMercProfileGear[ubProfile][selectedInventory].PriceModifier + 100) / 100;
+			gMercProfiles[ ubProfile ].usOptionalGearCost = (UINT16)(tempGearCost * mod);
 		}
 		else
 		{
-			gMercProfiles[ gbCurrentSoldier ].usOptionalGearCost = tempGearCost;
+			gMercProfiles[ ubProfile ].usOptionalGearCost = tempGearCost;
 		}
 	}
+}
+
+void WeaponKitSelectionUpdate(UINT8 selectedInventory = 0)
+{
+	coop::AimKitChosen( gbCurrentSoldier, selectedInventory ); // coop: remembered for this side's hire order
+	WeaponKitApplyToProfile( gbCurrentSoldier, selectedInventory );
 }

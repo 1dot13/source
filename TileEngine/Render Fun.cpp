@@ -1,4 +1,5 @@
 	#include "Render Fun.h"
+#include "Coop.h" // coop
 	#include "sysutil.h"
 	#include "DEBUG.H"
 	#include "worldman.h"
@@ -276,7 +277,7 @@ void RemoveRoomRoof( INT32 sGridNo, UINT16 usRoomNum, SOLDIERTYPE *pSoldier )
 			//RemoveAllOnRoofsOfTypeRange( cnt, FIRSTTEXTURE, FIRSTSWITCHES );
 
 			// Reveal any items if here!
-			if ( GetItemPoolFromGround( cnt, &pItemPool ) )
+			if ( !coop::ClientSkipsHostLogic() && GetItemPoolFromGround( cnt, &pItemPool ) ) // coop: item visibility from the host
 			{
 				// Set visible! ( only if invisible... )
 				if ( SetItemPoolVisibilityOn( pItemPool, INVISIBLE, TRUE ) )

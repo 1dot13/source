@@ -59,6 +59,7 @@ Points of interest:
 
 */
 #include "Rebel Command.h"
+#include "Coop.h" // coop
 
 #include "ASD.h"
 #include "Button System.h"
@@ -4565,6 +4566,9 @@ BOOLEAN CanAssignTraitsToMilitia()
 
 BOOLEAN CanTrainMilitiaAnywhere()
 {
+	if ( coop::TestTrainMilitiaAnywhere() ) // coop: test aid "/trainhere" (UB's data allows militia training nowhere)
+		return TRUE;
+
 	if (!gGameExternalOptions.fRebelCommandEnabled)
 		return FALSE;
 
@@ -4581,6 +4585,9 @@ BOOLEAN CanTrainMilitiaAnywhere()
 
 UINT8 GetMaxTrainersForTrainMilitiaAnywhere()
 {
+	if ( coop::TestTrainMilitiaAnywhere() ) // coop: test aid "/trainhere"
+		return 2;
+
 	const std::unordered_map<RebelCommandAgentMissions, UINT32>::iterator iter = missionMap.find(RCAM_TRAIN_MILITIA_ANYWHERE);
 
 	if (iter == missionMap.end())

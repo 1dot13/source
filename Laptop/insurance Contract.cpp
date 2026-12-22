@@ -1,6 +1,7 @@
 	#include "laptop.h"
 	#include "insurance.h"
 	#include "insurance Contract.h"
+#include "Coop.h" // coop
 	#include "WCheck.h"
 	#include "Utilities.h"
 	#include "WordWrap.h"
@@ -1644,6 +1645,10 @@ UINT32	GetTimeRemainingOnSoldiersContract( SOLDIERTYPE *pSoldier )
 void PurchaseOrExtendInsuranceForSoldier( SOLDIERTYPE *pSoldier, UINT32 uiInsuranceLength )
 {
 	INT32	iAmountOfMoneyTransfer = -1;
+
+	// coop: a client's order goes to the host with the price shown; the host's own order for another player's merc is refused
+	if ( coop::InsuranceRequest( pSoldier, uiInsuranceLength ) )
+		return;
 
 	if( pSoldier == NULL )
 		AssertMsg( 0, "Soldier pointer is NULL!" );

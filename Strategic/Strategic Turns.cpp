@@ -6,6 +6,8 @@
 	#include "Strategic Turns.h"
 	#include "Tactical Turns.h"
 	#include "rt time defines.h"
+	#include "Coop.h" // coop
+
 	
 
 
@@ -29,6 +31,7 @@ void SyncStrategicTurnTimes( )
 
 void HandleStrategicTurn( )
 {
+	if ( coop::ClientSkipsHostLogic() ) return; // coop
 	UINT32	uiTime;
 	UINT32	uiCheckTime;
 

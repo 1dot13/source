@@ -1,5 +1,6 @@
 	#include "laptop.h"
 	#include "finances.h"
+#include "Coop.h" // coop
 	#include "Game Clock.h"
 	#include "Utilities.h"
 	#include "WCheck.h"
@@ -188,6 +189,9 @@ UINT32 AddTransactionToPlayersBook (UINT8 ubCode, UINT8 ubSecondCode, UINT32 uiD
 
 	UINT32 uiId=0;
 	FinanceUnitPtr pFinance=pFinanceListHead;
+
+	if ( coop::ClientSkipsHostLogicAt( "AddTransactionToPlayersBook" ) ) // coop: money and the file are the host's
+		return 0;
 
 	// read in balance from file
 

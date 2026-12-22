@@ -49,6 +49,7 @@
 #ifdef JA2UB
 #include "Ja25_Tactical.h"
 #endif
+#include "Coop.h" // coop
 
 //forward declarations of common classes to eliminate includes
 class OBJECTTYPE;
@@ -3646,9 +3647,9 @@ BOOLEAN ReloadGun( SOLDIERTYPE * pSoldier, OBJECTTYPE * pGun, OBJECTTYPE * pAmmo
 		{
 			// sevenfm: set volume and pan based on soldier's gridno when reloading
 			if (!TileIsOutOfBounds(pSoldier->sGridNo))
-				PlayJA2Sample(usReloadSound, RATE_11025, SoundVolume((INT8)HIGHVOLUME, pSoldier->sGridNo), 1, SoundDir(pSoldier->sGridNo));
+				{ if ( !coop::WorldSound( usReloadSound, HIGHVOLUME, pSoldier->sGridNo, "reload" ) ) PlayJA2Sample(usReloadSound, RATE_11025, SoundVolume((INT8)HIGHVOLUME, pSoldier->sGridNo), 1, SoundDir(pSoldier->sGridNo)); } // coop: every player hears it
 			else
-				PlayJA2Sample( usReloadSound, RATE_11025, HIGHVOLUME, 1, MIDDLEPAN );
+				{ if ( !coop::WorldSound( usReloadSound, HIGHVOLUME, NOWHERE, "reload" ) ) PlayJA2Sample( usReloadSound, RATE_11025, HIGHVOLUME, 1, MIDDLEPAN ); } // coop: every player hears it
 		}
 	}
 
@@ -3696,7 +3697,7 @@ BOOLEAN EmptyWeaponMagazine( OBJECTTYPE * pWeapon, OBJECTTYPE *pAmmo, UINT32 sub
 
 		if ( usReloadSound != 0 )
 		{
-			PlayJA2Sample( usReloadSound, RATE_11025, HIGHVOLUME, 1, MIDDLEPAN );
+			{ if ( !coop::WorldSound( usReloadSound, HIGHVOLUME, NOWHERE, "unload" ) ) PlayJA2Sample( usReloadSound, RATE_11025, HIGHVOLUME, 1, MIDDLEPAN ); } // coop: every player hears it
 		}
 
 		//ADB ubWeight has been removed, see comments in OBJECTTYPE
@@ -3876,6 +3877,8 @@ BOOLEAN AutoReload( SOLDIERTYPE * pSoldier, bool aReloadEvenIfNotEmpty )
 	BOOLEAN		fRet = FALSE;
 
 	CHECKF( pSoldier );
+	// coop: a client's reload is a command; TRUE: sent (the host's result says how it went)
+	if ( coop::UIInvOp( coop::INV_OP_AUTORELOAD, pSoldier, 0xFF, 0, -1, 0, aReloadEvenIfNotEmpty ? 1 : 0 ) ) return( TRUE );
 
 	// Flugente: check for underbarrel weapons and use that object if necessary
 	pObj = pSoldier->GetUsedWeapon( &(pSoldier->inv[HANDPOS]) );
@@ -3918,7 +3921,7 @@ BOOLEAN AutoReload( SOLDIERTYPE * pSoldier, bool aReloadEvenIfNotEmpty )
 					}
 
 					DirtyMercPanelInterface(pSoldier, DIRTYLEVEL2);
-					PlayJA2Sample(Weapon[Item[pObj->usItem].ubClassIndex].ManualReloadSound, RATE_11025, SoundVolume(HIGHVOLUME, pSoldier->sGridNo), 1, SoundDir(pSoldier->sGridNo));
+					{ if ( !coop::WorldSound( Weapon[Item[pObj->usItem].ubClassIndex].ManualReloadSound, HIGHVOLUME, pSoldier->sGridNo, "auto reload" ) ) PlayJA2Sample(Weapon[Item[pObj->usItem].ubClassIndex].ManualReloadSound, RATE_11025, SoundVolume(HIGHVOLUME, pSoldier->sGridNo), 1, SoundDir(pSoldier->sGridNo)); } // coop: every player hears it
 					ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, Message[STR_UNJAMMED], pSoldier->GetName(), ItemNames[pObj->usItem]);
 					// merc voice feedback?
 				}
@@ -3961,7 +3964,7 @@ BOOLEAN AutoReload( SOLDIERTYPE * pSoldier, bool aReloadEvenIfNotEmpty )
 					}
 
 					DirtyMercPanelInterface(pSoldier, DIRTYLEVEL2);
-					PlayJA2Sample(Weapon[Item[pObj2->usItem].ubClassIndex].ManualReloadSound, RATE_11025, SoundVolume(HIGHVOLUME, pSoldier->sGridNo), 1, SoundDir(pSoldier->sGridNo));
+					{ if ( !coop::WorldSound( Weapon[Item[pObj2->usItem].ubClassIndex].ManualReloadSound, HIGHVOLUME, pSoldier->sGridNo, "auto reload" ) ) PlayJA2Sample(Weapon[Item[pObj2->usItem].ubClassIndex].ManualReloadSound, RATE_11025, SoundVolume(HIGHVOLUME, pSoldier->sGridNo), 1, SoundDir(pSoldier->sGridNo)); } // coop: every player hears it
 					ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, Message[STR_UNJAMMED], pSoldier->GetName(), ItemNames[pObj2->usItem]);
 					// merc voice feedback?
 				}
@@ -4011,14 +4014,14 @@ BOOLEAN AutoReload( SOLDIERTYPE * pSoldier, bool aReloadEvenIfNotEmpty )
 		}
 		////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-		PlayJA2Sample( Weapon[ Item[pObj->usItem].ubClassIndex ].ManualReloadSound, RATE_11025, SoundVolume( HIGHVOLUME, pSoldier->sGridNo ), 1, SoundDir( pSoldier->sGridNo ) );
+		{ if ( !coop::WorldSound( Weapon[ Item[pObj->usItem].ubClassIndex ].ManualReloadSound, HIGHVOLUME, pSoldier->sGridNo, "auto reload" ) ) PlayJA2Sample( Weapon[ Item[pObj->usItem].ubClassIndex ].ManualReloadSound, RATE_11025, SoundVolume( HIGHVOLUME, pSoldier->sGridNo ), 1, SoundDir( pSoldier->sGridNo ) ); } // coop: every player hears it
 
 		if (pObj2 != NULL)
 		{
 			if ((*pObj2)[0]->data.gun.ubGunShotsLeft && !((*pObj2)[0]->data.gun.ubGunState & GS_CARTRIDGE_IN_CHAMBER) )
 			{
 				(*pObj2)[0]->data.gun.ubGunState |= GS_CARTRIDGE_IN_CHAMBER;
-				PlayJA2Sample( Weapon[ Item[pObj2->usItem].ubClassIndex ].ManualReloadSound, RATE_11025, SoundVolume( HIGHVOLUME, pSoldier->sGridNo ), 1, SoundDir( pSoldier->sGridNo ) );
+				{ if ( !coop::WorldSound( Weapon[ Item[pObj2->usItem].ubClassIndex ].ManualReloadSound, HIGHVOLUME, pSoldier->sGridNo, "auto reload" ) ) PlayJA2Sample( Weapon[ Item[pObj2->usItem].ubClassIndex ].ManualReloadSound, RATE_11025, SoundVolume( HIGHVOLUME, pSoldier->sGridNo ), 1, SoundDir( pSoldier->sGridNo ) ); } // coop: every player hears it
 			}
 		}
 
@@ -4059,7 +4062,7 @@ BOOLEAN AutoReload( SOLDIERTYPE * pSoldier, bool aReloadEvenIfNotEmpty )
 				}
 				////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-				PlayJA2Sample( Weapon[ Item[pObj2->usItem].ubClassIndex ].ManualReloadSound, RATE_11025, SoundVolume( HIGHVOLUME, pSoldier->sGridNo ), 1, SoundDir( pSoldier->sGridNo ) );
+				{ if ( !coop::WorldSound( Weapon[ Item[pObj2->usItem].ubClassIndex ].ManualReloadSound, HIGHVOLUME, pSoldier->sGridNo, "auto reload" ) ) PlayJA2Sample( Weapon[ Item[pObj2->usItem].ubClassIndex ].ManualReloadSound, RATE_11025, SoundVolume( HIGHVOLUME, pSoldier->sGridNo ), 1, SoundDir( pSoldier->sGridNo ) ); } // coop: every player hears it
 
 				return TRUE;
 			}
@@ -4308,15 +4311,15 @@ BOOLEAN OBJECTTYPE::AttachObjectOAS( SOLDIERTYPE * pSoldier, OBJECTTYPE * pAttac
 				// attachment sounds
 				if ( Item[ this->usItem ].usItemClass & IC_WEAPON || ItemIsTripwire(this->usItem) )  //Madd: attaching items to tripwire makes gun attach sound
 				{
-					PlayJA2Sample( ATTACH_TO_GUN, RATE_11025, SoundVolume( MIDVOLUME, pSoldier->sGridNo ), 1, SoundDir( pSoldier->sGridNo ) );
+					{ if ( !coop::WorldSound( ATTACH_TO_GUN, MIDVOLUME, pSoldier->sGridNo, "attach" ) ) PlayJA2Sample( ATTACH_TO_GUN, RATE_11025, SoundVolume( MIDVOLUME, pSoldier->sGridNo ), 1, SoundDir( pSoldier->sGridNo ) ); } // coop: every player hears it
 				}
 				else if ( Item[ this->usItem ].usItemClass & IC_ARMOUR )
 				{
-					PlayJA2Sample( ATTACH_CERAMIC_PLATES, RATE_11025, SoundVolume( MIDVOLUME, pSoldier->sGridNo ), 1, SoundDir( pSoldier->sGridNo ) );
+					{ if ( !coop::WorldSound( ATTACH_CERAMIC_PLATES, MIDVOLUME, pSoldier->sGridNo, "attach" ) ) PlayJA2Sample( ATTACH_CERAMIC_PLATES, RATE_11025, SoundVolume( MIDVOLUME, pSoldier->sGridNo ), 1, SoundDir( pSoldier->sGridNo ) ); } // coop: every player hears it
 				}
 				else if ( Item[ this->usItem ].usItemClass & IC_BOMB )
 				{
-					PlayJA2Sample( ATTACH_DETONATOR, RATE_11025, SoundVolume( MIDVOLUME, pSoldier->sGridNo ), 1, SoundDir( pSoldier->sGridNo ) );
+					{ if ( !coop::WorldSound( ATTACH_DETONATOR, MIDVOLUME, pSoldier->sGridNo, "attach" ) ) PlayJA2Sample( ATTACH_DETONATOR, RATE_11025, SoundVolume( MIDVOLUME, pSoldier->sGridNo ), 1, SoundDir( pSoldier->sGridNo ) ); } // coop: every player hears it
 				}
 			}
 		}
@@ -4939,15 +4942,15 @@ BOOLEAN OBJECTTYPE::AttachObjectNAS( SOLDIERTYPE * pSoldier, OBJECTTYPE * pAttac
 				// attachment sounds
 				if ( Item[ this->usItem ].usItemClass & IC_WEAPON || ItemIsTripwire(this->usItem) ) //Madd: attaching items to tripwire makes gun attach sound
 				{
-					PlayJA2Sample( ATTACH_TO_GUN, RATE_11025, SoundVolume( MIDVOLUME, pSoldier->sGridNo ), 1, SoundDir( pSoldier->sGridNo ) );
+					{ if ( !coop::WorldSound( ATTACH_TO_GUN, MIDVOLUME, pSoldier->sGridNo, "attach" ) ) PlayJA2Sample( ATTACH_TO_GUN, RATE_11025, SoundVolume( MIDVOLUME, pSoldier->sGridNo ), 1, SoundDir( pSoldier->sGridNo ) ); } // coop: every player hears it
 				}
 				else if ( Item[ this->usItem ].usItemClass & IC_ARMOUR )
 				{
-					PlayJA2Sample( ATTACH_CERAMIC_PLATES, RATE_11025, SoundVolume( MIDVOLUME, pSoldier->sGridNo ), 1, SoundDir( pSoldier->sGridNo ) );
+					{ if ( !coop::WorldSound( ATTACH_CERAMIC_PLATES, MIDVOLUME, pSoldier->sGridNo, "attach" ) ) PlayJA2Sample( ATTACH_CERAMIC_PLATES, RATE_11025, SoundVolume( MIDVOLUME, pSoldier->sGridNo ), 1, SoundDir( pSoldier->sGridNo ) ); } // coop: every player hears it
 				}
 				else if ( Item[ this->usItem ].usItemClass & IC_BOMB )
 				{
-					PlayJA2Sample( ATTACH_DETONATOR, RATE_11025, SoundVolume( MIDVOLUME, pSoldier->sGridNo ), 1, SoundDir( pSoldier->sGridNo ) );
+					{ if ( !coop::WorldSound( ATTACH_DETONATOR, MIDVOLUME, pSoldier->sGridNo, "attach" ) ) PlayJA2Sample( ATTACH_DETONATOR, RATE_11025, SoundVolume( MIDVOLUME, pSoldier->sGridNo ), 1, SoundDir( pSoldier->sGridNo ) ); } // coop: every player hears it
 				}
 			}
 		}
@@ -6754,11 +6757,11 @@ BOOLEAN PlaceObject( SOLDIERTYPE * pSoldier, INT8 bPos, OBJECTTYPE * pObj )
 	{
 		if (bPos == ROBOT_AMMO_SLOT)
 		{
-			PlayJA2Sample( ATTACH_TO_GUN, RATE_11025, SoundVolume( MIDVOLUME, pSoldier->sGridNo ), 1, SoundDir( pSoldier->sGridNo ) );
+			{ if ( !coop::WorldSound( ATTACH_TO_GUN, MIDVOLUME, pSoldier->sGridNo, "place attach" ) ) PlayJA2Sample( ATTACH_TO_GUN, RATE_11025, SoundVolume( MIDVOLUME, pSoldier->sGridNo ), 1, SoundDir( pSoldier->sGridNo ) ); } // coop: every player hears it
 		}
 		else if (bPos == ROBOT_TARGETING_SLOT || bPos == ROBOT_CHASSIS_SLOT || bPos == ROBOT_UTILITY_SLOT)
 		{
-			PlayJA2Sample(REMOVING_TEXT, RATE_11025, SoundVolume(MIDVOLUME, pSoldier->sGridNo), 1, SoundDir(pSoldier->sGridNo));
+			{ if ( !coop::WorldSound( REMOVING_TEXT, MIDVOLUME, pSoldier->sGridNo, "place attach" ) ) PlayJA2Sample(REMOVING_TEXT, RATE_11025, SoundVolume(MIDVOLUME, pSoldier->sGridNo), 1, SoundDir(pSoldier->sGridNo)); } // coop: every player hears it
 
 			const INT8 targetingSkill = Item[pObj->usItem].bRobotTargetingSkillGrant;
 			const INT8 chassisSkill = Item[pObj->usItem].bRobotChassisSkillGrant;
@@ -7400,6 +7403,17 @@ BOOLEAN AutoPlaceObjectToWorld(SOLDIERTYPE * pSoldier, OBJECTTYPE * pObj, INT8 b
 		sGridNo = pSoldier->sGridNo;
 		bLevel = pSoldier->pathing.bLevel;
 	}
+
+	// coop: the host runs a sort button on a copy of a shared sector list: the new items go into that copy
+	if ( coop::SectorInvSortPlacing() )
+		return( AutoPlaceObjectInInventoryStash( pObj, sGridNo, bLevel ) );
+
+	// coop: while the host runs a client's command, an item off a merc goes into that merc's
+	// sector (the shared list if a player views it, else the world or the other sector's items), never into the host's
+	// own stash view, and the host's map screen stays as it is
+	BOOLEAN fCoopPlaced = FALSE;
+	if ( coop::HostCmdPlaceToWorld( pSoldier, pObj, sGridNo, bLevel, fCoopPlaced ) )
+		return( fCoopPlaced );
 
 	if( guiCurrentScreen == MAP_SCREEN )
 	{
@@ -14949,7 +14963,7 @@ BOOLEAN OBJECTTYPE::TransformObject( SOLDIERTYPE * pSoldier, UINT8 ubStatusIndex
 	}
 
 	// Play a gun-cocking sound, it's the best one we've got ATM.
-	PlayJA2Sample( ATTACH_TO_GUN, RATE_11025, SoundVolume( MIDVOLUME, pSoldier->sGridNo ), 1, SoundDir( pSoldier->sGridNo ) );		
+	{ if ( !coop::WorldSound( ATTACH_TO_GUN, MIDVOLUME, pSoldier->sGridNo, "transform" ) ) PlayJA2Sample( ATTACH_TO_GUN, RATE_11025, SoundVolume( MIDVOLUME, pSoldier->sGridNo ), 1, SoundDir( pSoldier->sGridNo ) ); } // coop: every player hears it		
 
 	// Before we continue, lets check whether our object is in the sector inventory.
 	// Is the sector inventory open?
@@ -15232,6 +15246,7 @@ BOOLEAN OBJECTTYPE::TransformObject( SOLDIERTYPE * pSoldier, UINT8 ubStatusIndex
 			// Either the item itself or another item has been dropped to the sector inventory due to lack of
 			// space.
 			swprintf( pStr, gzTransformationMessage[ 3 ], pSoldier->GetName() );
+			if ( !coop::HostResultBox( pStr ) ) // coop: a client's transformation: the box opens on that client
 			DoScreenIndependantMessageBox( pStr, MSG_BOX_FLAG_OK, NULL );
 		}
 		else if (fDropped && fSplit)
@@ -15239,6 +15254,7 @@ BOOLEAN OBJECTTYPE::TransformObject( SOLDIERTYPE * pSoldier, UINT8 ubStatusIndex
 			// Item was split apart. Either the item itself or another item has been dropped to the sector 
 			// inventory due to lack of space.
 			swprintf( pStr, gzTransformationMessage[ 4 ], Item[usOrigItem].szItemName, pSoldier->GetName() );
+			if ( !coop::HostResultBox( pStr ) ) // coop: as above
 			DoScreenIndependantMessageBox( pStr, MSG_BOX_FLAG_OK, NULL );
 		}
 	}

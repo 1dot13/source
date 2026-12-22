@@ -1,5 +1,6 @@
 	#include "laptop.h"
 	#include "mercs Account.h"
+#include "Coop.h" // coop
 	#include "mercs.h"
 	#include "Utilities.h"
 	#include "WCheck.h"
@@ -592,7 +593,10 @@ void DisplayHiredMercs()
 
 
 
-void SettleMercAccounts()
+// coop: SettleMercAccounts' payment with explicit values instead of the page globals (the merc of gubCurMercIndex,
+// giMercTotalContractCharge): a co-op host settles for a client's order with it. Returns the amount paid (0: nothing
+// could be paid; the page then shows its warning). The page's Speck quotes stay in SettleMercAccounts.
+INT32 MercSettleAccountsWith( UINT8 ubSubjectMerc, INT32 iTotalContractCharge )
 {
 //	SOLDIERTYPE *pSoldier;
 	INT16	i;
@@ -640,23 +644,60 @@ void SettleMercAccounts()
 
 	if( iPartialPayment == 0 )
 	{
+		return( 0 );
+	}
+
+	// add the transaction to the finance page
+
+	#ifdef JA2UB
+	AddTransactionToPlayersBook( PAY_SPECK_FOR_MERC, ubSubjectMerc, GetWorldTotalMin(), -iPartialPayment );
+	#else
+	AddTransactionToPlayersBook( PAY_SPECK_FOR_MERC, ubSubjectMerc, GetWorldTotalMin(), -iPartialPayment );
+	#endif
+
+	AddHistoryToPlayersLog( HISTORY_SETTLED_ACCOUNTS_AT_MERC, ubSubjectMerc, GetWorldTotalMin(), -1, -1 );
+
+	//Increment the amount of money paid to speck
+	LaptopSaveInfo.uiTotalMoneyPaidToSpeck += iPartialPayment;
+#ifdef JA2UB
+//not ub
+#else
+	//If the player made the full payment (coop: the quotes stay in SettleMercAccounts)
+	if( iPartialPayment == iTotalContractCharge )
+	{
+		//if the merc's account was in suspense, re-enable it
+		// CJC Dec 1 2002: an invalid account become valid again.
+		//if( LaptopSaveInfo.gubPlayersMercAccountStatus != MERC_ACCOUNT_INVALID )
+			LaptopSaveInfo.gubPlayersMercAccountStatus = MERC_ACCOUNT_VALID;
+
+
+		// Since the player has paid, make sure speck wont complain about the lack of payment
+		LaptopSaveInfo.uiSpeckQuoteFlags &= ~SPECK_QUOTE__SENT_EMAIL_ABOUT_LACK_OF_PAYMENT;
+	}
+#endif
+	return( iPartialPayment );
+}
+
+void SettleMercAccounts()
+{
+	// coop: a client's payment goes to the host with the total its page shows (the host settles; its page then goes home)
+	if ( coop::MercAccountRequest( 1, giMercTotalContractCharge, GetMercIDFromMERCArray( gubCurMercIndex ) ) )
+	{
+		guiCurrentLaptopMode = LAPTOP_MODE_MERC;
+		gubArrivedFromMercSubSite = MERC_CAME_FROM_ACCOUNTS_PAGE;
+		return;
+	}
+
+	// coop: the payment moved into MercSettleAccountsWith (the subject merc and the total as values); the page's lines stay
+	INT32	iPartialPayment = MercSettleAccountsWith( GetMercIDFromMERCArray( gubCurMercIndex ), giMercTotalContractCharge );
+
+	if( iPartialPayment == 0 )
+	{
 		//if true, will display a msgbox telling user that they dont have enough funds
 		gfMercPlayerDoesntHaveEnoughMoney_DisplayWarning = TRUE;
 		return;
 	}
 
-	// add the transaction to the finance page
-	
-	#ifdef JA2UB
-	AddTransactionToPlayersBook( PAY_SPECK_FOR_MERC, GetMercIDFromMERCArray( gubCurMercIndex ), GetWorldTotalMin(), -iPartialPayment );
-	#else
-	AddTransactionToPlayersBook( PAY_SPECK_FOR_MERC, GetMercIDFromMERCArray( gubCurMercIndex ), GetWorldTotalMin(), -iPartialPayment );
-	#endif
-	
-	AddHistoryToPlayersLog( HISTORY_SETTLED_ACCOUNTS_AT_MERC, GetMercIDFromMERCArray( gubCurMercIndex ), GetWorldTotalMin(), -1, -1 );
-
-	//Increment the amount of money paid to speck
-	LaptopSaveInfo.uiTotalMoneyPaidToSpeck += iPartialPayment;
 #ifdef JA2UB
 //not ub
 #else
@@ -666,15 +707,6 @@ void SettleMercAccounts()
 	else
 	{
 		gusMercVideoSpeckSpeech = SPECK_QUOTE_PLAYER_MAKES_FULL_PAYMENT;
-
-		//if the merc's account was in suspense, re-enable it
-		// CJC Dec 1 2002: an invalid account become valid again.
-		//if( LaptopSaveInfo.gubPlayersMercAccountStatus != MERC_ACCOUNT_INVALID )
-			LaptopSaveInfo.gubPlayersMercAccountStatus = MERC_ACCOUNT_VALID;
-
-
-		// Since the player has paid, make sure speck wont complain about the lack of payment
-		LaptopSaveInfo.uiSpeckQuoteFlags &= ~SPECK_QUOTE__SENT_EMAIL_ABOUT_LACK_OF_PAYMENT;
 	}
 #endif
 	//Go to the merc homepage to say the quote

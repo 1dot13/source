@@ -12,6 +12,7 @@
 	#include "FileMan.h"
 	#include "lighting.h"
 #include "BufferMan.h"
+#include "Coop.h" // coop
 
 // Defines
 // HEADROCK HAM 5: Increasing... with the hope of making spectacular fragmenting explosives.
@@ -170,6 +171,7 @@ void HandleBulletSpecialFlags( INT32 iBulletIndex )
 void RemoveBullet( INT32 iBullet )
 {
 	CHECKV( iBullet < NUM_BULLET_SLOTS );
+	coop::BulletRemoved( iBullet ); // coop
 
 	//afp-start
 	// remove any tail first if exists
@@ -194,7 +196,7 @@ void RemoveBullet( INT32 iBullet )
 		// Nah, just decrement the attack busy count and be done with it
 		DebugAttackBusy( String( "Deleting a bullet for %d.\n", gBullets[ iBullet].ubFirerID.i ) );
 		// HEADROCK HAM 5: Fragments do not need reducing.
-		if (gBullets[iBullet].fFragment == false)
+		if (gBullets[iBullet].fFragment == false && !coop::BulletIsDisplayOnly( iBullet )) // coop: a client's copy counts nothing
 		{
 			ReduceAttackBusyCount( );
 		}
@@ -235,7 +237,7 @@ void LocateBullet( INT32 iBulletIndex )
 	// Check if a bad guy fired!
 	if ( gBullets[ iBulletIndex ].ubFirerID != NOBODY )
 	{
-		if ( gBullets[ iBulletIndex ].ubFirerID->bSide == gbPlayerNum )
+		if ( gBullets[ iBulletIndex ].ubFirerID->bSide == gbPlayerNum && !coop::OthersMercCamera( gBullets[ iBulletIndex ].ubFirerID ) ) // coop: only one's own mercs' shots
 		{
 			if ( !gBullets[ iBulletIndex ].fLocated )
 			{

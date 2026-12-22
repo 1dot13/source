@@ -186,6 +186,8 @@ enum
 
 	LAPTOP_MODE_REBEL_COMMAND,
 
+	LAPTOP_MODE_COOP,	// coop: the Co-op site (Coop/CoopLobby.cpp)
+
 	LAPTOP_MODE_MAX,
 };
 
@@ -258,6 +260,8 @@ enum{
 	REBELCOMMAND_BOOKMARK,
 	TEXT_NUM_LAPTOP_BOOKMARKS
 };
+// coop: the Co-op site's bookmark, after the ones with text arrays (its text: coop::LobbyBookmarkText). Never in a save.
+#define COOP_BOOKMARK	TEXT_NUM_LAPTOP_BOOKMARKS
 
 
 extern UINT32 guiLaptopBACKGROUND;

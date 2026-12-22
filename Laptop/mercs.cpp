@@ -2437,6 +2437,16 @@ void RemoveSpeckPopupTextBox()
 
 
 
+// coop: the host hired the M.E.R.C. merc this client asked for. The page already went back to M.E.R.C.'s main page
+// (MercProcessHireAfterGear) before the answer came: Speck's thanks start as after a hire in single player, if the
+// client is still there with that merc. The arrival box is left out (it reads the host's hire record, which may come
+// later).
+void MercHireDoneByHost( UINT8 ubProfile )
+{
+	if ( guiCurrentLaptopMode == LAPTOP_MODE_MERC && GetAvailableMercIDFromMERCArray( gubCurMercIndex ) == ubProfile )
+		gfJustHiredAMercMerc = TRUE;
+}
+
 void HandlePlayerHiringMerc( UINT8 ubHiredMercID )
 {
 	gusMercVideoSpeckSpeech = MERC_VIDEO_SPECK_SPEECH_NOT_TALKING;

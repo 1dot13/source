@@ -33,6 +33,7 @@
 
 #include "GameVersion.h"
 #include "BufferMan.h"
+#include "Coop.h" // coop
 
 DOOR_STATUS		*gpDoorStatus = NULL;
 UINT8					gubNumDoorStatus=0;
@@ -2103,6 +2104,8 @@ void ExamineDoorsOnEnteringSector( )
 
 void HandleDoorsChangeWhenEnteringSectorCurrentlyLoaded( )
 {
+	if ( coop::ClientSkipsHostLogicAt( "HandleDoorsChangeWhenEnteringSectorCurrentlyLoaded" ) ) return; // coop: doors come from the host
+
 	DOOR_STATUS	*pDoorStatus;
 	SOLDIERTYPE	*pSoldier;
 	BOOLEAN		fOK = FALSE;

@@ -1,4 +1,5 @@
 #include "types.h"
+#include "Coop.h" // coop
 #include "FeaturesScreen.h"
 #include "video.h"
 #include "Font Control.h"
@@ -1323,6 +1324,7 @@ void ConfirmQuitToMainMenuMessageBoxCallBack(UINT8 bExitValue)
 		}
 
 		//We want to reinitialize the game
+		coop::HostQuitStarts(); // coop: co-op closes before the game is wiped
 		ReStartingGame();
 	}
 	else

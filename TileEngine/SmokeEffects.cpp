@@ -30,6 +30,7 @@
 
 #include "connect.h"
 #include "BufferMan.h"
+#include "Coop.h" // coop
 
 //forward declarations of common classes to eliminate includes
 class OBJECTTYPE;
@@ -198,6 +199,8 @@ INT32 NewSmokeEffect( INT32 sGridNo, UINT16 usItem, INT8 bLevel, SoldierID ubOwn
 	INT32		iSmokeIndex;
 	INT8		bSmokeEffectType=0;
 
+	if ( coop::ClientSkipsHostLogicAt( "NewSmokeEffect" ) ) return( -1 ); // coop: the host's smoke tiles come as SMOKE
+
 	if( ( iSmokeIndex = GetFreeSmokeEffect() )==(-1) )
 		return(-1);
 
@@ -338,6 +341,8 @@ INT32 NewSmokeEffect(INT32 sGridNo, UINT16 usItem, INT8 bLevel, SoldierID ubOwne
 	INT32		iSmokeIndex;
 	INT8		bSmokeEffectType = 0;
 
+	if ( coop::ClientSkipsHostLogicAt( "NewSmokeEffect" ) ) return( -1 ); // coop: the host's smoke tiles come as SMOKE
+
 	iSmokeIndex = GetFreeSmokeEffect();
 
 	if (iSmokeIndex == -1)
@@ -470,8 +475,6 @@ void AddSmokeEffectToTile( INT32 iSmokeEffectID, INT8 bType, INT32 sGridNo, INT8
 	MPDebugMsg(tmpMPDbgString);
 #endif
 
-	ANITILE_PARAMS	AniParams;
-	ANITILE					*pAniTile;
 	SMOKEEFFECT	 *pSmoke;
 	BOOLEAN		 fDissipating = FALSE;
 
@@ -493,6 +496,24 @@ void AddSmokeEffectToTile( INT32 iSmokeEffectID, INT8 bType, INT32 sGridNo, INT8
 		gpWorldLevelData[ sGridNo ].ubExtFlags[ bLevel ] |= FromSmokeTypeToWorldFlags( bType );
 		return;
 	}
+
+	// coop: the animation is a function of its own now (no change), a client makes the host's smoke tiles with it
+	CreateSmokeEffectAnimation( bType, sGridNo, bLevel, fDissipating );
+
+	// Set world flags
+	gpWorldLevelData[ sGridNo ].ubExtFlags[ bLevel ] |= FromSmokeTypeToWorldFlags( bType );
+
+	// All done...
+
+	// Re-draw..... :(
+	SetRenderFlags(RENDER_FLAG_FULL);
+}
+
+// coop: AddSmokeEffectToTile's tile animation. uiUserData carries the type and the dissipation (SMOKE_ANIM_TAG; no
+// engine code reads uiUserData of a smoke tile), for the co-op smoke group (Coop/CoopEffects.cpp).
+void CreateSmokeEffectAnimation( INT8 bType, INT32 sGridNo, INT8 bLevel, BOOLEAN fDissipating )
+{
+	ANITILE_PARAMS	AniParams;
 
 	// OK,	Create anitile....
 	memset( &AniParams, 0, sizeof( ANITILE_PARAMS ) );
@@ -636,16 +657,10 @@ void AddSmokeEffectToTile( INT32 iSmokeEffectID, INT8 bType, INT32 sGridNo, INT8
 			break;
 	}
 
+	AniParams.uiUserData = SMOKE_ANIM_TAG( bType, fDissipating ); // coop
+
 	// Create tile...
-	pAniTile = CreateAnimationTile( &AniParams );
-
-	// Set world flags
-	gpWorldLevelData[ sGridNo ].ubExtFlags[ bLevel ] |= FromSmokeTypeToWorldFlags( bType );
-
-	// All done...
-
-	// Re-draw..... :(
-	SetRenderFlags(RENDER_FLAG_FULL);
+	CreateAnimationTile( &AniParams );
 }
 
 void RemoveSmokeEffectFromTile( INT32 sGridNo, INT8 bLevel )
@@ -695,6 +710,8 @@ void DecaySmokeEffects( UINT32 uiTime )
 	BOOLEAN fSpreadEffect;
 	INT8	bLevel;
 	UINT16	usNumUpdates = 1;
+
+	if ( coop::ClientSkipsHostLogicAt( "DecaySmokeEffects" ) ) return; // coop: the host's smoke tiles come as SMOKE
 
 	for ( cnt = 0; cnt < guiNumMercSlots; ++cnt )
 	{

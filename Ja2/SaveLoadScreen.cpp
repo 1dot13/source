@@ -37,6 +37,7 @@
 #include "FileMan.h"
 #include <vfs/Core/vfs.h>
 #include <vfs/Core/vfs_file_raii.h>
+#include "Coop.h" // coop
 
 #ifdef JA2UB
 #include "LuaInitNPCs.h"
@@ -1293,6 +1294,7 @@ void SaveLoadGameNumber( INT32 bSaveGameID )
 	}
 	else
 	{
+		if ( coop::ClientRefusesLoad() ) return; // coop
 		//Check to see if the save game headers are the same
 		ubRetVal = CompareSaveGameVersion( bSaveGameID );
 		if( ubRetVal != SLS_HEADER_OK )
@@ -2741,6 +2743,7 @@ BOOLEAN DoQuickSave()
 
 BOOLEAN DoQuickLoad()
 {
+	if ( coop::ClientRefusesLoad() ) return( FALSE ); // coop
 	//Build the save game array
 	InitSaveGameArray();
 

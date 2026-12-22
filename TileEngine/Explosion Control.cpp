@@ -53,6 +53,7 @@
 #include "ub_config.h"
 #include <algorithm>
 #endif
+#include "Coop.h" // coop
 
 
 //forward declarations of common classes to eliminate includes
@@ -258,6 +259,8 @@ void InternalIgniteExplosion( SoldierID ubOwner, INT16 sX, INT16 sY, INT16 sZ, I
 
 	EXPLOSION_PARAMS ExpParams ;
 
+	if ( coop::ClientSkipsHostLogicAt( "InternalIgniteExplosion" ) ) return; // coop: the host's explosion comes as EXPLOSION
+
 	// Callahan start
 	// Double check that we are using an explosive!
 	// Check if there is an explosive or an attacker
@@ -437,6 +440,8 @@ void GenerateExplosion( EXPLOSION_PARAMS *pExpParams )
 		pExplosion->fAllocated = TRUE;
 		pExplosion->iID = iIndex;
 
+		coop::ExplosionGenerated( iIndex ); // coop: the host sends EXPLOSION (its display part)
+
 		GenerateExplosionFromExplosionPointer( pExplosion );
 	}
 
@@ -535,7 +540,7 @@ void GenerateExplosionFromExplosionPointer( EXPLOSIONTYPE *pExplosion )
 
 	// A little safety here, for just in case.	If it fails to create an explosion tile, don't increase the attack busy count.
 	// But if it succeeds, do it here.	Don't futz with the count in other locations when it can be centralized!
-	if (CreateAnimationTile( &AniParams ) )
+	if (CreateAnimationTile( &AniParams ) && !coop::ClientSkipsHostLogic() ) // coop: attack busy is the host's (its end is gated too)
 	{
 		gTacticalStatus.ubAttackBusyCount++;
 		DebugAttackBusy( String( "Explosion started.	Incrementing attack busy, now %d\n", gTacticalStatus.ubAttackBusyCount ) );
@@ -2429,6 +2434,8 @@ BOOLEAN ExpAffect( INT32 sBombGridNo, INT32 sGridNo, UINT32 uiDist, UINT16 usIte
 					// sevenfm: if no other bomb exists here
 					CheckForBuriedBombsAndRemoveFlags( sGridNo, bLevel );
 				}
+				else
+					coop::WorldItemChanged( pItemPool->iItemIndex ); // coop: the damage to an item that stays goes to the clients
 				pItemPool = pItemPoolNext;
 			}
 
@@ -2921,6 +2928,10 @@ void GetRayStopInfo( UINT32 uiNewSpot, UINT8 ubDir, INT8 bLevel, BOOLEAN fSmokeE
 
 void SpreadEffect( INT32 sGridNo, UINT8 ubRadius, UINT16 usItem, SoldierID ubOwner, BOOLEAN fSubsequent, INT8 bLevel, INT32 iSmokeEffectID, BOOL fFromRemoteClient, BOOL fNewSmokeEffect  )
 {
+	// coop: damage, structures, items, smoke tiles and lights are the host's (HIT, MAP_CHANGE, ITEM_REMOVE, SMOKE,
+	// LIGHTS); a client's load of a save with smoke (LoadSmokeEffectsFromLoadGameFile) would also deal gas damage here.
+	if ( coop::ClientSkipsHostLogicAt( "SpreadEffect" ) ) return; // coop
+
 	if (is_networked && is_client)
 	{
 		SOLDIERTYPE* pAttacker = ubOwner;

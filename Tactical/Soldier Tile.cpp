@@ -24,6 +24,7 @@
 	#include "Text.h"
 	#include "NPC.h"
 	#include "Soldier macros.h"
+#include "Coop.h" // coop
 
 extern UINT8	gubWaitingForAllMercsToExitCode;
 
@@ -478,6 +479,7 @@ BOOLEAN HandleNextTileWaiting( SOLDIERTYPE *pSoldier )
 	SoldierID	ubPerson;
 	UINT8		fFlags = 0;
 
+	if ( coop::ClientSkipsHostLogic() ) return( TRUE ); // coop: a blocked tile is the host's (its STOP and MOVE)
 
 	if ( pSoldier->flags.fDelayedMovement )
 	{
@@ -770,6 +772,7 @@ void SwapMercPositions( SOLDIERTYPE *pSoldier1, SOLDIERTYPE *pSoldier2 )
 		TeleportSoldier( pSoldier1, sGridNo1, TRUE );
 		TeleportSoldier( pSoldier2, sGridNo2, TRUE );
 	}
+	coop::MercsSwapped( pSoldier1, pSoldier2 ); // coop: the host tells the clients both tiles
 }
 
 

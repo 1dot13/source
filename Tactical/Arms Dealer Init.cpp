@@ -1,5 +1,6 @@
 #include <set>
-	#include "types.h"
+	#include "Coop.h"	// coop
+#include "types.h"
 	#include <cstdlib>
 	#include "Arms Dealer Init.h"
 	#include "DEBUG.H"
@@ -306,6 +307,7 @@ void DEALER_SPECIAL_ITEM::ConvertFrom101(OLD_DEALER_ITEM_HEADER_101& header, OLD
 
 void DailyUpdateOfArmsDealersInventory()
 {
+	if ( coop::ShopDefersRestock() ) return; // coop: after the shop that is open
 	// if Gabby has creature blood, start turning it into extra elixir
 	ConvertCreatureBloodToElixir();
 	

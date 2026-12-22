@@ -21,6 +21,7 @@
 #include "connect.h"
 #include "PATHAI.H"
 #include "BufferMan.h"
+#include "Coop.h" // coop
 
 
 //forward declarations of common classes to eliminate includes
@@ -294,6 +295,7 @@ INT32	CreatePhysicalObject( OBJECTTYPE *pGameObj, real dLifeLength, real xPos, r
 	{
 		gTacticalStatus.ubAttackBusyCount++;
 		DebugAttackBusy( String( "@@@@@@@ Increasing attacker busy count..., PHYSICS OBJECT effect started.	Now %d\n", gTacticalStatus.ubAttackBusyCount) );
+		coop::PhysicsObjectCreated( pObject, xPos, yPos, zPos, xForce, yForce, zForce ); // coop: the host sends THROW
 	}
 
 	return( iObjectIndex );
@@ -519,6 +521,12 @@ BOOLEAN	PhysicsUpdateLife( REAL_OBJECT *pObject, real DeltaTime )
 
 		if ( !pObject->fTestObject )
 		{
+			if ( coop::PhysicsObjectEnds( pObject ) ) // coop: host: THROW_END; a client's display copy ends without the impact
+			{
+				PhysicsDeleteObject( pObject );
+				return( FALSE );
+			}
+
 			if ( pObject->iSoundID != NO_SAMPLE )
 			{
 				SoundStop( pObject->iSoundID );
@@ -769,6 +777,7 @@ void PhysicsDeleteObject( REAL_OBJECT *pObject )
 			RemoveShadowFromLevelNode( pObject->sLevelNodeGridNo, pObject->pShadow );
 		}
 
+		coop::PhysicsObjectDeleted( pObject ); // coop: host: THROW_END if not sent yet; client: forget the copy
 
 		RemoveObjectSlot( pObject->iID );
 	}
@@ -1112,7 +1121,7 @@ BOOLEAN	PhysicsCheckForCollisions( REAL_OBJECT *pObject, INT32 *piCollisionID )
 					AniParams.uiFlags							= ANITILE_FORWARD;
 
 					// sevenfm: explosion animation only for normal, stun and flashbang type explosives
-					if (pObject->ubActionCode == THROW_ARM_ITEM &&
+					if (pObject->ubActionCode == THROW_ARM_ITEM && !coop::PhysicsDisplayCopy( pObject ) && // coop: the host's explosion comes as EXPLOSION
 						(Item[pObject->Obj.usItem].usItemClass & IC_EXPLOSV) &&
 						(Explosive[Item[pObject->Obj.usItem].ubClassIndex].ubType == EXPLOSV_NORMAL ||
 						Explosive[Item[pObject->Obj.usItem].ubClassIndex].ubType == EXPLOSV_STUN ||
@@ -2437,7 +2446,7 @@ void CalculateLaunchItemParamsForThrow( SOLDIERTYPE *pSoldier, INT32 sGridNo, UI
 BOOLEAN CheckForCatcher( REAL_OBJECT *pObject, UINT16 usStructureID )
 {
 	// Do we want to catch?
-	if ( pObject->fTestObject ==	NO_TEST_OBJECT )
+	if ( pObject->fTestObject ==	NO_TEST_OBJECT && !coop::PhysicsDisplayCopy( pObject ) ) // coop: the host's catch
 	{
 		if ( pObject->ubActionCode == THROW_TARGET_MERC_CATCH )
 		{
@@ -2466,7 +2475,7 @@ void CheckForObjectHittingMerc( REAL_OBJECT *pObject, UINT16 usStructureID )
 	INT16		sDamage, sBreath;
 
 	// Do we want to catch?
-	if ( pObject->fTestObject ==	NO_TEST_OBJECT )
+	if ( pObject->fTestObject ==	NO_TEST_OBJECT && !coop::PhysicsDisplayCopy( pObject ) ) // coop: the host's hit (HIT)
 	{
 		// Is it a guy?
 		if ( usStructureID < INVALID_STRUCTURE_ID )
@@ -2501,7 +2510,7 @@ BOOLEAN CheckForCatchObject( REAL_OBJECT *pObject )
 	UINT32			uiSpacesAway;
 
 	// Do we want to catch?
-	if ( pObject->fTestObject ==	NO_TEST_OBJECT )
+	if ( pObject->fTestObject ==	NO_TEST_OBJECT && !coop::PhysicsDisplayCopy( pObject ) ) // coop: the host's catch
 	{
 		if ( pObject->ubActionCode == THROW_TARGET_MERC_CATCH )
 		{

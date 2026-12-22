@@ -117,6 +117,7 @@
 /////////////////////////////////////////////////////
 #include <language.hpp>
 #include "worldman.h"
+#include "Coop.h" // coop
 
 #ifdef JA2UB
 #include "Ja25 Strategic Ai.h"
@@ -4919,6 +4920,9 @@ BOOLEAN SaveGame( int ubSaveGameID, STR16 pGameDesc )
 	//UINT8		saveDir[100];
 	BOOLEAN	fPausedStateBeforeSaving = gfGamePaused;
 	BOOLEAN	fLockPauseStateBeforeSaving = gfLockPauseState;
+
+	if ( coop::ClientRefusesSave() ) return( FALSE ); // coop: a client does not save the host's game
+	coop::HostBeforeSave( ubSaveGameID ); // coop: a real save: the players' held items back into their mercs
 	INT32		iSaveLoadGameMessageBoxID = -1;
 	UINT16	usPosX, usActualWidth, usActualHeight;
 	BOOLEAN fWePausedIt = FALSE;
@@ -7858,6 +7862,10 @@ BOOLEAN LoadSavedGame( int ubSavedGameID )
 	InitAI();
 
 	//Update the mercs in the sector with the new soldier info
+	// coop: not for a client's sync taken during the host's merc placement: the host has no merc in
+	// the world then (EnterSector skips PrepareLoadedSector), and putting one on a tile turns its edge code into
+	// INSERTION_CODE_GRIDNO (SetSoldierGridNo), which the placement screen cannot use
+	if ( !coop::PlacementAfterLoad() )
 	UpdateMercsInSector( gWorldSectorX, gWorldSectorY, gbWorldSectorZ );
 
 	//ReconnectSchedules();
@@ -9507,6 +9515,7 @@ BOOLEAN LoadWatchedLocsFromSavedGame(CHAR8** ppBuffer)
 
 void CreateSavedGameFileNameFromNumber( UINT8 ubSaveGameID, STR pzNewFileName )
 {
+	if ( coop::SaveFileName( ubSaveGameID, gSaveDir, pzNewFileName ) ) return; // coop
 	//if we are creating the QuickSave file
 	if( ubSaveGameID == 0 )
 	{

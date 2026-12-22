@@ -852,27 +852,14 @@ DebugMsg (TOPIC_JA2,DBG_LEVEL_3,"Militia2");
 	// get total cost
 	if (ubMilitiaType == TOWN_MILITIA) // Garrison
 	{
-		// If Regulars are maxed, and Elites are allowed, calculate cost to upgrade Regular->Elite
-		if (IsMilitiaTrainableFromSoldiersSectorMaxed( pSoldier, REGULAR_MILITIA )
-		&& (gGameExternalOptions.gfTrainVeteranMilitia)
-		&& (GetWorldDay( ) >= gGameExternalOptions.guiTrainVeteranMilitiaDelay))
-		{
-			giTotalCostOfTraining = (iMilitiaTrainingCost*gGameExternalOptions.iVeteranCostModifier) * iNumberOfSectors;
-			Assert( giTotalCostOfTraining > 0 );
+		// coop: the price lines moved unchanged into MilitiaTrainingCost (a co-op client's box and the host's check use it)
+		BOOLEAN fPromotingGreen = FALSE, fPromotingRegular = FALSE;
+		giTotalCostOfTraining = MilitiaTrainingCost( pSoldier, iNumberOfSectors, &fPromotingGreen, &fPromotingRegular );
+		Assert( giTotalCostOfTraining > 0 );
+		if ( fPromotingRegular )
 			gfAreWePromotingRegular = TRUE;
-		}
-		else if (IsMilitiaTrainableFromSoldiersSectorMaxed( pSoldier, GREEN_MILITIA ))
-		{
-			giTotalCostOfTraining = (iMilitiaTrainingCost*gGameExternalOptions.iRegularCostModifier) * iNumberOfSectors;
-			Assert( giTotalCostOfTraining > 0 );
+		if ( fPromotingGreen )
 			gfAreWePromotingGreen = TRUE;
-		}
-		// Normal training.
-		else
-		{
-			giTotalCostOfTraining = iMilitiaTrainingCost * iNumberOfSectors;
-			Assert( giTotalCostOfTraining > 0 );
-		}
 	}
 
 	gfYesNoPromptIsForContinue = FALSE;
@@ -1672,6 +1659,39 @@ DebugMsg (TOPIC_JA2,DBG_LEVEL_3,"Militia6");
 
 	// reset done flags
 	ResetDoneFlagForAllMilitiaTrainersInSector( ubSector, ubMilitiaType );
+}
+
+// coop: see Town Militia.h. The lines HandleInterfaceMessageForCostOfTrainingMilitia had for the price, unchanged; the
+// promotion flags are returned instead of set.
+INT32 MilitiaTrainingCost( SOLDIERTYPE *pSoldier, INT32 iNumberOfSectors, BOOLEAN *pfPromotingGreen, BOOLEAN *pfPromotingRegular )
+{
+	INT32 iMilitiaTrainingCost = gGameExternalOptions.iMilitiaTrainingCost * RebelCommand::GetMilitiaTrainingCostModifier();
+
+	*pfPromotingGreen = FALSE;
+	*pfPromotingRegular = FALSE;
+	// If Regulars are maxed, and Elites are allowed, calculate cost to upgrade Regular->Elite
+	if (IsMilitiaTrainableFromSoldiersSectorMaxed( pSoldier, REGULAR_MILITIA )
+	&& (gGameExternalOptions.gfTrainVeteranMilitia)
+	&& (GetWorldDay( ) >= gGameExternalOptions.guiTrainVeteranMilitiaDelay))
+	{
+		*pfPromotingRegular = TRUE;
+		return (iMilitiaTrainingCost*gGameExternalOptions.iVeteranCostModifier) * iNumberOfSectors;
+	}
+	else if (IsMilitiaTrainableFromSoldiersSectorMaxed( pSoldier, GREEN_MILITIA ))
+	{
+		*pfPromotingGreen = TRUE;
+		return (iMilitiaTrainingCost*gGameExternalOptions.iRegularCostModifier) * iNumberOfSectors;
+	}
+	// Normal training.
+	return iMilitiaTrainingCost * iNumberOfSectors;
+}
+
+// coop: see Town Militia.h. PayForTrainingInSector's payment with the amount given (no promotion globals).
+void PayForMilitiaTrainingInSector( UINT8 ubSector, INT32 iCost )
+{
+	SectorInfo[ ubSector ].fMilitiaTrainingPaid = TRUE;
+	AddTransactionToPlayersBook( TRAIN_TOWN_MILITIA, ubSector, GetWorldTotalMin(), -iCost );
+	ResetDoneFlagForAllMilitiaTrainersInSector( ubSector, TOWN_MILITIA );
 }
 
 void ResetDoneFlagForAllMilitiaTrainersInSector( UINT8 ubSector, UINT8 ubMilitiaType )

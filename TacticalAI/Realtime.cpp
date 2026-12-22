@@ -16,6 +16,7 @@
 #include "Plan.h"
 #include "PlanFactoryLibrary.h"
 #include "AbstractPlanFactory.h"
+#include "Coop.h" // coop
 
 
 UINT16 RealtimeDelay( SOLDIERTYPE * pSoldier )
@@ -187,7 +188,7 @@ void RTHandleAI( SOLDIERTYPE * pSoldier )
 				pSoldier->aiData.bNextTargetLevel = 0;
 				pSoldier->iNextActionSpecialData = 0;
 
-				if (!(gTacticalStatus.uiFlags & ENGAGED_IN_CONV))
+				if (!coop::AIStopsForConversation( pSoldier )) // coop: only neutral soldiers stop for a talk
 				{
                     if(!pSoldier->ai_masterplan_) // if the Soldier has no plan, create one
                     {

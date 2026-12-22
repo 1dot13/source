@@ -101,6 +101,7 @@
 #include "End Game.h"
 #include "ub_config.h"
 #endif
+#include "Coop.h" // coop
 
 //forward declarations of common classes to eliminate includes
 class OBJECTTYPE;
@@ -1071,6 +1072,8 @@ INT32 EnterLaptop()
 			RemoveBookmark( REBELCOMMAND_BOOKMARK );
 	}
 
+	SetBookMark( COOP_BOOKMARK ); // coop: the Co-op site (also opens co-op), kept out of saves
+
 	LoadLoadPending( );
 
 	DrawDeskTopBackground( );
@@ -1207,6 +1210,7 @@ void ExitLaptop()
 
 	//close the laptop library
 //	CloseLibrary( LIBRARY_LAPTOP );
+	coop::LaptopLeft(); // coop: the laptop's own pause is over
 	//pause the game because we dont want time to advance in the laptop
 	UnPauseGame();
 #ifdef JA2UB
@@ -1518,6 +1522,9 @@ void RenderLaptop()
 			RenderFacilityProduction();
 			break;
 
+		case LAPTOP_MODE_COOP: // coop
+			coop::LobbyRender();
+			break;
 		case LAPTOP_MODE_REBEL_COMMAND:
 			RebelCommand::RenderWebsite();
 			break;
@@ -2001,6 +2008,9 @@ void EnterNewLaptopMode()
 			EnterFacilityProduction();
 			break;
 
+		case LAPTOP_MODE_COOP: // coop
+			coop::LobbyEnter();
+			break;
 		case LAPTOP_MODE_REBEL_COMMAND:
 			RebelCommand::EnterWebsite();
 			break;
@@ -2300,6 +2310,9 @@ void HandleLapTopHandles()
 			HandleFacilityProduction();
 			break;
 
+		case LAPTOP_MODE_COOP: // coop
+			coop::LobbyHandle();
+			break;
 		case LAPTOP_MODE_REBEL_COMMAND:
 			RebelCommand::HandleWebsite();
 			break;
@@ -2451,10 +2464,18 @@ UINT32 LaptopScreenHandle()
 
 	RestoreBackgroundRects();
 
+	// coop: the host's laptop with the clock running while others play tactical; a panel or
+	// box of the world takes the host to the map screen first
+	if ( coop::LaptopFrame() && !fExitingLaptopFlag )
+	{
+		guiExitScreen = MAP_SCREEN;
+		if ( HandleExit( ) )
+			fExitingLaptopFlag = TRUE;
+	}
 	// handle animated cursors
 	HandleAnimatedCursors( );
 	// Deque all game events
-	DequeAllGameEvents( TRUE );
+	coop::HostDequeGameEvents(); // coop: DequeAllGameEvents( TRUE ), muted on the away host
 
 	// handle sub sites..like BR Guns, BR Ammo, Armour, Misc...for WW Wait..since they are not true sub pages
 	// and are not individual sites
@@ -2507,7 +2528,7 @@ UINT32 LaptopScreenHandle()
 
 
 	// are we about to leave laptop
-	if( fExitingLaptopFlag )
+	if( fExitingLaptopFlag && !coop::ClientRefusesLaptopExit() ) // coop
 	{
 		if( fLoadPendingFlag == TRUE )
 		{
@@ -2604,6 +2625,7 @@ UINT32 LaptopScreenHandle()
 
 	PrintNumberOnTeam( );
 	DisplayTaskBarIcons();
+	coop::LaptopAlertDraw(); // coop: the alert strip of a client away from tactical
 
 	// handle if we are maximizing a program from a minimized state or vice versa
 	HandleSlidingTitleBar( );
@@ -2906,6 +2928,9 @@ UINT32 ExitLaptopMode(UINT32 uiMode)
 			ExitFacilityProduction();
 			break;
 
+		case LAPTOP_MODE_COOP: // coop
+			coop::LobbyExit();
+			break;
 		case LAPTOP_MODE_REBEL_COMMAND:
 			RebelCommand::ExitWebsite();
 			break;
@@ -3112,7 +3137,7 @@ BOOLEAN LeaveLapTopScreen( void )
 
 		if( gfAtLeastOneMercWasHired == TRUE )
 		{
-			if( LaptopSaveInfo.gfNewGameLaptop )
+			if( LaptopSaveInfo.gfNewGameLaptop && !coop::ClientSkipsHostLogicAt( "LeaveLapTopScreen: InitNewGame" ) ) // coop
 			{
 				LaptopSaveInfo.gfNewGameLaptop = FALSE;
 				fExitingLaptopFlag = TRUE;
@@ -3252,6 +3277,7 @@ BOOLEAN HandleExit( void )
 		// Set an event to send this email ( day 2 8:00-12:00 )
 		if( ( LaptopSaveInfo.fIMPCompletedFlag == FALSE ) && ( LaptopSaveInfo.fSentImpWarningAlready == FALSE ) )
 		{
+			if ( !coop::ClientSkipsHostLogicAt( "HandleExit: IMP reminder event" ) ) // coop: a host event
 			AddFutureDayStrategicEvent( EVENT_HAVENT_MADE_IMP_CHARACTER_EMAIL, (8 + Random(4) ) * 60, 0, 1 );
 
 /*
@@ -3883,6 +3909,9 @@ void SetBookMark(INT32 iBookId)
 {
 	// find first empty spot, set to iBookId
 	INT32 iCounter=0;
+
+	if ( coop::ClientSkipsHostLogicAt( "SetBookMark" ) ) // coop: bookmarks are the host's
+		return;
 	if(iBookId!=-2)
 	{
 		while(LaptopSaveInfo.iBookMarkList[iCounter]!=-1)
@@ -4031,9 +4060,9 @@ void DisplayBookMarks( void )
 			SetFontBackground( FONT_BLACK );
 		}
 		
-		FindFontCenterCoordinates(BOOK_X + 3, (UINT16)(BOOK_TOP_Y+2+(iCounter*( BOOK_HEIGHT + 6 ) ) + 6),BOOK_WIDTH - 3,BOOK_HEIGHT+6, pBookMarkStrings[ LaptopSaveInfo.iBookMarkList[iCounter-1] ] , BOOK_FONT, &sX, &sY );
+		FindFontCenterCoordinates(BOOK_X + 3, (UINT16)(BOOK_TOP_Y+2+(iCounter*( BOOK_HEIGHT + 6 ) ) + 6),BOOK_WIDTH - 3,BOOK_HEIGHT+6, coop::LobbyBookmarkText( LaptopSaveInfo.iBookMarkList[iCounter-1], pBookMarkStrings ) , BOOK_FONT, &sX, &sY ); // coop
 
-		mprintf(sX, sY,pBookMarkStrings[ LaptopSaveInfo.iBookMarkList[iCounter-1] ] );
+		mprintf(sX, sY,coop::LobbyBookmarkText( LaptopSaveInfo.iBookMarkList[iCounter-1], pBookMarkStrings ) ); // coop
 		++iCounter;
 	}
 
@@ -4254,11 +4283,23 @@ void BookmarkCallBack(MOUSE_REGION * pRegion, INT32 iReason )
 
 void GoToWebPage(INT32 iPageId )
 {
+	// coop: the Co-op site works also while UB's laptop web is broken (it is not a web site of the game world)
+	if ( iPageId == COOP_BOOKMARK )
+	{
+		guiCurrentWWWMode = LAPTOP_MODE_COOP;
+		guiCurrentLaptopMode = LAPTOP_MODE_COOP;
+		fLoadPendingFlag = TRUE;
+		fFastLoadFlag = TRUE;
+		return;
+	}
 #ifdef JA2UB
 	//if the laptop is broken
 	if( (gubQuest[ QUEST_FIX_LAPTOP ] != QUESTINPROGRESS) || (gGameUBOptions.LaptopQuestEnabled != TRUE) )
 {
 #endif
+	// coop: these pages change state a client neither mirrors nor sends
+	if ( ( iPageId == WHO_BOOKMARK || iPageId == PMC_BOOKMARK || iPageId == MILITIAROSTER_BOOKMARK || iPageId == INTELMARKET_BOOKMARK ||
+		iPageId == PRODUCTION_BOOKMARK || iPageId == REBELCOMMAND_BOOKMARK ) && coop::ClientNotYet( "This web site" ) ) return;
 	switch(iPageId)
 	{
 		case AIM_BOOKMARK:
@@ -6636,7 +6677,9 @@ BOOLEAN RenderWWWProgramTitleBar( void )
 	{
 		iIndex = guiCurrentLaptopMode - LAPTOP_MODE_WWW-1;
 
-		if( iIndex >= 33 && iIndex <= 36 )
+		if ( guiCurrentLaptopMode == LAPTOP_MODE_COOP ) // coop: no entry in pWebPagesTitles
+			swprintf( sString, L"%s - %s", pWebTitle[0], coop::LobbyTitle() );
+		else if( iIndex >= 33 && iIndex <= 36 )
 		{
 			swprintf( sTemp, pWebPagesTitles[ iIndex ], pCountryNames[COUNTRY_NAME] );
 			swprintf( sString, L"%s - %s", pWebTitle[0], sTemp );
@@ -7141,7 +7184,11 @@ BOOLEAN SaveLaptopInfoToSavedGame( HWFILE hFile )
 	UINT32	uiSize;
 
 	// Save The laptop information
-	FileWrite( hFile, &LaptopSaveInfo, sizeof( LaptopSaveInfoStruct ), &uiNumBytesWritten );
+	// coop: without the Co-op bookmark (an exe without co-op has no text for its id)
+	LaptopSaveInfoStruct *pSaveInfo = new LaptopSaveInfoStruct( LaptopSaveInfo );
+	coop::LobbyBookmarksForSave( pSaveInfo->iBookMarkList, MAX_BOOKMARKS );
+	FileWrite( hFile, pSaveInfo, sizeof( LaptopSaveInfoStruct ), &uiNumBytesWritten );
+	delete pSaveInfo;
 	if( uiNumBytesWritten != sizeof( LaptopSaveInfoStruct ) )
 	{
 		return(FALSE);
@@ -7280,6 +7327,9 @@ static_assert(TEXT_NUM_LAPTOP_BN_BOOKMARK_TEXT == BOOKMARK_TEXT_ASSOCIATION_OF_I
 
 void CreateBookMarkHelpText( MOUSE_REGION *pRegion, UINT32 uiBookMarkID )
 {
+	if ( uiBookMarkID == COOP_BOOKMARK ) // coop
+		SetRegionFastHelpText( pRegion, coop::LobbyBookmarkHelp() );
+	else
 	SetRegionFastHelpText( pRegion, gzLaptopHelpText[ BOOKMARK_TEXT_ASSOCIATION_OF_INTERNATION_MERCENARIES + uiBookMarkID ] );
 }
 

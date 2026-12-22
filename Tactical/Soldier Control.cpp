@@ -1,6 +1,7 @@
 #include "Soldier Functions.h"
 #include <wchar.h>
 #include <stdio.h>
+#include <intrin.h> // coop: _ReturnAddress (EVENT_StopMerc diagnostic)
 #include <string.h>
 #include "WCheck.h"
 #include "stdlib.h"
@@ -133,6 +134,7 @@ extern BOOLEAN gfShiftBombPlant;
 
 #define		MIN_SUBSEQUENT_SNDS_DELAY									2000
 #include "connect.h"
+#include "Coop.h" // coop
 
 extern void TeleportSelectedSoldier( void );
 extern BOOLEAN AddSoldierToSectorNoCalculateDirectionUseAnimation( UINT16 ubID, UINT16 usAnimState, UINT16 usAnimCode );
@@ -4232,6 +4234,7 @@ BOOLEAN SOLDIERTYPE::EVENT_InitNewSoldierAnim( UINT16 usNewState, UINT16 usStart
 	{
 		if ( uiNewAnimFlags & ANIM_ATTACK ) {
 			gTacticalStatus.ubAttackBusyCount++;
+			coop::AttackStarts( this ); // coop: who acts, for the attack's end
 			DebugAttackBusy( String( "**** Attack animation transfer to %s for %d.\nABC now %d\n", gAnimControl[usNewState].zAnimStr, this->ubID.i, gTacticalStatus.ubAttackBusyCount ) );
 		} else if (uiOldAnimFlags & ANIM_ATTACK || this->flags.fChangingStanceDueToSuppression ) {
 			DebugAttackBusy( String( "**** Transfer to %s for %d.\n", gAnimControl[usNewState].zAnimStr, this->ubID.i ) );
@@ -4303,6 +4306,8 @@ BOOLEAN SOLDIERTYPE::EVENT_InitNewSoldierAnim( UINT16 usNewState, UINT16 usStart
 
 	// Reset counters
 	RESETTIMECOUNTER( this->timeCounters.UpdateCounter, this->sAniDelay );
+
+	coop::AnimChanged( this ); // coop
 
 	// Adjust to new animation frame ( the first one )
 	AdjustToNextAnimationFrame( this );
@@ -6071,10 +6076,12 @@ void SOLDIERTYPE::EVENT_SoldierGotHit( UINT16 usWeaponIndex, INT16 sDamage, INT1
 	}
 
 	// IAN ADDED THIS SAT JUNE 14th : HAVE TO SHOW VICTIM!
-	if ( gTacticalStatus.uiFlags & TURNBASED && (gTacticalStatus.uiFlags & INCOMBAT) && this->bVisible != -1 && this->bTeam == gbPlayerNum )
+	if ( gTacticalStatus.uiFlags & TURNBASED && (gTacticalStatus.uiFlags & INCOMBAT) && this->bVisible != -1 && this->bTeam == gbPlayerNum &&
+		!coop::MercCamera( this, coop::CAM_LOCATE_SOLDIER, (UINT16)this->ubID, this->sGridNo, DONTSETLOCATOR ) ) // coop: the victim's player's camera
 		LocateSoldier( this->ubID, DONTSETLOCATOR );
 
 
+	coop::HitShown( this, usWeaponIndex ); // coop
 	if ( Item[usWeaponIndex].usItemClass & IC_BLADE )
 	{
 		PlayJA2Sample( (UINT32)(KNIFE_IMPACT), RATE_11025, SoundVolume( MIDVOLUME, this->sGridNo ), 1, SoundDir( this->sGridNo ) );
@@ -6939,7 +6946,10 @@ BOOLEAN SOLDIERTYPE::EVENT_InternalGetNewSoldierPath( INT32 sDestGridNo, UINT16 
 	BOOLEAN						fAdvancePath = TRUE;
 	UINT8							fFlags = 0;
 
+	{ BOOLEAN fCoopResult; if ( coop::NewPath( this, sDestGridNo, usMovementAnim, fFromUI, fForceRestartAnim, fCoopResult, _ReturnAddress() ) ) return( fCoopResult ); } // coop
+
 	//shadooow: if collapsed and enough breath, get up first and wait for new input
+
 	if (this->bCollapsed && this->bBreath >= OKBREATH)
 	{
 		this->BeginSoldierGetup();
@@ -7640,6 +7650,8 @@ void SOLDIERTYPE::EVENT_SetSoldierDirection( UINT16	usNewDirection )
 	// Flugente: only update flashlights if we changed our direction
 	if ( fNew )
 		this->HandleFlashLights( );
+
+	if ( fNew ) coop::DirectionChanged( this ); // coop
 }
 
 
@@ -8740,6 +8752,7 @@ void AdjustAniSpeed( SOLDIERTYPE *pSoldier )
 	}
 
 	//pSoldier->sAniDelay =1;//for max speed uncomment //ddd
+	pSoldier->sAniDelay = coop::AniDelay( pSoldier, pSoldier->sAniDelay ); // coop: a client matches the host's walk pace
 	RESETTIMECOUNTER( pSoldier->timeCounters.UpdateCounter, pSoldier->sAniDelay );
 }
 
@@ -9402,6 +9415,7 @@ void MoveMercFacingDirection( SOLDIERTYPE *pSoldier, BOOLEAN fReverse, FLOAT dMo
 
 void SOLDIERTYPE::BeginSoldierClimbUpRoof(void)
 {
+	if ( coop::UIClimb( this, coop::CLIMB_ROOF_UP ) ) return; // coop: a client's climb or jump goes to the host
 	//CHRISL: Disable climbing up to a roof while wearing a backpack
 	if (!this->CanClimbWithCurrentBackpack())
 	{
@@ -9495,6 +9509,7 @@ void SOLDIERTYPE::BeginSoldierClimbUpRoof(void)
 
 void SOLDIERTYPE::BeginSoldierClimbFence( void )
 {
+	if ( coop::UIClimb( this, coop::CLIMB_FENCE ) ) return; // coop: a client's climb or jump goes to the host
 	INT8							bDirection;
 
 	// Make sure we hop the correct fence to follow our path!
@@ -9527,6 +9542,7 @@ void SOLDIERTYPE::BeginSoldierClimbFence( void )
 
 void SOLDIERTYPE::BeginSoldierClimbWindow( void )
 {
+	if ( coop::UIClimb( this, coop::CLIMB_WINDOW ) ) return; // coop: a client's climb or jump goes to the host
 	INT8	bDirection;
 
 	// Make sure we hop the correct fence to follow our path!
@@ -9589,6 +9605,7 @@ void SOLDIERTYPE::BeginSoldierClimbWindow( void )
 
 void SOLDIERTYPE::BeginSoldierClimbWall( void )
 {
+	if ( coop::UIClimb( this, coop::CLIMB_WALL ) ) return; // coop: a client's climb or jump goes to the host
 	INT8 bNewDirection;
 	SoldierID ubWhoIsThere;
 
@@ -11126,6 +11143,7 @@ BOOLEAN SOLDIERTYPE::InternalDoMercBattleSound( UINT8 ubBattleSoundID, INT8 bSpe
 
 BOOLEAN SOLDIERTYPE::DoMercBattleSound( UINT8 ubBattleSoundID )
 {
+	if ( !coop::BattleSound( this, ubBattleSoundID ) ) return( FALSE ); // coop: the host's battle sounds go to the clients
 	if ( this->usSkillCooldown[SOLDIER_COOLDOWN_CRYO] )
 		return FALSE;
 
@@ -11142,7 +11160,7 @@ BOOLEAN SOLDIERTYPE::DoMercBattleSound( UINT8 ubBattleSoundID )
 	}
 
 	// OK, queue it up otherwise!
-	TacticalCharacterDialogueWithSpecialEvent( this, 0, DIALOGUE_SPECIAL_EVENT_DO_BATTLE_SND, ubBattleSoundID, 0 );
+	{ coop::LocalSound coopLocal; TacticalCharacterDialogueWithSpecialEvent( this, 0, DIALOGUE_SPECIAL_EVENT_DO_BATTLE_SND, ubBattleSoundID, 0 ); } // coop: sent above already
 
 	return(TRUE);
 }
@@ -11275,6 +11293,7 @@ BOOLEAN SOLDIERTYPE::CheckSoldierHitRoof( void )
 
 void SOLDIERTYPE::BeginSoldierClimbDownRoof(void)
 {
+	if ( coop::UIClimb( this, coop::CLIMB_ROOF_DOWN ) ) return; // coop: a client's climb or jump goes to the host
 	INT8 bNewDirection;
 	SoldierID ubWhoIsThere;
 
@@ -11533,6 +11552,10 @@ void SOLDIERTYPE::MoveMerc( FLOAT dMovementChange, FLOAT dAngle, BOOLEAN fCheckR
 			{
 				dragaborted = true;
 			}
+		}
+		else if ( coop::ClientSkipsHostLogic() )
+		{
+			; // coop: the host moves a corpse, a structure and items (CoopSkills.cpp)
 		}
 		else if ( this->sDragCorpseID >= 0 )
 		{
@@ -13564,12 +13587,14 @@ UINT32 SOLDIERTYPE::SoldierDressWound( SOLDIERTYPE *pVictim, INT16 sKitPts, INT1
 			// display healing done
 			pVictim->flags.fDisplayDamage = TRUE;
 			pVictim->sDamage -= (usLifeReturned / 100);
+			coop::HealShown( pVictim ); // coop
 		}
 		else // this shouldn't even happen, but we still want to have it here for sure
 		{
 			// display healing done
 			pVictim->flags.fDisplayDamage = TRUE;
 			pVictim->sDamage -= (pVictim->stats.bLifeMax - pVictim->stats.bLife);
+			coop::HealShown( pVictim ); // coop
 
 			pVictim->stats.bLife = pVictim->stats.bLifeMax;
 			pVictim->iHealableInjury = 0;
@@ -13943,6 +13968,7 @@ void SOLDIERTYPE::HaultSoldierFromSighting( BOOLEAN fFromSightingEnemy )
 // HUALT EVENT IS USED TO STOP A MERC - NETWORKING SHOULD CHECK / ADJUST TO GRIDNO?
 void SOLDIERTYPE::EVENT_StopMerc( INT32 sGridNo, INT8 bDirection )
 {
+	coop::StopMerc( this, sGridNo, bDirection, _ReturnAddress() ); // coop
 	INT16 sX, sY;
 
 	// MOVE GUY TO GRIDNO--- SHOULD BE THE SAME UNLESS IN MULTIPLAYER
@@ -14005,6 +14031,7 @@ void SOLDIERTYPE::EVENT_StopMerc( INT32 sGridNo, INT8 bDirection )
 
 void SOLDIERTYPE::ReLoadSoldierAnimationDueToHandItemChange( UINT16 usOldItem, UINT16 usNewItem )
 {
+	coop::HandItemAnim( this, usOldItem, usNewItem ); // coop: a client's own change goes to the host (its animation)
 	// DON'T continue aiming!
 	// GOTO STANCE
 	// CHECK FOR AIMING ANIMATIONS
@@ -16145,6 +16172,7 @@ BOOLEAN		SOLDIERTYPE::RecognizeAsCombatant( SoldierID ubTargetID )
 	// do we recognize this guy as an enemy?
 	if ( !pSoldier->SeemsLegit( this->ubID ) )
 	{
+		if ( coop::ClientSkipsHostLogicAt( "RecognizeAsCombatant" ) ) return TRUE; // coop: the host blows the cover (a client's own check of a menu or cursor must not)
 		// aha, he/she's a spy! Blow cover
 		if ( pSoldier->usSoldierFlagMask & (SOLDIER_COVERT_CIV | SOLDIER_COVERT_SOLDIER) )
 		{
@@ -16925,6 +16953,7 @@ void SOLDIERTYPE::TakeNewBombFromInventory( UINT16 usItem )
 //  Flugente: switch hand item for gunsling weapon, or pistol, or knife
 void	SOLDIERTYPE::SwitchWeapons( BOOLEAN fKnife, BOOLEAN fSideArm )
 {
+	if ( coop::UIInvKey( coop::INVKEY_SWITCH_WEAPON, this, fKnife ? 1 : fSideArm ? 2 : 0 ) ) return; // coop: a client's key is a command (CoopInvKeys.cpp)
 	UINT8 pocketsearch, retrieveslot, handobjstorageslot;
 	BOOLEAN handCanMove, searchitemCanMove;
 
@@ -18632,7 +18661,7 @@ BOOLEAN SOLDIERTYPE::OrderArtilleryStrike( UINT32 usSectorNr, INT32 sTargetGridN
 		{
 			ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, New113Message[MSG113_RADIO_JAMMED_NO_COMMUNICATION] );
 
-			PlayJA2SampleFromFile( "Sounds\\radioerror.wav", RATE_11025, SoundVolume( MIDVOLUME, this->sGridNo ), 1, SoundDir( this->sGridNo ) );
+			{ if ( !coop::WorldSound( coop::SAMPLE_RADIO_ERROR, MIDVOLUME, this->sGridNo, "radio" ) ) PlayJA2SampleFromFile( "Sounds\\radioerror.wav", RATE_11025, SoundVolume( MIDVOLUME, this->sGridNo ), 1, SoundDir( this->sGridNo ) ); } // coop: every player hears it
 		}
 
 		return FALSE;
@@ -19044,7 +19073,7 @@ BOOLEAN SOLDIERTYPE::JamCommunications( )
 	usSoldierFlagMask |= SOLDIER_RADIO_OPERATOR_JAMMING;
 
 	// play sound
-	PlayJA2SampleFromFile( "Sounds\\radioerror2.wav", RATE_11025, SoundVolume( MIDVOLUME, this->sGridNo ), 1, SoundDir( this->sGridNo ) );
+	{ if ( !coop::WorldSound( coop::SAMPLE_RADIO_JAM, MIDVOLUME, this->sGridNo, "radio" ) ) PlayJA2SampleFromFile( "Sounds\\radioerror2.wav", RATE_11025, SoundVolume( MIDVOLUME, this->sGridNo ), 1, SoundDir( this->sGridNo ) ); } // coop: every player hears it
 
 	return TRUE;
 }
@@ -19083,7 +19112,7 @@ BOOLEAN SOLDIERTYPE::ScanForJam( )
 	usSoldierFlagMask |= SOLDIER_RADIO_OPERATOR_SCANNING;
 
 	// play sound
-	PlayJA2SampleFromFile( "Sounds\\scan1.wav", RATE_11025, SoundVolume( MIDVOLUME, this->sGridNo ), 1, SoundDir( this->sGridNo ) );
+	{ if ( !coop::WorldSound( coop::SAMPLE_RADIO_SCAN, MIDVOLUME, this->sGridNo, "radio" ) ) PlayJA2SampleFromFile( "Sounds\\scan1.wav", RATE_11025, SoundVolume( MIDVOLUME, this->sGridNo ), 1, SoundDir( this->sGridNo ) ); } // coop: every player hears it
 
 	return TRUE;
 }
@@ -19113,7 +19142,7 @@ BOOLEAN SOLDIERTYPE::RadioListen( )
 	usSoldierFlagMask |= SOLDIER_RADIO_OPERATOR_LISTENING;
 
 	// play sound
-	PlayJA2SampleFromFile( "Sounds\\scan1.wav", RATE_11025, SoundVolume( MIDVOLUME, this->sGridNo ), 1, SoundDir( this->sGridNo ) );
+	{ if ( !coop::WorldSound( coop::SAMPLE_RADIO_SCAN, MIDVOLUME, this->sGridNo, "radio" ) ) PlayJA2SampleFromFile( "Sounds\\scan1.wav", RATE_11025, SoundVolume( MIDVOLUME, this->sGridNo ), 1, SoundDir( this->sGridNo ) ); } // coop: every player hears it
 
 	return TRUE;
 }
@@ -19146,7 +19175,7 @@ BOOLEAN SOLDIERTYPE::RadioCallReinforcements( UINT32 usSector, UINT16 sNumber )
 		ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, New113Message[MSG113_ORDERS_REINFORCEMENTS], this->name, pStr2 );
 
 		// play sound
-		PlayJA2SampleFromFile( "Sounds\\scan1.wav", RATE_11025, SoundVolume( MIDVOLUME, this->sGridNo ), 1, SoundDir( this->sGridNo ) );
+		{ if ( !coop::WorldSound( coop::SAMPLE_RADIO_SCAN, MIDVOLUME, this->sGridNo, "radio" ) ) PlayJA2SampleFromFile( "Sounds\\scan1.wav", RATE_11025, SoundVolume( MIDVOLUME, this->sGridNo ), 1, SoundDir( this->sGridNo ) ); } // coop: every player hears it
 
 		return TRUE;
 	}
@@ -19186,7 +19215,7 @@ SOLDIERTYPE::RadioFail( )
 	{
 		ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, New113Message[MSG113_RADIO_ACTION_FAILED] );
 
-		PlayJA2SampleFromFile( "Sounds\\radioerror.wav", RATE_11025, SoundVolume( MIDVOLUME, this->sGridNo ), 1, SoundDir( this->sGridNo ) );
+		{ if ( !coop::WorldSound( coop::SAMPLE_RADIO_ERROR, MIDVOLUME, this->sGridNo, "radio" ) ) PlayJA2SampleFromFile( "Sounds\\radioerror.wav", RATE_11025, SoundVolume( MIDVOLUME, this->sGridNo ), 1, SoundDir( this->sGridNo ) ); } // coop: every player hears it
 	}
 }
 
@@ -19355,6 +19384,7 @@ BOOLEAN		SOLDIERTYPE::AIDoctorFriend( )
 			// healing done will be displayed the next time the player sees this soldier
 			pSoldier->flags.fDisplayDamage = TRUE;
 			pSoldier->sDamage -= pSoldier->stats.bLife - oldlife;
+			coop::HealShown( pSoldier ); // coop
 
 			// alert both soldiers
 			this->aiData.bAlertStatus = max( this->aiData.bAlertStatus, STATUS_RED );
@@ -19403,6 +19433,7 @@ BOOLEAN		SOLDIERTYPE::AIDoctorSelf( )
 		// healing done will be displayed the next time the player sees this soldier
 		this->flags.fDisplayDamage = TRUE;
 		this->sDamage -= this->stats.bLife - oldlife;
+		coop::HealShown( this ); // coop
 
 		// alert ourself
 		this->aiData.bAlertStatus = max( this->aiData.bAlertStatus, STATUS_RED );
@@ -20749,6 +20780,7 @@ BOOLEAN		SOLDIERTYPE::CanDragStructure(INT32 sGridNo, BOOLEAN fCheckStance)
 
 BOOLEAN		SOLDIERTYPE::IsDragging( bool aStopIfConditionNotSatisfied )
 {
+	if ( coop::ClientSkipsHostLogic() ) return( this->sDragCorpseID >= 0 || this->usDragPersonID != NOBODY || this->sDragGridNo != NOWHERE ); // coop: the host ends a drag (CoopSkills.cpp)
 	if (this->sDragCorpseID >= 0)
 	{
 		if (this->CanDragCorpse(this->sDragCorpseID, TRUE))
@@ -23113,6 +23145,8 @@ void MercStealFromMerc( SOLDIERTYPE *pSoldier, SOLDIERTYPE *pTarget )
 	UINT8	ubDirection;
 
 
+	if ( coop::StealOrder( pSoldier, pTarget ) ) return; // coop: a client's order goes to the host
+
 	// OK, find an adjacent gridno....
 	sGridNo = pTarget->sGridNo;
 
@@ -23218,6 +23252,7 @@ BOOLEAN SOLDIERTYPE::PlayerSoldierStartTalking( SoldierID ubTargetID, BOOLEAN fV
 		this->EVENT_StopMerc( this->sGridNo, this->ubDirection );
 	}
 
+	if ( !coop::TrapMercIsClients( this ) ) // coop: the host player's own menu may be open
 	pTMilitiaSoldier = pTSoldier; //lal
 
 	//lal
@@ -23228,6 +23263,7 @@ BOOLEAN SOLDIERTYPE::PlayerSoldierStartTalking( SoldierID ubTargetID, BOOLEAN fV
 		//lal
 		if ( (pTSoldier->bTeam == MILITIA_TEAM) && (gGameExternalOptions.fAllowTacticalMilitiaCommand == TRUE) && (this->bSide == pTSoldier->bSide) )
 		{
+			if ( coop::TalkMenuToPlayer( this, pTSoldier, coop::TALKMENU_MILITIA ) ) return(FALSE); // coop: a client's merc: its player's menu
 			PopupMilitiaControlMenu( pTSoldier );
 			return(FALSE);
 		}
@@ -23243,6 +23279,7 @@ BOOLEAN SOLDIERTYPE::PlayerSoldierStartTalking( SoldierID ubTargetID, BOOLEAN fV
 					DoMessageBox(MSG_BOX_BASIC_STYLE, Message[STR_ABANDON_FIGHT], GAME_SCREEN, (UINT8)MSG_BOX_FLAG_YESNO, AbandonBoxingDueToSurrenderCallback, NULL);
 					return FALSE;
 				}
+				coop::ActsAsSelected coopSelected( this ); // coop: a client's merc: the box is about it
 				HandleSurrenderOffer( pTSoldier );
 				return(FALSE);
 			}
@@ -23278,6 +23315,7 @@ BOOLEAN SOLDIERTYPE::PlayerSoldierStartTalking( SoldierID ubTargetID, BOOLEAN fV
 				else
 				{
 					DeductPoints( this, sAPCost, 0, UNTRIGGERED_INTERRUPT );
+					if ( !coop::ShopOpens( pTSoldier->sNonNPCTraderID, pTSoldier->ubID, this ) ) // coop: a client's merc: its shop opens there
 					EnterShopKeeperInterfaceScreen_NonNPC( pTSoldier->sNonNPCTraderID, pTSoldier->ubID );
 				}
 
@@ -24774,6 +24812,7 @@ UINT8 RegainDamagedStats( SOLDIERTYPE * pSoldier, UINT16 usAmountRegainedHundred
 /////////////////////////////////////////
 BOOLEAN ResolvePendingInterrupt( SOLDIERTYPE * pSoldier, UINT8 ubInterruptType )
 {
+	INT8 bCoop = coop::InterruptResolve( pSoldier, ubInterruptType ); if ( bCoop >= 0 ) return( bCoop ); // coop: with that soldier's own pending type
 	// real time or not in combat? disable and clear
 	if ( !(gTacticalStatus.uiFlags & TURNBASED) ||
 		 !(gTacticalStatus.uiFlags & INCOMBAT) )
@@ -25771,12 +25810,14 @@ UINT32 VirtualSoldierDressWound( SOLDIERTYPE *pSoldier, SOLDIERTYPE *pVictim, OB
 			// display healing done
 			pVictim->flags.fDisplayDamage = TRUE;
 			pVictim->sDamage -= (iLifeReturned / 100);
+			coop::HealShown( pVictim ); // coop
 		}
 		else // this shouldn't even happen, but we still want to have it here for sure
 		{
 			// display healing done
 			pVictim->flags.fDisplayDamage = TRUE;
 			pVictim->sDamage -= (pVictim->stats.bLifeMax - pVictim->stats.bLife);
+			coop::HealShown( pVictim ); // coop
 
 			pVictim->stats.bLife = pVictim->stats.bLifeMax;
 			pVictim->iHealableInjury = 0;

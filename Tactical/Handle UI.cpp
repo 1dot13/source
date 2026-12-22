@@ -75,6 +75,7 @@
 #include "Keys.h"	// added by silversurfer for door handling from the side
 #include "Cheats.h"
 #include "AIInternals.h"
+#include "Coop.h" // coop
 extern BOOLEAN gubWorldTileInLight[MAX_ALLOWED_WORLD_MAX];
 extern BOOLEAN gubIsCorpseThere[MAX_ALLOWED_WORLD_MAX];
 extern INT32 gubMerkCanSeeThisTile[MAX_ALLOWED_WORLD_MAX];
@@ -1369,6 +1370,8 @@ UINT32 UIHandleEndTurn( UI_EVENT *pUIEvent )
 {
 	CHAR16	zString[128]; 
 
+	if ( coop::UIEndTurn() ) return( GAME_SCREEN ); // coop
+
 	// CANCEL FROM PLANNING MODE!
 	if ( InUIPlanMode( ) )
 	{
@@ -2144,6 +2147,110 @@ UINT32 UIHandleCWait( UI_EVENT *pUIEvent )
 
 // NOTE, ONCE AT THIS FUNCTION, WE HAVE ASSUMED TO HAVE CHECKED FOR ENOUGH APS THROUGH
 // SelectedMercCanAffordMove
+// coop: the interactive tile branch of UIHandleCMoveMerc (below) up to its walk, as a function: the host runs a client's
+// order through it (Coop/CoopWorldCmds.cpp). 0: no way there (the line shown), 1: interacted at once (the merc is there),
+// 2: walk to *psDestGridNo first (*pubDirection: the facing at the object).
+INT8 UIInteractiveTileApproach( SOLDIERTYPE *pSoldier, INT32 sIntTileGridNo, STRUCTURE *pStructure, INT32 *psDestGridNo, UINT8 *pubDirection )
+{
+	INT32		sActionGridNo;
+	INT32		sDestGridNo;
+	UINT8		ubDirection = 0xff;
+
+	sActionGridNo =	FindAdjacentGridEx( pSoldier, sIntTileGridNo, &ubDirection, NULL, FALSE, TRUE );
+	if ( sActionGridNo != -1 )
+	{
+		SetUIBusy( pSoldier->ubID );
+
+		// Set dest gridno
+		sDestGridNo = sActionGridNo;
+
+		// silversurfer: we allow opening unlocked doors from the side so our mercs are not turned into Swiss cheese, hopefully...
+		bool bSideOpenDoor = false;
+
+		// sliding doors have only one action tile so if we want to be able to open them from both ends we need to allow 2 tiles max distance
+		if ( pStructure->fFlags & STRUCTURE_ANYDOOR && PythSpacesAway( pSoldier->sGridNo, sDestGridNo ) <= 2 )
+		{
+			DOOR *pDoor = FindDoorInfoAtGridNo( FindDoorAtGridNoOrAdjacent( sIntTileGridNo ) );
+
+			// Simple doors without properties will not be found by FindDoorInfoAtGridNo. We only allow those and unlocked doors to be opened from the side.
+			if ( !pDoor || (pDoor && !pDoor->fLocked) )
+			{
+				//make sure the merc is actually at the wall and next to the door
+				switch( pStructure->ubWallOrientation )
+				{
+					// orientation NW - SE
+					case INSIDE_TOP_LEFT:
+					case OUTSIDE_TOP_LEFT:
+						// standing south, left of door
+						if ( ( (sDestGridNo - pSoldier->sGridNo) == 1 || (pStructure->fFlags & STRUCTURE_SLIDINGDOOR && (sDestGridNo - pSoldier->sGridNo) == 2) )&& ubDirection == NORTH )
+						{
+							ubDirection = NORTHEAST;
+							bSideOpenDoor = true;
+						} // standing south, right of door
+						else if ( (pSoldier->sGridNo - sDestGridNo) == 1 && ubDirection == NORTH )
+						{
+							ubDirection = NORTHWEST;
+							bSideOpenDoor = true;
+						} // standing north, left of door
+						else if ( (pSoldier->sGridNo - sDestGridNo) == 1 && ubDirection == SOUTH )
+						{
+							ubDirection = SOUTHWEST;
+							bSideOpenDoor = true;
+						} // standing north, right of door
+						else if ( ( (sDestGridNo - pSoldier->sGridNo) == 1 || (pStructure->fFlags & STRUCTURE_SLIDINGDOOR && (sDestGridNo - pSoldier->sGridNo) == 2) ) && ubDirection == SOUTH )
+						{
+							ubDirection = SOUTHEAST;
+							bSideOpenDoor = true;
+						}
+						break;
+					// orientation SW - NE
+					case INSIDE_TOP_RIGHT:
+					case OUTSIDE_TOP_RIGHT:
+						// standing east, left of door
+						if ( (pSoldier->sGridNo - sDestGridNo) == WORLD_COLS && ubDirection == WEST )
+						{
+							ubDirection = NORTHWEST;
+							bSideOpenDoor = true;
+						} // standing east, right of door
+						else if ( ( (sDestGridNo - pSoldier->sGridNo) == WORLD_COLS || (pStructure->fFlags & STRUCTURE_SLIDINGDOOR && (sDestGridNo - pSoldier->sGridNo) == (WORLD_COLS *2)) ) && ubDirection == WEST )
+						{
+							ubDirection = SOUTHWEST;
+							bSideOpenDoor = true;
+						} // standing west, left of door
+						else if ( ( (sDestGridNo - pSoldier->sGridNo) == WORLD_COLS || (pStructure->fFlags & STRUCTURE_SLIDINGDOOR && (sDestGridNo - pSoldier->sGridNo) == (WORLD_COLS *2)) ) && ubDirection == EAST )
+						{
+							ubDirection = SOUTHEAST;
+							bSideOpenDoor = true;
+						} // standing west, right of door
+						else if ( (pSoldier->sGridNo - sDestGridNo) == WORLD_COLS && ubDirection == EAST )
+						{
+							ubDirection = NORTHEAST;
+							bSideOpenDoor = true;
+						}
+						break;
+				}
+			}
+		}
+
+		// check if we are at this location
+		if ( pSoldier->sGridNo == sDestGridNo || bSideOpenDoor )
+		{
+			StartInteractiveObject( sIntTileGridNo, pStructure->usStructureID, pSoldier, ubDirection );
+			InteractWithInteractiveObject( pSoldier, pStructure, ubDirection );
+			return( 1 );
+		}
+	}
+	else
+	{
+		ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, TacticalStr[ NO_PATH ] );
+		return( 0 );
+	}
+
+	*psDestGridNo = sDestGridNo;
+	*pubDirection = ubDirection;
+	return( 2 );
+}
+
 UINT32 UIHandleCMoveMerc( UI_EVENT *pUIEvent )
 {
 	INT32		usMapPos;
@@ -2285,93 +2392,10 @@ UINT32 UIHandleCMoveMerc( UI_EVENT *pUIEvent )
 				// We should not have null here if we are given this flag...
 				if ( pIntTile != NULL )
 				{
-					sActionGridNo =	FindAdjacentGridEx( pSoldier, sIntTileGridNo, &ubDirection, NULL, FALSE, TRUE );
-					if ( sActionGridNo != -1 )
+					if ( coop::UIInteract( pSoldier, sIntTileGridNo, pStructure ) ) return( GAME_SCREEN ); // coop: a client's order goes to the host
+					// coop: the approach is UIInteractiveTileApproach (above; no behaviour change)
+					if ( UIInteractiveTileApproach( pSoldier, sIntTileGridNo, pStructure, &sDestGridNo, &ubDirection ) != 2 )
 					{
-						SetUIBusy( pSoldier->ubID );
-
-						// Set dest gridno
-						sDestGridNo = sActionGridNo;
-
-						// silversurfer: we allow opening unlocked doors from the side so our mercs are not turned into Swiss cheese, hopefully...
-						bool bSideOpenDoor = false;
-
-						// sliding doors have only one action tile so if we want to be able to open them from both ends we need to allow 2 tiles max distance
-						if ( pStructure->fFlags & STRUCTURE_ANYDOOR && PythSpacesAway( pSoldier->sGridNo, sDestGridNo ) <= 2 )
-						{
-							DOOR *pDoor = FindDoorInfoAtGridNo( FindDoorAtGridNoOrAdjacent( sIntTileGridNo ) );
-
-							// Simple doors without properties will not be found by FindDoorInfoAtGridNo. We only allow those and unlocked doors to be opened from the side.
-							if ( !pDoor || (pDoor && !pDoor->fLocked) )
-							{
-								//make sure the merc is actually at the wall and next to the door
-								switch( pStructure->ubWallOrientation )
-								{
-									// orientation NW - SE
-									case INSIDE_TOP_LEFT:
-									case OUTSIDE_TOP_LEFT:
-										// standing south, left of door
-										if ( ( (sDestGridNo - pSoldier->sGridNo) == 1 || (pStructure->fFlags & STRUCTURE_SLIDINGDOOR && (sDestGridNo - pSoldier->sGridNo) == 2) )&& ubDirection == NORTH )
-										{
-											ubDirection = NORTHEAST;
-											bSideOpenDoor = true;
-										} // standing south, right of door
-										else if ( (pSoldier->sGridNo - sDestGridNo) == 1 && ubDirection == NORTH )
-										{
-											ubDirection = NORTHWEST;
-											bSideOpenDoor = true;
-										} // standing north, left of door
-										else if ( (pSoldier->sGridNo - sDestGridNo) == 1 && ubDirection == SOUTH )
-										{
-											ubDirection = SOUTHWEST;
-											bSideOpenDoor = true;
-										} // standing north, right of door
-										else if ( ( (sDestGridNo - pSoldier->sGridNo) == 1 || (pStructure->fFlags & STRUCTURE_SLIDINGDOOR && (sDestGridNo - pSoldier->sGridNo) == 2) ) && ubDirection == SOUTH )
-										{
-											ubDirection = SOUTHEAST;
-											bSideOpenDoor = true;
-										}
-										break;
-									// orientation SW - NE
-									case INSIDE_TOP_RIGHT:
-									case OUTSIDE_TOP_RIGHT:
-										// standing east, left of door
-										if ( (pSoldier->sGridNo - sDestGridNo) == WORLD_COLS && ubDirection == WEST )
-										{
-											ubDirection = NORTHWEST;
-											bSideOpenDoor = true;
-										} // standing east, right of door
-										else if ( ( (sDestGridNo - pSoldier->sGridNo) == WORLD_COLS || (pStructure->fFlags & STRUCTURE_SLIDINGDOOR && (sDestGridNo - pSoldier->sGridNo) == (WORLD_COLS *2)) ) && ubDirection == WEST )
-										{
-											ubDirection = SOUTHWEST;
-											bSideOpenDoor = true;
-										} // standing west, left of door
-										else if ( ( (sDestGridNo - pSoldier->sGridNo) == WORLD_COLS || (pStructure->fFlags & STRUCTURE_SLIDINGDOOR && (sDestGridNo - pSoldier->sGridNo) == (WORLD_COLS *2)) ) && ubDirection == EAST )
-										{
-											ubDirection = SOUTHEAST;
-											bSideOpenDoor = true;
-										} // standing west, right of door
-										else if ( (pSoldier->sGridNo - sDestGridNo) == WORLD_COLS && ubDirection == EAST )
-										{
-											ubDirection = NORTHEAST;
-											bSideOpenDoor = true;
-										}
-										break;
-								}
-							}
-						}
-
-						// check if we are at this location
-						if ( pSoldier->sGridNo == sDestGridNo || bSideOpenDoor )
-						{
-							StartInteractiveObject( sIntTileGridNo, pStructure->usStructureID, pSoldier, ubDirection );
-							InteractWithInteractiveObject( pSoldier, pStructure, ubDirection );
-							return( GAME_SCREEN );
-						}
-					}
-					else
-					{
-						ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, TacticalStr[ NO_PATH ] );
 						return( GAME_SCREEN );
 					}
 				}
@@ -2416,7 +2440,7 @@ UINT32 UIHandleCMoveMerc( UI_EVENT *pUIEvent )
 
 					if ( pSoldier->pathing.usPathDataSize > 5 )
 					{
-						pSoldier->DoMercBattleSound( BATTLE_SOUND_OK1 );
+						{ coop::LocalSound coopLocal; pSoldier->DoMercBattleSound( BATTLE_SOUND_OK1 ); } // coop: local (UI)
 					}
 
 					// HANDLE ANY INTERACTIVE OBJECTS HERE!
@@ -2803,7 +2827,7 @@ void UIHandleMercAttack( SOLDIERTYPE *pSoldier , SOLDIERTYPE *pTargetSoldier, IN
 	OBJECTTYPE* pObj = pSoldier->GetUsedWeapon(&pSoldier->inv[HANDPOS]);
 	usItem  = pSoldier->GetUsedWeaponNumber(&pSoldier->inv[HANDPOS]);
 
-	if ( !(gTacticalStatus.uiFlags & INCOMBAT) && pTargetSoldier && Item[ pSoldier->inv[ HANDPOS ].usItem ].usItemClass & IC_WEAPON )
+	if ( !(gTacticalStatus.uiFlags & INCOMBAT) && pTargetSoldier && Item[ pSoldier->inv[ HANDPOS ].usItem ].usItemClass & IC_WEAPON && !coop::ClientSkipsHostLogic() ) // coop: the host draws (CMD_ATTACK)
 	{
 		if ( NPCFirstDraw( pSoldier, pTargetSoldier ) )
 		{
@@ -2906,6 +2930,8 @@ void UIHandleMercAttack( SOLDIERTYPE *pSoldier , SOLDIERTYPE *pTargetSoldier, IN
 		//	guiPendingOverrideEvent = A_CHANGE_TO_MOVE;
 	}
 
+	if ( coop::UIAttack( pSoldier, pTargetSoldier, sTargetGridNo, bTargetLevel, usMapPos, usItem, pIntNode != NULL && sGridNo == pSoldier->sGridNo && ubItemCursor != AIDCURS && pStructure != NULL ) ) return; // coop
+
 	if (pSoldier->bWeaponMode == WM_ATTACHED_GL || pSoldier->bWeaponMode == WM_ATTACHED_GL_BURST || pSoldier->bWeaponMode == WM_ATTACHED_GL_AUTO )
 	{
 		iHandleReturn = HandleItem( pSoldier, sTargetGridNo, bTargetLevel, GetAttachedGrenadeLauncher(pObj), TRUE );
@@ -2949,30 +2975,46 @@ void AttackRequesterCallback( UINT8 bExitValue )
 }
 
 // SANDRO - added function
+// coop: the surgery answer's blood bag part, out of SurgeryRequesterCallback; the host runs it for a client's doctor
+// (CMD_ITEM_USE). TRUE: a bag was used.
+BOOLEAN SurgeryUseBloodBag( SOLDIERTYPE *pDoctor, SOLDIERTYPE *pPatient )
+{
+	OBJECTTYPE* pObj = pDoctor->GetObjectWithItemFlag( BLOOD_BAG );
+
+	if ( pObj )
+	{
+		// if object is infected, infect the victim
+		if ( ( *pObj )[0]->data.sObjectFlag & INFECTED && gGameExternalOptions.fDiseaseContaminatesItems )
+			pPatient->Infect( 0 );
+
+		pObj->RemoveObjectsFromStack( 1 );
+
+		if ( pObj->ubNumberOfObjects <= 0 )
+		{
+			DeleteObj( pObj );
+		}
+
+		pDoctor->usSoldierFlagMask2 |= SOLDIER_SURGERY_BOOSTED;
+		return TRUE;
+	}
+	return FALSE;
+}
+
+// coop: a client's "yes, with a blood bag": its order (CMD_ITEM_USE) asks the host for the bag (Coop/CoopWorldCmds.cpp)
+BOOLEAN gfRequesterSurgeryBloodBag = FALSE;
+
 void SurgeryRequesterCallback( UINT8 bExitValue )
 {
+	gfRequesterSurgeryBloodBag = FALSE;
 	if ( bExitValue == 1 || bExitValue == MSG_BOX_RETURN_YES )
 	{
 		// Flugente: use up a blood bag if we've requested that and boost surgery
 		if ( bExitValue == 1 )
 		{
-			OBJECTTYPE* pObj = gpRequesterMerc->GetObjectWithItemFlag( BLOOD_BAG );
-
-			if ( pObj )
-			{
-				// if object is infected, infect the victim
-				if ( ( *pObj )[0]->data.sObjectFlag & INFECTED && gGameExternalOptions.fDiseaseContaminatesItems )
-					gpRequesterTargetMerc->Infect( 0 );
-				
-				pObj->RemoveObjectsFromStack( 1 );
-
-				if ( pObj->ubNumberOfObjects <= 0 )
-				{
-					DeleteObj( pObj );
-				}
-
-				gpRequesterMerc->usSoldierFlagMask2 |= SOLDIER_SURGERY_BOOSTED;
-			}
+			if ( coop::ClientSkipsHostLogic() )
+				gfRequesterSurgeryBloodBag = TRUE;		// coop: the host uses the bag of its copy
+			else
+				SurgeryUseBloodBag( gpRequesterMerc, gpRequesterTargetMerc );
 		}
 
 		gTacticalStatus.ubLastRequesterSurgeryTargetID = gpRequesterTargetMerc->ubID;
@@ -3132,6 +3174,7 @@ UINT32 UIHandleAEndAction( UI_EVENT *pUIEvent )
 				ConvertGridNoToXY( usMapPos, &sTargetXPos, &sTargetYPos );
 
 				// UNReady weapon
+				coop::UIWeaponLowered( pSoldier ); // coop
 				pSoldier->SoldierReadyWeapon( sTargetXPos, sTargetYPos, TRUE, FALSE );
 
 				gUITargetReady = FALSE;
@@ -3407,7 +3450,7 @@ BOOLEAN SelectedMercCanAffordAttack( )
 				else
 				{
 					// Play curse....
-					pSoldier->DoMercBattleSound( BATTLE_SOUND_CURSE1 );
+					{ coop::LocalSound coopLocal; pSoldier->DoMercBattleSound( BATTLE_SOUND_CURSE1 ); } // coop: local (UI)
 				}
 			}
 		}
@@ -3845,6 +3888,9 @@ UINT32 UIHandleIETOnTerrain( UI_EVENT *pUIEvent )
 void UIHandleSoldierStanceChange( SoldierID ubSoldierID, INT8	bNewStance )
 {
 	SOLDIERTYPE *pSoldier = ubSoldierID;
+
+	if ( coop::UIStanceChange( ubSoldierID, bNewStance ) ) return; // coop
+
 
 	if( pSoldier->flags.uiStatusFlags & ( SOLDIER_DRIVER | SOLDIER_PASSENGER ) )
 	{
@@ -5419,6 +5465,7 @@ BOOLEAN MakeSoldierTurn( SOLDIERTYPE *pSoldier, INT16 sXPos, INT16 sYPos )
 	INT16							sFacingDir, sAPCost, sAPCostToReady;
 	UINT16							usAnimState;
 	INT32							iBPCpst = 0;
+	{ BOOLEAN fCoopResult; if ( coop::UITurn( pSoldier, sXPos, sYPos, fCoopResult ) ) return( fCoopResult ); } // coop
 
 	// Make sure the merc is not collapsed!
 	if (!(IsValidStance(pSoldier, ANIM_CROUCH) || IsValidStance(pSoldier, ANIM_STAND)) && !( pSoldier->flags.uiStatusFlags & ( SOLDIER_DRIVER | SOLDIER_PASSENGER )))
@@ -5872,6 +5919,8 @@ void EndMultiSoldierSelection( BOOLEAN fAcknowledge )
 		pSoldier = cnt;
 		if ( pSoldier->bActive && pSoldier->bInSector )
 		{
+			if ( !coop::MaySelect( pSoldier->ubID, FALSE ) ) // coop: never part of another player's selection
+				pSoldier->flags.uiStatusFlags &= (~SOLDIER_MULTI_SELECTED );
 			if ( pSoldier->flags.uiStatusFlags & SOLDIER_MULTI_SELECTED )
 			{
 				gTacticalStatus.fAtLeastOneGuyOnMultiSelect = TRUE;
@@ -6193,7 +6242,8 @@ UINT32 UIHandleRubberBandOnTerrain( UI_EVENT *pUIEvent )
 	{
 		pSoldier = cnt;
 		// Check if this guy is OK to control....
-		if ( OK_CONTROLLABLE_MERC( pSoldier ) && !( pSoldier->flags.uiStatusFlags & ( SOLDIER_VEHICLE | SOLDIER_PASSENGER | SOLDIER_DRIVER ) ) )
+		if ( OK_CONTROLLABLE_MERC( pSoldier ) && !( pSoldier->flags.uiStatusFlags & ( SOLDIER_VEHICLE | SOLDIER_PASSENGER | SOLDIER_DRIVER ) ) &&
+			coop::MaySelect( pSoldier->ubID, FALSE ) ) // coop: another player's merc stays out of the rectangle
 		{
 			if ( !_KeyDown( ALT ) )
 			{
@@ -6259,7 +6309,6 @@ UINT32 UIHandleJumpOver( UI_EVENT *pUIEvent )
 {
 	SOLDIERTYPE *pSoldier;
 	INT32 usMapPos;
-	UINT8				ubDirection;
 
 	// Here, first get map screen
 	if ( !GetSoldier( &pSoldier, gusSelectedSoldier )	)
@@ -6277,6 +6326,14 @@ UINT32 UIHandleJumpOver( UI_EVENT *pUIEvent )
 		return( GAME_SCREEN );
 	}
 
+	return( JumpOverTo( pSoldier, usMapPos ) ); // coop: the rest as a function (the host runs a client's jump, CoopWorldCmds.cpp)
+}
+
+UINT32 JumpOverTo( SOLDIERTYPE *pSoldier, INT32 usMapPos ) // coop: no behaviour change
+{
+	UINT8				ubDirection;
+
+	if ( coop::UIClimb( pSoldier, coop::CLIMB_JUMP, usMapPos ) ) return( GAME_SCREEN ); // coop: a client's jump goes to the host
 	SetUIBusy( pSoldier->ubID );
 
 	// OK, Start jumping!
@@ -6479,12 +6536,12 @@ BOOLEAN IsValidTalkableNPC( SoldierID ubSoldierID, BOOLEAN fGive, BOOLEAN fAllow
 }
 
 
-BOOLEAN HandleTalkInit(	)
+// coop: HandleTalkInit's part after its target, as a function: the host runs a client's talk click through it
+// (Coop/CoopTalk.cpp, CMD_TALK START; usMapPos: the target's tile there). No behaviour change.
+BOOLEAN HandleTalkInitFor( SOLDIERTYPE *pSoldier, SOLDIERTYPE *pTSoldier, INT32 usMapPos )
 {
 	INT16						sAPCost;
-	SOLDIERTYPE				*pSoldier, *pTSoldier;
 	UINT32						uiRange;
-	INT32 usMapPos;
 	INT32							sGoodGridNo;
 	UINT8							ubNewDirection;
 	UINT8							ubQuoteNum;
@@ -6492,6 +6549,210 @@ BOOLEAN HandleTalkInit(	)
 	INT32 sActionGridNo;
 	UINT8							ubDirection;
 	UINT32							commandRange; //lal
+	BOOLEAN fCoopRadio; { coop::ActsAsSelected coopSelected( pSoldier ); fCoopRadio = CheckIfRadioIsEquipped(); } // coop: a client's merc: its own radio
+
+
+	if ( pTSoldier->ubID != pSoldier->ubID )
+	{
+		if ( !(( pTSoldier->bTeam == MILITIA_TEAM ) && ( fCoopRadio )) ) //lal // coop
+		{
+			// Check LOS!
+			//if ( !SoldierTo3DLocationLineOfSightTest( pSoldier, pTSoldier->sGridNo,  pTSoldier->pathing.bLevel, 3, TRUE, CALC_FROM_ALL_DIRS ) )
+			if (!SoldierToSoldierLineOfSightTest(pSoldier, pTSoldier, TRUE, CALC_FROM_ALL_DIRS))
+			{
+				if ( pTSoldier->ubProfile != NO_PROFILE )
+				{
+					if (zHiddenNames[pTSoldier->ubProfile].Hidden == TRUE)
+						ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, gzLateLocalizedString[ 45 ], pSoldier->GetName() );
+					else
+						ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, TacticalStr[ NO_LOS_TO_TALK_TARGET ], pSoldier->GetName(), pTSoldier->GetName() );
+				}
+				else
+				{
+					ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, gzLateLocalizedString[ 45 ], pSoldier->GetName() );
+				}
+				return( FALSE );
+			}
+		}
+	}
+
+	if ( pTSoldier->bCollapsed )
+	{
+		ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, gzLateLocalizedString[ 21 ], pTSoldier->GetName() );
+		return( FALSE );
+	}
+
+	// If Q on, turn off.....
+	if ( guiCurrentScreen == DEBUG_SCREEN )
+	{
+		gfExitDebugScreen = TRUE;
+	}
+
+	// ATE: if our own guy...
+	if ( pTSoldier->bTeam == gbPlayerNum && !AM_AN_EPC( pTSoldier ) )
+	{
+		if ( pTSoldier->ubProfile == DIMITRI )
+		{
+			ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, gzLateLocalizedString[ 32 ], pTSoldier->GetName() );
+			return( FALSE );
+		}
+
+		// Randomize quote to use....
+
+		// If buddy had a social trait...
+		if ( gMercProfiles[ pTSoldier->ubProfile ].bAttitude != ATT_NORMAL )
+		{
+			ubDiceRoll = (UINT8)Random( 3 );
+		}
+		else
+		{
+			ubDiceRoll = (UINT8)Random( 2 );
+		}
+
+		// If we are a PC, only use 0
+		if ( pTSoldier->ubWhatKindOfMercAmI == MERC_TYPE__PLAYER_CHARACTER )
+		{
+			ubDiceRoll = 0;
+		}
+
+		switch( ubDiceRoll )
+		{
+		case 0:
+
+			ubQuoteNum = QUOTE_NEGATIVE_COMPANY;
+			break;
+
+		case 1:
+
+			if ( QuoteExp[ pTSoldier->ubProfile ].QuoteExpPassingDislike )
+			{
+				ubQuoteNum = QUOTE_PASSING_DISLIKE;
+			}
+			else
+			{
+				ubQuoteNum = QUOTE_NEGATIVE_COMPANY;
+			}
+			break;
+
+		case 2:
+
+			ubQuoteNum = QUOTE_SOCIAL_TRAIT;
+			break;
+
+		default:
+
+			ubQuoteNum = QUOTE_NEGATIVE_COMPANY;
+			break;
+		}
+#ifdef JA2UB
+// ja25 UB
+#else
+		if ( pTSoldier->ubProfile == IRA )
+		{
+			ubQuoteNum = QUOTE_PASSING_DISLIKE;
+		}
+#endif
+		TacticalCharacterDialogue( pTSoldier, ubQuoteNum );
+
+		return( FALSE );
+	}
+
+	// Check distance
+	uiRange = PythSpacesAway( pSoldier->sGridNo, usMapPos );
+
+	// Double check path
+	if ( GetCivType( pTSoldier ) != CIV_TYPE_NA )
+	{
+		// ATE: If one is already active, just remove it!
+		if ( ShutDownQuoteBoxIfActive( ) )
+		{
+			return( FALSE );
+		}
+	}
+
+	//lal
+	if ( pTSoldier->bTeam == MILITIA_TEAM )
+		commandRange = TACTICAL_RANGE;
+	else
+		commandRange = NPC_TALK_RADIUS;
+
+	if ( ( uiRange > commandRange ) && ( !fCoopRadio ) ) //lal // coop
+	{
+		if( (gTacticalStatus.uiFlags & TURNBASED) && (gTacticalStatus.uiFlags & INCOMBAT) )
+		{
+			return( FALSE );
+		}
+		else
+		{
+			// First get an adjacent gridno....
+			sActionGridNo =	FindAdjacentGridEx( pSoldier, pTSoldier->sGridNo, &ubDirection, NULL, FALSE, TRUE );
+
+			if ( sActionGridNo == -1 )
+			{
+				ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, TacticalStr[ NO_PATH ] );
+				return( FALSE );
+			}
+
+			if ( UIPlotPath( pSoldier, sActionGridNo, NO_COPYROUTE, FALSE, TEMPORARY, (UINT16)pSoldier->usUIMovementMode, NOT_STEALTH, FORWARD, pSoldier->bActionPoints ) == 0 )
+			{
+				ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, TacticalStr[ NO_PATH ] );
+				return( FALSE );
+			}
+
+			// Walk up and talk to buddy....
+			gfNPCCircularDistLimit = TRUE;
+			sGoodGridNo = FindGridNoFromSweetSpotWithStructData( pSoldier, pSoldier->usUIMovementMode, pTSoldier->sGridNo, (NPC_TALK_RADIUS-1), &ubNewDirection, TRUE );
+			gfNPCCircularDistLimit = FALSE;
+
+			// First calculate APs and validate...
+			sAPCost = APBPConstants[AP_TALK];
+			//sAPCost += UIPlotPath( pSoldier, sGoodGridNo, NO_COPYROUTE, FALSE, TEMPORARY, (UINT16)pSoldier->usUIMovementMode, NOT_STEALTH, FORWARD, pSoldier->bActionPoints );
+
+			// Check AP cost...
+			if ( !EnoughPoints( pSoldier, sAPCost, 0, TRUE ) )
+			{
+				return( FALSE );
+			}
+
+			// Now walkup to talk....
+			pSoldier->aiData.ubPendingAction = MERC_TALK;
+			pSoldier->aiData.uiPendingActionData1 = pTSoldier->ubID;
+			pSoldier->aiData.ubPendingActionAnimCount = 0;
+
+			// WALK UP TO DEST FIRST
+			pSoldier->EVENT_InternalGetNewSoldierPath( sGoodGridNo, pSoldier->usUIMovementMode , TRUE , pSoldier->flags.fNoAPToFinishMove );
+
+			return( FALSE );
+		}
+	}
+	else
+	{
+		sAPCost = APBPConstants[AP_TALK];
+
+		// Check AP cost...
+		if ( !EnoughPoints( pSoldier, sAPCost, 0, TRUE ) )
+		{
+			return( FALSE );
+		}
+
+		// OK, startup!
+		pSoldier->PlayerSoldierStartTalking( pTSoldier->ubID, FALSE );
+	}
+
+	if ( GetCivType( pTSoldier ) != CIV_TYPE_NA )
+	{
+		return( FALSE );
+	}
+	else
+	{
+		return( TRUE );
+	}
+}
+
+BOOLEAN HandleTalkInit(	)
+{
+	SOLDIERTYPE				*pSoldier, *pTSoldier;
+	INT32 usMapPos;
 
 	// Get soldier
 	if ( !GetSoldier( &pSoldier, gusSelectedSoldier )	)
@@ -6511,212 +6772,17 @@ BOOLEAN HandleTalkInit(	)
 		if ( IsValidTalkableNPC( gusUIFullTargetID, FALSE, TRUE, FALSE ) )
 		{
 			GetSoldier( &pTSoldier, gusUIFullTargetID );
-
-			if ( pTSoldier->ubID != pSoldier->ubID )
-			{
-				if ( !(( pTSoldier->bTeam == MILITIA_TEAM ) && ( CheckIfRadioIsEquipped() )) ) //lal
-				{
-					// Check LOS!
-					//if ( !SoldierTo3DLocationLineOfSightTest( pSoldier, pTSoldier->sGridNo,  pTSoldier->pathing.bLevel, 3, TRUE, CALC_FROM_ALL_DIRS ) )
-					if (!SoldierToSoldierLineOfSightTest(pSoldier, pTSoldier, TRUE, CALC_FROM_ALL_DIRS))
-					{
-						if ( pTSoldier->ubProfile != NO_PROFILE )
-						{
-							if (zHiddenNames[pTSoldier->ubProfile].Hidden == TRUE)
-								ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, gzLateLocalizedString[ 45 ], pSoldier->GetName() );
-							else
-								ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, TacticalStr[ NO_LOS_TO_TALK_TARGET ], pSoldier->GetName(), pTSoldier->GetName() );
-						}
-						else
-						{
-							ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, gzLateLocalizedString[ 45 ], pSoldier->GetName() );
-						}
-						return( FALSE );
-					}
-				}
-			}
-
-			if ( pTSoldier->bCollapsed )
-			{
-				ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, gzLateLocalizedString[ 21 ], pTSoldier->GetName() );
-				return( FALSE );
-			}
-
-			// If Q on, turn off.....
-			if ( guiCurrentScreen == DEBUG_SCREEN )
-			{
-				gfExitDebugScreen = TRUE;
-			}
-
-			// ATE: if our own guy...
-			if ( pTSoldier->bTeam == gbPlayerNum && !AM_AN_EPC( pTSoldier ) )
-			{
-				if ( pTSoldier->ubProfile == DIMITRI )
-				{
-					ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, gzLateLocalizedString[ 32 ], pTSoldier->GetName() );
-					return( FALSE );
-				}
-
-				// Randomize quote to use....
-
-				// If buddy had a social trait...
-				if ( gMercProfiles[ pTSoldier->ubProfile ].bAttitude != ATT_NORMAL )
-				{
-					ubDiceRoll = (UINT8)Random( 3 );
-				}
-				else
-				{
-					ubDiceRoll = (UINT8)Random( 2 );
-				}
-
-				// If we are a PC, only use 0
-				if ( pTSoldier->ubWhatKindOfMercAmI == MERC_TYPE__PLAYER_CHARACTER )
-				{
-					ubDiceRoll = 0;
-				}
-
-				switch( ubDiceRoll )
-				{
-				case 0:
-
-					ubQuoteNum = QUOTE_NEGATIVE_COMPANY;
-					break;
-
-				case 1:
-
-					if ( QuoteExp[ pTSoldier->ubProfile ].QuoteExpPassingDislike )
-					{
-						ubQuoteNum = QUOTE_PASSING_DISLIKE;
-					}
-					else
-					{
-						ubQuoteNum = QUOTE_NEGATIVE_COMPANY;
-					}
-					break;
-
-				case 2:
-
-					ubQuoteNum = QUOTE_SOCIAL_TRAIT;
-					break;
-
-				default:
-
-					ubQuoteNum = QUOTE_NEGATIVE_COMPANY;
-					break;
-				}
-#ifdef JA2UB
-// ja25 UB
-#else
-				if ( pTSoldier->ubProfile == IRA )
-				{
-					ubQuoteNum = QUOTE_PASSING_DISLIKE;
-				}
-#endif
-				TacticalCharacterDialogue( pTSoldier, ubQuoteNum );
-
-				return( FALSE );
-			}
-
-			// Check distance
-			uiRange = PythSpacesAway( pSoldier->sGridNo, usMapPos );
-
-			// Double check path
-			if ( GetCivType( pTSoldier ) != CIV_TYPE_NA )
-			{
-				// ATE: If one is already active, just remove it!
-				if ( ShutDownQuoteBoxIfActive( ) )
-				{
-					return( FALSE );
-				}
-			}
-
-			//lal
-			if ( pTSoldier->bTeam == MILITIA_TEAM )
-				commandRange = TACTICAL_RANGE;
-			else
-				commandRange = NPC_TALK_RADIUS;
-
-			if ( ( uiRange > commandRange ) && ( !CheckIfRadioIsEquipped() ) ) //lal
-			{
-				if( (gTacticalStatus.uiFlags & TURNBASED) && (gTacticalStatus.uiFlags & INCOMBAT) )
-				{
-					return( FALSE );
-				}
-				else
-				{
-					// First get an adjacent gridno....
-					sActionGridNo =	FindAdjacentGridEx( pSoldier, pTSoldier->sGridNo, &ubDirection, NULL, FALSE, TRUE );
-
-					if ( sActionGridNo == -1 )
-					{
-						ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, TacticalStr[ NO_PATH ] );
-						return( FALSE );
-					}
-
-					if ( UIPlotPath( pSoldier, sActionGridNo, NO_COPYROUTE, FALSE, TEMPORARY, (UINT16)pSoldier->usUIMovementMode, NOT_STEALTH, FORWARD, pSoldier->bActionPoints ) == 0 )
-					{
-						ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, TacticalStr[ NO_PATH ] );
-						return( FALSE );
-					}
-
-					// Walk up and talk to buddy....
-					gfNPCCircularDistLimit = TRUE;
-					sGoodGridNo = FindGridNoFromSweetSpotWithStructData( pSoldier, pSoldier->usUIMovementMode, pTSoldier->sGridNo, (NPC_TALK_RADIUS-1), &ubNewDirection, TRUE );
-					gfNPCCircularDistLimit = FALSE;
-
-					// First calculate APs and validate...
-					sAPCost = APBPConstants[AP_TALK];
-					//sAPCost += UIPlotPath( pSoldier, sGoodGridNo, NO_COPYROUTE, FALSE, TEMPORARY, (UINT16)pSoldier->usUIMovementMode, NOT_STEALTH, FORWARD, pSoldier->bActionPoints );
-
-					// Check AP cost...
-					if ( !EnoughPoints( pSoldier, sAPCost, 0, TRUE ) )
-					{
-						return( FALSE );
-					}
-
-					// Now walkup to talk....
-					pSoldier->aiData.ubPendingAction = MERC_TALK;
-					pSoldier->aiData.uiPendingActionData1 = pTSoldier->ubID;
-					pSoldier->aiData.ubPendingActionAnimCount = 0;
-
-					// WALK UP TO DEST FIRST
-					pSoldier->EVENT_InternalGetNewSoldierPath( sGoodGridNo, pSoldier->usUIMovementMode , TRUE , pSoldier->flags.fNoAPToFinishMove );
-
-					return( FALSE );
-				}
-			}
-			else
-			{
-				sAPCost = APBPConstants[AP_TALK];
-
-				// Check AP cost...
-				if ( !EnoughPoints( pSoldier, sAPCost, 0, TRUE ) )
-				{
-					return( FALSE );
-				}
-
-				// OK, startup!
-				pSoldier->PlayerSoldierStartTalking( pTSoldier->ubID, FALSE );
-			}
-
-			if ( GetCivType( pTSoldier ) != CIV_TYPE_NA )
-			{
-				return( FALSE );
-			}
-			else
-			{
-				return( TRUE );
-			}
+			if ( coop::UITalk( pSoldier, pTSoldier ) ) return( FALSE ); // coop: a client's talk is a host command
+			return( HandleTalkInitFor( pSoldier, pTSoldier, usMapPos ) );
 		}
 	}
 
 	return( FALSE );
 }
 
-
-
 void SetUIBusy( SoldierID ubID )
 {
+	coop::UIBusyHook( ubID, TRUE ); // coop: the host tells a client when its merc's lock ends
 	if ( (gTacticalStatus.uiFlags & INCOMBAT ) && ( gTacticalStatus.uiFlags & TURNBASED ) && ( gTacticalStatus.ubCurrentTeam == gbPlayerNum ) )
 	{
 		if ( gusSelectedSoldier == ubID )
@@ -6729,6 +6795,7 @@ void SetUIBusy( SoldierID ubID )
 
 void UnSetUIBusy( SoldierID ubID )
 {
+	if ( coop::UIBusyHook( ubID, FALSE ) ) return; // coop: a client's lock waits for the host's UI_FREE
 	if ( gfUserTurnRegionActive && (gTacticalStatus.uiFlags & INCOMBAT ) && ( gTacticalStatus.uiFlags & TURNBASED ) && ( gTacticalStatus.ubCurrentTeam == gbPlayerNum ) )
 	{
 		{
@@ -7403,7 +7470,7 @@ BOOLEAN IsValidJumpLocation( SOLDIERTYPE *pSoldier, INT32 sGridNo, BOOLEAN fChec
 						return( FALSE );
 					}
 					
-					if( !(_KeyDown( SHIFT ) && _KeyDown( ALT )) )
+					if( !(_KeyDown( SHIFT ) && _KeyDown( ALT )) && !coop::JumpIsClients() ) // coop: the keys are the client's
 					{
 						return( FALSE );
 					}
@@ -7536,7 +7603,7 @@ BOOLEAN IsValidJumpLocation( SOLDIERTYPE *pSoldier, INT32 sGridNo, BOOLEAN fChec
 							break;							
 						}
 						
-						if( !(_KeyDown( SHIFT ) && _KeyDown( ALT )) )
+						if( !(_KeyDown( SHIFT ) && _KeyDown( ALT )) && !coop::JumpIsClients() ) // coop: the keys are the client's
 						{
 							return( FALSE );
 						}						

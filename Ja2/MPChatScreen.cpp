@@ -21,6 +21,7 @@
 #include "message.h"
 #include "Utilities.h"
 #include "connect.h"
+#include "Coop.h" // coop
 
 #define		CHATBOX_WIDTH							310 // 350 is the max size, the PrepareMercPopupBox will add the X_MARGIN to both sides
 #define		CHATBOX_Y_MARGIN_NOLOG					25
@@ -673,6 +674,8 @@ UINT32	MPChatScreenHandle( )
 
 		return( MP_CHAT_SCREEN );
 	}
+
+	coop::GameFrameUnderBox( gChatBox.uiExitScreen ); // coop: the shared game runs and draws under the chat box
 
 
 

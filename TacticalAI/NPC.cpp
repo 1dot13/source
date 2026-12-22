@@ -57,6 +57,7 @@
 #include "Ja25_Tactical.h"
 #include "ub_config.h"
 #endif
+#include "Coop.h" // coop
 
 	
 //forward declarations of common classes to eliminate includes
@@ -1913,6 +1914,10 @@ void ReturnItemToPlayerIfNecessary( UINT8 ubMerc, INT8 bApproach, UINT32 uiAppro
 		// Try to auto place object and then if it fails, put into cursor
 		if ( !AutoPlaceObject( pSoldier, pObj, FALSE ) )
 		{
+			INT8 bCoopCursor = coop::ItemToPlayerCursor( pSoldier, pObj, FALSE ); // coop: a client's merc: its player's cursor
+			if ( bCoopCursor == 1 ) // coop: that player holds an item already: the ground
+				AddItemToPool( pSoldier->sGridNo, pObj, 1, pSoldier->pathing.bLevel, 0, -1 ); // coop
+			else if ( bCoopCursor == 0 ) // coop
 			InternalBeginItemPointer( pSoldier, pObj, NO_SLOT );
 		}
 		DirtyMercPanelInterface( pSoldier, DIRTYLEVEL2 );

@@ -11,6 +11,7 @@
 	#include "Game Clock.h"
 	#include "Overhead.h"
 	#include "Debug Control.h"
+#include "Coop.h" // coop
 
 /*
  * Smell & Blood system
@@ -351,6 +352,7 @@ void DropSmell( SOLDIERTYPE * pSoldier )
 
 void InternalDropBlood( INT32 sGridNo, INT8 bLevel, UINT8 ubType, UINT8 ubStrength, INT8 bVisible )
 {
+	if ( coop::BloodDropped( sGridNo, bLevel, ubType, ubStrength, bVisible ) ) return; // coop
 	CHAR tmpMPDbgString[512];
 	sprintf(tmpMPDbgString,"InternalDropBlood ( %i , %i , %i , %i , %i )\n",sGridNo, bLevel , ubType , ubStrength , bVisible );
 	MPDebugMsg(tmpMPDbgString);
