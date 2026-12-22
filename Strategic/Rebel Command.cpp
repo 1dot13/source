@@ -1210,6 +1210,11 @@ void UpdateAdminActionChangeList(INT16 regionId)
 	}
 }
 
+BOOLEAN IsWebsiteAvailable()
+{
+	return gGameExternalOptions.fRebelCommandEnabled && gubQuest[QUEST_FOOD_ROUTE] == QUESTDONE;
+}
+
 BOOLEAN EnterWebsite()
 {
 	UpdateAdminActionChangeList(iCurrentRegionId);
@@ -3942,7 +3947,8 @@ void DailyUpdate()
 			}
 		}
 
-		ScreenMsg(FONT_MCOLOR_LTGREEN, MSG_INTERFACE, szRebelCommandText[RCT_NEW_MISSIONS_AVAILABLE_NOTIFICATION]);
+		if (IsWebsiteAvailable())
+			ScreenMsg(FONT_MCOLOR_LTGREEN, MSG_INTERFACE, szRebelCommandText[RCT_NEW_MISSIONS_AVAILABLE_NOTIFICATION]);
 	}
 }
 

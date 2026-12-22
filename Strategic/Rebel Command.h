@@ -177,6 +177,7 @@ typedef struct SaveInfo
 
 extern SaveInfo rebelCommandSaveInfo;
 
+BOOLEAN IsWebsiteAvailable();
 BOOLEAN EnterWebsite();
 void ExitWebsite();
 void RenderWebsite();

@@ -1065,7 +1065,7 @@ INT32 EnterLaptop()
 		else
 			RemoveBookmark( PRODUCTION_BOOKMARK );
 
-		if (gGameExternalOptions.fRebelCommandEnabled && gubQuest[QUEST_FOOD_ROUTE] == QUESTDONE)
+		if (RebelCommand::IsWebsiteAvailable())
 			SetBookMark( REBELCOMMAND_BOOKMARK );
 		else
 			RemoveBookmark( REBELCOMMAND_BOOKMARK );
