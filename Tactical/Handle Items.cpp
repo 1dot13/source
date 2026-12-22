@@ -228,7 +228,46 @@ BOOLEAN	HandleCheckForBadChangeToGetThrough( SOLDIERTYPE *pSoldier, SOLDIERTYPE 
 	return( TRUE );
 }
 
+// Where a merc stands to build on or clear sGridNo: a free neighbour (north, east, south, west, as FindAdjacentGridEx),
+// the one we stand on or else the cheapest to reach; never sGridNo itself. *pubDirection: from that spot to sGridNo.
+static INT32 FindFortificationWorkSpot( SOLDIERTYPE *pSoldier, INT32 sGridNo, UINT8 *pubDirection )
+{
+	static const UINT8 sDirs[4] = { NORTH, EAST, SOUTH, WEST };
+	INT32 sClosest = -1, sCloseGridNo = NOWHERE;
 
+	for ( UINT8 cnt = 0; cnt < 4; ++cnt )
+	{
+		INT32 sSpot = NewGridNo( sGridNo, DirectionInc( sDirs[cnt] ) );
+		if ( sSpot == sGridNo || gubWorldMovementCosts[ sSpot ][ sDirs[cnt] ][ pSoldier->pathing.bLevel ] >= TRAVELCOST_BLOCKED )
+			continue;
+
+		UINT8 ubDir = (UINT8)GetDirectionToGridNoFromGridNo( sSpot, sGridNo );
+		if ( sSpot == pSoldier->sGridNo )
+		{
+			*pubDirection = ubDir;
+			return sSpot;
+		}
+
+		if ( !NewOKDestination( pSoldier, sSpot, TRUE, pSoldier->pathing.bLevel ) )
+			continue;
+
+		INT32 sDistance = PlotPath( pSoldier, sSpot, NO_COPYROUTE, NO_PLOT, TEMPORARY, (INT16)pSoldier->usUIMovementMode, NOT_STEALTH, FORWARD, pSoldier->bActionPoints );
+		if ( sDistance <= 0 )
+			continue;
+
+		if ( ubDir != gfPlotPathEndDirection )
+			sDistance += 4;		// as FindAdjacentGridEx: prefer the spot we arrive at already facing the tile
+
+		if ( sClosest == -1 || sDistance < sClosest )
+		{
+			sClosest = sDistance;
+			sCloseGridNo = sSpot;
+			*pubDirection = ubDir;
+		}
+	}
+
+	return sCloseGridNo;
+}
 
 
 INT32 HandleItem( SOLDIERTYPE *pSoldier, INT32 sGridNo, INT8 bLevel, UINT16 usHandItem, BOOLEAN fFromUI )
@@ -1241,6 +1280,11 @@ INT32 HandleItem( SOLDIERTYPE *pSoldier, INT32 sGridNo, INT8 bLevel, UINT16 usHa
 		ubDirection = (UINT8)GetDirectionToGridNoFromGridNo( sGridNo, pSoldier->sGridNo );
 			
 		sActionGridNo = FindAdjacentGridEx( pSoldier, sGridNo, &ubDirection, &sAdjustedGridNo, FALSE, FALSE );
+
+		// FindAdjacentGridEx also offers sGridNo itself when it is free (and returns it when we stand there). Work there
+		// can never finish: UpdateMultiTurnAction cancels unless sMTActionGridNo is the tile we face. Stand next to it.
+		if ( sActionGridNo == sGridNo )
+			sActionGridNo = FindFortificationWorkSpot( pSoldier, sGridNo, &ubDirection );
 
 		if ( !TileIsOutOfBounds( sActionGridNo ) )
 		{			
