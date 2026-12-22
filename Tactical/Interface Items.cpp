@@ -9200,6 +9200,9 @@ BOOLEAN HandleItemPointerClick( INT32 usMapPos )
 			// If we are a robot, check if this is proper item to reload!
 			if ( ubSoldierID->flags.uiStatusFlags & SOLDIER_ROBOT )
 			{
+				// The cursor ends only when the reload starts: with wrong ammo, no tile next to the robot or no source
+				// slot the item stays on the cursor (EndItemPointer below used to drop it).
+				BOOLEAN fReloadStarted = FALSE;
 				// Check if we can reload robot....
 				if ( IsValidAmmoToReloadRobot( ubSoldierID, &gTempObject ) )
 				{
@@ -9216,8 +9219,10 @@ BOOLEAN HandleItemPointerClick( INT32 usMapPos )
 							// Make a temp object for ammo...
 							OBJECTTYPE::CopyToOrCreateAt( &gpItemPointerSoldier->pTempObject, &gTempObject);
 
-							// Remove from soldier's inv...
-							gpItemPointerSoldier->inv[ gbItemPointerSrcSlot ].RemoveObjectsFromStack(1);
+							// No "remove from soldier's inv" here: it paired with the put-back of the cursor item into its slot
+							// above, which is commented out. The cursor item is already out of the slot, so the removal took
+							// one more object from the rest of the slot's stack (a lost magazine).
+							fReloadStarted = TRUE;
 
 							gpItemPointerSoldier->aiData.sPendingActionData2  = sAdjustedGridNo;
 							gpItemPointerSoldier->aiData.uiPendingActionData1 = gbItemPointerSrcSlot;
@@ -9244,8 +9249,11 @@ BOOLEAN HandleItemPointerClick( INT32 usMapPos )
 
 				}
 
-				gfDontChargeAPsToPickup = FALSE;
-				EndItemPointer( );
+				if ( fReloadStarted )
+				{
+					gfDontChargeAPsToPickup = FALSE;
+					EndItemPointer( );
+				}
 			}
 			else
 			{
