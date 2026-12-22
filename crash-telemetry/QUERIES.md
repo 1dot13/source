@@ -7,6 +7,10 @@ and D1 counts every one against its daily quota.
 
 ## Getting the copy
 
+You need Node 22.13 or newer (or Deno), and a read-only API token with its
+account id: ask the maintainer who runs the Worker's Cloudflare account. In this
+directory:
+
 ```sh
 export CLOUDFLARE_API_TOKEN=<token> CLOUDFLARE_ACCOUNT_ID=<account id>
 node pull.mjs crashes.sqlite        # or: deno run -A pull.mjs crashes.sqlite
@@ -84,10 +88,13 @@ sqlite3 -noheader -list -newline '' crashes.sqlite \
 
 ## As shell functions
 
-For `~/.bashrc` or a file it sources. `CRASHES_DB` points at the copy.
+For `~/.bashrc` or a file it sources. Set `CRASH_DIR` to this directory in your
+checkout; `CRASHES_DB` is then the copy the commands above made. `crash_pull`
+needs the two `CLOUDFLARE_` variables set, the rest only read the copy.
 
 ```sh
-CRASHES_DB=~/crashes.sqlite
+CRASH_DIR=~/source/crash-telemetry
+CRASHES_DB=$CRASH_DIR/crashes.sqlite
 
 crash ()          # crash "<sql>": run any query
 {
@@ -101,7 +108,7 @@ _crash_id ()      # a report id (or prefix) is hex, so it can go in a query
 
 crash_pull ()     # crash_pull [--full]: refresh the copy
 {
-    node /path/to/crash-telemetry/pull.mjs "$@" "$CRASHES_DB"
+    node "$CRASH_DIR/pull.mjs" "$@" "$CRASHES_DB"
 }
 
 crashes ()        # distinct crashes, still-happening-on-latest first
