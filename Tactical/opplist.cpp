@@ -3763,8 +3763,10 @@ void RadioSightings(SOLDIERTYPE *pSoldier, UINT16 ubAbout, UINT8 ubTeamToRadioTo
 
 
 
-		// if it's our merc, and he currently sees this opponent
-		if (PTR_OURTEAM && (*pPersOL == SEEN_CURRENTLY) && !(( pOpponent->bSide == pSoldier->bSide) || pOpponent->aiData.bNeutral))
+		// RemoveManAsTarget clears the lists on capture. Share the prisoner's location
+		// below without reporting a hostile contact when we see them again.
+		if ( PTR_OURTEAM && *pPersOL == SEEN_CURRENTLY && pOpponent->bSide != pSoldier->bSide &&
+			 !pOpponent->aiData.bNeutral && !(pOpponent->usSoldierFlagMask & SOLDIER_POW) )
 		{
 			// don't care whether and how many new enemies are seen if everyone visible
 			// and he's healthy enough to be a threat (so is worth talking about)
