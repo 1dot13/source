@@ -2270,127 +2270,48 @@ BOOLEAN MERCPROFILESTRUCT::Load(CHAR8 **ppBuffer, bool forceLoadOldVersion, bool
 
 BOOLEAN MERCPROFILESTRUCT::Save(HWFILE hFile)
 {
-	//for now the MERCPROFILESTRUCT remains unchanged
-	//it does not have any data types that need their own saving function
-	//if that ever changes this will make updating saves easier
-	UINT32 uiNumBytesWritten;
-	this->uiProfileChecksum = this->GetChecksum();
-	if ( !FileWrite( hFile, this, SIZEOF_MERCPROFILESTRUCT_POD, &uiNumBytesWritten ) )
+	// Collect one profile in save-file order so the VFS only needs one write.
+	std::vector<UINT8> buffer;
+	buffer.reserve(sizeof(*this) + inv.size() * 3 * sizeof(int));
+	const auto append = [&buffer](const void* src, size_t bytes)
 	{
-		return(FALSE);
-	}
-	int size = inv.size();
-	if ( !FileWrite( hFile, &size, sizeof(int), &uiNumBytesWritten ) )
+		const UINT8* first = static_cast<const UINT8*>(src);
+		buffer.insert(buffer.end(), first, first + bytes);
+	};
+
+	uiProfileChecksum = GetChecksum();
+	append(this, SIZEOF_MERCPROFILESTRUCT_POD);
+	const int count = static_cast<int>(inv.size());
+	append(&count, sizeof(count));
+	for (int i = 0; i < count; ++i)
 	{
-		return(FALSE);
-	}
-	for (int x = 0; x < size; ++x) {
-		int item = inv[x];
-		int status = bInvStatus[x];
-		int number = bInvNumber[x];
-		if ( !FileWrite( hFile, &item, sizeof(int), &uiNumBytesWritten ) )
-		{
-			return(FALSE);
-		}
-		if ( !FileWrite( hFile, &status, sizeof(int), &uiNumBytesWritten ) )
-		{
-			return(FALSE);
-		}
-		if ( !FileWrite( hFile, &number, sizeof(int), &uiNumBytesWritten ) )
-		{
-			return(FALSE);
-		}
-	}
-	// SANDRO - save records
-	if ( !FileWrite( hFile, &this->records, sizeof(STRUCT_Records), &uiNumBytesWritten ) )
-	{
-		return(FALSE);
+		const int slot[] = { inv[i], bInvStatus[i], bInvNumber[i] };
+		append(slot, sizeof(slot));
 	}
 
-	// Flugente: background
-	if ( !FileWrite( hFile, &this->usBackground, sizeof(UINT16), &uiNumBytesWritten ) )
-	{
-		return(FALSE);
-	}
+	append(&records, sizeof(records));
+	append(&usBackground, sizeof(usBackground));
+	append(&ubSnitchExposedCooldown, sizeof(ubSnitchExposedCooldown));
+	append(usDynamicOpinionFlagmask, sizeof(usDynamicOpinionFlagmask));
+	append(sDynamicOpinionLongTerm, sizeof(sDynamicOpinionLongTerm));
+	append(&usVoiceIndex, sizeof(usVoiceIndex));
+	append(&Type, sizeof(Type));
 
-	//if ( !FileWrite( hFile, &this->ubExposedInSector, sizeof(ubExposedInSector), &uiNumBytesWritten ) )
-	//{
-	//	return(FALSE);
-	//}
+	// The save format stores only the first byte of each INT16 growth modifier.
+	append(&bGrowthModifierLife, sizeof(INT8));
+	append(&bGrowthModifierStrength, sizeof(INT8));
+	append(&bGrowthModifierAgility, sizeof(INT8));
+	append(&bGrowthModifierDexterity, sizeof(INT8));
+	append(&bGrowthModifierWisdom, sizeof(INT8));
+	append(&bGrowthModifierMarksmanship, sizeof(INT8));
+	append(&bGrowthModifierExplosive, sizeof(INT8));
+	append(&bGrowthModifierLeadership, sizeof(INT8));
+	append(&bGrowthModifierMedical, sizeof(INT8));
+	append(&bGrowthModifierMechanical, sizeof(INT8));
+	append(&bGrowthModifierExpLevel, sizeof(INT8));
 
-	if ( !FileWrite( hFile, &this->ubSnitchExposedCooldown, sizeof(ubSnitchExposedCooldown), &uiNumBytesWritten ) )
-	{
-		return(FALSE);
-	}
-
-	if ( !FileWrite( hFile, &this->usDynamicOpinionFlagmask, sizeof(usDynamicOpinionFlagmask), &uiNumBytesWritten ) )
-	{
-		return(FALSE);
-	}
-
-	if ( !FileWrite( hFile, &this->sDynamicOpinionLongTerm, sizeof(sDynamicOpinionLongTerm), &uiNumBytesWritten ) )
-	{
-		return(FALSE);
-	}
-
-	// Flugente: voice set used
-	if ( !FileWrite( hFile, &this->usVoiceIndex, sizeof(UINT32), &uiNumBytesWritten ) )
-	{
-		return(FALSE);
-	}
-
-	if ( !FileWrite( hFile, &this->Type, sizeof( UINT32 ), &uiNumBytesWritten ) )
-	{
-		return( FALSE );
-	}
-
-	// rftr: growth modifiers
-	if (!FileWrite(hFile, &this->bGrowthModifierLife, sizeof(INT8), &uiNumBytesWritten))
-	{
-		return(FALSE);
-	}
-	if ( !FileWrite( hFile, &this->bGrowthModifierStrength, sizeof(INT8), &uiNumBytesWritten) )
-	{
-		return( FALSE );
-	}
-	if ( !FileWrite( hFile, &this->bGrowthModifierAgility, sizeof(INT8), &uiNumBytesWritten) )
-	{
-		return( FALSE );
-	}
-	if ( !FileWrite( hFile, &this->bGrowthModifierDexterity, sizeof(INT8), &uiNumBytesWritten) )
-	{
-		return( FALSE );
-	}
-	if ( !FileWrite( hFile, &this->bGrowthModifierWisdom, sizeof(INT8), &uiNumBytesWritten) )
-	{
-		return( FALSE );
-	}
-	if ( !FileWrite( hFile, &this->bGrowthModifierMarksmanship, sizeof(INT8), &uiNumBytesWritten) )
-	{
-		return( FALSE );
-	}
-	if ( !FileWrite( hFile, &this->bGrowthModifierExplosive, sizeof(INT8), &uiNumBytesWritten) )
-	{
-		return( FALSE );
-	}
-	if ( !FileWrite( hFile, &this->bGrowthModifierLeadership, sizeof(INT8), &uiNumBytesWritten) )
-	{
-		return( FALSE );
-	}
-	if ( !FileWrite( hFile, &this->bGrowthModifierMedical, sizeof(INT8), &uiNumBytesWritten) )
-	{
-		return( FALSE );
-	}
-	if ( !FileWrite( hFile, &this->bGrowthModifierMechanical, sizeof(INT8), &uiNumBytesWritten) )
-	{
-		return( FALSE );
-	}
-	if ( !FileWrite( hFile, &this->bGrowthModifierExpLevel, sizeof(INT8), &uiNumBytesWritten) )
-	{
-		return( FALSE );
-	}
-	
-	return TRUE;
+	UINT32 written;
+	return FileWrite(hFile, buffer.data(), static_cast<UINT32>(buffer.size()), &written);
 }
 
 BOOLEAN SOLDIERTYPE::Save(HWFILE hFile)
