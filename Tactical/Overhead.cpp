@@ -9556,7 +9556,13 @@ static SOLDIERTYPE *InternalReduceAttackBusyCount( )
     }
 
     if (!pSoldier)
+    {
+        // Nobody to end the action for (no merc selected: a co-op host whose squad's first merc is another player's,
+        // or one with no merc in the sector): the attack is over all the same, and
+        // the end of the battle must still be checked (the last enemy's death came during it; nothing checks later).
+        CheckForEndOfBattle( FALSE );
         return (NULL);
+    }
 
     //if(!pSoldier && AreInMeanwhile())//dnl fix for preventing game crash in meanwhile after Queen slap Elliot
     //  return(NULL);
