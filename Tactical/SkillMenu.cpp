@@ -887,7 +887,7 @@ DragSelection::Setup( UINT32 aVal )
 			swprintf( pStr, pSkillMenuStrings[SKILLMENU_CORPSES], pCorpse->name );
 
 			// we have to use an offset of NOBODY in order to differentiate between person and corpse
-			pOption = new POPUP_OPTION( std::wstring( pStr ), new popupCallbackFunction<void, UINT32>( &Wrapper_Function_DragSelection, (*it) + NOBODY ) );
+			pOption = new POPUP_OPTION( std::wstring( pStr ), new popupCallbackFunction<void, UINT32>( &Wrapper_Function_DragSelection, (UINT32)(*it) + TOTAL_SOLDIERS ) ); // not + NOBODY: a SoldierID stops at TOTAL_SOLDIERS, every corpse was corpse 0
 			
 			GetPopup( )->addOption( *pOption );
 		}

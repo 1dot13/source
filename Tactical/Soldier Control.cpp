@@ -18233,7 +18233,7 @@ BOOLEAN SOLDIERTYPE::UseSkill( UINT8 iSkill, INT32 usMapPos, UINT32 ID )
 		else if ( ID < NOBODY )
 			SetDragOrderPerson( ID );
 		else
-			SetDragOrderCorpse( ID - NOBODY );
+			SetDragOrderCorpse( ID - TOTAL_SOLDIERS );
 
 		return TRUE;
 		break;
