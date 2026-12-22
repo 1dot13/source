@@ -60,7 +60,8 @@ typedef struct
 	UINT8			ubLoadScreenID;		//The load screen that should be used when loading the saved game
 	GAME_OPTIONS		sInitialGameOptions;	//need these in the header so we can get the info from it on the save load screen.
 	UINT32			uiRandom;
-	UINT8			ubFiller[494];	// WANNE: Decrease this filler by 1, for each new UINT8 variable!
+	CHAR8			zModList[256];	// Ordered read-only VFS profile names, or empty for older saves
+	UINT8			ubFiller[238];	// WANNE: Decrease this filler by 1, for each new UINT8 variable!
 
 } SAVED_GAME_HEADER;
 
@@ -71,6 +72,7 @@ void			CreateSavedGameFileNameFromNumber( UINT8 ubSaveGameID, STR pzNewFileName 
 
 
 BOOLEAN InitSaveDir();
+bool SaveGameModsDiffer(const SAVED_GAME_HEADER& header);
 
 BOOLEAN SaveGame( int ubSaveGameID, STR16 pGameDesc );
 BOOLEAN LoadSavedGame( int ubSavedGameID );
