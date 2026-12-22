@@ -8691,15 +8691,11 @@ static INT32 GradShadeLevel(const INT16* pGradPatch, INT32 iDx, INT32 iDy)
     return iShade;
 }
 
-/**********************************************************************************************
- Blt8BPPDataTo16BPPBufferTransZClipLandGrad
-
-	Sub-tile land gradient (Tier A of lightingsystem.md). Same ETRLE/Z semantics as TransZClip
-	(pZBuffer==NULL means no Z test; fWriteZ toggles the Z write), but the shade bank is chosen
-	per destination pixel: bilinear over the 4 corner-tile shade levels (own, east, south,
-	southeast) on the tile's nominal 40x20 rect (1/40-cell units u=dx, v=2*dy, corners 0..40). Pure C++ decoder.
-**********************************************************************************************/
-BOOLEAN Blt8BPPDataTo16BPPBufferTransZClipLandGrad(UINT16* pBuffer, UINT32 uiDestPitchBYTES, UINT16* pZBuffer, UINT16 usZValue, HVOBJECT hSrcVObject, const INT16* pGradPatch, UINT16 usGradTint, INT32 iX, INT32 iY, UINT16 usIndex, SGPRect* clipregion, BOOLEAN fWriteZ)
+// Land and wall gradients share clipping, depth testing and ETRLE decoding.
+// Palette coordinates are relative to the original tile anchor, including sprite offsets.
+template<typename PaletteAt>
+static BOOLEAN BltGradient(UINT16* pBuffer, UINT32 uiDestPitchBYTES, UINT16* pZBuffer, UINT16 usZValue,
+	HVOBJECT hSrcVObject, INT32 iX, INT32 iY, UINT16 usIndex, SGPRect* clipregion, BOOLEAN fWriteZ, PaletteAt paletteAt)
 {
     // Get Offsets from Index into structure
     ETRLEObject* pTrav = &(hSrcVObject->pETRLEObject[usIndex]);
@@ -8745,19 +8741,6 @@ BOOLEAN Blt8BPPDataTo16BPPBufferTransZClipLandGrad(UINT16* pBuffer, UINT32 uiDes
     if ( (TopSkip >= iHeight) || (BottomSkip >= iHeight) )
         return(TRUE);
 
-    // a uniform 4x4 shade patch means one flat shade for the whole image: take the own cell's
-    // bank (index 5) up front instead of resolving the gradient per pixel
-    BOOLEAN fFlat = TRUE;
-    for ( INT32 iPatch = 1; iPatch < 16; iPatch++ )
-    {
-        if ( pGradPatch[iPatch] != pGradPatch[0] )
-        {
-            fFlat = FALSE;
-            break;
-        }
-    }
-    UINT16* p16BPPPalette = hSrcVObject->pShades[pGradPatch[5] | (INT32)usGradTint];
-
     UINT8* SrcPtr = (UINT8*)hSrcVObject->pPixData + pTrav->uiDataOffset;
 
     // Decode the whole ETRLE stream: a transparent run (high bit set) has no color bytes, an
@@ -8799,14 +8782,7 @@ BOOLEAN Blt8BPPDataTo16BPPBufferTransZClipLandGrad(UINT16* pBuffer, UINT32 uiDes
 
                 if ( fPlot )
                 {
-                    if ( !fFlat )
-                    {
-                        // shade bank follows where the pixel falls in the tile's cell lattice;
-                        // its offset from the blit anchor (iX,iY) is what the gradient needs
-                        const INT32 iGradCell = GradShadeLevel(pGradPatch, col + pTrav->sOffsetX, row + pTrav->sOffsetY);
-                        p16BPPPalette = hSrcVObject->pShades[iGradCell | (INT32)usGradTint];
-                    }
-
+                    const UINT16* p16BPPPalette = paletteAt(col + pTrav->sOffsetX, row + pTrav->sOffsetY);
                     *(UINT16*)((UINT8*)pBuffer + uiPixelOffset) = p16BPPPalette[ubColor];
                 }
 
@@ -8817,6 +8793,45 @@ BOOLEAN Blt8BPPDataTo16BPPBufferTransZClipLandGrad(UINT16* pBuffer, UINT32 uiDes
 
     return(TRUE);
 
+}
+
+/**********************************************************************************************
+ Blt8BPPDataTo16BPPBufferTransZClipLandGrad
+
+	Sub-tile land gradient (Tier A of lightingsystem.md). Same ETRLE/Z semantics as TransZClip
+	(pZBuffer==NULL means no Z test; fWriteZ toggles the Z write), but the shade bank is chosen
+	per destination pixel: bilinear over the 4 corner-tile shade levels (own, east, south,
+	southeast) on the tile's nominal 40x20 rect (1/40-cell units u=dx, v=2*dy, corners 0..40). Pure C++ decoder.
+**********************************************************************************************/
+BOOLEAN Blt8BPPDataTo16BPPBufferTransZClipLandGrad(UINT16* pBuffer, UINT32 uiDestPitchBYTES, UINT16* pZBuffer, UINT16 usZValue, HVOBJECT hSrcVObject, const INT16* pGradPatch, UINT16 usGradTint, INT32 iX, INT32 iY, UINT16 usIndex, SGPRect* clipregion, BOOLEAN fWriteZ)
+{
+    // a uniform 4x4 shade patch means one flat shade for the whole image: take the own cell's
+    // bank (index 5) up front instead of resolving the gradient per pixel
+    BOOLEAN fFlat = TRUE;
+    for ( INT32 iPatch = 1; iPatch < 16; iPatch++ )
+    {
+        if ( pGradPatch[iPatch] != pGradPatch[0] )
+        {
+            fFlat = FALSE;
+            break;
+        }
+    }
+    UINT16* p16BPPPalette = hSrcVObject->pShades[pGradPatch[5] | (INT32)usGradTint];
+
+    return BltGradient(pBuffer, uiDestPitchBYTES, pZBuffer, usZValue, hSrcVObject, iX, iY, usIndex, clipregion, fWriteZ,
+        [=](INT32 x, INT32 y) {
+            return fFlat ? p16BPPPalette : hSrcVObject->pShades[GradShadeLevel(pGradPatch, x, y) | usGradTint];
+        });
+}
+
+BOOLEAN Blt8BPPDataTo16BPPBufferTransZClipColumns(UINT16* pBuffer, UINT32 uiDestPitchBYTES, UINT16* pZBuffer,
+	UINT16 usZValue, HVOBJECT hSrcVObject, const UINT8* shades, INT32 count, INT32 iX, INT32 iY,
+	UINT16 usIndex, SGPRect* clipregion)
+{
+	return BltGradient(pBuffer, uiDestPitchBYTES, pZBuffer, usZValue, hSrcVObject, iX, iY, usIndex, clipregion, TRUE,
+		[=](INT32 x, INT32) {
+			return hSrcVObject->pShades[shades[__min(__max(x, 0), count - 1)]];
+		});
 }
 
 /**********************************************************************************************
