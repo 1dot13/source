@@ -2299,7 +2299,7 @@ void HandleSoldierThrowItem( SOLDIERTYPE *pSoldier, INT32 sGridNo )
 }
 
 
-void SoldierGiveItem( SOLDIERTYPE *pSoldier, SOLDIERTYPE *pTargetSoldier, OBJECTTYPE *pObject, INT8 bInvPos )
+BOOLEAN SoldierGiveItem( SOLDIERTYPE *pSoldier, SOLDIERTYPE *pTargetSoldier, OBJECTTYPE *pObject, INT8 bInvPos )
 {
 	INT32 sActionGridNo, sAdjustedGridNo;
 	UINT8	ubDirection;
@@ -2314,7 +2314,10 @@ void SoldierGiveItem( SOLDIERTYPE *pSoldier, SOLDIERTYPE *pTargetSoldier, OBJECT
 		// SEND PENDING ACTION
 		pSoldier->aiData.ubPendingAction = MERC_GIVEITEM;
 
-		pSoldier->bPendingActionData5 = bInvPos;
+		// SoldierGiveItemFromAnimation erases slot bInvPos after the give. That is right only when the object given is that
+		// slot itself (an NPC gives: Interface Dialogue.cpp, LuaInitNPCs.cpp). The item cursor's give (HandleItemPointerClick)
+		// passes a copy of the cursor item, whose source slot keeps the rest of its stack: no slot to erase then.
+		pSoldier->bPendingActionData5 = ( bInvPos != NO_SLOT && pObject == &( pSoldier->inv[ bInvPos ] ) ) ? bInvPos : NO_SLOT;
 		// Copy temp object
 		OBJECTTYPE::CopyToOrCreateAt(&pSoldier->pTempObject, pObject);
 
@@ -2342,11 +2345,11 @@ void SoldierGiveItem( SOLDIERTYPE *pSoldier, SOLDIERTYPE *pTargetSoldier, OBJECT
 		// Set target as engaged!
 		pTargetSoldier->flags.uiStatusFlags |= SOLDIER_ENGAGEDINACTION;
 
-		return;
+		return( TRUE );
 	}
 	else
 	{
-		return;
+		return( FALSE );
 	}
 }
 
@@ -4937,7 +4940,7 @@ void SoldierGiveItemFromAnimation( SOLDIERTYPE *pSoldier )
 	{
 		if ( pSoldier->ubID == gpItemPointerSoldier->ubID )
 		{
-			if ( bInvPos == gbItemPointerSrcSlot && usItemNum == gpItemPointer->usItem	)
+			if ( bInvPos != NO_SLOT && bInvPos == gbItemPointerSrcSlot && usItemNum == gpItemPointer->usItem	)
 			{
 				// Remove!!!
 				EndItemPointer( );

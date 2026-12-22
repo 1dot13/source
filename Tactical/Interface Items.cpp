@@ -9250,9 +9250,11 @@ BOOLEAN HandleItemPointerClick( INT32 usMapPos )
 			else
 			{
 				//if (gbItemPointerSrcSlot != NO_SLOT )
+				// Without a tile next to the target SoldierGiveItem gives nothing: the item stays on the cursor (EndItemPointer
+				// below used to destroy it).
+				if ( SoldierGiveItem( gpItemPointerSoldier, ubSoldierID, &gTempObject, gbItemPointerSrcSlot ) )
 				{
 					// Give guy this item.....
-					SoldierGiveItem( gpItemPointerSoldier, ubSoldierID, &gTempObject, gbItemPointerSrcSlot );
 
 					gfDontChargeAPsToPickup = FALSE;
 					EndItemPointer( );
