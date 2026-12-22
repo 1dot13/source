@@ -216,7 +216,7 @@ extern BOOLEAN IsLocationSittableExcludingPeople( INT32 iMapIndex, BOOLEAN fOnRo
 extern BOOLEAN FlatRoofAboveGridNo( INT32 iMapIndex );
 
 
-BOOLEAN ExecuteOverhead( );
+void ExecuteOverhead( );
 BOOLEAN ResetAllAnimationCache( );
 
 void EndTurn( );
