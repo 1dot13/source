@@ -599,7 +599,7 @@ BOOLEAN	NewEnterSaveLoadScreen()
 
 					if (gbSelectedSaveLocation != SAVE__END_TURN_NUM)
 					{
-						gbSaveGameArray[ gbSelectedSaveLocation ] = FALSE;
+						gbSaveGameArray[ VAL_SLOT_START + gbSelectedSaveLocation ] = FALSE;
 					}
 
 					gbSelectedSaveLocation = gGameSettings.bLastSavedGameSlot = -1;
@@ -661,8 +661,12 @@ BOOLEAN	EnterSaveLoadScreen()
 	UINT16 usPosX = SLG_FIRST_SAVED_SPOT_X;
 	UINT16 usPosY = SLG_FIRST_SAVED_SPOT_Y;
 	
-	PAGE_SLOT = 0;
-	VAL_SLOT_START = 0;
+	// Scan the last save's page before checking the Alt+Load request.
+	if (gGameSettings.bLastSavedGameSlot < 0 || gGameSettings.bLastSavedGameSlot >= EARLIST_SPECIAL_SAVE)
+		gGameSettings.bLastSavedGameSlot = -1;
+
+	PAGE_SLOT = gGameSettings.bLastSavedGameSlot == -1 ? 0 : gGameSettings.bLastSavedGameSlot / NUM_SLOT;
+	VAL_SLOT_START = PAGE_SLOT * NUM_SLOT;
 	RenderImage = TRUE;
 
 	// this is where we came from; if loading of resources fails, this is also where we go next/back
@@ -804,7 +808,7 @@ BOOLEAN	EnterSaveLoadScreen()
 			//if it is not the Quick Save slot, and we are loading
 			if( !gfSaveGame || gfSaveGame && gGameSettings.bLastSavedGameSlot != 0 )
 			{
-				gbSelectedSaveLocation = gGameSettings.bLastSavedGameSlot;
+				gbSelectedSaveLocation = gGameSettings.bLastSavedGameSlot - VAL_SLOT_START;
 				gbSaveGameSelectedLocation[ gbSelectedSaveLocation ] = SLG_SELECTED_SLOT_GRAPHICS_NUMBER;
 
 				//Get the heade for the saved game
@@ -815,7 +819,7 @@ BOOLEAN	EnterSaveLoadScreen()
 
 					if (gbSelectedSaveLocation != SAVE__END_TURN_NUM)
 					{
-						gbSaveGameArray[ gbSelectedSaveLocation ] = FALSE;
+						gbSaveGameArray[ VAL_SLOT_START + gbSelectedSaveLocation ] = FALSE;
 					}
 
 					gbSelectedSaveLocation = gGameSettings.bLastSavedGameSlot = -1;
@@ -870,22 +874,6 @@ BOOLEAN	EnterSaveLoadScreen()
 	}
 
 	gfGettingNameFromSaveLoadScreen = FALSE;
-
-	//Go to page with last saved game
-	if ( gGameSettings.bLastSavedGameSlot >= NUM_SLOT)
-	{
-		PAGE_SLOT = gGameSettings.bLastSavedGameSlot/NUM_SLOT;
-		VAL_SLOT_START = (PAGE_SLOT * NUM_SLOT);
-		
-		if ( PAGE_SLOT > 0 ) 
-			EnableButton( guiPrevButton );
-	
-		if (PAGE_SLOT == MAX_PAGE_SLOT ||  PAGE_SLOT > MAX_PAGE_SLOT )
-			DisableButton( guiNextButton );
-
-		DestroySaveLoadTextInputBoxes();
-		NewEnterSaveLoadScreen();
-	}
 
 	return( TRUE );
 }
@@ -1359,8 +1347,8 @@ BOOLEAN InitSaveGameArray()
 
 		if( FileExists( zSaveGameName ) )
 		{
-			//Get the header for the saved game
-			if( !LoadSavedGameHeader( cnt2, &SaveGameHeader ) )
+			// LoadSavedGameHeader adds the page offset to the row.
+			if( !LoadSavedGameHeader( cnt, &SaveGameHeader ) )
 				gbSaveGameArray[VAL_SLOT_START + cnt] = FALSE;
 			else
 			{
@@ -1837,7 +1825,7 @@ BOOLEAN LoadSavedGameHeader( INT32 bEntry, SAVED_GAME_HEADER *pSaveGameHeader )
 		if( strlen( pSaveGameHeader->zGameVersionNumber ) >= GAME_VERSION_LENGTH )
 		{
 			memset( pSaveGameHeader, 0, sizeof( SAVED_GAME_HEADER ) );
-			gbSaveGameArray[ bEntry ] = FALSE;
+			gbSaveGameArray[ newSlot ] = FALSE;
 			return(FALSE);
 		}
 	}
@@ -2776,13 +2764,11 @@ BOOLEAN DoQuickLoad()
 
 BOOLEAN IsThereAnySavedGameFiles()
 {
-	UINT8	cnt,newSlot;
 	CHAR8		zSaveGameName[ 512 ];
 
-	for( cnt=0; cnt<NUM_SLOT; cnt++)
+	for (UINT8 slot = 0; slot < EARLIST_SPECIAL_SAVE; ++slot)
 	{
-		newSlot = VAL_SLOT_START + cnt;
-		CreateSavedGameFileNameFromNumber( newSlot, zSaveGameName );
+		CreateSavedGameFileNameFromNumber( slot, zSaveGameName );
 
 		if( FileExists( zSaveGameName ) )
 			return( TRUE );

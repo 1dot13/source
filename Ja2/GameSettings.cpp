@@ -373,7 +373,7 @@ BOOLEAN LoadGameSettings()
 		//
 		//Do checking to make sure the settings are valid
 		//
-		if( gGameSettings.bLastSavedGameSlot < 0 || gGameSettings.bLastSavedGameSlot >= NUM_SLOT )
+		if( gGameSettings.bLastSavedGameSlot < 0 || gGameSettings.bLastSavedGameSlot >= EARLIST_SPECIAL_SAVE )
 			gGameSettings.bLastSavedGameSlot = -1;
 
 		if( gGameSettings.ubMusicVolumeSetting > HIGHVOLUME )
