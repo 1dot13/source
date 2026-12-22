@@ -8668,31 +8668,30 @@ static int l_CheckMercPtrsInCivilianGroup(lua_State* L)
 
 static int l_TileIsOutOfBounds(lua_State* L)
 {
-	if (lua_gettop(L))
-	{
-		INT32 sGridNo = lua_tointeger(L, 1);
-		TileIsOutOfBounds(sGridNo);
-	}
+	if (!lua_gettop(L))
+		return 0;
 
-	return 0;
+	INT32 sGridNo = lua_tointeger(L, 1);
+	lua_pushboolean(L, TileIsOutOfBounds(sGridNo));
+	return 1;
 }
 
 static int l_ClosestPC(lua_State* L)
 {
-	if (lua_gettop(L) >= 2)
-	{
-		UINT8 ubTargetNPC = lua_tointeger(L, 1);
-		INT32 sDistance = lua_tointeger(L, 2);
+	if (!lua_gettop(L))
+		return 0;
 
-		SOLDIERTYPE* pSoldier = FindSoldierByProfileID(ubTargetNPC, FALSE);
-		if (pSoldier)
-		{
-			INT32 psDistance = 0;
-			ClosestPC(pSoldier, &psDistance);
-		}
-	}
+	UINT8 ubTargetNPC = lua_tointeger(L, 1);
+	SOLDIERTYPE* pSoldier = FindSoldierByProfileID(ubTargetNPC, FALSE);
+	if (!pSoldier)
+		return 0;
 
-	return 0;
+	INT32 sDistance;
+	INT32 sGridNo = ClosestPC(pSoldier, &sDistance);
+
+	lua_pushinteger(L, sGridNo);
+	lua_pushinteger(L, sDistance);
+	return 2;
 }
 
 static int l_TileIsOutOfBoundsClosestPC(lua_State* L)
