@@ -677,8 +677,8 @@ INT32 AddItemToWorld( INT32 sGridNo, OBJECTTYPE *pObject, UINT8 ubLevel, UINT16 
 						gWorldBombs[iReturn].iMPWorldItemIndex = 0;
 						gWorldBombs[iReturn].ubMPTeamIndex = pSoldier->bTeam;
 						gWorldBombs[iReturn].bIsFromRemotePlayer = false;
-						// <TODO> the 99 is a hack..though probably doesnt matter
-						send_plant_explosive(soldierID , pObject->usItem , 99 , usFlags , sGridNo , ubLevel , iItemIndex );
+						const auto& planted = gWorldItems[iItemIndex].object;
+						send_plant_explosive( soldierID, planted.usItem, static_cast<UINT8>(planted[0]->data.objectStatus), usFlags, sGridNo, ubLevel, iItemIndex );
 					}
 				}
 			}
