@@ -28,6 +28,9 @@
 #include "message.h"
 #include "LOS.h"
 #include "Debug Control.h"
+#include <algorithm>
+#include <initializer_list>
+#include <optional>
 
 #define LVL1_L1_PER			(50)
 #define LVL1_L2_PER			(50)
@@ -1704,220 +1707,41 @@ INT32 uiTile;
 	return(TRUE);
 }
 
-/****************************************************************************************
-	LightSetNaturalTileNode
-
-		Sets the natural light level (as well as the current) on individual LEVELNODEs.
-
-***************************************************************************************/
-static void LightSetNaturalTileNode(LEVELNODE *pNode, UINT8 ubShade)
+// A base level change replaces every natural shade. A sprite redraw keeps
+// each node's natural shade. Both need the same reset before lights are drawn.
+static void LightResetAllTiles(std::optional<UINT8> baseShade)
 {
-		Assert(pNode!=NULL);
+	if (!gpWorldLevelData || WORLD_ROWS <= 0 || WORLD_COLS <= 0)
+		return;
 
-		pNode->ubSumLights=0;
-		pNode->ubMaxLights=0;
-		pNode->ubNaturalShadeLevel = ubShade;
-		// force background redraw on change so corner-sampled land gradients stay continuous
-		if (pNode->ubShadeLevel != ubShade)
+	for (INT32 gridNo = 0; gridNo < WORLD_MAX; ++gridNo)
+	{
+		MAP_ELEMENT& tile = gpWorldLevelData[gridNo];
+		// Every tile is already included, even the neighbours that
+		// LightMarkGradDirty would mark for an individual light change.
+		tile.uiFlags |= MAPELEMENT_REDRAW;
+
+		for (LEVELNODE* node : { tile.pLandHead, tile.pStructHead, tile.pObjectHead,
+			tile.pRoofHead, tile.pOnRoofHead, tile.pTopmostHead, tile.pMercHead })
 		{
-			pNode->ubShadeLevel = ubShade;
-			if (!gfEditMode)
-				{ SetRenderFlags(RENDER_FLAG_MARKED); }
+			for (; node; node = node->pNext)
+			{
+				if (baseShade)
+					node->ubNaturalShadeLevel = *baseShade;
+
+				node->ubShadeLevel = node->ubNaturalShadeLevel;
+				node->ubSumLights = 0;
+				node->ubMaxLights = 0;
+				node->ubFakeShadeLevel = 0;
+			}
 		}
-		//LightAddTileNode(pNode, 0, (INT16)(SHADE_MIN-ubShade));
+	}
+
+	if (!gfEditMode)
+		SetRenderFlags(RENDER_FLAG_MARKED);
 }
 
-/****************************************************************************************
-	LightSetNaturalTile
-
-		Sets the natural light value of all objects on a given tile to the specified value.
-	This is the light value a tile has with no artificial lighting affecting it.
-
-***************************************************************************************/
-static BOOLEAN LightSetNaturalTile(INT16 iX, INT16 iY, UINT8 ubShade)
-{
-LEVELNODE *pLand, *pStruct, *pObject, *pRoof, *pOnRoof, *pTopmost, *pMerc;
-UINT32 uiIndex;
-
-	CHECKF(gpWorldLevelData!=NULL);
-
-	uiIndex = MAPROWCOLTOPOS( iY, iX );
-
-	Assert(uiIndex!=0xffffffff);
-
-	ubShade=__max(SHADE_MAX, ubShade);
-	ubShade=__min(SHADE_MIN, ubShade);
-
-	// land gradient: neighbouring grids corner-sample this one, so flag all four
-	LightMarkGradDirty(iX, iY);
-
-	pLand = gpWorldLevelData[ uiIndex ].pLandHead;
-
-	while(pLand!=NULL)
-	{
-		LightSetNaturalTileNode(pLand, ubShade);
-		pLand=pLand->pNext;
-	}
-
-	pStruct = gpWorldLevelData[ uiIndex ].pStructHead;
-
-	while(pStruct!=NULL)
-	{
-		LightSetNaturalTileNode(pStruct, ubShade);
-		pStruct=pStruct->pNext;
-	}
-
-	pObject = gpWorldLevelData[ uiIndex ].pObjectHead;
-	while(pObject!=NULL)
-	{
-		LightSetNaturalTileNode(pObject, ubShade);
-		pObject=pObject->pNext;
-	}
-
-	pRoof = gpWorldLevelData[ uiIndex ].pRoofHead;
-	while(pRoof!=NULL)
-	{
-		LightSetNaturalTileNode(pRoof, ubShade);
-		pRoof=pRoof->pNext;
-	}
-
-	pOnRoof = gpWorldLevelData[ uiIndex ].pOnRoofHead;
-	while(pOnRoof!=NULL)
-	{
-		LightSetNaturalTileNode(pOnRoof, ubShade);
-		pOnRoof=pOnRoof->pNext;
-	}
-
-	pTopmost = gpWorldLevelData[ uiIndex ].pTopmostHead;
-	while(pTopmost!=NULL)
-	{
-		LightSetNaturalTileNode(pTopmost, ubShade);
-		pTopmost=pTopmost->pNext;
-	}
-
-	pMerc = gpWorldLevelData[ uiIndex ].pMercHead;
-	while(pMerc!=NULL)
-	{
-		LightSetNaturalTileNode(pMerc, ubShade);
-		pMerc=pMerc->pNext;
-	}
-	return(TRUE);
-}
-
-/****************************************************************************************
-	LightResetTileNode
-
-	Resets the light level of individual LEVELNODEs to the value contained in the
-	natural light level.
-
-***************************************************************************************/
-static void LightResetTileNode(LEVELNODE *pNode)
-{
-	pNode->ubSumLights=0;
-	pNode->ubMaxLights=0;
-	// force background redraw on change so corner-sampled land gradients stay continuous
-	if (pNode->ubShadeLevel != pNode->ubNaturalShadeLevel)
-	{
-		pNode->ubShadeLevel = pNode->ubNaturalShadeLevel;
-		if (!gfEditMode)
-			{ SetRenderFlags(RENDER_FLAG_MARKED); }
-	}
-	pNode->ubFakeShadeLevel = 0;
-}
-
-/****************************************************************************************
-	LightResetTile
-
-		Resets the light values of all objects on a given tile to the "natural" light level
-	for that tile.
-
-***************************************************************************************/
-static BOOLEAN LightResetTile(INT16 iX, INT16 iY)
-{
-LEVELNODE *pLand, *pStruct, *pObject, *pRoof, *pOnRoof, *pTopmost, *pMerc;
-UINT32 uiTile;
-
-	CHECKF(gpWorldLevelData!=NULL);
-
-	uiTile = MAPROWCOLTOPOS( iY, iX );
-
-	CHECKF(uiTile!=0xffffffff);
-
-	// land gradient: neighbouring grids corner-sample this one, so flag all four
-	LightMarkGradDirty(iX, iY);
-
-	pLand = gpWorldLevelData[uiTile].pLandHead;
-
-	while(pLand!=NULL)
-	{
-		LightResetTileNode(pLand);
-		pLand=pLand->pNext;
-	}
-
-	pStruct = gpWorldLevelData[ uiTile ].pStructHead;
-
-	while(pStruct!=NULL)
-	{
-		LightResetTileNode(pStruct);
-		pStruct=pStruct->pNext;
-	}
-
-	pObject = gpWorldLevelData[ uiTile ].pObjectHead;
-	while(pObject!=NULL)
-	{
-		LightResetTileNode(pObject);
-		pObject=pObject->pNext;
-	}
-
-	pRoof = gpWorldLevelData[ uiTile ].pRoofHead;
-	while(pRoof!=NULL)
-	{
-		LightResetTileNode(pRoof);
-		pRoof=pRoof->pNext;
-	}
-
-	pOnRoof = gpWorldLevelData[ uiTile ].pOnRoofHead;
-	while(pOnRoof!=NULL)
-	{
-		LightResetTileNode(pOnRoof);
-		pOnRoof=pOnRoof->pNext;
-	}
-
-	pTopmost = gpWorldLevelData[ uiTile ].pTopmostHead;
-	while(pTopmost!=NULL)
-	{
-		LightResetTileNode(pTopmost);
-		pTopmost=pTopmost->pNext;
-	}
-
-	pMerc = gpWorldLevelData[ uiTile ].pMercHead;
-	while(pMerc!=NULL)
-	{
-		LightResetTileNode(pMerc);
-		pMerc=pMerc->pNext;
-	}
-
-	return(TRUE);
-}
-
-/****************************************************************************************
-	LightResetAllTiles
-
-		Resets all tiles on the map to their baseline values.
-
-***************************************************************************************/
-static BOOLEAN LightResetAllTiles(void)
-{
-INT16 iCountY, iCountX;
-
-	for(iCountY=0; iCountY < WORLD_ROWS; iCountY++)
-		for(iCountX=0; iCountX < WORLD_COLS; iCountX++)
-			LightResetTile(iCountX, iCountY);
-
-	return(TRUE);
-}
-
-
+static void LightDrawActiveSprites(void);
 
 /****************************************************************************************
 	LightSetTile
@@ -2606,7 +2430,6 @@ static BOOLEAN LightGenerateBeam(INT32 iLight, UINT8 iIntensity, INT16 iLength, 
 ***************************************************************************************/
 BOOLEAN LightSetBaseLevel(UINT8 iIntensity)
 {
-	INT16 iCountY, iCountX;
 	UINT32	cnt;
 	SOLDIERTYPE *pSoldier;
 
@@ -2630,11 +2453,8 @@ BOOLEAN LightSetBaseLevel(UINT8 iIntensity)
 		}
 	}
 
-	for(iCountY=0; iCountY < WORLD_ROWS; iCountY++)
-		for(iCountX=0; iCountX < WORLD_COLS; iCountX++)
-			LightSetNaturalTile(iCountX, iCountY, iIntensity);
-
-	LightSpriteRenderAll();
+	LightResetAllTiles(std::clamp<UINT8>(iIntensity, SHADE_MAX, SHADE_MIN));
+	LightDrawActiveSprites();
 
 	if(iIntensity >= LIGHT_DUSK_CUTOFF)
 		RenderSetShadows(FALSE);
@@ -4034,15 +3854,21 @@ BOOLEAN LightSpriteRender(void)
 /********************************************************************************
 * LightSpriteRenderAll
 *
-*		Resets all tiles in the world to the ambient light level, and redraws all
+*		Resets all tiles to their existing natural shades and redraws all
 * active lights.
 *
 ********************************************************************************/
 BOOLEAN LightSpriteRenderAll(void)
 {
+	LightResetAllTiles(std::nullopt);
+	LightDrawActiveSprites();
+	return(TRUE);
+}
+
+static void LightDrawActiveSprites(void)
+{
 	INT32 iCount;
 
-	LightResetAllTiles();
 	for(iCount=0; iCount < MAX_LIGHT_SPRITES; iCount++)
 	{
 		LightSprites[iCount].uiFlags&=(~LIGHT_SPR_ERASE);
@@ -4057,8 +3883,6 @@ BOOLEAN LightSpriteRenderAll(void)
 		LightSprites[iCount].iOldX=LightSprites[iCount].iX;
 		LightSprites[iCount].iOldY=LightSprites[iCount].iY;
 	}
-
-	return(TRUE);
 }
 
 /********************************************************************************
