@@ -38,6 +38,7 @@
 #include "Soldier Profile.h"
 
 #include "SaveLoadGame.h"
+#include "Coop.h" // coop
 
 // Changed by ADB (rev 1513) to resolve IMPs created prior to structural changes
 //#define IMP_FILENAME_SUFFIX ".dat"
@@ -246,12 +247,22 @@ void DestroyConfirmButtons( void )
 
 BOOLEAN AddCharacterToPlayersTeam( void )
 {
+	// coop: the pages' values (a saved IMP being loaded: only the portrait counts), then the same
+	// steps from them.
+	IMP_CREATE_VALUES values;
+	ImpValuesFromPages( &values );
+	return AddCharacterToPlayersTeamWith( &values );
+}
+
+// coop: AddCharacterToPlayersTeam's lines with the page globals replaced by the values.
+BOOLEAN AddCharacterToPlayersTeamWith( const IMP_CREATE_VALUES *pValues )
+{
 	MERC_HIRE_STRUCT HireMercStruct;
 
 	// last minute chage to make sure merc with right facehas not only the right body but body specific skills...
 	// ie..small mercs have martial arts..but big guys and women don't don't
 
-	HandleMercStatsForChangesInFace( );
+	HandleMercStatsForChangesInFaceWith( pValues );
 
 	memset(&HireMercStruct, 0, sizeof(MERC_HIRE_STRUCT));
 
@@ -260,7 +271,7 @@ BOOLEAN AddCharacterToPlayersTeam( void )
 	if( fLoadingCharacterForPreviousImpProfile == FALSE )
 	{
 		// give them items
-		GiveItemsToPC( 	HireMercStruct.ubProfileID );
+		GiveItemsToPCWith( 	HireMercStruct.ubProfileID, pValues );
 	}
 
 	HireMercStruct.sSectorX									= gsMercArriveSectorX;
@@ -275,9 +286,9 @@ BOOLEAN AddCharacterToPlayersTeam( void )
 	HireMercStruct.ubInsertionCode	= INSERTION_CODE_ARRIVING_GAME;
 	HireMercStruct.uiTimeTillMercArrives = GetMercArrivalTimeOfDay( );
 
-	if ( gIMPValues[iPortraitNumber].PortraitId != 0 )
+	if ( gIMPValues[pValues->iPortrait].PortraitId != 0 )
 	{
-		SetProfileFaceData( HireMercStruct.ubProfileID, (UINT8)(gIMPValues[iPortraitNumber].PortraitId), gIMPValues[iPortraitNumber].uiEyeXPositions, gIMPValues[iPortraitNumber].uiEyeYPositions, gIMPValues[iPortraitNumber].uiMouthXPositions, gIMPValues[iPortraitNumber].uiMouthYPositions );
+		SetProfileFaceData( HireMercStruct.ubProfileID, (UINT8)(gIMPValues[pValues->iPortrait].PortraitId), gIMPValues[pValues->iPortrait].uiEyeXPositions, gIMPValues[pValues->iPortrait].uiEyeYPositions, gIMPValues[pValues->iPortrait].uiMouthXPositions, gIMPValues[pValues->iPortrait].uiMouthYPositions );
 	}		
 		
 	//if we succesfully hired the merc
@@ -326,7 +337,14 @@ void	BtnIMPConfirmYes(GUI_BUTTON *btn,INT32 reason)
 				 return;
 			}
 
-			CreateACharacterFromPlayerEnteredStats( );
+			// coop: the pages' finished values; the creation below reads them. A co-op client sends
+			// them to the host (CMD_IMP) and creates nothing here.
+			IMP_CREATE_VALUES values;
+			ImpValuesFromPages( &values );
+			if ( coop::ImpRequest( &values, iIMPCost ) ) // coop
+				return;
+
+			CreateACharacterFromValues( &values );
 
 			// line moved by CJC Nov 28 2002 to AFTER the check for money
 			LaptopSaveInfo.fIMPCompletedFlag = TRUE;
@@ -337,7 +355,7 @@ void	BtnIMPConfirmYes(GUI_BUTTON *btn,INT32 reason)
 			AddTransactionToPlayersBook(IMP_PROFILE, (UINT8)(LaptopSaveInfo.iIMPIndex), GetWorldTotalMin( ), - ( iIMPCost ) );
 
 			AddHistoryToPlayersLog( HISTORY_CHARACTER_GENERATED, 0,GetWorldTotalMin( ), -1, -1 );
-			AddCharacterToPlayersTeam( );
+			AddCharacterToPlayersTeamWith( &values );
 
 			// write the created imp merc
 			WriteOutCurrentImpCharacter( ( UINT8 )( LaptopSaveInfo.iIMPIndex ) );
@@ -593,6 +611,15 @@ INT32 GetEquippedGearCost( MERCPROFILESTRUCT *pProfile )
 
 void GiveItemsToPC( UINT8 ubProfileId )
 {
+	// coop: the pages' values, then GiveItemsToPCWith
+	IMP_CREATE_VALUES values;
+	ImpValuesFromPages( &values );
+	GiveItemsToPCWith( ubProfileId, &values );
+}
+
+// coop: GiveItemsToPC's lines with the gear page's choice and the mechanical skill from the values.
+void GiveItemsToPCWith( UINT8 ubProfileId, const IMP_CREATE_VALUES *pValues )
+{
 	MERCPROFILESTRUCT *pProfile;
 
 	// gives starting items to merc
@@ -601,9 +628,11 @@ void GiveItemsToPC( UINT8 ubProfileId )
 	pProfile = &(gMercProfiles[ubProfileId]);
 
 	// Flugente: if necessary, give us the gear we selected
-	if ( IsIMPGearUsed() )
+	if ( pValues->fGear )
 	{
-		GiveIMPSelectedGear( pProfile );
+		// as GiveIMPSelectedGear, over the values' items
+		for ( UINT8 ubGear = 0; ubGear < pValues->ubGear; ++ubGear )
+			MakeProfileInvItemAnySlot( pProfile, pValues->usGearItem[ ubGear ], 100, pValues->ubGearNumber[ ubGear ] );
 	}
 	else
 	{
@@ -710,7 +739,7 @@ void GiveItemsToPC( UINT8 ubProfileId )
 					GiveIMPRandomItems(pProfile, IMP_SQUADLEADER);
 				}
 			}
-			if (PROFILE_HAS_SKILL_TRAIT(ubProfileId, TECHNICIAN_NT) && ( iMechanical ) )
+			if (PROFILE_HAS_SKILL_TRAIT(ubProfileId, TECHNICIAN_NT) && ( pValues->iMechanical ) )
 			{
 				if( gGameExternalOptions.fExpertsGetDifferentChoices && PROFILE_HAS_EXPERT_TRAIT(ubProfileId, TECHNICIAN_NT))
 				{
@@ -795,7 +824,7 @@ void GiveItemsToPC( UINT8 ubProfileId )
 		}
 		else
 		{
-			if (PROFILE_HAS_SKILL_TRAIT(ubProfileId, LOCKPICKING_OT) && ( iMechanical ) )
+			if (PROFILE_HAS_SKILL_TRAIT(ubProfileId, LOCKPICKING_OT) && ( pValues->iMechanical ) )
 			{
 				//MakeProfileInvItemAnySlot(pProfile, LOCKSMITHKIT, 100, 1);
 				if( gGameExternalOptions.fExpertsGetDifferentChoices && PROFILE_HAS_EXPERT_TRAIT(ubProfileId, LOCKPICKING_OT))
@@ -807,7 +836,7 @@ void GiveItemsToPC( UINT8 ubProfileId )
 					GiveIMPRandomItems(pProfile, IMP_LOCKPICKING);
 				}
 			}
-			if (PROFILE_HAS_SKILL_TRAIT(ubProfileId, ELECTRONICS_OT) && ( iMechanical ) )
+			if (PROFILE_HAS_SKILL_TRAIT(ubProfileId, ELECTRONICS_OT) && ( pValues->iMechanical ) )
 			{
 				//MakeProfileInvItemAnySlot(pProfile, METALDETECTOR, 100, 1);
 				GiveIMPRandomItems(pProfile,IMP_ELECTRONICS);
@@ -1325,13 +1354,21 @@ INT32 AnyFreeBigEnoughPocket(MERCPROFILESTRUCT *pProfile, INVNODE *tInv)
 
 void WriteOutCurrentImpCharacter( INT32 iProfileId )
 {
+	WriteOutImpCharacterFilesAs( iProfileId, iPortraitNumber );		// coop
+}
+
+// coop: WriteOutCurrentImpCharacter's lines with the portrait given: the IMP's two files (IMP.dat2
+// and <nickname>.dat2, read back by LoadImpCharacter). The creator's machine writes them (a co-op client for its IMP
+// made by the host: the portrait is the profile's ubFaceIndex).
+void WriteOutImpCharacterFilesAs( INT32 iProfileId, INT32 iPortrait )
+{
 	DebugMsg (TOPIC_JA2,DBG_LEVEL_3,String("WriteOutCurrentImpCharacter: IMP.dat"));
 	char zImpFileName[13];
 	strcpy(zImpFileName,IMP_MERC_FILENAME);
 	// Changed by ADB, rev 1513, to resolve IMPs created prior to structural changes
 	//strcat(zImpFileName,IMP_FILENAME_SUFFIX);
 	strcat(zImpFileName,NEW_IMP_FILENAME_SUFFIX);
-	WriteOutCurrentImpCharacter ( iProfileId, zImpFileName);
+	WriteOutImpCharacterAs ( iProfileId, iPortrait, zImpFileName);
 
 
 	DebugMsg (TOPIC_JA2,DBG_LEVEL_3,String("WriteOutCurrentImpCharacter: Nickname.dat"));
@@ -1351,10 +1388,17 @@ void WriteOutCurrentImpCharacter( INT32 iProfileId )
 	strcat(zFileName,NEW_IMP_FILENAME_SUFFIX);
 
 	DebugMsg (TOPIC_JA2,DBG_LEVEL_3,String("WriteOutCurrentImpCharacter: %s", zFileName));
-	WriteOutCurrentImpCharacter ( iProfileId, zFileName);
+	WriteOutImpCharacterAs ( iProfileId, iPortrait, zFileName);
 }
 
 void WriteOutCurrentImpCharacter( INT32 iProfileId, STR fileName )
+{
+	WriteOutImpCharacterAs( iProfileId, iPortraitNumber, fileName );		// coop
+}
+
+// coop: WriteOutCurrentImpCharacter's lines with the portrait given (a co-op client writes its
+// IMP made by the host: its portrait is the profile's ubFaceIndex, SelectMercFace).
+void WriteOutImpCharacterAs( INT32 iProfileId, INT32 iPortrait, STR fileName )
 {
 	// grab the profile number and write out what is contained there in 
 	HWFILE hFile;
@@ -1390,7 +1434,7 @@ void WriteOutCurrentImpCharacter( INT32 iProfileId, STR fileName )
 	}
 
 	// write out the portrait id
-	if (!FileWrite(hFile, &iPortraitNumber, sizeof( INT32 ), &uiBytesWritten))
+	if (!FileWrite(hFile, &iPortrait, sizeof( INT32 ), &uiBytesWritten))
 	{
 		if (hFile)
 			FileClose(hFile);
@@ -1445,6 +1489,9 @@ BOOLEAN LoadImpCharacter( STR nickName )
 	UINT32 uiBytesRead = 0;
 
 	char zFileName[32];
+
+	if ( coop::ImpLoadRefused() ) // coop: a co-op client does not load a saved IMP yet
+		return FALSE;
 
 	//ADB first try to load the new kind
 	strcpy(zFileName,nickName);
@@ -1752,6 +1799,12 @@ INT32 GetProfileCost( BOOLEAN aWithGearCost, BOOLEAN profileSlotAllocated )
 {
 	// Flugente: aditional imp gear cost
 	INT32 impgearcost = aWithGearCost ? GetIMPGearCost() : 0;
+	return GetProfileCostFor( impgearcost, profileSlotAllocated );		// coop
+}
+
+// coop: GetProfileCost's lines with the gear's extra cost given (IMPGearCostOf for a client's items).
+INT32 GetProfileCostFor( INT32 impgearcost, BOOLEAN profileSlotAllocated )
+{
 	INT32 impProfileCost = gGameExternalOptions.iIMPProfileCost;
 
 	if (gGameExternalOptions.fDynamicIMPProfileCost)

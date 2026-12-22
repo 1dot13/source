@@ -1,5 +1,6 @@
 	#include "laptop.h"
 	#include "BobbyRMailOrder.h"
+#include "Coop.h" // coop
 	#include "BobbyR.h"
 	#include "Utilities.h"
 	#include "WCheck.h"
@@ -396,6 +397,12 @@ UINT32	CalcCostFromWeightOfPackage( UINT8	ubTypeOfService );
 void ConfirmBobbyRPurchaseMessageBoxCallBack( UINT8 bExitValue );
 void PurchaseBobbyOrder();
 UINT32	CalcPackageTotalWeight();
+// coop: explicit-value variants (a co-op host runs a client's order with them)
+void BobbyRTakeFromStock( BobbyRayPurchaseStruct *pPurchases );
+UINT32	BobbyRShippingCost( UINT32 uiTotalWeight, UINT16 usDestinationID, UINT8 ubTypeOfService );
+UINT32	BobbyRPackageWeight( BobbyRayPurchaseStruct *pPurchases );
+void AddBobbyROrderCompletedEmailWith( BobbyRayPurchaseStruct *pPurchases, PDestinationStruct pDestination, UINT8 ubSelectedService,
+	UINT32 uiSubTotal, UINT32 uiShippingCost, INT32 iGrandTotal );
 void DisplayPackageWeight( );
 void ShutDownBobbyRNewMailOrders();
 // sorts the list of selected items for the mail order screen
@@ -866,7 +873,7 @@ void BtnBobbyRAcceptOrderCallback(GUI_BUTTON *btn,INT32 reason)
 	{
 		btn->uiFlags &= (~BUTTON_CLICKED_ON );
 
-		if( guiSubTotal && gfCanAcceptOrder )
+		if( guiSubTotal && gfCanAcceptOrder && !coop::BobbyRCartShort() ) // coop: the cart against this side's (the host's) stock now
 		{
 			//if the player doesnt have enough money
 			if( LaptopSaveInfo.iCurrentBalance < giGrandTotal )
@@ -1878,36 +1885,50 @@ void SelectCloseDroDownRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason )
 }
 
 
-void RemovePurchasedItemsFromBobbyRayInventory()
+// coop: RemovePurchasedItemsFromBobbyRayInventory's loop for given purchase lines (BobbyRayPurchases there): a co-op host
+// takes an order's items from the stock at once with it.
+void BobbyRTakeFromStock( BobbyRayPurchaseStruct *pPurchases )
 {
 	INT16 i;
 
 	for(i=0; i<gGameExternalOptions.ubBobbyRayMaxPurchaseAmount; i++)
 	{
 		//if the item was purchased
-		if( BobbyRayPurchases[ i ].ubNumberPurchased )
+		if( pPurchases[ i ].ubNumberPurchased )
 		{
 			//if the item is used
-			if( BobbyRayPurchases[ i ].fUsed)
+			if( pPurchases[ i ].fUsed)
 			{
 				//removee it from Bobby Rays Inventory
-				if( ( LaptopSaveInfo.BobbyRayUsedInventory[ BobbyRayPurchases[ i ].usBobbyItemIndex ].ubQtyOnHand - BobbyRayPurchases[ i ].ubNumberPurchased) > 0 )
-					LaptopSaveInfo.BobbyRayUsedInventory[ BobbyRayPurchases[ i ].usBobbyItemIndex ].ubQtyOnHand -= BobbyRayPurchases[ i ].ubNumberPurchased;
+				if( ( LaptopSaveInfo.BobbyRayUsedInventory[ pPurchases[ i ].usBobbyItemIndex ].ubQtyOnHand - pPurchases[ i ].ubNumberPurchased) > 0 )
+					LaptopSaveInfo.BobbyRayUsedInventory[ pPurchases[ i ].usBobbyItemIndex ].ubQtyOnHand -= pPurchases[ i ].ubNumberPurchased;
 				else
-					LaptopSaveInfo.BobbyRayUsedInventory[ BobbyRayPurchases[ i ].usBobbyItemIndex ].ubQtyOnHand = 0;
+					LaptopSaveInfo.BobbyRayUsedInventory[ pPurchases[ i ].usBobbyItemIndex ].ubQtyOnHand = 0;
 			}
 
 			//else the purchase is new
 			else
 			{
 				//removee it from Bobby Rays Inventory
-				if( (LaptopSaveInfo.BobbyRayInventory[ BobbyRayPurchases[ i ].usBobbyItemIndex ].ubQtyOnHand - BobbyRayPurchases[ i ].ubNumberPurchased) > 0 )
-					LaptopSaveInfo.BobbyRayInventory[ BobbyRayPurchases[ i ].usBobbyItemIndex ].ubQtyOnHand -= BobbyRayPurchases[ i ].ubNumberPurchased;
+				if( (LaptopSaveInfo.BobbyRayInventory[ pPurchases[ i ].usBobbyItemIndex ].ubQtyOnHand - pPurchases[ i ].ubNumberPurchased) > 0 )
+					LaptopSaveInfo.BobbyRayInventory[ pPurchases[ i ].usBobbyItemIndex ].ubQtyOnHand -= pPurchases[ i ].ubNumberPurchased;
 				else
-					LaptopSaveInfo.BobbyRayInventory[ BobbyRayPurchases[ i ].usBobbyItemIndex ].ubQtyOnHand = 0;
+					LaptopSaveInfo.BobbyRayInventory[ pPurchases[ i ].usBobbyItemIndex ].ubQtyOnHand = 0;
 			}
 		}
 	}
+}
+
+void RemovePurchasedItemsFromBobbyRayInventory()
+{
+	// coop: a co-op host took the order's items at once (PurchaseBobbyOrder); a client never ordered here
+	if ( coop::BobbyRTakesStockAtOnce() )
+	{
+		gfRemoveItemsFromStock = FALSE;
+		return;
+	}
+
+	BobbyRTakeFromStock( BobbyRayPurchases ); // coop: the loop moved unchanged into BobbyRTakeFromStock
 	gfRemoveItemsFromStock = FALSE;
 }
 
@@ -2264,8 +2285,6 @@ void DrawOrderGoldRectangle (UINT16 usGridX, UINT16 usGridY)
 UINT32	CalcCostFromWeightOfPackage( UINT8	ubTypeOfService )
 {
 	UINT32	uiTotalWeight = 0;
-	UINT16	usStandardCost=0;
-	UINT32	uiTotalCost=0;
 
 	if( gbSelectedCity == -1 )
 	{
@@ -2275,6 +2294,17 @@ UINT32	CalcCostFromWeightOfPackage( UINT8	ubTypeOfService )
 
 	//Get the package's weight
 	uiTotalWeight = CalcPackageTotalWeight();
+
+	// coop: the cost lines moved into BobbyRShippingCost (the weight and the destination as values)
+	return( BobbyRShippingCost( uiTotalWeight, gDestinationTable[gbSelectedCity]->usID, ubTypeOfService ) );
+}
+
+// coop: CalcCostFromWeightOfPackage's cost for a given weight and destination id (CalcPackageTotalWeight() and
+// gDestinationTable[gbSelectedCity] there): a co-op host recomputes a client's shipping cost with it.
+UINT32	BobbyRShippingCost( UINT32 uiTotalWeight, UINT16 usDestinationID, UINT8 ubTypeOfService )
+{
+	UINT16	usStandardCost=0;
+	UINT32	uiTotalCost=0;
 
 /*	for(i=0; i<gGameExternalOptions.ubBobbyRayMaxPurchaseAmount; i++)
 	{
@@ -2306,7 +2336,7 @@ UINT32	CalcCostFromWeightOfPackage( UINT8	ubTypeOfService )
 			usStandardCost = 0;
 	}
 	*/
-	usStandardCost = gPostalService.GetDestinationFee(ubTypeOfService, gDestinationTable[gbSelectedCity]->usID);
+	usStandardCost = gPostalService.GetDestinationFee(ubTypeOfService, usDestinationID);
 
 	//Get the actual weight ( either in lbs or metric )
 ///	usStandardCost = (UINT16) GetWeightBasedOnMetricOption( usStandardCost );
@@ -2379,7 +2409,12 @@ INT8 CalculateOrderDelay( UINT8 ubSelectedService )
 }
 
 // greymeister Bobby Ray Confirmation Email
-void AddBobbyROrderCompletedEmail( UINT8 ubDeliveryCity, UINT8 ubSelectedService )
+// coop: the confirmation email with explicit values instead of the page globals (BobbyRayPurchases,
+// gDestinationTable[ ubDeliveryCity ], guiSubTotal, guiShippingCost, giGrandTotal): a co-op host mails a client's order
+// with it. The lines are AddBobbyROrderCompletedEmail's, unchanged but for those values; the deferred new-mail popup
+// stays in AddBobbyROrderCompletedEmail (the host's own page).
+void AddBobbyROrderCompletedEmailWith( BobbyRayPurchaseStruct *pPurchases, PDestinationStruct pDestination, UINT8 ubSelectedService,
+	UINT32 uiSubTotal, UINT32 uiShippingCost, INT32 iGrandTotal )
 {
 	// sized for the worst case: 100 purchase slots x (79 char BR name + qty + prices) + header + totals
 	CHAR16 zBody[ 16384 ];
@@ -2429,9 +2464,9 @@ void AddBobbyROrderCompletedEmail( UINT8 ubDeliveryCity, UINT8 ubSelectedService
 	INT8 iDelay;
 	const DeliveryMethodStruct& dMethod = gPostalService.GetDeliveryMethod( ubSelectedService );
 	if( dMethod.pDestinationDeliveryInfos &&
-		static_cast<UINT32>( gDestinationTable[ ubDeliveryCity ]->usID ) < dMethod.pDestinationDeliveryInfos->size() )
+		static_cast<UINT32>( pDestination->usID ) < dMethod.pDestinationDeliveryInfos->size() )
 	{
-		iDelay = dMethod.pDestinationDeliveryInfos->at( gDestinationTable[ ubDeliveryCity ]->usID ).bDaysAhead;
+		iDelay = dMethod.pDestinationDeliveryInfos->at( pDestination->usID ).bDaysAhead;
 	}
 	else
 	{
@@ -2450,7 +2485,7 @@ void AddBobbyROrderCompletedEmail( UINT8 ubDeliveryCity, UINT8 ubSelectedService
 	CHAR16 zTotals[ 512 ];
 	UINT32 uiTotalsLen = 0;
 	{
-		const UINT32 uiValues[ 3 ] = { guiSubTotal, guiShippingCost, ( UINT32 ) giGrandTotal };
+		const UINT32 uiValues[ 3 ] = { uiSubTotal, uiShippingCost, ( UINT32 ) iGrandTotal };
 		const STR16 pLabels[ 3 ] =
 		{
 			BobbyROrderFormText[ BOBBYR_SUB_TOTAL ],
@@ -2473,7 +2508,7 @@ void AddBobbyROrderCompletedEmail( UINT8 ubDeliveryCity, UINT8 ubSelectedService
 
 	AppendString( pSubject );
 	AppendString( L"\n\n" );
-	swprintf( zLine, BobbyROrderFormText[ BOBBYR_EMAIL_ORDER_TO ], gDestinationTable[ ubDeliveryCity ]->wstrName.c_str() );
+	swprintf( zLine, BobbyROrderFormText[ BOBBYR_EMAIL_ORDER_TO ], pDestination->wstrName.c_str() );
 	AppendString( zLine );
 	AppendString( L"\n" );
 	swprintf( zLine, BobbyROrderFormText[ BOBBYR_EMAIL_ORDERED_ON ], zDate );
@@ -2492,15 +2527,15 @@ void AddBobbyROrderCompletedEmail( UINT8 ubDeliveryCity, UINT8 ubSelectedService
 
 	for( UINT8 i = 0; i < ubMaxSlots; i++ )
 	{
-		if( BobbyRayPurchases[ i ].ubNumberPurchased )
+		if( pPurchases[ i ].ubNumberPurchased )
 		{
-			LoadBRName( BobbyRayPurchases[ i ].usItemIndex, zName );
-			UINT16 usUnitPrice = CalcBobbyRayCost( BobbyRayPurchases[ i ].usItemIndex, BobbyRayPurchases[ i ].usBobbyItemIndex, BobbyRayPurchases[ i ].fUsed );
-			UINT32 uiLineTotal = ( UINT32 ) usUnitPrice * BobbyRayPurchases[ i ].ubNumberPurchased;
+			LoadBRName( pPurchases[ i ].usItemIndex, zName );
+			UINT16 usUnitPrice = CalcBobbyRayCost( pPurchases[ i ].usItemIndex, pPurchases[ i ].usBobbyItemIndex, pPurchases[ i ].fUsed );
+			UINT32 uiLineTotal = ( UINT32 ) usUnitPrice * pPurchases[ i ].ubNumberPurchased;
 			swprintf( zUnitPrice, L"%ls", FormatMoney( usUnitPrice ).data() );
 			swprintf( zLineTotal, L"%ls", FormatMoney( uiLineTotal ).data() );
 			// placeholders must appear in this order: qty, name, unit price, line total
-			swprintf( zLine, BobbyROrderFormText[ BOBBYR_EMAIL_ITEM_LINE ], BobbyRayPurchases[ i ].ubNumberPurchased, zName, zUnitPrice, zLineTotal );
+			swprintf( zLine, BobbyROrderFormText[ BOBBYR_EMAIL_ITEM_LINE ], pPurchases[ i ].ubNumberPurchased, zName, zUnitPrice, zLineTotal );
 			AppendString( zLine );
 			AppendString( L"\n" );
 		}
@@ -2531,14 +2566,61 @@ void AddBobbyROrderCompletedEmail( UINT8 ubDeliveryCity, UINT8 ubSelectedService
 			pEmail->uiOrderBodyLen = uiBodyLen;
 		}
 	}
+}
+
+void AddBobbyROrderCompletedEmail( UINT8 ubDeliveryCity, UINT8 ubSelectedService )
+{
+	// coop: the email moved into AddBobbyROrderCompletedEmailWith (the page's values passed)
+	AddBobbyROrderCompletedEmailWith( BobbyRayPurchases, gDestinationTable[ ubDeliveryCity ], ubSelectedService, guiSubTotal, guiShippingCost, giGrandTotal );
 
 	// defer the new-mail popup so the order confirmation graphic is seen first
 	fNewMailFlag = FALSE;
 	gfBobbyROrderMailPopupPending = TRUE;
 }
 
+// coop: PurchaseBobbyOrder's shipment, confirmation email and charge with explicit values instead of the page globals
+// (BobbyRayPurchases, gbSelectedCity as its destination, gubSelectedLight, CalcPackageTotalWeight(), the totals of
+// DisplayShippingCosts): a co-op host ships a client's order with it. The lines are PurchaseBobbyOrder's, unchanged.
+void BobbyRShipOrderWith( BobbyRayPurchaseStruct *pPurchases, PDestinationStruct pDestination, UINT8 ubSelectedLight, UINT32 uiPackageWeight,
+	UINT32 uiSubTotal, UINT32 uiShippingCost, INT32 iGrandTotal, BOOLEAN fDeferMailPopup )
+{
+	if( pDestination != NULL )
+	{
+	//add the delivery
+	AddNewBobbyRShipment( pPurchases, pDestination->usID, ubSelectedLight, TRUE, uiPackageWeight );
+
+	// greymeister Bobby Ray Confirmation Email
+	if( !is_networked )
+	{
+#ifdef JA2UB
+		if( gGameUBOptions.fBobbyRSite == TRUE )
+#endif
+		{
+			AddBobbyROrderCompletedEmailWith( pPurchases, pDestination, ubSelectedLight, uiSubTotal, uiShippingCost, iGrandTotal );
+
+			// defer the new-mail popup so the order confirmation graphic is seen first (coop: the host's own page only)
+			if( fDeferMailPopup )
+			{
+				fNewMailFlag = FALSE;
+				gfBobbyROrderMailPopupPending = TRUE;
+			}
+		}
+	}
+	}
+
+	//Add the transaction to the finance page
+	AddTransactionToPlayersBook(BOBBYR_PURCHASE, 0, GetWorldTotalMin(), -iGrandTotal);
+}
+
 void PurchaseBobbyOrder()
 {
+	// coop: a client's order goes to the host (cart lines, destination, speed, the total shown); nothing changes here
+	if ( coop::BobbyROrderRequest( gbSelectedCity >= 0 ? gDestinationTable[gbSelectedCity]->usID : 0xFFFF, gubSelectedLight, giGrandTotal ) )
+	{
+		gfCanAcceptOrder = FALSE;	// coop: one order at a time; the host's answer enables the button again or leaves the page
+		return;
+	}
+
 	//if the shipment is going to Drassen, add the inventory
 //	if( gbSelectedCity == BR_DRASSEN || gbSelectedCity == BR_MEDUNA )
 	if(gbSelectedCity >= 0)
@@ -2597,18 +2679,7 @@ void PurchaseBobbyOrder()
 
 	//add the delivery
 	//AddNewBobbyRShipment( BobbyRayPurchases, gbSelectedCity, gubSelectedLight, TRUE, CalcPackageTotalWeight() );
-	AddNewBobbyRShipment( BobbyRayPurchases, gDestinationTable[gbSelectedCity]->usID, gubSelectedLight, TRUE, CalcPackageTotalWeight() );
-
-	// greymeister Bobby Ray Confirmation Email
-	if( !is_networked )
-	{
-#ifdef JA2UB
-		if( gGameUBOptions.fBobbyRSite == TRUE )
-#endif
-		{
-			AddBobbyROrderCompletedEmail( gbSelectedCity, gubSelectedLight );
-		}
-	}
+	// coop: the delivery, the confirmation email and the charge moved unchanged into BobbyRShipOrderWith (below)
 
 /*
 		//get the length of time to receive the shipment
@@ -2620,8 +2691,13 @@ void PurchaseBobbyOrder()
 
 	}
 
-	//Add the transaction to the finance page
-	AddTransactionToPlayersBook(BOBBYR_PURCHASE, 0, GetWorldTotalMin(), -giGrandTotal);
+	BobbyRShipOrderWith( BobbyRayPurchases, gbSelectedCity >= 0 ? gDestinationTable[gbSelectedCity] : NULL, gubSelectedLight, CalcPackageTotalWeight(),
+		guiSubTotal, guiShippingCost, giGrandTotal, TRUE );
+
+	// coop: on a co-op host the order takes its items from the stock at once (a client's order next sees the stock
+	// without them); the page's removal on exit or on the confirm graphic is off then (RemovePurchasedItemsFromBobbyRayInventory)
+	if ( coop::BobbyRTakesStockAtOnce() )
+		BobbyRTakeFromStock( BobbyRayPurchases );
 
 	//display the confirm order graphic
 	gfDrawConfirmOrderGrpahic = TRUE;
@@ -2751,7 +2827,8 @@ void EnterInitBobbyRayOrder()
 }
 
 
-UINT32	CalcPackageTotalWeight()
+// coop: CalcPackageTotalWeight's loop for given purchase lines (BobbyRayPurchases there)
+UINT32	BobbyRPackageWeight( BobbyRayPurchaseStruct *pPurchases )
 {
 	UINT16	i;
 	UINT32	uiTotalWeight=0;
@@ -2760,14 +2837,19 @@ UINT32	CalcPackageTotalWeight()
 	for(i=0; i<gGameExternalOptions.ubBobbyRayMaxPurchaseAmount; i++)
 	{
 		//if the item was purchased
-		if( BobbyRayPurchases[ i ].ubNumberPurchased )
+		if( pPurchases[ i ].ubNumberPurchased )
 		{
 			//add the current weight to the total
-			uiTotalWeight += Item[ BobbyRayPurchases[ i ].usItemIndex ].ubWeight * BobbyRayPurchases[ i ].ubNumberPurchased;
+			uiTotalWeight += Item[ pPurchases[ i ].usItemIndex ].ubWeight * pPurchases[ i ].ubNumberPurchased;
 		}
 	}
 
 	return( uiTotalWeight );
+}
+
+UINT32	CalcPackageTotalWeight()
+{
+	return( BobbyRPackageWeight( BobbyRayPurchases ) ); // coop: the loop moved unchanged into BobbyRPackageWeight
 }
 
 

@@ -63,6 +63,7 @@
 #include "MilitiaIndividual.h"			// added by Flugente
 #include "Rebel Command.h"
 #include "Reinforcement.h"
+#include "Coop.h" // coop
 
 //#define INVULNERABILITY
 
@@ -4812,7 +4813,7 @@ static void AttackTarget( SOLDIERCELL *pAttacker, SOLDIERCELL *pTarget )
 		if( pTarget->pSoldier->stats.bLife >= CONSCIOUSNESS || pTarget->uiFlags & CELL_CREATURE )
 		{
 			if( gpAR->fSound )
-				pTarget->pSoldier->DoMercBattleSound( BATTLE_SOUND_HIT1 );
+				{ coop::LocalSound coopLocal; pTarget->pSoldier->DoMercBattleSound( BATTLE_SOUND_HIT1 ); } // coop: local (autoresolve, not tactical)
 		}
 		if( !(pTarget->uiFlags & CELL_CREATURE) && iNewLife < OKLIFE && pTarget->pSoldier->stats.bLife >= OKLIFE )
 		{
@@ -5049,7 +5050,7 @@ static void TargetHitCallback( SOLDIERCELL *pTarget, INT32 index )
 	if( pTarget->pSoldier->stats.bLife >= CONSCIOUSNESS )
 	{
 		if( gpAR->fSound )
-			pTarget->pSoldier->DoMercBattleSound( BATTLE_SOUND_HIT1 );
+			{ coop::LocalSound coopLocal; pTarget->pSoldier->DoMercBattleSound( BATTLE_SOUND_HIT1 ); } // coop: local (autoresolve, not tactical)
 	}
 
 	if( iNewLife < OKLIFE && pTarget->pSoldier->stats.bLife >= OKLIFE )
@@ -5231,7 +5232,7 @@ static void TargetHitCallback( SOLDIERCELL *pTarget, INT32 index )
 				if ( ARMED_VEHICLE( pTarget->pSoldier ) || ENEMYROBOT( pTarget->pSoldier ) )
 					PlayAutoResolveSample( (UINT8)(S_RAID_TB_BOMB), RATE_11025, 50, 1, MIDDLEPAN );
 				else
-					pTarget->pSoldier->DoMercBattleSound( BATTLE_SOUND_DIE1 );
+					{ coop::LocalSound coopLocal; pTarget->pSoldier->DoMercBattleSound( BATTLE_SOUND_DIE1 ); } // coop: local (autoresolve, not tactical)
 			}
 		}
 		#ifdef INVULNERABILITY
@@ -5356,7 +5357,7 @@ BOOLEAN IsBattleOver()
 			if( iNumInvolvedMercs == 1 && !gpAR->ubAliveCivs )
 			{
 				//Robot is the only one left in battle, so instantly kill him.
-				pRobot->DoMercBattleSound( BATTLE_SOUND_DIE1 );
+				{ coop::LocalSound coopLocal; pRobot->DoMercBattleSound( BATTLE_SOUND_DIE1 ); } // coop: local (autoresolve, not tactical)
 				pRobot->stats.bLife = 0;
 				gpAR->ubAliveMercs--;
 				iNumInvolvedMercs = 0;
@@ -5395,7 +5396,7 @@ BOOLEAN IsBattleOver()
 			{
 				if( gpMercs[ i ].uiFlags & CELL_EPC )
 				{
-					gpMercs[ i ].pSoldier->DoMercBattleSound( BATTLE_SOUND_DIE1 );
+					{ coop::LocalSound coopLocal; gpMercs[ i ].pSoldier->DoMercBattleSound( BATTLE_SOUND_DIE1 ); } // coop: local (autoresolve, not tactical)
 					gpMercs[ i ].pSoldier->stats.bLife = 0;
 					gpMercs[ i ].pSoldier->iHealableInjury = 0; // added by SANDRO
 					--gpAR->ubAliveMercs;
@@ -5411,7 +5412,7 @@ BOOLEAN IsBattleOver()
 					GetEnemyEncounterCode() != BLOODCAT_ATTACK_CODE &&
 					GetEnemyEncounterCode() != ZOMBIE_ATTACK_CODE )
 				{
-					gpEnemies[ i ].pSoldier->DoMercBattleSound( BATTLE_SOUND_LAUGH1 );
+					{ coop::LocalSound coopLocal; gpEnemies[ i ].pSoldier->DoMercBattleSound( BATTLE_SOUND_LAUGH1 ); } // coop: local (autoresolve, not tactical)
 				}
 				else
 				{

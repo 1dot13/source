@@ -46,6 +46,7 @@
 	#include "PreBattle Interface.h"	// added by Flugente
 	#include "Strategic Town Loyalty.h"	// added by Flugente
 #include "GameInitOptionsScreen.h"
+#include "Coop.h" // coop
 
 //forward declarations of common classes to eliminate includes
 class OBJECTTYPE;
@@ -669,6 +670,7 @@ INT32	AddRottingCorpse( ROTTING_CORPSE_DEFINITION *pCorpseDef )
 			pSectorInfo->usNumCorpses = giNumRottingCorpse;
 	}
 
+	coop::CorpseAdded( iIndex ); // coop
 	// OK, we're done!
 	return( iIndex );
 }
@@ -706,6 +708,7 @@ void RemoveCorpses( )
 
 void RemoveCorpse( INT32 iCorpseID )
 {
+	coop::CorpseRemoved( iCorpseID ); // coop
 	// Remove!
 	gRottingCorpse[ iCorpseID ].fActivated = FALSE;
 

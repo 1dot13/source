@@ -66,6 +66,7 @@
 #include "Ja25 Strategic Ai.h"
 #include "ub_config.h"
 #endif
+#include "Coop.h" // coop
 
 #define		ARE_IN_FADE_IN( )		( gfFadeIn || gfFadeInitialized )
 
@@ -126,6 +127,7 @@ BOOLEAN	guiTacticalLeaveScreen		= FALSE;
 
 
 void HandleModalTactical( );
+BOOLEAN CoopSectorExitMenuEnds( ); // coop: Strategic Exit GUI.cpp
 extern void CheckForDisabledRegionRemove( );
 extern void InternalLocateGridNo( INT32 sGridNo, BOOLEAN fForce );
 
@@ -290,7 +292,7 @@ void EnterTacticalScreen( )
 
 	DebugMsg(TOPIC_JA2,DBG_LEVEL_3,String("EnterTacticalScreen: fix oversized squads"));
 	//SQUAD10:  Check for squads that are oversized at current resolution and move them to another squad
-	FixOversizedSquadsInSector( );
+	if ( !coop::ClientSkipsHostLogicAt( "FixOversizedSquadsInSector" ) ) FixOversizedSquadsInSector( ); // coop: squads are the host's (STRAT squads)
 
 	DebugMsg(TOPIC_JA2,DBG_LEVEL_3,String("EnterTacticalScreen: set default squad on sector entry"));
 	// set default squad on sector entry
@@ -389,6 +391,7 @@ void InternalLeaveTacticalScreen( UINT32 uiNewScreen )
 	if ( uiNewScreen == MAINMENU_SCREEN )
 	{
 		//We want to reinitialize the game
+		coop::HostQuitStarts(); // coop: co-op closes before the game is wiped
 		ReStartingGame();
 	}
 
@@ -417,13 +420,16 @@ extern INT32 iInterfaceDialogueBox;
 UINT32	MainGameScreenHandle(void)
 {
 	UINT32		uiNewScreen = GAME_SCREEN;
+	// coop: run from a message box or the chat box (coop::GameFrameUnderBox): the world and its picture, no local input,
+	// no new screen or box
+	const BOOLEAN fCoopUnderBox = coop::UnderBox(); // coop
 	//DO NOT MOVE THIS FUNCTION CALL!!!
 	//This determines if the help screen should be active
 //	if( ( !gfTacticalDoHeliRun && !gfFirstHeliRun ) && ShouldTheHelpScreenComeUp( HELP_SCREEN_TACTICAL, FALSE ) )
 
 // WANNE: Never show the helpscreen when leaving editor and going to the tactical game
 #ifndef JA2EDITOR
-	if( !IsPreBattleInterfaceActive() && ShouldTheHelpScreenComeUp( HELP_SCREEN_TACTICAL, FALSE ) )
+	if( !fCoopUnderBox && !IsPreBattleInterfaceActive() && ShouldTheHelpScreenComeUp( HELP_SCREEN_TACTICAL, FALSE ) ) // coop
 	{
 		// handle the help screen
 		HelpScreenHandler();
@@ -472,7 +478,7 @@ UINT32	MainGameScreenHandle(void)
 	}
 #endif
 
-	if ( gfBeginEndTurn )
+	if ( gfBeginEndTurn && !fCoopUnderBox ) // coop
 	{
 		UIHandleEndTurn( NULL );
 		gfBeginEndTurn = FALSE;
@@ -516,7 +522,7 @@ UINT32	MainGameScreenHandle(void)
 	// The gfFailedToSaveGameWhenInsideAMessageBox flag will only be set at this point if the game fails to save during
 	// a quick save and when the game was already in a message box.
 	//If the game failed to save when in a message box, pop up a message box stating an error occured
-	if( gfFailedToSaveGameWhenInsideAMessageBox )
+	if( gfFailedToSaveGameWhenInsideAMessageBox && !fCoopUnderBox ) // coop
 	{
 		gfFailedToSaveGameWhenInsideAMessageBox = FALSE;
 
@@ -544,7 +550,24 @@ UINT32	MainGameScreenHandle(void)
 		}
 		else
 		{
+			// coop: the shared game runs on under the sector exit window, as under the pickup and door menus. Before, the
+			// host's window paused everyone; a client's sector stood still and jumped a second at a time.
+			const BOOLEAN fCoopRuns = coop::GameRunsUnderMenus() && gfInSectorExitMenu && !ARE_IN_FADE_IN( );
+			if ( fCoopRuns )
+			{
+				EnvironmentController( TRUE );
+				HandleWaitTimerForNPCTrigger( );
+				SimulateWorld( );
+				HandleStrategicTurn( );
+				UpdateBullets( );
+				ExecuteOverhead( );
+				if ( CoopSectorExitMenuEnds( ) )
+					return( GAME_SCREEN );
+			}
+
 			HandleModalTactical( );
+			if ( fCoopRuns )
+				DequeAllGameEvents( TRUE );
 
 			return( GAME_SCREEN );
 		}
@@ -634,6 +657,14 @@ UINT32	MainGameScreenHandle(void)
 
 	if ( InOverheadMap( ) )
 	{
+		// coop: the shared game runs on under the overhead map, as below; not while placing mercs
+		if ( coop::GameRunsUnderMenus() && !gfTacticalPlacementGUIActive && !ARE_IN_FADE_IN( ) )
+		{
+			UpdateBullets( );
+			ExecuteOverhead( );
+			DequeAllGameEvents( TRUE );
+		}
+		if ( !fCoopUnderBox ) // coop: under a box the map is not redrawn (it reads input)
 		HandleOverheadMap( );
 		return( GAME_SCREEN );
 	}
@@ -682,7 +713,7 @@ UINT32	MainGameScreenHandle(void)
 		#endif
 	}
 
-	if ( HandleFadeOutCallback( ) )
+	if ( !fCoopUnderBox && HandleFadeOutCallback( ) ) // coop
 	{
 		return( GAME_SCREEN );
 	}
@@ -697,7 +728,7 @@ UINT32	MainGameScreenHandle(void)
 
 #ifdef JA2UB
 	//if we are to display a mesg box about cant afford biggens
-	if( gfDisplayMsgBoxSayingCantAffordNPC )
+	if( gfDisplayMsgBoxSayingCantAffordNPC && !fCoopUnderBox ) // coop
 	{
 		HandleCannotAffordNpcMsgBox();
 	}
@@ -712,7 +743,7 @@ UINT32	MainGameScreenHandle(void)
 
 	HandleHeliDrop( );
 
-	if ( !ARE_IN_FADE_IN( ) )
+	if ( !ARE_IN_FADE_IN( ) && !fCoopUnderBox ) // coop: both may open a box or a quote; they wait for the box's close
   	{
 		HandleAutoBandagePending( );
      
@@ -745,10 +776,13 @@ UINT32	MainGameScreenHandle(void)
 		// Handle animated cursors
 		if( gfWorldLoaded )
 		{
+			if ( !fCoopUnderBox ) // coop: no local input under a box
+			{
 			HandleAnimatedCursors( );
 
 			// Handle Interface
 			uiNewScreen = HandleTacticalUI( );
+			}
 
 
 			// called to handle things like face panels changeing due to team panel, squad changes, etc
@@ -908,7 +942,7 @@ UINT32	MainGameScreenHandle(void)
 			if ( gusSelectedSoldier != NOBODY )
 			{
 				if( !gGameSettings.fOptions[ TOPTION_MUTE_CONFIRMATIONS ] )
-					gusSelectedSoldier->DoMercBattleSound( BATTLE_SOUND_ATTN1 );
+					{ coop::LocalSound coopLocal; gusSelectedSoldier->DoMercBattleSound( BATTLE_SOUND_ATTN1 ); } // coop: local (UI)
 			}
 		}
 
@@ -916,19 +950,20 @@ UINT32	MainGameScreenHandle(void)
 	}
 
 	//Don't render if we have a scroll pending!
-	if ( !gfScrollPending && !gfScrollInertia && !gfRenderFullThisFrame )
+	if ( !gfScrollPending && !gfScrollInertia && !gfRenderFullThisFrame && !fCoopUnderBox ) // coop
 	{
 		RenderButtonsFastHelp( );
 	}
 
 	// Display Framerate
 	DisplayFrameRate( );
-	
-	
-//UB       
+
+
+//UB
 #ifdef JA2UB
  /* JA2UB */
 #else
+	if ( !fCoopUnderBox ) // coop: a meanwhile scene waits for the box's close
 	CheckForMeanwhileOKStart( );
 #endif
 
@@ -940,6 +975,9 @@ UINT32	MainGameScreenHandle(void)
 
 	/////////////////////////////////////////////////////
 	EndFrameBufferRender( );
+
+	if ( fCoopUnderBox ) // coop: fades, leaving tactical and the map screen wait for the box's close
+		return( GAME_SCREEN );
 
 
 	if ( HandleFadeInCallback( ) )
@@ -965,6 +1003,7 @@ UINT32	MainGameScreenHandle(void)
 	if ( gfEnteringMapScreen == 2 )
 	{
 		gfEnteringMapScreen = FALSE;
+		if ( !coop::MapEntryRefused() ) // coop: a client goes to the map screen only with the host
 		EnterMapScreen( );
 	}
 
@@ -1143,6 +1182,14 @@ void InitHelicopterEntranceByMercs( void )
 {
 	if( DidGameJustStart() )
 	{
+		// coop: the host's (time warp, light, drop point; its heli reaches clients as HELI). A client's sync save can
+		// still have the flag (the host clears it on its first game screen frame after the save).
+		if ( coop::ClientSkipsHostLogicAt( "InitHelicopterEntranceByMercs" ) )
+		{
+			gTacticalStatus.fDidGameJustStart = FALSE;
+			return;
+		}
+
 		AIR_RAID_DEFINITION	AirRaidDef;
 
 		// Update clock ahead from STARTING_TIME to make mercs arrive!

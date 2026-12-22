@@ -213,7 +213,10 @@ extern	void	_DebugMessage(const char *pSourceFile, unsigned uiLineNum, const cha
 #ifdef DEBUG_ATTACKBUSY
 #define DebugAttackBusy(x) OutputDebugString( x)
 #else
-#define DebugAttackBusy(x)
+// coop: for finding a battle that does not end because the attack busy count stays up: a co-op
+// host logs each note with the count (Coop/CoopCombat.cpp); nothing otherwise.
+void CoopAttackBusyNote( const char *pText );
+#define DebugAttackBusy(x) CoopAttackBusyNote( x )
 #endif
 
 #define SGP_CALLER_LOCATION			, int line=0, const char* function=NULL, const char* file=NULL

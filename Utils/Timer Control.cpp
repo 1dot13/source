@@ -17,6 +17,7 @@
 
 #include "Soldier Control.h"
 #include "connect.h"
+#include "Coop.h" // coop
 
 // Base resolution of callback timer
 static INT32 BASETIMESLICE = 10;
@@ -237,7 +238,7 @@ void CALLBACK TimeProc( UINT uID,	UINT uMsg, DWORD dwUser, DWORD dw1,	DWORD dw2	
 
 
 				// If mapscreen...
-				if( guiTacticalInterfaceFlags & INTERFACE_MAPSCREEN )
+				if( ( guiTacticalInterfaceFlags & INTERFACE_MAPSCREEN ) && !coop::BackgroundTimers() ) // coop: the host's map screen runs the sector
 				{
 					// IN Mapscreen, loop through player's team.....
 					for ( gCNT = gTacticalStatus.Team[ gbPlayerNum ].bFirstID; gCNT <= gTacticalStatus.Team[ gbPlayerNum ].bLastID; gCNT++ )
@@ -257,6 +258,7 @@ void CALLBACK TimeProc( UINT uID,	UINT uMsg, DWORD dwUser, DWORD dw1,	DWORD dw2	
 
 						if ( gPSOLDIER != NULL )
 						{
+							if ( !coop::AnimTimersFrozen() ) // coop: a client waiting for the host
 							timerDone |= UpdateTimeCounter( gPSOLDIER->timeCounters.UpdateCounter, iTimeLeft );
 							timerDone |= UpdateTimeCounter( gPSOLDIER->timeCounters.DamageCounter, iTimeLeft );
 							timerDone |= UpdateTimeCounter( gPSOLDIER->timeCounters.ReloadCounter, iTimeLeft );
@@ -564,6 +566,7 @@ void SetCustomizableTimerCallbackAndDelay( INT32 iDelay, CUSTOMIZABLE_TIMER_CALL
 
 void CheckCustomizableTimer( void )
 {
+	if ( coop::ClientSkipsHostLogic() ) return; // coop
 	if ( gpCustomizableTimerCallback )
 	{
 		if ( TIMECOUNTERDONE( giTimerCustomizable, 0 ) )
@@ -622,6 +625,7 @@ void SetFastForwardKey(INT32 key)
 
 BOOLEAN IsFastForwardKeyPressed()
 {
+	if ( coop::ClientSkipsHostLogic() ) return FALSE; // coop: the host's fast forward mode comes with COMBAT
 	// WANNE: In a multiplayer game it is not allowed for the "pure" client to do fast forward
 	// Only the server is allowed to do, because the AI is generated on the server
 	if (is_networked)
@@ -637,6 +641,7 @@ BOOLEAN IsFastForwardKeyPressed()
 
 void SetFastForwardMode(BOOLEAN enable)
 {
+	if ( coop::FastForwardRefused( enable, giFastForwardMode ) ) return; // coop: on a client the host decides
 	giFastForwardMode = enable;
 	UpdateTimer();
 }

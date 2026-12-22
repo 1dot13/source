@@ -33,6 +33,8 @@ class OBJECTTYPE;
 class SOLDIERTYPE;
 
 
+#include "Coop.h" // coop
+
 BOOLEAN gfStrategicMilitiaChangesMade = FALSE;
 
 BOOLEAN fFirstClickInMilitiaControlScreenMask = FALSE;
@@ -63,6 +65,7 @@ MOUSE_REGION    gMilitiaControlScreenMaskRegion;
 void CreateDestroyMouseRegionsForMilitiaControlMenu( void );
 void MilitiaControlMenuMvtCallBack(MOUSE_REGION * pRegion, INT32 iReason );
 void MilitiaControlMenuBtnCallBack( MOUSE_REGION * pRegion, INT32 iReason );
+void MilitiaControlOrder( INT32 iValue, INT32 iReason ); // coop
 
 //void CreateDestroyMouseRegionsForTalkToAllMenu( void );
 //void TalkToAllMenuMvtCallBack(MOUSE_REGION * pRegion, INT32 iReason );
@@ -1089,13 +1092,15 @@ BOOLEAN CheckIfRadioIsEquipped( void )
 void MilitiaControlMenuBtnCallBack( MOUSE_REGION * pRegion, INT32 iReason )
 {
 	// btn callback handler for MilitiaControl region
-	INT32 iValue = -1;
+	MilitiaControlOrder( MSYS_GetRegionUserData( pRegion, 0 ), iReason ); // coop: the rest as a function (Coop/CoopMilitia.cpp)
+}
+
+void MilitiaControlOrder( INT32 iValue, INT32 iReason ) // coop: iValue: the line. No behaviour change.
+{
 	SOLDIERTYPE * pSoldier = NULL;
 	UINT8 ubVolume = 10;
 	BOOLEAN fAllowSectorOrder = FALSE;
 	BOOLEAN fCanCommunicate = FALSE;
-
-	iValue = MSYS_GetRegionUserData( pRegion, 0 );
 
 	GetSoldier(&pSoldier, gusSelectedSoldier);
 
@@ -1116,6 +1121,8 @@ void MilitiaControlMenuBtnCallBack( MOUSE_REGION * pRegion, INT32 iReason )
 		//}
 
 		UnHighLightBox( ghMilitiaControlBox );
+
+		if ( coop::UIMilitiaOrder( pSoldier, pTMilitiaSoldier, iValue, fCanCommunicate, fAllowSectorOrder ) ) iValue = MILCON_MENU_CANCEL; // coop: a client's order goes to the host
 
 		//if( pSoldier -> ubWhatKindOfMercAmI != MERC_TYPE__EPC ) //laltodo
 		if (pSoldier)

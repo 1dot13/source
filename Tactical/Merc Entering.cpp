@@ -39,6 +39,7 @@
 #ifdef JA2UB
 #include "ub_config.h"
 #endif
+#include "Coop.h" // coop
 
 
 //forward declarations of common classes to eliminate includes
@@ -426,9 +427,12 @@ void StartHelicopterRun()
 		return;
 	}
 
-	InterruptTime();
-	PauseGame();
-	LockPauseState( 20 );
+	if ( !coop::HeliClientDisplay() ) // coop: a client's heli is the host's display; its pause comes from the host
+	{
+		InterruptTime();
+		PauseGame();
+		LockPauseState( 20 );
+	}
 
 	ConvertGridNoToCenterCellXY( gsGridNoSweetSpot, &sX, &sY );
 
@@ -484,6 +488,12 @@ void HandleHeliDrop( BOOLEAN fPlayer )
 	if ( !fPlayer )
 		return HandleEnemyAirdrop();
 	
+	if ( gfHandleHeli && coop::HostHoldsForLoad() ) // coop: a client loads the game: the heli waits with the rest
+	{
+		guiHeliLastUpdate = GetJA2Clock( );
+		return;
+	}
+
 	if ( gfHandleHeli )
 	{
 		if ( gCurrentUIMode != LOCKUI_MODE )
@@ -547,6 +557,11 @@ void HandleHeliDrop( BOOLEAN fPlayer )
 
 		//}
 #else
+		if ( _KeyDown( ESC ) && coop::HeliClientDisplay() ) // coop: a client places nobody; ESC ends its display only
+		{
+			coop::HeliClientEnd( "ESC" );
+			return;
+		}
 		if ( _KeyDown( ESC ) )
 		{
 			// Loop through all mercs not yet placed
@@ -647,12 +662,20 @@ void HandleHeliDrop( BOOLEAN fPlayer )
 						gfIgnoreScrolling = FALSE;
 						gbNumHeliSeatsOccupied = 0;
 						guiPendingOverrideEvent = LU_ENDUILOCK;
+						if ( coop::HeliClientDisplay() ) // coop: no pause here; the first drop's logic is the host's
+						{
+							RebuildCurrentSquad( );
+							coop::HeliClientDisplayDone();
+						}
+						else
+						{
 						UnLockPauseState();
 						UnPauseGame();
 
 						RebuildCurrentSquad( );
 
 						HandleFirstHeliDropOfGame( );
+						}
 					}
 				}
 				else
@@ -662,12 +685,20 @@ void HandleHeliDrop( BOOLEAN fPlayer )
 					gfIgnoreScrolling = FALSE;
 					gbNumHeliSeatsOccupied = 0;
 					guiPendingOverrideEvent = LU_ENDUILOCK;
+					if ( coop::HeliClientDisplay() ) // coop: as above
+					{
+						RebuildCurrentSquad( );
+						coop::HeliClientDisplayDone();
+					}
+					else
+					{
 					UnLockPauseState();
 					UnPauseGame();
 
 					RebuildCurrentSquad( );
 
 					HandleFirstHeliDropOfGame( );
+					}
 				}
 			}
 
@@ -679,7 +710,53 @@ void HandleHeliDrop( BOOLEAN fPlayer )
 			ubScriptCode = ubHeliScripts[ gubHeliState ][ gsHeliScript ];
 
 			// Switch on mode...
-			if ( gubHeliState == HELI_DROP )
+			// coop: on a client the host drops: a seat is down once its MERC_PLACED came; the heli hovers until then
+			if ( gubHeliState == HELI_DROP && coop::HeliClientDisplay() )
+			{
+				INT8 bEndVal = ( gbHeliRound * NUM_PER_HELI_RUN );
+
+				if ( bEndVal > gbNumHeliSeatsOccupied )
+				{
+					bEndVal = gbNumHeliSeatsOccupied;
+				}
+
+				if ( gbCurDrop < bEndVal )
+				{
+					while ( gbCurDrop < bEndVal && gusHeliSeats[ gbCurDrop ]->bInSector )
+					{
+						if ( gfFirstGuyDown )
+						{
+							gfFirstGuyDown = FALSE;
+							SetCurrentSquad( gusHeliSeats[ gbCurDrop ]->bAssignment, TRUE );
+						}
+						ScreenMsg( FONT_MCOLOR_WHITE, MSG_INTERFACE, TacticalStr[ MERC_HAS_ARRIVED_STR ], gusHeliSeats[ gbCurDrop ]->GetName() );
+						++gbCurDrop;
+					}
+					if ( gbCurDrop < bEndVal )
+					{
+						return;		// waiting: the script does not move on (the heli stays where it is)
+					}
+				}
+				else
+				{
+					if( gbExitCount == 0 )
+					{
+						gbExitCount = 2;
+					}
+					else
+					{
+						--gbExitCount;
+
+						if ( gbExitCount == 1 )
+						{
+							// Goto leave
+							gsHeliScript				= -1;
+							gubHeliState				= HELI_ENDDROP;
+						}
+					}
+				}
+			}
+			else if ( gubHeliState == HELI_DROP )
 			{
 				if ( !gfIngagedInDrop )
 				{
@@ -934,6 +1011,13 @@ void HandleHeliDrop( BOOLEAN fPlayer )
 						gfIgnoreScrolling = FALSE;
 
 						// Select our first guy
+						if ( coop::HeliClientDisplay() ) // coop: one of this player's mercs, if one came
+						{
+							SOLDIERTYPE *pCoopSel = coop::HeliClientSeatToSelect();
+							if ( pCoopSel != NULL )
+								SelectSoldier( pCoopSel->ubID, FALSE, TRUE );
+						}
+						else
 						SelectSoldier( gusHeliSeats[ 0 ], FALSE, TRUE );
 					}
 					break;
@@ -946,6 +1030,7 @@ void HandleHeliDrop( BOOLEAN fPlayer )
 					// HEADROCK HAM 3.5: Update now, in case the LZ is still in a "RED" airspace sector. This is only
 					// required if the sector is free of enemies... but still required. Will run immediately after the
 					// helicopter is gone.
+					if ( !coop::HeliClientDisplay() ) // coop: strategic state, the host's
 					UpdateAirspaceControl( );
 					break;
 			}
@@ -955,6 +1040,30 @@ void HandleHeliDrop( BOOLEAN fPlayer )
 	}
 }
 
+
+// coop: end the heli display at once (a client: the host's heli ended, ESC, a sector change). No placing, no pause.
+void EndHelicopterDisplay()
+{
+	if ( !gfHandleHeli )
+		return;
+	if ( gpHeli != NULL )
+	{
+		DeleteAniTile( gpHeli );
+		gpHeli = NULL;
+	}
+	if ( uiSoundSample != NO_SAMPLE )
+	{
+		SoundStop( uiSoundSample );
+	}
+	fFadingHeliIn = FALSE;
+	fFadingHeliOut = FALSE;
+	gfHandleHeli = FALSE;
+	gfIgnoreScrolling = FALSE;
+	gfIngagedInDrop = FALSE;
+	gbNumHeliSeatsOccupied = 0;
+	guiPendingOverrideEvent = LU_ENDUILOCK;
+	RebuildCurrentSquad( );
+}
 
 void BeginMercEntering( SOLDIERTYPE *pSoldier, INT32 sGridNo )
 {

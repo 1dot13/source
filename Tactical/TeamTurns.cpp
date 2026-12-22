@@ -49,6 +49,7 @@
 #else
 #include "Meanwhile.h"
 #endif // JA2UB
+#include "Coop.h" // coop
 
 //forward declarations of common classes to eliminate includes
 class OBJECTTYPE;
@@ -156,6 +157,7 @@ BOOLEAN BloodcatsPresent( void )
 
 void StartPlayerTeamTurn( BOOLEAN fDoBattleSnd, BOOLEAN fEnteringCombatMode )
 {
+	if ( coop::ClientSkipsHostLogic() ) return; // coop: turns and combat state are the host's (COMBAT)
 	DebugMsg (TOPIC_JA2INTERRUPT,DBG_LEVEL_3,"StartPlayerTeamTurn");
 //	SOLDIERTYPE		*pSoldier;
 //	EV_S_BEGINTURN	SBeginTurn;
@@ -261,6 +263,7 @@ void StartPlayerTeamTurn( BOOLEAN fDoBattleSnd, BOOLEAN fEnteringCombatMode )
 	gTacticalStatus.fKilledEnemyOnAttack = FALSE;
 	
 	gTacticalStatus.ubInterruptPending	= DISABLED_INTERRUPT;
+	coop::InterruptPendingCleared(); // coop
 
 	HandleTacticalUI( );
 }
@@ -294,6 +297,7 @@ void FreezeInterfaceForEnemyTurn( void )
 
 void EndTurn( UINT8 ubNextTeam )
 {
+	if ( coop::ClientSkipsHostLogic() ) return; // coop: turns and combat state are the host's (COMBAT)
 	DebugMsg (TOPIC_JA2INTERRUPT,DBG_LEVEL_3,"EndTurn");
 	SOLDIERTYPE * pSoldier;
 
@@ -350,6 +354,7 @@ void EndTurn( UINT8 ubNextTeam )
 		gTacticalStatus.ubCurrentTeam	= ubNextTeam;
 		
 		gTacticalStatus.ubInterruptPending	= DISABLED_INTERRUPT;
+		coop::InterruptPendingCleared(); // coop
 
 		if(is_server || !is_client) BeginTeamTurn( gTacticalStatus.ubCurrentTeam );
 
@@ -408,6 +413,7 @@ void EndAITurn( void )
 
 void EndAllAITurns( void )
 {
+	if ( coop::ClientSkipsHostLogic() ) return; // coop: turns and combat state are the host's (COMBAT)
 	DebugMsg (TOPIC_JA2INTERRUPT,DBG_LEVEL_3,"EndAllAITurns");
 	// warp turn to the player's turn
 	SOLDIERTYPE * pSoldier;
@@ -439,11 +445,13 @@ void EndAllAITurns( void )
 		//BeginTeamTurn( gTacticalStatus.ubCurrentTeam );
 		
 		gTacticalStatus.ubInterruptPending	= DISABLED_INTERRUPT;
+		coop::InterruptPendingCleared(); // coop
 	}
 }
 
 void EndTurnEvents( void )
 {
+	if ( coop::ClientSkipsHostLogic() ) return; // coop: turns and combat state are the host's (COMBAT)
 	DebugMsg (TOPIC_JA2INTERRUPT,DBG_LEVEL_3,"EndTurnEvents");
 	// HANDLE END OF TURN EVENTS
 	// handle team services like healing
@@ -499,6 +507,7 @@ BOOLEAN LightningEndOfTurn( UINT8 ubTeam );
 
 void BeginTeamTurn( UINT8 ubTeam )
 {
+	if ( coop::ClientSkipsHostLogic() ) return; // coop: turns and combat state are the host's (COMBAT)
 	DebugMsg (TOPIC_JA2INTERRUPT,DBG_LEVEL_3,"BeginTeamTurn");
 	SOLDIERTYPE		*pSoldier;
 
@@ -816,6 +825,7 @@ static bool CanAnyMercAffordInterrupt( INT32 sTargetGridNo )
 
 void StartInterrupt( void )
 {
+	if ( coop::ClientSkipsHostLogic() ) return; // coop: turns and combat state are the host's (COMBAT)
 	INT8			bTeam;
 	SOLDIERTYPE *pSoldier;
 	SOLDIERTYPE *pTempSoldier;
@@ -1094,6 +1104,7 @@ void StartInterrupt( void )
 
 void EndInterrupt( BOOLEAN fMarkInterruptOccurred )
 {
+	if ( coop::ClientSkipsHostLogic() ) return; // coop: turns and combat state are the host's (COMBAT)
 	SoldierID	ubInterruptedSoldier;
 	SOLDIERTYPE *pSoldier;
 	SOLDIERTYPE *pTempSoldier;
@@ -1787,7 +1798,7 @@ INT8 CalcInterruptDuelPts( SOLDIERTYPE * pSoldier, SoldierID ubOpponentID, BOOLE
 	Assert(pSoldier);
 
 	// extra check to make sure neutral folks never get interrupts
-	if (pSoldier->aiData.bNeutral)
+	if (pSoldier->aiData.bNeutral || coop::AIFrozen( pSoldier )) // coop: test aid "/enemy ... frozen"
 	{
 		return( NO_INTERRUPT );
 	}

@@ -50,6 +50,7 @@
 #endif
 
 #include "GameInitOptionsScreen.h"
+#include "Coop.h" // coop
 
 extern void InitializeTacticalStatusAtBattleStart();
 extern UILayout_Map UI_MAP;
@@ -313,6 +314,14 @@ void InitPreBattleInterface( GROUP *pBattleGroup, BOOLEAN fPersistantPBI )
 	BOOLEAN fAirDrop = FALSE;		// Added by Flugente
 	UINT16  usDeploymentLeadership = 0;
 
+	// coop: a client never opens the engine's panel: the host's comes as a read-only box. The map screen's "why no
+	// time compression" path opened it on a client and its "go to the sector" took the client into tactical alone.
+	//
+	// The client's copy of the host's panel runs this in a display mode: the host's
+	// codes, none of the state changes below, the buttons greyed.
+	if ( !coop::PbiDisplayOnly() && coop::ClientSkipsHostLogicAt( "InitPreBattleInterface" ) )
+		return;
+
 	gAmbushRadiusModifier = 0.0f;
 
 	bListOffset = 0;
@@ -357,7 +366,8 @@ void InitPreBattleInterface( GROUP *pBattleGroup, BOOLEAN fPersistantPBI )
 		{
 			if ( !CheckFact( FACT_FIRST_BATTLE_FOUGHT, 0 ) )
 			{
-				SetFactTrue( FACT_FIRST_BATTLE_BEING_FOUGHT );
+				if ( !coop::PbiDisplayOnly() ) // coop
+					SetFactTrue( FACT_FIRST_BATTLE_BEING_FOUGHT );
 			}
 		}
 
@@ -388,7 +398,7 @@ void InitPreBattleInterface( GROUP *pBattleGroup, BOOLEAN fPersistantPBI )
 			return;
 		}
 
-		if( gfTacticalTraversal && (pBattleGroup == gpTacticalTraversalGroup || gbWorldSectorZ > 0) )
+		if( !coop::PbiDisplayOnly() && gfTacticalTraversal && (pBattleGroup == gpTacticalTraversalGroup || gbWorldSectorZ > 0) ) // coop: display mode
 		{
 			return;
 		}
@@ -419,10 +429,13 @@ void InitPreBattleInterface( GROUP *pBattleGroup, BOOLEAN fPersistantPBI )
 		gubPBSectorY = (UINT8)SECTORY( gubSectorIDOfCreatureAttack );
 		gubPBSectorZ = 0;
 	}
+	coop::PbiDisplaySector( gubPBSectorX, gubPBSectorY, gubPBSectorZ ); // coop: display mode: the host's battle sector
 
 	pSector = &SectorInfo[ SECTOR( gubPBSectorX, gubPBSectorY ) ];
 
-	if( !gfPersistantPBI )
+	if( !gfPersistantPBI && coop::PbiDisplayOnly() ) // coop: display mode: the host's explicit code is set already
+		gfBlinkHeader = TRUE;
+	else if( !gfPersistantPBI )
 	{
 		//calculate the non-persistant situation
 		gfBlinkHeader = TRUE;
@@ -599,7 +612,8 @@ void InitPreBattleInterface( GROUP *pBattleGroup, BOOLEAN fPersistantPBI )
 	CheckForRobotAndIfItsControlled();
 
 	// wake everyone up
-	WakeUpAllMercsInSectorUnderAttack( );
+	if ( !coop::PbiDisplayOnly() ) // coop
+		WakeUpAllMercsInSectorUnderAttack( );
 
 	//Count the number of players involved or not involved in this battle
 	guiNumUninvolved = 0;
@@ -629,7 +643,8 @@ void InitPreBattleInterface( GROUP *pBattleGroup, BOOLEAN fPersistantPBI )
 						GROUP *pTempGroup;
 						pTempGroup = GetGroup( ubGroupID );
 						Assert( pTempGroup );
-						CalculateGroupRetreatSector( pTempGroup );
+						if ( !coop::PbiDisplayOnly() ) // coop
+							CalculateGroupRetreatSector( pTempGroup );
 					}
 				}
 				else if( ubGroupID != pSoldier->ubGroupID )
@@ -685,7 +700,7 @@ void InitPreBattleInterface( GROUP *pBattleGroup, BOOLEAN fPersistantPBI )
 	
 	BOOLEAN fAmbushPrevented = FALSE;
 
-	if( gfPersistantPBI )
+	if( gfPersistantPBI && !coop::PbiDisplayOnly() ) // coop: display mode: the host's code, no roll
 	{
 		if( !pBattleGroup )
 		{
@@ -887,11 +902,12 @@ void InitPreBattleInterface( GROUP *pBattleGroup, BOOLEAN fPersistantPBI )
 		}
 	}
 
-	gfHighPotentialForAmbush = FALSE;
+	if ( !coop::PbiDisplayOnly() ) // coop
+		gfHighPotentialForAmbush = FALSE;
 
 	/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	// SANDRO - merc records - ambush experienced
-	if ( GetEnemyEncounterCode() == ENEMY_AMBUSH_CODE || GetEnemyEncounterCode() == BLOODCAT_AMBUSH_CODE || GetEnemyEncounterCode() == ENEMY_AMBUSH_DEPLOYMENT_CODE || fAmbushPrevented )
+	if ( !coop::PbiDisplayOnly() && ( GetEnemyEncounterCode() == ENEMY_AMBUSH_CODE || GetEnemyEncounterCode() == BLOODCAT_AMBUSH_CODE || GetEnemyEncounterCode() == ENEMY_AMBUSH_DEPLOYMENT_CODE || fAmbushPrevented ) ) // coop
 	{
 		for( SoldierID i = gTacticalStatus.Team[ OUR_TEAM ].bFirstID; i <= gTacticalStatus.Team[ OUR_TEAM ].bLastID; ++i )
 		{
@@ -919,7 +935,8 @@ void InitPreBattleInterface( GROUP *pBattleGroup, BOOLEAN fPersistantPBI )
 	gfRenderPBInterface = TRUE;
 	giHilitedInvolved = giHilitedUninvolved = -1;
 	MSYS_SetCurrentCursor( CURSOR_NORMAL );
-	StopTimeCompression();
+	if ( !coop::PbiDisplayOnly() ) // coop: the host's time
+		StopTimeCompression();
 
 	// hide all visible boxes
 	HideAllBoxes( );
@@ -940,7 +957,7 @@ void InitPreBattleInterface( GROUP *pBattleGroup, BOOLEAN fPersistantPBI )
 	}
 	HideButton( giMapContractButton );
 
-	if( GetEnemyEncounterCode() == ENEMY_ENCOUNTER_CODE || GetEnemyEncounterCode() == TRANSPORT_INTERCEPT_CODE )
+	if( !coop::PbiDisplayOnly() && ( GetEnemyEncounterCode() == ENEMY_ENCOUNTER_CODE || GetEnemyEncounterCode() == TRANSPORT_INTERCEPT_CODE ) ) // coop
 	{ //we know how many enemies are here, so until we leave the sector, we will continue to display the value.
 		//the flag will get cleared when time advances after the fEnemyInSector flag is clear.
 
@@ -989,7 +1006,8 @@ void InitPreBattleInterface( GROUP *pBattleGroup, BOOLEAN fPersistantPBI )
 
 		if( gfCantRetreatInPBI )
 		{
-			gfCantRetreatInPBI = FALSE;
+			if ( !coop::PbiDisplayOnly() ) // coop
+				gfCantRetreatInPBI = FALSE;
 			fRetreatAnOption = FALSE;
 		}
 
@@ -1089,6 +1107,8 @@ void InitPreBattleInterface( GROUP *pBattleGroup, BOOLEAN fPersistantPBI )
 	if ( gGameUBOptions.AutoResolve == FALSE )
 		DisableButton( iPBButton[0] );
 #endif
+	coop::PbiOpened(); // coop: the panel goes to every client read-only
+	coop::PbiDisplayButtons(); // coop: display mode: all three greyed (the host decides)
 	DoTransitionFromMapscreenToPreBattleInterface();
 
 	// clean up
@@ -1222,6 +1242,7 @@ void KillPreBattleInterface()
 {
 	if( !IsPreBattleInterfaceActive() )
 		return;
+	coop::PbiClosed(); // coop
 
 	fDisableMapInterfaceDueToBattle = FALSE;
 	MSYS_RemoveRegion( &PBInterfaceBlanket );
@@ -1694,6 +1715,7 @@ void AutoResolveBattleCallback( GUI_BUTTON *btn, INT32 reason )
 	{
 		if( reason & MSYS_CALLBACK_REASON_LBUTTON_UP )
 		{
+			coop::PbiChoice( 0 ); // coop: the host's choice closes the clients' read-only panel
 			#ifdef JA2TESTVERSION
 				if( _KeyDown( ALT ) )
 			#else
@@ -1734,6 +1756,7 @@ void GoToSectorCallback( GUI_BUTTON *btn, INT32 reason )
 	{
 		if( reason & MSYS_CALLBACK_REASON_LBUTTON_UP )
 		{
+			coop::PbiChoice( 1 ); // coop: the host's choice closes the clients' read-only panel
 #ifdef JA2TESTVERSION
 			if( _KeyDown( ALT ) )
 #else
@@ -1818,6 +1841,7 @@ void RetreatMercsCallback( GUI_BUTTON *btn, INT32 reason )
 	{
 		if( reason & MSYS_CALLBACK_REASON_LBUTTON_UP )
 		{
+			coop::PbiChoice( 2 ); // coop: the host's choice closes the clients' read-only panel
 			/////////////////////////////////////////////////////////////////////////////////
 			// SANDRO - merc records - times retreated counter
 			for( SoldierID i = gTacticalStatus.Team[ gbPlayerNum ].bFirstID; i <= gTacticalStatus.Team[ gbPlayerNum ].bLastID; ++i )

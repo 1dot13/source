@@ -59,6 +59,13 @@ BOOLEAN SectorOursAndPeaceful( INT16 sMapX, INT16 sMapY, INT8 bMapZ );
 // tell player how much it will cost 
 void HandleInterfaceMessageForCostOfTrainingMilitia( SOLDIERTYPE *pSoldier );
 
+// coop: the price HandleInterfaceMessageForCostOfTrainingMilitia asks for iNumberOfSectors unpaid sectors with pSoldier
+// as the trainer the box is for (the promotion multiplier comes from that merc's sector), without its globals: a
+// co-op client's cost box and the host's check of the client's order use it.
+INT32 MilitiaTrainingCost( SOLDIERTYPE *pSoldier, INT32 iNumberOfSectors, BOOLEAN *pfPromotingGreen, BOOLEAN *pfPromotingRegular );
+// coop: PayForTrainingInSector's payment of a given amount for one sector (the host running a client's order).
+void PayForMilitiaTrainingInSector( UINT8 ubSector, INT32 iCost );
+
 // continue training?
 void HandleInterfaceMessageForContinuingTrainingMilitia( SOLDIERTYPE *pSoldier );
 

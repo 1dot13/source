@@ -19,6 +19,7 @@
 	#include "overhead map.h"
 	#include "DropDown.h"		// added by Flugente
 	#include "FeaturesScreen.h"
+	#include "Coop.h" // coop
 
 #define		MSGBOX_DEFAULT_WIDTH							300
 
@@ -92,6 +93,13 @@ INT32 DoMessageBox( UINT8 ubStyle, const STR16 zString, UINT32 uiExitScreen, UIN
 	UINT8	ubFontColor, ubFontShadowColor;
 	UINT16	usCursor;
 	INT32 iId = -1;
+
+	// coop: a trap or mine box goes to the merc's owner; for the host's own merc the answer is checked first
+	if ( coop::TrapBoxOpening( ubStyle, zString, usFlags, ReturnCallback, ubDefaultButton ) )
+		return( 0 );
+	// coop: one box at a time per player; another one waits instead of being dropped
+	if ( coop::BoxMustWait( ubStyle, zString, uiExitScreen, usFlags, ReturnCallback, pCenteringRect, ubDefaultButton ) )
+		return( 0 );
 
 	GetMousePos( &pOldMousePosition );
 
@@ -1000,6 +1008,7 @@ INT32 DoMessageBox( UINT8 ubStyle, const STR16 zString, UINT32 uiExitScreen, UIN
 	gfNewMessageBox = TRUE;
 
 	gfInMsgBox			= TRUE;
+	coop::MsgBoxOpened( zString, usFlags ); // coop: a host box of the world goes to every client
 
 	return( iId );
 }
@@ -1343,11 +1352,13 @@ UINT32	ExitMsgBox( INT8 ubExitCode )
 
 	gfInMsgBox = FALSE;
 
+	coop::MsgBoxClosing( ubExitCode ); // coop: the host's close goes to every client
 	// Call done callback!
 	if ( gMsgBox.ExitCallback != NULL )
 	{
 		(*(gMsgBox.ExitCallback))( ubExitCode );
 	}
+	coop::MsgBoxClosed(); // coop
 	
 	//if ur in a non gamescreen and DONT want the msg box to use the save buffer, unset gfDontOverRideSaveBuffer in ur callback
 	if( ( ( gMsgBox.uiExitScreen != GAME_SCREEN ) || ( fRestoreBackgroundForMessageBox == TRUE ) ) && gfDontOverRideSaveBuffer )
@@ -1467,7 +1478,7 @@ UINT32	MessageBoxScreenHandle( )
 		return( MSG_BOX_SCREEN );
 	}
 
-
+	coop::GameFrameUnderBox( gMsgBox.uiExitScreen ); // coop: the shared game runs and draws under the box
 
 	UnmarkButtonsDirty( );
 
@@ -1761,6 +1772,7 @@ UINT32	MessageBoxScreenHandle( )
 		DropDownTemplate<DROPDOWNNR_MSGBOX_2>::getInstance( ).Display( );
 	}
 		
+	coop::MsgBoxFrame(); // coop: a host's box on a client closes only with the host's
 	if ( gMsgBox.bHandled )
 	{
 		SetRenderFlags( RENDER_FLAG_FULL );

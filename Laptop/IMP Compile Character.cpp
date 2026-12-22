@@ -25,6 +25,8 @@
 	#include "IMP Voices.h"
 
 #include "IMP Confirm.h"
+#include "IMP Gear.h"				// coop: ImpValuesFromPages
+#include "IMP Gear Entrance.h"
 
 // how many times should a 'die' be rolled for skills of the same type?
 
@@ -107,31 +109,38 @@ STR8 pPlayerSelectedBigFaceFileNames[ NUMBER_OF_PLAYER_PORTRAITS ]=
 */
 
 // function declarations
-void SelectMercFace( void );
-void SetMercSkinAndHairColors( void );
+void SelectMercFace( const IMP_CREATE_VALUES *pValues );				// coop: the values, not the page globals
+void SetMercSkinAndHairColors( const IMP_CREATE_VALUES *pValues );
+static void ValidateSkillsList( const IMP_CREATE_VALUES *pValues );
+void CreatePlayerSkillsWith( const IMP_CREATE_VALUES *pValues, INT32 *piSkillA, INT32 *piSkillB );
 BOOLEAN ShouldThisMercHaveABigBody( void );
 
 
 void CreateACharacterFromPlayerEnteredStats( void )
 {
-	// Kaiden: Seems like as good a place as any to stash this function call to
-	// ensure that these lists don't get overwritten or Nulled due to the amount
-	// of changes and revisions that have been made to personalities and attitudes.
-	CreatePlayersPersonalitySkillsAndAttitude();
-	
+	// coop: the pages' finished values (ImpValuesFromPages runs CreatePlayersPersonalitySkillsAndAttitude
+	// first, as this function did), then the creation from them.
+	IMP_CREATE_VALUES values;
+	ImpValuesFromPages( &values );
+	CreateACharacterFromValues( &values );
+}
+
+// coop: CreateACharacterFromPlayerEnteredStats's lines with the page globals replaced by the values.
+void CreateACharacterFromValues( const IMP_CREATE_VALUES *pValues )
+{
 	LaptopSaveInfo.iIMPIndex = GetFreeIMPSlot( -1 );
 
 	//shadooow: fixes many old values and items remaining when replacing dead/pow IMP
 	gMercProfiles[LaptopSaveInfo.iIMPIndex].initialize();
 
 	// copy over full name
-	wcscpy( gMercProfiles[ LaptopSaveInfo.iIMPIndex ].zName, pFullName );
+	wcscpy( gMercProfiles[ LaptopSaveInfo.iIMPIndex ].zName, pValues->zName );
 
 	// the nickname
-	wcscpy( gMercProfiles[ LaptopSaveInfo.iIMPIndex ].zNickname, pNickName );
+	wcscpy( gMercProfiles[ LaptopSaveInfo.iIMPIndex ].zNickname, pValues->zNickname );
 
 	// gender
-	if ( fCharacterIsMale == TRUE )
+	if ( pValues->fMale == TRUE )
 	{
 		// male
 		gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bSex = MALE;
@@ -143,63 +152,63 @@ void CreateACharacterFromPlayerEnteredStats( void )
 	}
 	
 	// attributes
-	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bLifeMax		= ( INT8 )iHealth;
-	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bLife		= ( INT8 )iHealth;
-	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bAgility	= ( INT8 )iAgility;
-	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bStrength	= ( INT8 )iStrength;
-	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bDexterity	= ( INT8 )iDexterity;
-	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bWisdom	 = ( INT8 )iWisdom;
-	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bLeadership = ( INT8 )iLeadership;
+	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bLifeMax		= ( INT8 )pValues->iHealth;
+	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bLife		= ( INT8 )pValues->iHealth;
+	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bAgility	= ( INT8 )pValues->iAgility;
+	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bStrength	= ( INT8 )pValues->iStrength;
+	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bDexterity	= ( INT8 )pValues->iDexterity;
+	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bWisdom	 = ( INT8 )pValues->iWisdom;
+	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bLeadership = ( INT8 )pValues->iLeadership;
 	
 		// skills
-	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bMarksmanship = ( INT8 )iMarksmanship;
-	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bMedical		= ( INT8 )iMedical;
-	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bMechanical	= ( INT8 )iMechanical;
-	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bExplosive	= ( INT8 )iExplosives;
+	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bMarksmanship = ( INT8 )pValues->iMarksmanship;
+	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bMedical		= ( INT8 )pValues->iMedical;
+	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bMechanical	= ( INT8 )pValues->iMechanical;
+	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bExplosive	= ( INT8 )pValues->iExplosives;
 	
 	// personality
-	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bDisability = ( INT8 )iPersonality;
+	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bDisability = ( INT8 )pValues->iPersonality;
 
 	// attitude
 	// SANDRO - decide here, if we use the default attitude or the new so called Character Trait for new traits
 	if ( gGameOptions.fNewTraitSystem)
-		gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bCharacterTrait = ( INT8 )iAttitude;
+		gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bCharacterTrait = ( INT8 )pValues->iAttitude;
 	else
-		gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bAttitude = ( INT8 )iAttitude;
+		gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bAttitude = ( INT8 )pValues->iAttitude;
 
 	// Flugente: background
-	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].usBackground = usBackground;
+	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].usBackground = pValues->usBackground;
 
 	// Flugente: sexism, racism etc.
-	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bRace							= ( INT8 )bRace;
-	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bNationality					= ( INT8 )bNationality;
-	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bAppearance					= ( INT8 )bAppearance;
-	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bAppearanceCareLevel			= ( INT8 )bAppearanceCareLevel;
-	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bRefinement					= ( INT8 )bRefinement;
-	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bRefinementCareLevel			= ( INT8 )bRefinementCareLevel;
-	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bHatedNationality				= ( INT8 )bHatedNationality;
-	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bHatedNationalityCareLevel	= ( INT8 )bHatedNationalityCareLevel;
-	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bRacist						= ( INT8 )bRacist;
-	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bSexist						= ( UINT8 )bSexist;
+	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bRace							= ( INT8 )pValues->bRace;
+	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bNationality					= ( INT8 )pValues->bNationality;
+	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bAppearance					= ( INT8 )pValues->bAppearance;
+	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bAppearanceCareLevel			= ( INT8 )pValues->bAppearanceCareLevel;
+	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bRefinement					= ( INT8 )pValues->bRefinement;
+	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bRefinementCareLevel			= ( INT8 )pValues->bRefinementCareLevel;
+	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bHatedNationality				= ( INT8 )pValues->bHatedNationality;
+	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bHatedNationalityCareLevel	= ( INT8 )pValues->bHatedNationalityCareLevel;
+	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bRacist						= ( INT8 )pValues->bRacist;
+	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bSexist						= ( UINT8 )pValues->bSexist;
 
 	// Flugente: voice set used
-	gMercProfiles[LaptopSaveInfo.iIMPIndex].usVoiceIndex = iSelectedIMPVoiceSet;
+	gMercProfiles[LaptopSaveInfo.iIMPIndex].usVoiceIndex = pValues->uiVoiceSet;
 
 	gMercProfiles[LaptopSaveInfo.iIMPIndex].Type = PROFILETYPE_IMP;
 	gMercProfiles[LaptopSaveInfo.iIMPIndex].ubNeedForSleep = IMP_NEED_FOR_SLEEP;
 		
 	// WDS: Advanced start 
 	//gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bExpLevel = gGameExternalOptions.ubIMPStartingLevel;
-	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bExpLevel = StartingLevelChosen(); // We now choose the starting level on IMP creation - SANDRO
+	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bExpLevel = pValues->bStartingLevel; // We now choose the starting level on IMP creation - SANDRO
 
 	// set time away
 	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bMercStatus = 0;
 
 	// face
-	SelectMercFace( );
+	SelectMercFace( pValues );
 
 	//  Option for badass added - SANDRO
-	if (bBadAssSelected())
+	if (pValues->fBadAss)
 		gMercProfiles[ LaptopSaveInfo.iIMPIndex ].uiBodyTypeSubFlags = 1;
 
 	gMercProfiles[LaptopSaveInfo.iIMPIndex].usApproachFactor[0] = 100;
@@ -311,7 +320,21 @@ INT32	FindSkillInSkillsList( INT32 iSkill )
 	return( -1 );
 }
 
-void ValidateSkillsList( void )
+// coop: FindSkillInSkillsList over the values' list.
+static INT32 FindSkillInValues( const IMP_CREATE_VALUES *pValues, INT32 iSkill )
+{
+	for ( INT32 iLoop = 0; iLoop < pValues->ubTraits; iLoop++ )
+	{
+		if ( pValues->iTraits[ iLoop ] == iSkill )
+		{
+			return( iLoop );
+		}
+	}
+
+	return( -1 );
+}
+
+static void ValidateSkillsList( const IMP_CREATE_VALUES *pValues )		// coop: the values' skills list
 {
 	INT32	iIndex;//, iValue;
 	MERCPROFILESTRUCT * pProfile;
@@ -325,17 +348,17 @@ void ValidateSkillsList( void )
 		// Electronics/Technician check - SANDRO
 		if ( gGameOptions.fNewTraitSystem )
 		{
-			iIndex = FindSkillInSkillsList( TECHNICIAN_NT ); 
+			iIndex = FindSkillInValues( pValues, TECHNICIAN_NT ); 
 			if ( iIndex != -1 )
 				pProfile->bMechanical = 1;
 		}
 		else
 		{
-			iIndex = FindSkillInSkillsList( ELECTRONICS_OT );
+			iIndex = FindSkillInValues( pValues, ELECTRONICS_OT );
 			if ( iIndex != -1 )
 				pProfile->bMechanical = 1;
 			
-			iIndex = FindSkillInSkillsList( LOCKPICKING_OT );
+			iIndex = FindSkillInValues( pValues, LOCKPICKING_OT );
 			if ( iIndex != -1 )
 				pProfile->bMechanical = 1;
 		}
@@ -345,7 +368,7 @@ void ValidateSkillsList( void )
 	if ( pProfile->bMedical == 0 && gGameOptions.fNewTraitSystem )
 	{
 		// without medical, Doctor trait is useless
-		iIndex = FindSkillInSkillsList( DOCTOR_NT ); 
+		iIndex = FindSkillInValues( pValues, DOCTOR_NT ); 
 		if ( iIndex != -1 )
 			pProfile->bMedical = 1;
 	}
@@ -353,7 +376,7 @@ void ValidateSkillsList( void )
 	// SANDRO - added to give 1 explosive skill to dmolitions
 	if ( pProfile->bExplosive == 0 && gGameOptions.fNewTraitSystem )
 	{
-		iIndex = FindSkillInSkillsList( DEMOLITIONS_NT ); 
+		iIndex = FindSkillInValues( pValues, DEMOLITIONS_NT ); 
 		if ( iIndex != -1 )
 			pProfile->bExplosive = 1;
 	}
@@ -362,7 +385,7 @@ void ValidateSkillsList( void )
 	if ( pProfile->bLeadership == 0 && gGameOptions.fNewTraitSystem )
 	{
 		// without medical, Doctor trait is useless
-		iIndex = FindSkillInSkillsList( SQUADLEADER_NT ); 
+		iIndex = FindSkillInValues( pValues, SQUADLEADER_NT ); 
 		if ( iIndex != -1 )
 			pProfile->bLeadership = 1;
 	}
@@ -374,36 +397,36 @@ void ValidateSkillsList( void )
 
 		if ( gGameOptions.fNewTraitSystem ) // old/new traits - SANDRO 
 		{
-			iIndex = FindSkillInSkillsList( AUTO_WEAPONS_NT );
+			iIndex = FindSkillInValues( pValues, AUTO_WEAPONS_NT );
 			if( iIndex != -1 )
 				pProfile->bMarksmanship = 1;
 
-			iIndex = FindSkillInSkillsList( HEAVY_WEAPONS_NT );
+			iIndex = FindSkillInValues( pValues, HEAVY_WEAPONS_NT );
 			if( iIndex != -1 )
 				pProfile->bMarksmanship = 1;
 
-			iIndex = FindSkillInSkillsList( SNIPER_NT );
+			iIndex = FindSkillInValues( pValues, SNIPER_NT );
 			if( iIndex != -1 )
 				pProfile->bMarksmanship = 1;
 
-			iIndex = FindSkillInSkillsList( RANGER_NT );
+			iIndex = FindSkillInValues( pValues, RANGER_NT );
 			if( iIndex != -1 )
 				pProfile->bMarksmanship = 1;
 
-			iIndex = FindSkillInSkillsList( GUNSLINGER_NT );
+			iIndex = FindSkillInValues( pValues, GUNSLINGER_NT );
 			if( iIndex != -1 )
 				pProfile->bMarksmanship = 1;
 		}
 		else
 		{
-			iIndex = FindSkillInSkillsList( AUTO_WEAPS_OT );
+			iIndex = FindSkillInValues( pValues, AUTO_WEAPS_OT );
 			if( iIndex != -1 )
 			{
 				//RemoveSkillFromSkillsList( iIndex );
 				//iIndex = FindSkillInSkillsList( AUTO_WEAPS_OT );
 				pProfile->bMarksmanship = 1;
 			}
-			iIndex = FindSkillInSkillsList( HEAVY_WEAPS_OT );
+			iIndex = FindSkillInValues( pValues, HEAVY_WEAPS_OT );
 			if( iIndex != -1 )
 			{
 				//RemoveSkillFromSkillsList( iIndex );
@@ -416,17 +439,26 @@ void ValidateSkillsList( void )
 
 void CreatePlayerSkills( void )
 {
-	ValidateSkillsList();
+	// coop: the pages' values, then CreatePlayerSkillsWith (the page globals iSkillA, iSkillB get the result as before)
+	IMP_CREATE_VALUES values;
+	ImpValuesFromPages( &values );
+	CreatePlayerSkillsWith( &values, &iSkillA, &iSkillB );
+}
+
+// coop: CreatePlayerSkills's lines over the values' skills list.
+void CreatePlayerSkillsWith( const IMP_CREATE_VALUES *pValues, INT32 *piSkillA, INT32 *piSkillB )
+{
+	ValidateSkillsList( pValues );
 
 	// Kaiden: This section was added in it's place:
 	// SANDRO - Note: this is actually used only for old trait system
-	if( iLastElementInSkillsList > 0 )
+	if( pValues->ubTraits > 0 )
 	{
-		iSkillA = SkillsList[ 0 ];
+		*piSkillA = pValues->iTraits[ 0 ];
 	}
-	if( iLastElementInSkillsList > 1 )
+	if( pValues->ubTraits > 1 )
 	{
-		iSkillB = SkillsList[ 1 ];
+		*piSkillB = pValues->iTraits[ 1 ];
 	}
 }
 
@@ -508,7 +540,7 @@ void ResetIncrementCharacterAttributes( void )
 	iAddMechanical = 0;
 }
 
-void SelectMercFace( void )
+void SelectMercFace( const IMP_CREATE_VALUES *pValues )		// coop: the values' portrait
 {
 /*
 UINT32 cnt;
@@ -526,15 +558,15 @@ UINT32 cnt;
 	// grab face filename
 //	strcpy( gMercProfiles[ LaptopSaveInfo.iIMPIndex ].ubUnusedFaceFileName , pPlayerSelectedFaceFileNames[ iPortraitNumber ]);
 
-	gMercProfiles[LaptopSaveInfo.iIMPIndex].ubFaceIndex = (UINT8)iPortraitNumber;
+	gMercProfiles[LaptopSaveInfo.iIMPIndex].ubFaceIndex = (UINT8)pValues->iPortrait;
 
 	// eyes
-	gMercProfiles[LaptopSaveInfo.iIMPIndex].usEyesX = sFacePositions[gIMPValues[iPortraitNumber].uiEyeXPositions][0];
-	gMercProfiles[LaptopSaveInfo.iIMPIndex].usEyesY = sFacePositions[gIMPValues[iPortraitNumber].uiEyeYPositions][1];
+	gMercProfiles[LaptopSaveInfo.iIMPIndex].usEyesX = sFacePositions[gIMPValues[pValues->iPortrait].uiEyeXPositions][0];
+	gMercProfiles[LaptopSaveInfo.iIMPIndex].usEyesY = sFacePositions[gIMPValues[pValues->iPortrait].uiEyeYPositions][1];
 
 	// mouth
-	gMercProfiles[LaptopSaveInfo.iIMPIndex].usMouthX = sFacePositions[gIMPValues[iPortraitNumber].uiMouthXPositions][2];
-	gMercProfiles[LaptopSaveInfo.iIMPIndex].usMouthY = sFacePositions[gIMPValues[iPortraitNumber].uiMouthYPositions][3];
+	gMercProfiles[LaptopSaveInfo.iIMPIndex].usMouthX = sFacePositions[gIMPValues[pValues->iPortrait].uiMouthXPositions][2];
+	gMercProfiles[LaptopSaveInfo.iIMPIndex].usMouthY = sFacePositions[gIMPValues[pValues->iPortrait].uiMouthYPositions][3];
 
 	// now the offsets
 	/*
@@ -549,10 +581,10 @@ UINT32 cnt;
 	gMercProfiles[ LaptopSaveInfo.iIMPIndex ].usMouthY = sFacePositions[ iPortraitNumber ][ 3 ];
 	*/
 	// set merc skins and hair color
-	SetMercSkinAndHairColors( );
+	SetMercSkinAndHairColors( pValues );
 }
 
-void SetMercSkinAndHairColors( void )
+void SetMercSkinAndHairColors( const IMP_CREATE_VALUES *pValues )		// coop: the values' colours
 {
 	// DELETED UNUSED PART OF THE CODE - SANDRO
 
@@ -601,38 +633,45 @@ void SetMercSkinAndHairColors( void )
 
 	// DELETED UNUSED PART OF THE CODE - SANDRO
 
-	strcpy( gMercProfiles[ LaptopSaveInfo.iIMPIndex ].HAIR, sHairStrings[ iChosenHair() ] );
-	strcpy( gMercProfiles[ LaptopSaveInfo.iIMPIndex ].SKIN, sSkinStrings[ iChosenSkin() ] );
-	strcpy( gMercProfiles[ LaptopSaveInfo.iIMPIndex ].PANTS, sPantStrings[ iChosenPants() ] );
-	strcpy( gMercProfiles[ LaptopSaveInfo.iIMPIndex ].VEST, sShirtStrings[ iChosenShirt() ] );
+	strcpy( gMercProfiles[ LaptopSaveInfo.iIMPIndex ].HAIR, sHairStrings[ pValues->bHair ] );
+	strcpy( gMercProfiles[ LaptopSaveInfo.iIMPIndex ].SKIN, sSkinStrings[ pValues->bSkin ] );
+	strcpy( gMercProfiles[ LaptopSaveInfo.iIMPIndex ].PANTS, sPantStrings[ pValues->bPants ] );
+	strcpy( gMercProfiles[ LaptopSaveInfo.iIMPIndex ].VEST, sShirtStrings[ pValues->bShirt ] );
 }
 
 
 void HandleMercStatsForChangesInFace( )
+{
+	// coop: the pages' values, then the same steps from them
+	IMP_CREATE_VALUES values;
+	ImpValuesFromPages( &values );
+	HandleMercStatsForChangesInFaceWith( &values );
+}
+
+void HandleMercStatsForChangesInFaceWith( const IMP_CREATE_VALUES *pValues )
 {
 	if ( fLoadingCharacterForPreviousImpProfile )
 	{
 		return;
 	}
 
-	//add the skills (major) to the skills list
-	AddSelectedSkillsToSkillsList();
-
-	if ( gGameOptions.fNewTraitSystem ) // SANDRO - add also minor traits
-		AddSelectedMinorTraitsToSkillsList();
+	// coop: the skills list came with the values (ImpValuesFromPages added the selected major and minor traits as
+	// this function did). The old trait pair is local: the page globals iSkillA and iSkillB are not touched.
+	INT32 iSkillA = pValues->iSkillA;
+	INT32 iSkillB = pValues->iSkillB;
 
 	// now figure out skills
-	CreatePlayerSkills();
+	CreatePlayerSkillsWith( pValues, &iSkillA, &iSkillB );
 
 	// body type
-	if ( fCharacterIsMale	)
+	if ( pValues->fMale	)
 	{
 	// male
 		// big or regular
 		// Madd - don't override the skills - override the body type instead
 		// this should not happen any more, we don't even offer the martial arts to big mercs - SANDRO
 		//if( ShouldThisMercHaveABigBody() && iSkillA != MARTIALARTS_OT && iSkillB != MARTIALARTS_OT )
-		if( ShouldThisMercHaveABigBody() ) // still added a safety check - SANDRO
+		if( pValues->fBigBody ) // still added a safety check - SANDRO
 		{
 			if (!gGameOptions.fNewTraitSystem) // SANDRO - traits
 			{
@@ -667,7 +706,7 @@ void HandleMercStatsForChangesInFace( )
 	{
 		for ( UINT8 ubCnt = 0; ubCnt < gSkillTraitValues.ubMaxNumberOfTraitsForIMP; ubCnt++ )
 		{
-			gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bSkillTraits[ ubCnt ] = ( INT8 )SkillsList[ ubCnt ];
+			gMercProfiles[ LaptopSaveInfo.iIMPIndex ].bSkillTraits[ ubCnt ] = ( INT8 )pValues->iTraits[ ubCnt ];
 		}
 	}
 	else
@@ -682,4 +721,71 @@ BOOLEAN ShouldThisMercHaveABigBody( void )
 {
 	// We can now choose this ourselves - SANDRO
 	return( bBigBodySelected() );
+}
+// coop: the IMP pages' finished values, read where the creation read the page globals. The steps
+// that built values at the confirm click run here as they did there (CreatePlayersPersonalitySkillsAndAttitude in
+// CreateACharacterFromPlayerEnteredStats; the skills list in HandleMercStatsForChangesInFace), not while a saved IMP
+// is loaded (HandleMercStatsForChangesInFace returned at once then). The skills list's length is put back afterwards
+// (only these values keep the list), so building the values twice gives the same list.
+void ImpValuesFromPages( IMP_CREATE_VALUES *pValues )
+{
+	memset( pValues, 0, sizeof( IMP_CREATE_VALUES ) );
+
+	INT32 iListBefore = iLastElementInSkillsList;
+	if ( !fLoadingCharacterForPreviousImpProfile )
+	{
+		// Kaiden: Seems like as good a place as any to stash this function call to
+		// ensure that these lists don't get overwritten or Nulled due to the amount
+		// of changes and revisions that have been made to personalities and attitudes.
+		CreatePlayersPersonalitySkillsAndAttitude();
+
+		//add the skills (major) to the skills list
+		AddSelectedSkillsToSkillsList();
+
+		if ( gGameOptions.fNewTraitSystem ) // SANDRO - add also minor traits
+			AddSelectedMinorTraitsToSkillsList();
+	}
+	pValues->ubTraits = (UINT8)iLastElementInSkillsList;		// at most ATTITUDE_LIST_SIZE (AddSkillToSkillList)
+	memcpy( pValues->iTraits, SkillsList, sizeof( pValues->iTraits ) );
+	iLastElementInSkillsList = iListBefore;
+
+	wcsncpy( pValues->zName, pFullName, 31 );
+	wcsncpy( pValues->zNickname, pNickName, 31 );
+	pValues->fMale = fCharacterIsMale;
+	pValues->iHealth = iHealth;
+	pValues->iAgility = iAgility;
+	pValues->iStrength = iStrength;
+	pValues->iDexterity = iDexterity;
+	pValues->iWisdom = iWisdom;
+	pValues->iLeadership = iLeadership;
+	pValues->iMarksmanship = iMarksmanship;
+	pValues->iMedical = iMedical;
+	pValues->iMechanical = iMechanical;
+	pValues->iExplosives = iExplosives;
+	pValues->iPersonality = iPersonality;
+	pValues->iAttitude = iAttitude;
+	pValues->usBackground = usBackground;
+	pValues->bRace = bRace;
+	pValues->bNationality = bNationality;
+	pValues->bAppearance = bAppearance;
+	pValues->bAppearanceCareLevel = bAppearanceCareLevel;
+	pValues->bRefinement = bRefinement;
+	pValues->bRefinementCareLevel = bRefinementCareLevel;
+	pValues->bHatedNationality = bHatedNationality;
+	pValues->bHatedNationalityCareLevel = bHatedNationalityCareLevel;
+	pValues->bRacist = bRacist;
+	pValues->bSexist = bSexist;
+	pValues->uiVoiceSet = iSelectedIMPVoiceSet;
+	pValues->iPortrait = iPortraitNumber;
+	pValues->bStartingLevel = StartingLevelChosen();
+	pValues->fBigBody = ShouldThisMercHaveABigBody();
+	pValues->fBadAss = bBadAssSelected();
+	pValues->bSkin = iChosenSkin();
+	pValues->bHair = iChosenHair();
+	pValues->bShirt = iChosenShirt();
+	pValues->bPants = iChosenPants();
+	pValues->iSkillA = iSkillA;
+	pValues->iSkillB = iSkillB;
+	pValues->fGear = IsIMPGearUsed();
+	pValues->ubGear = IMPGearSelectedList( pValues->usGearItem, pValues->ubGearNumber, IMP_VALUES_MAX_GEAR );
 }

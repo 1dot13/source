@@ -1,6 +1,7 @@
 // WANNE 3 <changed some lines>
-	#include "laptop.h"
+#include "laptop.h"
 	#include "mercs Files.h"
+#include "Coop.h" // coop
 	#include "mercs.h"
 	#include "Utilities.h"
 	#include "WCheck.h"
@@ -1124,13 +1125,102 @@ UINT8	GetStatsColor( INT8 bStat )
 		return( LOW_STATS_COLOR );
 }
 
-BOOLEAN MercFilesHireMerc(UINT8 ubMercID)
+// coop: the up-front price of a M.E.R.C. hire, as MercFilesHireMerc's UB balance check computes it (Namount there,
+// gSelectedMercKit as ubKit); 0 outside UB (M.E.R.C. bills by the day there, SettleMercAccounts). A co-op client sends
+// it as the price shown, the host compares it with its own.
+INT32 MercHireUpFront( UINT8 ubMercID, UINT8 ubKit )
+{
+	INT32 Namount=0;
+
+#ifdef JA2UB
+	Namount = 0;
+	Namount += gMercProfiles[ubMercID].uiWeeklySalary;
+	if ( ubKit > 0 )
+	{
+		Namount += gMercProfiles[ubMercID].usOptionalGearCost;
+	}
+#endif // JA2UB
+
+	return( Namount );
+}
+
+// coop: MercFilesHireMerc's hiring with explicit values instead of the page globals (fMercBuyEquipment,
+// gSelectedMercKit): a co-op host runs a client's M.E.R.C. hire with it. The lines are MercFilesHireMerc's after its
+// checks, unchanged. Returns HireMerc's code (MERC_HIRE_OK, MERC_HIRE_FAILED, MERC_HIRE_OVER_PLAYER_LIMIT; the page shows
+// Speck's text for the last).
+INT8 MercHireWith( UINT8 ubMercID, BOOLEAN fBuyEquipment, UINT8 ubKit )
 {
 	MERC_HIRE_STRUCT HireMercStruct;
 	INT8	bReturnCode;
 	INT32 Namount=0;
 
 	memset(&HireMercStruct, 0, sizeof(MERC_HIRE_STRUCT));
+
+	HireMercStruct.ubProfileID = ubMercID;
+
+	HireMercStruct.fCopyProfileItemsOver = fBuyEquipment;
+
+	HireMercStruct.iTotalContractLength = 1;
+
+	//Specify where the merc is to appear
+	HireMercStruct.sSectorX = gsMercArriveSectorX;//13;
+	HireMercStruct.sSectorY = gsMercArriveSectorY;
+	HireMercStruct.fUseLandingZoneForArrival = TRUE;
+
+	HireMercStruct.uiTimeTillMercArrives = GetMercArrivalTimeOfDay( );// + ubMercID
+
+
+	//Set the time and ID of the last hired merc will arrive
+//	LaptopSaveInfo.sLastHiredMerc.iIdOfMerc = HireMercStruct.ubProfileID;
+//	LaptopSaveInfo.sLastHiredMerc.uiArrivalTime = HireMercStruct.uiTimeTillMercArrives;
+
+	Namount += gMercProfiles[ ubMercID ].sSalary * (-1);
+	if(cAllowMercEquipment && fBuyEquipment==1)
+		Namount += gMercProfiles[ubMercID].usOptionalGearCost * (-1);
+
+	bReturnCode = HireMerc( &HireMercStruct );
+
+	if( bReturnCode == MERC_HIRE_OVER_PLAYER_LIMIT || bReturnCode == MERC_HIRE_FAILED )
+	{
+		return( bReturnCode );
+	}
+	else
+	{
+		//take off nominal fee: hayden,
+		if (is_networked)
+		{
+			AddTransactionToPlayersBook( HIRED_MERC, ubMercID, GetWorldTotalMin(), Namount );
+		}
+		
+#ifdef JA2UB
+		//add an entry in the finacial page for the hiring of the merc
+		INT32 totalCost = gMercProfiles[ubMercID].uiWeeklySalary;
+		if ( ubKit > 0 ) // First kit is included in the initial fee
+		{
+			totalCost += gMercProfiles[ubMercID].usOptionalGearCost;
+		}
+		AddTransactionToPlayersBook(PAY_SPECK_FOR_MERC, ubMercID, GetWorldTotalMin(), -totalCost );
+#endif
+
+		//JMich_MMG: Setting the flag that we bought the gear and still haven't paid for it if we succesfully hired the merc
+		if ( fBuyEquipment )
+		{
+			gMercProfiles[ ubMercID ].ubMiscFlags |= PROFILE_MISC_FLAG_ALREADY_USED_ITEMS;
+#ifdef JA2UB
+			// Gear cost gets added to initial hiring fee in UB
+#else
+			gMercProfiles[ ubMercID ].ubMiscFlags2 |= PROFILE_MISC_FLAG2_MERC_GEARKIT_UNPAID;
+#endif // JA2UB
+		}
+
+		return( bReturnCode );
+	}
+}
+
+BOOLEAN MercFilesHireMerc(UINT8 ubMercID)
+{
+	INT8	bReturnCode;
+	INT32 Namount=0;
 
 	//if the ALT key is down
 	if( gfKeyState[ ALT ] && CHEATER_CHEAT_LEVEL( ) )
@@ -1175,23 +1265,7 @@ BOOLEAN MercFilesHireMerc(UINT8 ubMercID)
 	}
 
 
-	HireMercStruct.ubProfileID = ubMercID;
-
-	HireMercStruct.fCopyProfileItemsOver = fMercBuyEquipment;
-
-	HireMercStruct.iTotalContractLength = 1;
-
-	//Specify where the merc is to appear
-	HireMercStruct.sSectorX = gsMercArriveSectorX;//13;
-	HireMercStruct.sSectorY = gsMercArriveSectorY;
-	HireMercStruct.fUseLandingZoneForArrival = TRUE;
-
-	HireMercStruct.uiTimeTillMercArrives = GetMercArrivalTimeOfDay( );// + ubMercID
-
-
-	//Set the time and ID of the last hired merc will arrive
-//	LaptopSaveInfo.sLastHiredMerc.iIdOfMerc = HireMercStruct.ubProfileID;
-//	LaptopSaveInfo.sLastHiredMerc.uiArrivalTime = HireMercStruct.uiTimeTillMercArrives;
+	// coop: the hire struct and the hiring moved unchanged into MercHireWith (after these checks)
 
 	Namount += gMercProfiles[ ubMercID ].sSalary * (-1);
 	if(cAllowMercEquipment && fMercBuyEquipment==1)
@@ -1218,8 +1292,11 @@ BOOLEAN MercFilesHireMerc(UINT8 ubMercID)
 	}
 #endif // JA2UB
 
+	// coop: a client's hire goes to the host with the price shown (the merc arrives on this side as the host's MERC_NEW)
+	if ( coop::MercHireRequest( ubMercID, fMercBuyEquipment, gSelectedMercKit, MercHireUpFront( ubMercID, gSelectedMercKit ) ) )
+		return(FALSE);
 
-	bReturnCode = HireMerc( &HireMercStruct );
+	bReturnCode = MercHireWith( ubMercID, fMercBuyEquipment, gSelectedMercKit );
 
 	//already have limit of mercs on the team
 	if( bReturnCode == MERC_HIRE_OVER_PLAYER_LIMIT )
@@ -1234,33 +1311,6 @@ BOOLEAN MercFilesHireMerc(UINT8 ubMercID)
 	}
 	else
 	{
-		//take off nominal fee: hayden,
-		if (is_networked)
-		{
-			AddTransactionToPlayersBook( HIRED_MERC, ubMercID, GetWorldTotalMin(), Namount );
-		}
-		
-#ifdef JA2UB
-		//add an entry in the finacial page for the hiring of the merc
-		INT32 totalCost = gMercProfiles[ubMercID].uiWeeklySalary;
-		if ( gSelectedMercKit > 0 ) // First kit is included in the initial fee
-		{
-			totalCost += gMercProfiles[ubMercID].usOptionalGearCost;
-		}
-		AddTransactionToPlayersBook(PAY_SPECK_FOR_MERC, ubMercID, GetWorldTotalMin(), -totalCost );
-#endif
-
-		//JMich_MMG: Setting the flag that we bought the gear and still haven't paid for it if we succesfully hired the merc
-		if ( fMercBuyEquipment )
-		{
-			gMercProfiles[ ubMercID ].ubMiscFlags |= PROFILE_MISC_FLAG_ALREADY_USED_ITEMS;
-#ifdef JA2UB
-			// Gear cost gets added to initial hiring fee in UB
-#else
-			gMercProfiles[ ubMercID ].ubMiscFlags2 |= PROFILE_MISC_FLAG2_MERC_GEARKIT_UNPAID;
-#endif // JA2UB
-		}
-
 		return(TRUE);
 	}
 }
@@ -1716,9 +1766,18 @@ void CreateMercWeaponBoxBackground()
 	}
 }
 //JMich_MMG: Stealing tais routine (again)
+// coop: MercWeaponKitSelectionUpdate's lines for a given profile (the merc of gubCurMercIndex there): a co-op host applies
+// the kit a client chose before hiring.
+void MercWeaponKitApplyToProfile( UINT8 ubMercID, UINT8 selectedInventory );
+
 void MercWeaponKitSelectionUpdate(UINT8 selectedInventory)
 {
-	UINT8 ubMercID = GetAvailableMercIDFromMERCArray( gubCurMercIndex );
+	coop::MercKitChosen( GetAvailableMercIDFromMERCArray( gubCurMercIndex ) ); // coop: this side's profile gear is kept before the kit changes it
+	MercWeaponKitApplyToProfile( GetAvailableMercIDFromMERCArray( gubCurMercIndex ), selectedInventory );
+}
+
+void MercWeaponKitApplyToProfile( UINT8 ubMercID, UINT8 selectedInventory )
+{
 	UINT32 uiLoop;
 	INT16 usItem;
 	if ( !( gMercProfiles[ ubMercID ].ubMiscFlags & PROFILE_MISC_FLAG_ALREADY_USED_ITEMS ) || gGameExternalOptions.fGearKitsAlwaysAvailable )

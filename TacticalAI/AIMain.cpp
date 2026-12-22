@@ -60,6 +60,7 @@
 #include "Ja25_Tactical.h"
 #include "Ja25 Strategic Ai.h"
 #endif
+#include "Coop.h" // coop
 
 extern void PauseAITemporarily( void );
 extern void UpdateEnemyUIBar( void );
@@ -395,6 +396,7 @@ BOOLEAN InitAI( void )
 
 void HandleSoldierAI( SOLDIERTYPE *pSoldier ) // FIXME - this function is named inappropriately
 {
+	if ( coop::ClientSkipsHostLogic() ) return; // coop
 	// ATE
 	// Bail if we are engaged in a NPC conversation/ and/or sequence ... or we have a pause because 
 	// we just saw someone... or if there are bombs on the bomb queue
@@ -450,7 +452,7 @@ void HandleSoldierAI( SOLDIERTYPE *pSoldier ) // FIXME - this function is named 
 			pSoldier->flags.uiStatusFlags &= ~SOLDIER_UNDERAICONTROL;
 			return;
 		}
-		if ( pSoldier->aiData.bMoved )
+		if ( pSoldier->aiData.bMoved || coop::AIFrozen( pSoldier ) ) // coop: test aid "/enemy ... frozen"
 		{
 #ifdef TESTAICONTROL
 			if (gfTurnBasedAI)
@@ -463,6 +465,10 @@ void HandleSoldierAI( SOLDIERTYPE *pSoldier ) // FIXME - this function is named 
 			return;
 		}
 
+	}
+	else if ( coop::AIFrozen( pSoldier ) ) // coop: test aid "/enemy ... frozen": no realtime action either
+	{
+		return;
 	}
 	else if ( !(pSoldier->aiData.fAIFlags & AI_HANDLE_EVERY_FRAME) ) // if set to handle every frame, ignore delay!
 	{
@@ -1697,7 +1703,7 @@ void TurnBasedHandleNPCAI(SOLDIERTYPE *pSoldier)
 			pSoldier->aiData.bNextTargetLevel = 0;
 			pSoldier->iNextActionSpecialData = 0;
 
-			if (!(gTacticalStatus.uiFlags & ENGAGED_IN_CONV))
+			if (!coop::AIStopsForConversation( pSoldier )) // coop: only neutral soldiers stop for a talk
 			{
 				if(!pSoldier->ai_masterplan_) // if the Soldier has no plan, create one
 				{

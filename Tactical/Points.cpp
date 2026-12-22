@@ -34,6 +34,7 @@
 	#include "AIInternals.h"		//dnl ch69 150913
 	#include "CampaignStats.h"		// added by Flugente
 #include "connect.h"
+#include "Coop.h" // coop
 
 #include "GameInitOptionsScreen.h"
 
@@ -788,6 +789,7 @@ BOOLEAN EnoughPoints( SOLDIERTYPE *pSoldier, INT16 sAPCost, INT32 iBPCost, BOOLE
 
 void DeductPoints( SOLDIERTYPE *pSoldier, INT16 sAPCost, INT32 iBPCost, UINT8 ubInterruptType )
 {
+	if ( coop::ClientSkipsHostLogic() ) return; // coop: points are the host's (VITALS)
 	INT16 sNewAP = 0;
 	INT8	bNewBreath;
 
@@ -1059,6 +1061,7 @@ void DeductPoints( SOLDIERTYPE *pSoldier, INT16 sAPCost, INT32 iBPCost, UINT8 ub
 			}
 			// OK, something happened, set the interrupt pending flag
 			gTacticalStatus.ubInterruptPending = ubInterruptType;
+			coop::InterruptPendingSet( pSoldier, ubInterruptType ); // coop: the host keeps it per soldier
 		}
 	}
 	//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////

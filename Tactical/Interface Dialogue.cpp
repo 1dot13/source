@@ -82,6 +82,7 @@
 #ifndef _DEBUG
 #include "Cheats.h"
 #endif
+#include "Coop.h" // coop
 
 //forward declarations of common classes to eliminate includes
 class OBJECTTYPE;
@@ -257,6 +258,8 @@ enum
 BOOLEAN InitiateConversation( SOLDIERTYPE *pDestSoldier, SOLDIERTYPE *pSrcSoldier, INT8 bApproach, UINT32 uiApproachData )
 {
 	DebugQuestInfo(String("InitiateConversation: from [%d] to [%d] %d data %d", pSrcSoldier->ubID.i, pDestSoldier->ubID.i, bApproach, uiApproachData));
+	if ( coop::TalkRefusedAway( pSrcSoldier, pDestSoldier ) ) return( FALSE ); // coop: the talker's player is away from tactical
+	coop::TalkStarting( pSrcSoldier, pDestSoldier ); // coop: its talker
 
 	// ATE: OK, let's check the status of the Q
 	// If it has something in it....delay this until after....
@@ -280,6 +283,8 @@ BOOLEAN InitiateConversation( SOLDIERTYPE *pDestSoldier, SOLDIERTYPE *pSrcSoldie
 		//Engaged on conv...
 		gTacticalStatus.uiFlags |= ENGAGED_IN_CONV;
 
+		if ( !coop::TalkPanelHidden() ) // coop: a client's talk leaves the host's UI alone
+		{
 		// Turn off lock UI ( if on )
 		guiPendingOverrideEvent = LU_ENDUILOCK;
 		HandleTacticalUI( );
@@ -287,6 +292,7 @@ BOOLEAN InitiateConversation( SOLDIERTYPE *pDestSoldier, SOLDIERTYPE *pSrcSoldie
 		// Turn on talking ui
 		guiPendingOverrideEvent = TA_TALKINGMENU;
 		HandleTacticalUI( );
+		}
 
 		return( FALSE );
 	}
@@ -307,6 +313,7 @@ BOOLEAN InternalInitiateConversation( SOLDIERTYPE *pDestSoldier, SOLDIERTYPE *pS
 	// OK, init talking menu
 	BOOLEAN	fFromPending;
 
+	coop::TalkStarting( pSrcSoldier, pDestSoldier ); // coop: its talker
 	fFromPending = gfConversationPending;
 
 	// Set pending false
@@ -348,7 +355,7 @@ BOOLEAN InternalInitiateConversation( SOLDIERTYPE *pDestSoldier, SOLDIERTYPE *pS
 	}
 
 	// find which squad this guy is, then set selected squad to this guy
-	if ( pSrcSoldier->bTeam == gbPlayerNum && gTacticalStatus.ubCurrentTeam == gbPlayerNum )
+	if ( pSrcSoldier->bTeam == gbPlayerNum && gTacticalStatus.ubCurrentTeam == gbPlayerNum && !coop::TalkPanelHidden() ) // coop: not a client's merc on the host
 	{
 		SetCurrentSquad( gpSrcSoldier->bAssignment, FALSE );
 
@@ -363,6 +370,8 @@ BOOLEAN InternalInitiateConversation( SOLDIERTYPE *pDestSoldier, SOLDIERTYPE *pS
 		//Engaged on conv...
 		gTacticalStatus.uiFlags |= ENGAGED_IN_CONV;
 
+		if ( !coop::TalkPanelHidden() ) // coop: a client's talk leaves the host's UI alone
+		{
 		// Turn off lock UI ( if on )
 		guiPendingOverrideEvent = LU_ENDUILOCK;
 		HandleTacticalUI( );
@@ -370,12 +379,15 @@ BOOLEAN InternalInitiateConversation( SOLDIERTYPE *pDestSoldier, SOLDIERTYPE *pS
 		// Turn on talking ui
 		guiPendingOverrideEvent = TA_TALKINGMENU;
 		HandleTacticalUI( );
+		}
 	}
-	else
+	else if ( !coop::TalkPanelHidden() ) // coop
 	{
 		guiPendingOverrideEvent = TA_TALKINGMENU;
 		HandleTacticalUI( );
 	}
+
+	coop::TalkOpened(); // coop: OPEN to the clients
 
 	return( TRUE );
 }
@@ -416,10 +428,14 @@ BOOLEAN InternalInitTalkingMenu( UINT8 ubCharacterNum, INT16 sX, INT16 sY )
 	CHAR8							ubString[48];
 
 
+	const BOOLEAN fCoopHidden = coop::TalkPanelHidden(); // coop: a client's talk: the host builds the panel but does not show it
+
 	// disable scroll messages
+	if ( !fCoopHidden ) // coop
 	HideMessagesDuringNPCDialogue( );
 
 	//ATE: OK, let go of any other dialogues up.....
+	if ( !fCoopHidden ) // coop
 	EraseInterfaceMenus( FALSE );
 
 
@@ -428,6 +444,12 @@ BOOLEAN InternalInitTalkingMenu( UINT8 ubCharacterNum, INT16 sX, INT16 sY )
 	gTalkPanel.bOldCurSelect = -1;
 	gTalkPanel.fHandled		=		FALSE;
 	gTalkPanel.fOnName		=		FALSE;
+	// coop: no subtitle of an earlier line. DisplayTextForExternalNPC (a listener's NPC line, or any outside
+	// NPC line) writes the panel's subtitle fields, and only a panel line's end clears them: the next panel showed the
+	// last line again (B's talk after A's showed A's last line).
+	gTalkPanel.fSetupSubTitles = FALSE;
+	gTalkPanel.fRenderSubTitlesNow = FALSE;
+	gTalkPanel.zQuoteStr[ 0 ] = 0;
 
 	// Load Video gTempObject!
 	VObjectDesc.fCreateFlags = VOBJECT_CREATE_FROMFILE;
@@ -567,6 +589,16 @@ BOOLEAN InternalInitTalkingMenu( UINT8 ubCharacterNum, INT16 sX, INT16 sY )
 
 	gfInTalkPanel = TRUE;
 
+	if ( fCoopHidden ) // coop: no regions, no button, scrolling stays
+	{
+		MSYS_DisableRegion( &(gTalkPanel.ScreenRegion) );
+		MSYS_DisableRegion( &(gTalkPanel.BackRegion) );
+		MSYS_DisableRegion( &(gTalkPanel.NameRegion) );
+		for ( cnt = 0; cnt < 6; cnt++ )
+			MSYS_DisableRegion( &(gTalkPanel.Regions[cnt]) );
+		HideButton( gTalkPanel.uiCancelButton );
+	}
+	else
 	gfIgnoreScrolling = TRUE;
 
 
@@ -641,7 +673,10 @@ void DeleteTalkingMenu( )
 	// Remove button images
 	UnloadButtonImage( gTalkPanel.iButtonImages );
 
+	const BOOLEAN fCoopHidden = coop::TalkPanelHidden(); // coop: the host's UI was not the panel's
+
 	// Set cursor back to normal mode...
+	if ( !fCoopHidden ) // coop
 	guiPendingOverrideEvent = A_CHANGE_TO_MOVE;
 
 	// WANNE: This check is used, to prevent scrolling in small maps (e.g: Rebel Basement) in higher resolution (1024x768) [2007-05-14]
@@ -663,9 +698,10 @@ void DeleteTalkingMenu( )
 	}
 
 	// restore scroll messages in tactical
+	if ( !fCoopHidden ) // coop
 	UnHideMessagesDuringNPCDialogue( );
 
-	if ( CheckFact( FACT_NEED_TO_SAY_SOMETHING, 0 ) )
+	if ( CheckFact( FACT_NEED_TO_SAY_SOMETHING, 0 ) && !coop::ClientSkipsHostLogic() ) // coop: host logic (a fact, a merc quote)
 	{
 		if ( DialogueQueueIsEmpty() && !gfWaitingForTriggerTimer )
 		{
@@ -713,6 +749,75 @@ void DeleteTalkingMenu( )
 
 	// Save time for give item
 	gTacticalStatus.uiTimeCounterForGiveItemSrc = GetJA2Clock( );
+
+	coop::TalkPanelDeleted(); // coop: CLOSE
+}
+
+// coop: a client's own panel for the host's conversation (TALK OPEN; Coop/CoopTalk.cpp): the look and the clicks of
+// InternalInitiateConversation without Converse (the host runs it and sends the lines).
+BOOLEAN CoopOpenTalkPanel( SOLDIERTYPE *pDest, SOLDIERTYPE *pSrc )
+{
+	if ( gfInTalkPanel )
+		DeleteTalkingMenu( );
+	if ( !InitTalkingMenu( pDest->ubProfile, pDest->sGridNo ) )
+		return( FALSE );
+	gpSrcSoldier = pSrc;
+	gpDestSoldier = pDest;
+	gubSrcSoldierProfile = pSrc->ubProfile;
+	guiPendingOverrideEvent = LU_ENDUILOCK;
+	HandleTacticalUI( );
+	guiPendingOverrideEvent = TA_TALKINGMENU;
+	HandleTacticalUI( );
+	return( TRUE );
+}
+
+// coop: the host runs a client's panel answer (CMD_TALK APPROACH) as TalkPanelClickCallback and
+// TalkPanelNameRegionClickCallback do. 0: done, 1: a line plays, 2: not an approach of the panel, 3: buy/sell at a dealer
+// (the shop opens on the client), 4: the give approach: the merc's inventory opens on the client, 5: no panel.
+INT32 CoopRunTalkApproach( UINT8 ubApproach )
+{
+	if ( !gfInTalkPanel || gpSrcSoldier == NULL || gpDestSoldier == NULL )
+		return( 5 );
+	if ( gFacesData[ gTalkPanel.iFaceIndex ].fTalking )
+		return( 1 );
+	if ( ubApproach == NPC_WHOAREYOU )
+	{
+		Converse( gTalkPanel.ubCharNum, gubSrcSoldierProfile, NPC_WHOAREYOU, 0 );
+		return( 0 );
+	}
+	BOOLEAN fFound = FALSE;
+	for ( UINT32 ui = 0; ui < sizeof( ubTalkMenuApproachIDs ) / sizeof( ubTalkMenuApproachIDs[0] ); ui++ )
+		if ( ubTalkMenuApproachIDs[ ui ] == ubApproach )
+			fFound = TRUE;
+	if ( !fFound )
+		return( 2 );
+	if ( ubApproach == APPROACH_BUYSELL )
+	{
+		if ( IsMercADealer( gTalkPanel.ubCharNum ) )
+		{
+			// As TalkPanelClickCallback; the shop opens on the client (coop::ShopOpens).
+			UINT8 ubDealer = gTalkPanel.ubCharNum;
+			if ( NPCHasUnusedRecordWithGivenApproach( ubDealer, APPROACH_BUYSELL ) )
+				TriggerNPCWithGivenApproach( ubDealer, APPROACH_BUYSELL, TRUE );
+			else
+			{
+				DeleteTalkingMenu( );
+				EnterShopKeeperInterfaceScreen( ubDealer );
+			}
+			return( 0 );
+		}
+		// The give approach (TalkPanelClickCallback): the panel closes, the NPC waits, the giver's inventory opens (client).
+		gTalkPanel.fHandled = TRUE;
+		gTalkPanel.fHandledTalkingVal = FALSE;
+		gTalkPanel.fHandledCanDeleteVal = TRUE;
+		gpDestSoldier->aiData.bNextAction = AI_ACTION_WAIT;
+		gpDestSoldier->aiData.usNextActionData = 10000;
+		if ( gpDestSoldier->aiData.bAction != AI_ACTION_PENDING_ACTION )
+			CancelAIAction( gpDestSoldier, TRUE );
+		return( 4 );
+	}
+	Converse( gTalkPanel.ubCharNum, gubSrcSoldierProfile, (INT8)ubApproach, 0 );
+	return( 0 );
 }
 
 void RenderTalkingMenu( )
@@ -726,6 +831,8 @@ void RenderTalkingMenu( )
 	UINT16				usTextBoxWidth, usTextBoxHeight;
 	CHAR16				zTempString[128];
 
+
+	if ( coop::TalkPanelHidden() ) return; // coop: a client's panel is not drawn on the host
 
 	if ( !gfInTalkPanel )
 	{
@@ -975,6 +1082,8 @@ void TalkPanelClickCallback( MOUSE_REGION * pRegion, INT32 iReason )
 		// Donot do this if we are talking already
 		if ( !gFacesData[ gTalkPanel.iFaceIndex ].fTalking )
 		{
+			if ( coop::UITalkApproach( ubTalkMenuApproachIDs[ uiItemPos ] ) ) return; // coop: a client's answer goes to the host
+
 			if ( ubTalkMenuApproachIDs[ uiItemPos ] == APPROACH_BUYSELL )
 			{
 				//if its an arms dealer
@@ -1058,6 +1167,7 @@ void TalkPanelBaseRegionClickCallback( MOUSE_REGION * pRegion, INT32 iReason )
 		if ( gFacesData[ gTalkPanel.iFaceIndex ].fTalking )
 		{
 			// Stop speech, cancel
+			coop::TalkClientLineCut(); // coop: the host's copy of the line ends too
 			InternalShutupaYoFace( gTalkPanel.iFaceIndex, FALSE );
 
 			fLButtonDown = FALSE;
@@ -1078,6 +1188,7 @@ void TalkPanelNameRegionClickCallback( MOUSE_REGION * pRegion, INT32 iReason )
 		if ( !gFacesData[ gTalkPanel.iFaceIndex ].fTalking )
 		{
 			// Say who are you?
+			if ( coop::UITalkApproach( NPC_WHOAREYOU ) ) return; // coop
 			Converse( gTalkPanel.ubCharNum, gubSrcSoldierProfile, NPC_WHOAREYOU, 0 );
 		}
 	}
@@ -1168,6 +1279,8 @@ BOOLEAN HandleTalkingMenuEscape( BOOLEAN fCanDelete , BOOLEAN fFromEscKey )
 	{
 		return( FALSE );
 	}
+
+	if ( coop::TalkClientEscape() ) return( FALSE ); // coop: a client's Done / Esc goes to the host
 
 	pFace = &gFacesData[ gTalkPanel.iFaceIndex ];
 
@@ -1626,6 +1739,7 @@ void HandleNPCTrigger( )
 
 void HandleWaitTimerForNPCTrigger( )
 {
+	if ( coop::ClientSkipsHostLogic() ) return; // coop
 	if ( gfWaitingForTriggerTimer )
 	{
 		if ( ( GetJA2Clock( ) - guiWaitingForTriggerTime ) > 500 )
@@ -5142,6 +5256,7 @@ void TextRegionClickCallback( MOUSE_REGION * pRegion, INT32 iReason )
 
 	if (iReason & MSYS_CALLBACK_REASON_LBUTTON_UP && fLButtonDown )
 	{
+		coop::TalkClientLineCut(); // coop
 		InternalShutupaYoFace( gTalkPanel.iFaceIndex, FALSE );
 	}
 	else if (iReason & MSYS_CALLBACK_REASON_LOST_MOUSE )

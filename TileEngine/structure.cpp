@@ -1266,6 +1266,8 @@ BOOLEAN DeleteStructureFromWorld( STRUCTURE * pStructure )
 
 	CHECKF( pStructure );
 
+	DoorMenuStructureChanging( pStructure ); // coop: an open door menu on it closes (it keeps the pointer)
+
 	pBaseStructure = FindBaseStructure( pStructure );
 	CHECKF( pBaseStructure );
 
@@ -1333,6 +1335,8 @@ static STRUCTURE * InternalSwapStructureForPartner( INT32 sGridNo, STRUCTURE * p
 	INT8							bDelta;
 	UINT8							ubHitPoints;
 	INT16							sCubeOffset;
+
+	DoorMenuStructureChanging( pStructure ); // coop: an open door menu on it closes (it keeps the pointer)
 
 	if (pStructure == NULL)
 	{

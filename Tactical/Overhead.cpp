@@ -148,6 +148,7 @@ void UpdateFastForwardMode(SOLDIERTYPE* pSoldier, INT8 bAction); // sevenfm: to 
 extern UINT8    gubAICounter;
 
 #include "fresh_header.h"
+#include "Coop.h" // coop
 #define RT_DELAY_BETWEEN_AI_HANDLING 50
 #define RT_AI_TIMESLICE 10
 
@@ -922,6 +923,7 @@ void ExecuteOverhead( )
     if( !COUNTERDONE( TOVERHEAD ) )
         return;
     RESETCOUNTER( TOVERHEAD );
+    if ( !coop::OverheadRuns() ) return TRUE; // coop: a client waits while the host's tactical stands still
 
     UINT32                          cnt;
     SOLDIERTYPE*                    pSoldier;
@@ -1155,6 +1157,7 @@ void ExecuteOverhead( )
                 }
             }
             pSoldier->bLastRenderVisibleValue = pSoldier->bVisible;
+            coop::PathWatch( pSoldier, "overhead start" ); // coop: diagnostic
 
             // Handle stationary polling...
             if ( ( gAnimControl[ pSoldier->usAnimState ].uiFlags & ANIM_STATIONARY ) || pSoldier->flags.fNoAPToFinishMove )
@@ -1181,7 +1184,7 @@ void ExecuteOverhead( )
 
             // Handle animation update counters
             // ATE: Added additional check here for special value of anispeed that pauses all updates
-            if ( TIMECOUNTERDONE( pSoldier->timeCounters.UpdateCounter, pSoldier->sAniDelay ) && pSoldier->sAniDelay != 10000 )
+            if ( TIMECOUNTERDONE( pSoldier->timeCounters.UpdateCounter, pSoldier->sAniDelay ) && pSoldier->sAniDelay != 10000 && coop::SoldierFrameDue( pSoldier ) ) // coop: an unseen walker keeps the host's run pace
             {
 
                 // Check if we need to look for items
@@ -1209,12 +1212,15 @@ void ExecuteOverhead( )
                 {
                     if ( !AdjustToNextAnimationFrame( pSoldier ) )
                     {
+                        coop::PathWatch( pSoldier, "the animation step (stopped)" ); // coop: diagnostic
                         continue;
                     }
+                    coop::PathWatch( pSoldier, "the animation step" ); // coop: diagnostic
                     if ( !( gAnimControl[ pSoldier->usAnimState ].uiFlags & ANIM_SPECIALMOVE ) )
                     {
                         HandleNextTileWaiting( pSoldier ); // Check if we are waiting for an opened path
                     }
+                    coop::PathWatch( pSoldier, "HandleNextTileWaiting" ); // coop: diagnostic
 
                     // Update world data with new position, etc
                     // Determine gameworld cells corrds of guy
@@ -1353,6 +1359,7 @@ void ExecuteOverhead( )
                                 }
                                 else if ( pSoldier->aiData.ubPendingAction != NO_PENDING_ACTION )
                                 {
+                                    coop::MercLines coopLines( pSoldier ); // coop: the action's lines go to the merc's player
                                     DebugMsg( TOPIC_JA2, DBG_LEVEL_3, String("We are inside the IF PENDING Animation with soldier #%d", pSoldier->ubID) );
 
                                     if ( pSoldier->aiData.ubPendingAction == MERC_OPENDOOR ||   pSoldier->aiData.ubPendingAction == MERC_OPENSTRUCT )
@@ -1861,7 +1868,7 @@ void ExecuteOverhead( )
 
     ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
     // SANDRO - hack! - resolve possible pending interrupt
-    if ( GetSoldier(&pSoldier, gusSelectedSoldier) && UsingImprovedInterruptSystem() )
+    if ( coop::InterruptUndefinedSoldier( &pSoldier, gusSelectedSoldier ) && UsingImprovedInterruptSystem() ) // coop: was GetSoldier(&pSoldier, gusSelectedSoldier)
     {
         if ( pSoldier->bActive )
         {
@@ -1998,7 +2005,7 @@ static void HandleLocateToGuyAsHeWalks( SOLDIERTYPE *pSoldier )
     if ( pSoldier->bTeam == gbPlayerNum )
     {
         // IF tracking on, center on guy....
-        if ( gGameSettings.fOptions[ TOPTION_TRACKING_MODE ] )
+        if ( gGameSettings.fOptions[ TOPTION_TRACKING_MODE ] && !coop::OthersMercCamera( pSoldier ) ) // coop: only one's own mercs
         {
             LocateSoldier( pSoldier->ubID, FALSE );
         }
@@ -2035,6 +2042,8 @@ BOOLEAN HandleGotoNewGridNo( SOLDIERTYPE *pSoldier, BOOLEAN *pfKeepMoving, BOOLE
     {
         HandleLocateToGuyAsHeWalks( pSoldier );
     }
+
+    { BOOLEAN fCoop; if ( coop::ClientWalkStep( pSoldier, pfKeepMoving, fInitialMove, usAnimState, fCoop ) ) return( fCoop ); } // coop: a client's walk only shows the host's
 
     // Default to TRUE
     (*pfKeepMoving ) = TRUE;
@@ -2120,7 +2129,7 @@ BOOLEAN HandleGotoNewGridNo( SOLDIERTYPE *pSoldier, BOOLEAN *pfKeepMoving, BOOLE
                 pSoldier->SoldierGotoStationaryStance( );
 
                 // OK, jump!
-                pSoldier->BeginSoldierClimbFence( );
+                { coop::WalkClimb coopWalk; pSoldier->BeginSoldierClimbFence( ); } // coop: part of the walk (each side plays it), not a climb order
 
                 pSoldier->flags.fContinueMoveAfterStanceChange = 2;
             }
@@ -2244,7 +2253,7 @@ BOOLEAN HandleGotoNewGridNo( SOLDIERTYPE *pSoldier, BOOLEAN *pfKeepMoving, BOOLE
                 for ( ; id < gTacticalStatus.Team[gbPlayerNum].bLastID; ++id )
                 {
                     pSoldier2 = id;
-                    if ( pSoldier2->bActive )
+                    if ( pSoldier2->bActive && coop::SameOwner( pSoldier, pSoldier2 ) ) // coop: only the finder's player's mercs stop
                     {
                         pSoldier2->EVENT_StopMerc(pSoldier2->sGridNo, pSoldier2->ubDirection);
                     }
@@ -2259,7 +2268,8 @@ BOOLEAN HandleGotoNewGridNo( SOLDIERTYPE *pSoldier, BOOLEAN *pfKeepMoving, BOOLE
 
             if (!TileIsOutOfBounds(sMineGridNo))
             {
-                LocateGridNo( sMineGridNo );
+                if ( !coop::TrapMercIsClients( pSoldier ) ) // coop: the owner's camera moves when its box comes
+                    LocateGridNo( sMineGridNo );
                 // we reuse the boobytrap gridno variable here
                 gsBoobyTrapGridNo = sMineGridNo;
                 gpBoobyTrapSoldier = pSoldier;
@@ -2796,7 +2806,10 @@ BOOLEAN HandleAtNewGridNo( SOLDIERTYPE *pSoldier, BOOLEAN *pfKeepMoving )
 	// sevenfm: additional check for auto fast forwarding
 	UpdateFastForwardMode(pSoldier, AI_ACTION_NONE);
 
+	if ( coop::AtNewGridNo( pSoldier ) ) return( TRUE ); // coop: on a client the tile's logic is the host's
+
     // ATE: Put some stuff in here to not handle certain things if we are
+
     // trversing...
     if ( gubWaitingForAllMercsToExitCode == WAIT_FOR_MERCS_TO_WALKOFF_SCREEN || gubWaitingForAllMercsToExitCode == WAIT_FOR_MERCS_TO_WALK_TO_GRIDNO )
     {
@@ -2886,6 +2899,8 @@ BOOLEAN HandleAtNewGridNo( SOLDIERTYPE *pSoldier, BOOLEAN *pfKeepMoving )
     }
     ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+    if ( coop::InterruptHaltsWalker( pSoldier ) ) gTacticalStatus.fInterruptOccurred = TRUE; // coop: another team acts, stop here
+
     // ATE: Check if we have sighted anyone, if so, don't do anything else...
     // IN other words, we have stopped from sighting...
     if (gTacticalStatus.fInterruptOccurred)
@@ -2950,7 +2965,7 @@ BOOLEAN HandleAtNewGridNo( SOLDIERTYPE *pSoldier, BOOLEAN *pfKeepMoving )
                 for ( ; cnt2 < gTacticalStatus.Team[gbPlayerNum].bLastID; ++cnt2 )
                 {
                     pSoldier2 = cnt2;
-                    if ( pSoldier2->bActive )
+                    if ( pSoldier2->bActive && coop::SameOwner( pSoldier, pSoldier2 ) ) // coop: only the finder's player's mercs stop
                     {
                         pSoldier2->EVENT_StopMerc(pSoldier2->sGridNo, pSoldier2->ubDirection);
                     }
@@ -2965,7 +2980,8 @@ BOOLEAN HandleAtNewGridNo( SOLDIERTYPE *pSoldier, BOOLEAN *pfKeepMoving )
 
             if (!TileIsOutOfBounds(sMineGridNo))
             {
-                LocateGridNo( sMineGridNo );
+                if ( !coop::TrapMercIsClients( pSoldier ) ) // coop: the owner's camera moves when its box comes
+                    LocateGridNo( sMineGridNo );
                 // we reuse the boobytrap gridno variable here
                 gsBoobyTrapGridNo = sMineGridNo;
                 gpBoobyTrapSoldier = pSoldier;
@@ -3241,7 +3257,10 @@ void InternalSelectSoldier( SoldierID usSoldierID, BOOLEAN fAcknowledge, BOOLEAN
         return;
     }
 
+    if ( !coop::MaySelect( usSoldierID, fFromUI ) ) return; // coop
+
     //if we are in the shop keeper interface
+
     if( guiTacticalInterfaceFlags & INTERFACE_SHOPKEEP_INTERFACE )
     {
         //dont allow the player to change the selected merc
@@ -3355,7 +3374,7 @@ void InternalSelectSoldier( SoldierID usSoldierID, BOOLEAN fAcknowledge, BOOLEAN
     if ( fAcknowledge )
     {
         if( !gGameSettings.fOptions[ TOPTION_MUTE_CONFIRMATIONS ] )
-            pSoldier->DoMercBattleSound( BATTLE_SOUND_ATTN1 );
+            { coop::LocalSound coopLocal; pSoldier->DoMercBattleSound( BATTLE_SOUND_ATTN1 ); } // coop: local (UI)
     }
 
     // Change UI mode to reflact that we are selected
@@ -3367,7 +3386,7 @@ void InternalSelectSoldier( SoldierID usSoldierID, BOOLEAN fAcknowledge, BOOLEAN
 
     ChangeInterfaceLevel( pSoldier->pathing.bLevel );
 
-    if( pSoldier->flags.fMercAsleep )
+    if( pSoldier->flags.fMercAsleep && !coop::UISelectWakes( pSoldier ) ) // coop: a client's selection wakes it on the host
     {
         PutMercInAwakeState( pSoldier );
     }
@@ -3429,6 +3448,8 @@ void LocateSoldier( SoldierID usID, BOOLEAN fSetLocator)
     SOLDIERTYPE *pSoldier;
     INT16 sNewCenterWorldX, sNewCenterWorldY;
 
+    if ( usID != NOBODY ) coop::HostCamera( coop::CAM_LOCATE_SOLDIER, (UINT16)usID, usID->sGridNo, (UINT8)fSetLocator ); // coop
+
     //if (!bCenter && SoldierOnScreen(usID))
     //return;
 
@@ -3469,6 +3490,8 @@ void InternalLocateGridNo( INT32 sGridNo, BOOLEAN fForce )
 {
     INT16 sNewCenterWorldX, sNewCenterWorldY;
 
+    coop::HostCamera( coop::CAM_LOCATE_GRIDNO, (UINT16)NOBODY, sGridNo, (UINT8)fForce ); // coop
+
     ConvertGridNoToCenterCellXY( sGridNo, &sNewCenterWorldX, &sNewCenterWorldY );
 
     // FIRST CHECK IF WE ARE ON SCREEN
@@ -3493,6 +3516,8 @@ void SlideTo(SoldierID usSoldierID, BOOLEAN fSetLocator)
     {
         return;
     }
+
+    coop::HostCamera( coop::CAM_SLIDE_SOLDIER, (UINT16)usSoldierID, usSoldierID->sGridNo, (UINT8)fSetLocator ); // coop
 
     if ( fSetLocator == SETANDREMOVEPREVIOUSLOCATOR )
     {
@@ -3530,6 +3555,8 @@ void SlideToLocation( INT32 sDestGridNo )
     {
         return;
     }
+
+    coop::HostCamera( coop::CAM_SLIDE_GRIDNO, (UINT16)NOBODY, sDestGridNo, 0 ); // coop
 
     // FIRST CHECK IF WE ARE ON SCREEN
     if ( GridNoOnScreen( sDestGridNo ) )
@@ -6331,6 +6358,7 @@ void CommonEnterCombatModeCode( )
     gTacticalStatus.fItemsSeenOnAttack  = FALSE;
 
     gTacticalStatus.ubInterruptPending  = DISABLED_INTERRUPT;
+    coop::InterruptPendingCleared(); // coop
 
 	gTacticalStatus.ubDisablePlayerInterrupts = FALSE;
 
@@ -6435,6 +6463,7 @@ void CommonEnterCombatModeCode( )
 
 void EnterCombatMode( UINT8 ubStartingTeam )
 {
+	if ( coop::ClientSkipsHostLogic() ) return; // coop: turns and combat state are the host's (COMBAT)
     SOLDIERTYPE     *pTeamSoldier;
     DebugMsg (TOPIC_JA2,DBG_LEVEL_3,"EnterCombatMode");
 
@@ -6516,6 +6545,7 @@ void EnterCombatMode( UINT8 ubStartingTeam )
 
 void ExitCombatMode( )
 {
+	if ( coop::ClientSkipsHostLogic() ) return; // coop: turns and combat state are the host's (COMBAT)
     UINT32                          cnt;
     SOLDIERTYPE          *pSoldier;
 
@@ -6827,6 +6857,7 @@ static void SayBattleSoundFromAnyBodyInSector( INT32 iBattleSnd )
 
 BOOLEAN CheckForEndOfCombatMode( BOOLEAN fIncrementTurnsNotSeen )
 {
+	if ( coop::ClientSkipsHostLogic() ) return( FALSE ); // coop: turns and combat state are the host's (COMBAT)
     SOLDIERTYPE *pTeamSoldier;
     UINT32 cnt = 0;
     BOOLEAN fWeSeeNoOne, fNobodyAlerted;
@@ -7079,7 +7110,7 @@ extern void DoInterrogation( INT16 sMapX, INT16 sMapY, FLOAT aChanceModifier, IN
 // we cannot simply move all prisoners of a sector. It might be a prison we are already using, so we would move all inmates, not just the new ones
 INT16 gsNumPrisoner[PRISONER_MAX] = {0};
 
-static void PrisonerMessageBoxCallBack( UINT8 ubExitValue )
+void PrisonerMessageBoxCallBack( UINT8 ubExitValue ) // coop: not static (CoopBox.cpp)
 {
 	if ( DropDownTemplate<DROPDOWNNR_MSGBOX_1>::getInstance().GetSelectedEntryKey() < 0 )
 	{
@@ -9551,6 +9582,7 @@ static SOLDIERTYPE *InternalReduceAttackBusyCount( )
         pSoldier = gusSelectedSoldier;
     }
 
+    pSoldier = coop::AttackEnds( pSoldier ); // coop: the merc that attacked, not the host's selected one
     if (!pSoldier)
     {
         // Nobody to end the action for (no merc selected: a co-op host whose squad's first merc is another player's,
@@ -9721,6 +9753,7 @@ static SOLDIERTYPE *InternalReduceAttackBusyCount( )
         {
             FreeUpNPCFromAttacking( ubID );
         }
+        coop::UIAttackOver( ubID ); // coop: other players' idle mercs' UI locks end too (one UI lock in single player)
 
         if ( !fEnterCombat )
         {
@@ -9900,12 +9933,14 @@ static SOLDIERTYPE *InternalReduceAttackBusyCount( )
 
 SOLDIERTYPE * ReduceAttackBusyCount( )
 {
+	if ( coop::ClientAttackBusyCall( "ReduceAttackBusyCount" ) ) return( NULL ); // coop: attack busy is the host's (COMBAT)
     // 0verhaul:    This is now a simple subroutine.
     return InternalReduceAttackBusyCount( );
 }
 
 SOLDIERTYPE * FreeUpAttacker( )
 {
+	if ( coop::ClientAttackBusyCall( "FreeUpAttacker" ) ) return( NULL ); // coop: attack busy is the host's (COMBAT)
     // Okay, so the objective here is not to simply decrease the ABC, but to twiddle it and see what
     // falls out.   So there's an increase followed immediately by a decrease.
     // If the ABC is 0 at this point, such as an aborted action might give, this will finalize the
@@ -9986,6 +10021,7 @@ void SetActionToDoOnceMercsGetToLocation( UINT8 ubActionCode, UINT8 uiNumMercsWa
 
 void HandleBloodForNewGridNo( SOLDIERTYPE *pSoldier )
 {
+	if ( coop::ClientSkipsHostLogic() ) return; // coop: the bleeding trail is the host's (MAP_MARK)
     // Handle bleeding...
     if ( ( pSoldier->bBleeding > MIN_BLEEDING_THRESHOLD ) )
     {
@@ -10806,9 +10842,9 @@ void HandleDisplayingOfPlayerLostDialogue( )
 }
 #endif
 
-static SoldierID prisonerdialoguetargetID = NOBODY;
+SoldierID prisonerdialoguetargetID = NOBODY; // coop: not static (CoopBox.cpp)
 
-static void TurnCoatAttemptMessageBoxCallBack( UINT8 ubExitValue )
+void TurnCoatAttemptMessageBoxCallBack( UINT8 ubExitValue ) // coop: not static (CoopBox.cpp)
 {
 	// check ubExitValue to see whether we actually want to go through (2)
 	if ( ubExitValue != 2
@@ -10821,7 +10857,8 @@ static void TurnCoatAttemptMessageBoxCallBack( UINT8 ubExitValue )
 	if ( !pSoldier )
 		return;
 
-	INT16 approachselected = DropDownTemplate<DROPDOWNNR_MSGBOX_1>::getInstance().GetSelectedEntryKey();
+	INT16 approachselected = coop::TurncoatApproach( DropDownTemplate<DROPDOWNNR_MSGBOX_1>::getInstance().GetSelectedEntryKey() ); // coop: the host runs a client's choice
+	if ( coop::UISkillTurncoat( gusSelectedSoldier, pSoldier, approachselected ) ) return; // coop: a client's choice goes to the host
 
 	UINT8 approachchance = gusSelectedSoldier->GetTurncoatConvinctionChance( prisonerdialoguetargetID, approachselected );
 
@@ -11044,7 +11081,7 @@ void AttemptToCapturePlayerSoldiers()
 #endif
 }
 
-static void PrisonerSurrenderMessageBoxCallBack( UINT8 ubExitValue )
+void PrisonerSurrenderMessageBoxCallBack( UINT8 ubExitValue ) // coop: not static (CoopBox.cpp)
 {
     SOLDIERTYPE *pSoldier = NULL;       
     BOOLEAN success = FALSE;
@@ -11255,6 +11292,7 @@ static void PrisonerSurrenderMessageBoxCallBack( UINT8 ubExitValue )
 			!prisonerdialoguetargetID->RecognizeAsCombatant( gusSelectedSoldier ) )
 		{
 			MSYS_RemoveRegion(&(gMsgBox.BackRegion));
+			if ( !coop::TalkMenuToPlayer( pSoldier, prisonerdialoguetargetID, coop::TALKMENU_TURNCOAT ) ) // coop: a client's merc: its player's box
 			pSoldier->UseSkill(SKILLS_CREATE_TURNCOAT, prisonerdialoguetargetID->sGridNo, prisonerdialoguetargetID->ubID);
 			// AP reduction is handled inside the turncoat attempt flow (TurnCoatAttemptMessageBoxCallBack)
 		}
@@ -11411,6 +11449,7 @@ void TeamRestock(UINT8 bTeam)
         pSoldier = id;
         if( pSoldier->bActive && ( pSoldier->sSectorX == gWorldSectorX ) && ( pSoldier->sSectorY == gWorldSectorY ) && ( pSoldier->bSectorZ == gbWorldSectorZ) )
         {
+			coop::GroundChanges coopGround; // coop: items changed on the ground reach the clients
 			// the function fills a createstruct, so create one
 			SOLDIERCREATE_STRUCT createstruct;
 						
@@ -11794,6 +11833,7 @@ extern FACETYPE	*gpCurrentTalkingFace;
 
 void UpdateFastForwardMode(SOLDIERTYPE* pSoldier, INT8 bAction)
 {
+	if ( coop::ClientSkipsHostLogic() ) return; // coop: the host decides (a client's own call never turned it off again)
 	BOOLEAN fAction = FALSE;
 
 	// check if fast forward mode disabled - do nothing

@@ -27,12 +27,15 @@
 	#include "Quests.h"
 	#include "Creature Spreading.h"
 	#include "Queen Command.h"		// added by Flugente
+#include "Coop.h" // coop
 
 #ifdef JA2UB
 #include "Ja25_Tactical.h"
 #endif
 
 BOOLEAN		gfInSectorExitMenu = FALSE;
+static BOOLEAN	gfSectorExitMenuPaused = FALSE;		// coop: this window paused the game (not in co-op)
+static BOOLEAN	gfSectorExitMenuInCombat = FALSE;	// coop: it opened in combat
 
 void CheckLoadMapCallback( GUI_BUTTON *btn, INT32 reason );
 void SingleMoveCallback(GUI_BUTTON *btn, INT32 reason );
@@ -377,9 +380,14 @@ BOOLEAN InternalInitSectorExitMenu( UINT8 ubDirection, INT32 sAdditionalData )//
 
 	gfIgnoreScrolling = TRUE;
 
+	gfSectorExitMenuPaused = !coop::GameRunsUnderMenus(); // coop: the game runs on under the window (it paused everyone, or froze this client)
+	gfSectorExitMenuInCombat = ( gTacticalStatus.uiFlags & INCOMBAT ) != 0;
+	if ( gfSectorExitMenuPaused )
+	{
 	InterruptTime();
 	PauseGame();
 	LockPauseState( 21 );
+	}
 
 	return( TRUE );
 }
@@ -454,6 +462,9 @@ void WarpToSurfaceCallback( UINT8 bExitValue )
 
 BOOLEAN InitSectorExitMenu( UINT8 ubDirection, INT32 sAdditionalData )//dnl ch56 151009
 {
+	if ( coop::ClientRefusesSectorExit( ubDirection ) ) // coop: the host leaves the sector
+		return( FALSE );
+
 	gubExitGUIDirection	 = ubDirection;
 	gsExitGUIAdditionalData = sAdditionalData;
 
@@ -751,8 +762,12 @@ void RemoveSectorExitMenu( BOOLEAN fOk )
 
 		gfInSectorExitMenu = FALSE;
 
+		if ( gfSectorExitMenuPaused ) // coop
+		{
 		UnLockPauseState();
 		UnPauseGame();
+		}
+		gfSectorExitMenuPaused = FALSE;
 		EndModalTactical();
 		gfIgnoreScrolling = FALSE;
 
@@ -771,6 +786,10 @@ void RemoveSectorExitMenu( BOOLEAN fOk )
 
 		if ( fOk )
 		{
+			// coop: the exit goes through the host and the owners' vote
+			if ( coop::SectorExitChosen( gExitDialog.ubDirection, gExitDialog.sAdditionalData, gExitDialog.fAllMove, gExitDialog.fSingleMove,
+				gExitDialog.fGotoSector && gExitDialog.fGotoSectorText ) )
+				return;
 #ifdef JA2UB		
 			//ja25 ub
 			//If this is the sector with the power fan
@@ -817,6 +836,51 @@ void RemoveSectorExitMenu( BOOLEAN fOk )
 	}
 }
 
+
+// coop: the game runs under the window: it closes when combat starts, or its merc cannot leave any more. TRUE: closed.
+BOOLEAN CoopSectorExitMenuEnds( )
+{
+	if ( !gfInSectorExitMenu )
+		return( FALSE );
+	if ( ( gfSectorExitMenuInCombat || !( gTacticalStatus.uiFlags & INCOMBAT ) ) && gusSelectedSoldier != NOBODY &&
+		gusSelectedSoldier->bActive && gusSelectedSoldier->bInSector && gusSelectedSoldier->stats.bLife >= OKLIFE )
+		return( FALSE );
+	RemoveSectorExitMenu( FALSE );
+	return( TRUE );
+}
+
+// coop test aid ("/sectorexit", CoopExit.cpp): the window for the selected merc, its choices set within its locks
+// (the buttons' disabled flags), then its OK. "" when it ran; else why not.
+const char *CoopAidSectorExit( UINT8 ubDirection, INT32 sAdditionalData, BOOLEAN fAll, BOOLEAN fGoto )
+{
+	if ( gfInSectorExitMenu )
+		return "the exit window is already open";
+	if ( !InitSectorExitMenu( ubDirection, sAdditionalData ) || !gfInSectorExitMenu )
+		return "the exit window did not open (no merc near that edge, or a box came first)";
+	if ( ( fAll && gExitDialog.fAllMoveDisabled ) || ( !fAll && gExitDialog.fSingleMoveDisabled ) )
+	{
+		RemoveSectorExitMenu( FALSE );
+		return fAll ? "\"all\" is locked in the window" : "\"single\" is locked in the window";
+	}
+	if ( fGoto && !gExitDialog.fGotoSectorText )
+	{
+		RemoveSectorExitMenu( FALSE );
+		return "\"Go to sector\" is not offered (the trip takes time)";
+	}
+	// Locked on but not offered (the trip takes time): the OK moves them onto the map anyway (RemoveSectorExitMenu).
+	BOOLEAN fLockedOnNoLoad = !fGoto && gExitDialog.fGotoSector && !gExitDialog.fGotoSectorText;
+	if ( fGoto != gExitDialog.fGotoSector && gExitDialog.fGotoSectorDisabled && !fLockedOnNoLoad )
+	{
+		RemoveSectorExitMenu( FALSE );
+		return fGoto ? "\"Go to sector\" is locked off in the window" : "\"Go to sector\" is locked on in the window";
+	}
+	gExitDialog.fAllMove = fAll;
+	gExitDialog.fSingleMove = !fAll;
+	if ( !gExitDialog.fGotoSectorDisabled )
+		gExitDialog.fGotoSector = fGoto;
+	RemoveSectorExitMenu( TRUE );
+	return "";
+}
 
 void CheckLoadMapCallback( GUI_BUTTON *btn, INT32 reason )
 {

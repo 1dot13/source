@@ -54,6 +54,9 @@ void DecaySmokeEffects( UINT32 uiTime );
 // Add smoke to gridno
 // ( Replacement algorithm uses distance away )
 void AddSmokeEffectToTile( INT32 iSmokeEffectID, INT8 bType, INT32 sGridNo, INT8 bLevel );
+// coop: its tile animation (also a client's copy of the host's smoke tile); the tag goes into the tile's uiUserData.
+void CreateSmokeEffectAnimation( INT8 bType, INT32 sGridNo, INT8 bLevel, BOOLEAN fDissipating );
+#define SMOKE_ANIM_TAG( bType, fDissipating )	( 0x100 | ( (bType) & 0x7F ) | ( (fDissipating) ? 0x80 : 0 ) )
 
 void RemoveSmokeEffectFromTile( INT32 sGridNo, INT8 bLevel );
 

@@ -56,6 +56,7 @@
 
 
 #include "MapScreen Quotes.h"
+#include "Coop.h" // coop
 //******  Global Variables  *****************************************
 
 UINT16	gusWaitingQuote=MILO_NO_QUOTE;
@@ -166,6 +167,7 @@ BOOLEAN Internal_JerryMeloCharacterDialogue( UINT16 usQuoteNum )
 	fTeamPanelDirty = TRUE;
 
 	fRetVal = CharacterDialogue( JERRY_MILO_UB, usQuoteNum, uiExternalStaticNPCFacesUB[ JERRY_MELO_FACE ], DIALOGUE_EXTERNAL_NPC_UI, FALSE, FALSE );
+	coop::JerryQuoteSaid( usQuoteNum ); // coop: the clients hear it too
 
 	SpecialCharacterDialogueEvent( DIALOGUE_SPECIAL_EVENT_JERRY_MILO, usQuoteNum, 0, 0, uiExternalStaticNPCFacesUB[ JERRY_MELO_FACE ], DIALOGUE_EXTERNAL_NPC_UI );
 

@@ -18,6 +18,7 @@
 	#include "interface Dialogue.h"
 
 #include "Rain.h"
+#include "Coop.h" // coop
 
 //forward declarations of common classes to eliminate includes
 class OBJECTTYPE;
@@ -646,7 +647,7 @@ void RenderRain()
 
 	RainClipVideoOverlay();
 
-	if( gfInTalkPanel )
+	if( coop::TalkPanelShown() ) // coop: per player
 	{
 		ColorFillVideoSurfaceArea( guiRainRenderSurface, gTalkPanel.sX, gTalkPanel.sY, gTalkPanel.sX + gTalkPanel.usWidth, gTalkPanel.sY + gTalkPanel.usHeight, Get16BPPColor( FROMRGB( 0, 0, 0 ) ) );
 		if ( gTalkPanel.fRenderSubTitlesNow )

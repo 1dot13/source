@@ -74,6 +74,7 @@ include_directories(
   "${CMAKE_SOURCE_DIR}/lua"
   "${CMAKE_SOURCE_DIR}/Laptop"
   "${CMAKE_SOURCE_DIR}/Multiplayer"
+  "${CMAKE_SOURCE_DIR}/Coop" # coop
   "${CMAKE_SOURCE_DIR}/Editor"
   "${CMAKE_SOURCE_DIR}/i18n/include"
 )
@@ -194,6 +195,7 @@ endif()
 
 # static libraries whose translation units rely on Application preprocessor definitions.
 set(Ja2_Libs
+  Coop # coop
   Editor
   Ja2
   Laptop
@@ -278,6 +280,7 @@ foreach(app IN LISTS ApplicationTargets)
   target_link_libraries(${app}_sgp PRIVATE "ddraw.lib" "${PROJECT_SOURCE_DIR}/fmodvc.lib")
   target_link_libraries(${app}_sgp PRIVATE libpng)
   target_compile_definitions(${app}_sgp PRIVATE ${compilationFlags} ${debugFlags} NO_ZLIB_COMPRESSION)
+  target_link_libraries(${app}_Coop PRIVATE zlib) # coop
 endforeach()
 
 if(JA2_TESTS)

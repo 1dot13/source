@@ -448,10 +448,12 @@ void CancelMovementMenu( );
 
 
 void PopDownOpenDoorMenu( );
+void DoorMenuStructureChanging( STRUCTURE *pStructure );	// coop: that structure is swapped or deleted: an open door menu on it closes
 void RenderOpenDoorMenu( );
 BOOLEAN InitDoorOpenMenu( SOLDIERTYPE *pSoldier, STRUCTURE *pStructure, UINT8 ubDirection, BOOLEAN fClosingDoor );
 BOOLEAN HandleOpenDoorMenu( );
 void CancelOpenDoorMenu( );
+BOOLEAN DoorMenuSoldier( SOLDIERTYPE **ppSoldier );	// coop: the open door menu not answered yet and its merc
 
 void HandleInterfaceBackgrounds( );
 

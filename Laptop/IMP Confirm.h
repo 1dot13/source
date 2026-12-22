@@ -73,6 +73,15 @@ BOOLEAN ImpExists ( STR fileName );
 
 INT32 GetProfileCost( BOOLEAN aWithGearCost, BOOLEAN profileSlotAllocated ); // added by SANDRO
 
+// coop: the creation from the IMP pages' finished values (IMP Compile Character.h), so the co-op host
+// can create a client's IMP without its own page globals; the page's path calls them with its values.
+#include "IMP Compile Character.h"
+BOOLEAN AddCharacterToPlayersTeamWith( const IMP_CREATE_VALUES *pValues );
+void GiveItemsToPCWith( UINT8 ubProfileId, const IMP_CREATE_VALUES *pValues );
+INT32 GetProfileCostFor( INT32 impgearcost, BOOLEAN profileSlotAllocated );
+void WriteOutImpCharacterAs( INT32 iProfileId, INT32 iPortrait, STR fileName );
+void WriteOutImpCharacterFilesAs( INT32 iProfileId, INT32 iPortrait );
+
 void MakeProfileInvItemAnySlot( MERCPROFILESTRUCT *pProfile, UINT16 usItem, UINT8 ubStatus, UINT8 ubHowMany );
 
 #endif
