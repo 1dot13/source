@@ -42,7 +42,6 @@
 #define LIGHT_TREE_REVEAL		5						// width of rect
 #define	LIGHT_STRUCT_HEIGHT_CUTOFF	2 // structures taller than this block light, in height cubes, 1-4
 #define LIGHT_TREE_HEIGHT_CUTOFF 3
-#define	LIGHT_SOFTBLOCK_DIM 6 // % of ray intensity consumed by one soft blocker (tall grass)
 constexpr bool LogRays {false}; // Log ray traversal for debug
 
 // Top node of linked lists, NULL = FREE
@@ -894,57 +893,66 @@ static BOOLEAN LightTileBlocked(INT16 iSrcX, INT16 iSrcY, INT16 iX, INT16 iY, IN
     return false;
 }
 
-// Prototype: soft (translucent) light blocker. Dims the ray instead of blocking it.
-static BOOLEAN LightSoftBlock(INT16 iX, INT16 iY, INT16 iStartX, INT16 iStartY)
+// Percentage points lost per ray visit. Structure height and material are
+// available even for generic props, without relying on tileset names or IDs.
+static UINT8 LightSoftBlockDim(STRUCTURE* pStruct)
 {
-	const UINT32 uiTileNo = MAPROWCOLTOPOS(iY, iX);
-	const UINT32 uiStartTileNo = MAPROWCOLTOPOS(iStartY, iStartX);
+	const UINT32 flags = pStruct->fFlags;
+	if ( flags & (STRUCTURE_PERSON | STRUCTURE_ROOF) )
+		return 0;
+	if ( flags & STRUCTURE_WIREFENCE )
+		return 2;
+	if ( flags & (STRUCTURE_TREE | STRUCTURE_FENCE) )
+		return 6;
+	if ( flags & STRUCTURE_PASSABLE )
+		return 0;
 
-	if ( TileIsOutOfBounds(uiTileNo) )
-		return(FALSE);
-	if ( TileIsOutOfBounds(uiStartTileNo) )
-		return(FALSE);
-	if ( uiTileNo == uiStartTileNo )
-		return(FALSE);
+	// Solid walls and swinging doors are handled by the edge tests. Running
+	// alongside one must not dim the ray once per wall segment.
+	if ( (flags & STRUCTURE_WALLSTUFF) && !(flags & STRUCTURE_TRANSPARENT) && !Window(pStruct) )
+		return 0;
 
+	const INT8 height = StructureHeight(pStruct);
+	if ( height > LIGHT_STRUCT_HEIGHT_CUTOFF )
+		return 0;
 
-	// finds a structure that matches any of the given flags
-	STRUCTURE* pStruct = gpWorldLevelData[uiTileNo].pStructureHead;
-	while ( pStruct != NULL )
+	const DB_STRUCTURE_REF* ref = pStruct->pDBStructureRef;
+	const DB_STRUCTURE* db = ref ? ref->pDBStructure : NULL;
+	if ( db )
 	{
-		const auto flags = pStruct->fFlags;
-		// Tall grass, which is a passable tree & shorter trees
-		if ( flags & STRUCTURE_TREE && (flags & STRUCTURE_PASSABLE || StructureHeight(pStruct) <= LIGHT_TREE_HEIGHT_CUTOFF) )
+		switch ( db->ubArmour )
 		{
-			return true;
+			case MATERIAL_ROCK:
+			case MATERIAL_STONE:
+			case MATERIAL_INDESTRUCTABLE_STONE:
+			case MATERIAL_CONCRETE1:
+			case MATERIAL_CONCRETE2:
+				return height > 1 ? 18 : 12;
 		}
+	}
+	return height > 1 ? 9 : 6;
+}
 
-        if ( StructureHeight(pStruct) <= LIGHT_STRUCT_HEIGHT_CUTOFF &&
-            !(flags & STRUCTURE_PERSON || flags & STRUCTURE_ROOF || flags & STRUCTURE_PASSABLE) )
-        {
-            // A solid wall is not a soft block:
-            // otherwise rays running parallel to a wall dim one notch per wall tile they pass. An open door is
-			// left out for the same reason: it's handled in LightEdge* tests
-            if ( !(flags & STRUCTURE_WALLSTUFF && !(flags & STRUCTURE_TRANSPARENT)) || Window(pStruct) )
-            {
-                return(true);
-            }
-        }
+// Called after the hard blocker test, for both drawing and erasing. Use
+// the strongest blocker on a tile so list order and overlapping pieces
+// don't change the loss. Return true when the ray has no light left.
+static bool LightDimRay(INT16 iX, INT16 iY, INT16 iStartX, INT16 iStartY, UINT8& rayDim)
+{
+	const UINT32 tile = MAPROWCOLTOPOS(iY, iX);
+	const UINT32 start = MAPROWCOLTOPOS(iStartY, iStartX);
+	if ( tile == start || TileIsOutOfBounds(tile) || TileIsOutOfBounds(start) )
+		return false;
 
-		if ( flags & STRUCTURE_WIREFENCE )
-		{
-			return(true);
-		}
-
-		if ( flags & STRUCTURE_FENCE )
-		{
-			return(true);
-		}
-
-		pStruct = pStruct->pNext;
+	UINT8 loss = 0;
+	for ( STRUCTURE* s = gpWorldLevelData[tile].pStructureHead; s; s = s->pNext )
+	{
+		const UINT8 dim = LightSoftBlockDim(s);
+		if ( dim > loss )
+			loss = dim;
 	}
 
-	return(FALSE);
+	rayDim = loss < rayDim ? rayDim - loss : 0;
+	return rayDim == 0;
 }
 
 /****************************************************************************************
@@ -2660,26 +2668,18 @@ CHAR8 zLightLogBuf[96];
 						if ( uiCount < usRaySize[iLight] )
 							LiveMessage("LIGHT_NEW_RAY");
 					}
-					ubRayDim = 100;
                     fOnlyWalls = TRUE;
                     fBlocked = TRUE;
                 }
-				else if ( LightSoftBlock((INT16)(iX + pLight->iDX), (INT16)(iY + pLight->iDY), iStartX, iStartY) )
+				else if ( LightDimRay((INT16)(iX + pLight->iDX), (INT16)(iY + pLight->iDY), iStartX, iStartY, ubRayDim) )
 				{
-					if ( ubRayDim > LIGHT_SOFTBLOCK_DIM )
-						ubRayDim -= LIGHT_SOFTBLOCK_DIM;
-					else
+					uiCount = LightFindNextRay(iLight, uiCount);
+					fBlocked = TRUE;
+					if ( LogRays )
 					{
-						ubRayDim = 0;
-						uiCount = LightFindNextRay(iLight, uiCount);
-						fBlocked = TRUE; // no fOnlyWalls here: grass tile keeps normal layer lighting
-
-						if ( LogRays )
-						{
-							LiveMessage("SOFTBLOCKED_RAY");
-							if ( uiCount < usRaySize[iLight] )
-								LiveMessage("LIGHT_NEW_RAY");
-						}
+						LiveMessage("SOFTBLOCKED_RAY");
+						if ( uiCount < usRaySize[iLight] )
+							LiveMessage("LIGHT_NEW_RAY");
 					}
 				}
             }
@@ -3340,18 +3340,11 @@ UINT8 ubRayDim = 100;
 
 					fOnlyWalls = TRUE;
 					fBlocked = TRUE;
-					ubRayDim = 100;
 				}
-				else if ( LightSoftBlock((INT16)(iX + pLight->iDX), (INT16)(iY + pLight->iDY), iStartX, iStartY) )
+				else if ( LightDimRay((INT16)(iX + pLight->iDX), (INT16)(iY + pLight->iDY), iStartX, iStartY, ubRayDim) )
 				{
-					if ( ubRayDim > LIGHT_SOFTBLOCK_DIM )
-						ubRayDim -= LIGHT_SOFTBLOCK_DIM;
-					else
-					{
-						ubRayDim = 0;
-						uiCount = LightFindNextRay(iLight, uiCount);
-						fBlocked = TRUE;
-					}
+					uiCount = LightFindNextRay(iLight, uiCount);
+					fBlocked = TRUE;
 				}
 			}
 
