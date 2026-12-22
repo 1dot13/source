@@ -128,19 +128,21 @@ SELECT r.id,
          WHEN 'E1A55E27' THEN 'assertion'
          ELSE 'exception ' || r.code END
        || ' in ' ||
-       COALESCE((SELECT c.func || ' (' || c.source || ')' FROM report_calls c
-                  WHERE c.id = r.id AND c.frame = 0 AND c.func IS NOT NULL ORDER BY c.pos LIMIT 1),
-                (SELECT c.module FROM report_calls c WHERE c.id = r.id AND c.pos = 0),
-                'unknown code') AS fault
-  FROM reports r;
+       COALESCE(c.place, m.module, 'unknown code') AS fault
+  FROM reports r
+  LEFT JOIN (SELECT id, func || ' (' || source || ')' AS place,
+                    min(pos)       -- SQLite takes place from the row with the minimum
+               FROM report_calls WHERE frame = 0 AND func IS NOT NULL GROUP BY id) c ON c.id = r.id
+  LEFT JOIN (SELECT id, module FROM report_calls WHERE pos = 0) m ON m.id = r.id;
 
 -- The first function from our own C++ on the stack: the vendored libraries in
 -- ext/ are C, so a crash inside Lua or zlib lands on the code that called it.
 CREATE VIEW report_site AS
-SELECT r.id,
-       (SELECT c.func || ' (' || c.source || ')' FROM report_calls c
-         WHERE c.id = r.id AND c.source LIKE '%.cpp:%' ORDER BY c.pos LIMIT 1) AS site
-  FROM reports r;
+SELECT r.id, c.site
+  FROM reports r
+  LEFT JOIN (SELECT id, func || ' (' || source || ')' AS site,
+                    min(pos)       -- SQLite takes site from the row with the minimum
+               FROM report_calls WHERE source LIKE '%.cpp:%' GROUP BY id) c ON c.id = r.id;
 
 -- ==== for people =============================================================
 
