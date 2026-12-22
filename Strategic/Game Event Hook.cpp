@@ -134,6 +134,24 @@ static void UpdateUBMercAvailability()
 }
 #endif
 
+#ifndef JA2UB
+static void SendEnricoWebsiteEmail(INT32 bookmark, UINT16 offset, UINT16 length, UINT16 xmlId)
+{
+	// Several events can be pending before the player opens the first email and gets the bookmark.
+	if (IsBookMarkSet(bookmark))
+		return;
+
+	for (const Email* mail = pEmailList; mail; mail = mail->Next)
+	{
+		if ((mail->EmailVersion == TYPE_EMAIL_XML && mail->usOffset == xmlId) ||
+			(mail->EmailVersion == TYPE_EMAIL_EMAIL_EDT && mail->usOffset == offset))
+			return;
+	}
+
+	AddEmail(offset, length, MAIL_ENRICO, GetWorldTotalMin(), -1, -1, TYPE_EMAIL_EMAIL_EDT, xmlId);
+}
+#endif
+
 BOOLEAN ExecuteStrategicEvent( STRATEGICEVENT *pEvent )
 {
 
@@ -642,7 +660,7 @@ BOOLEAN ExecuteStrategicEvent( STRATEGICEVENT *pEvent )
 
 #ifndef JA2UB
 		case EVENT_MILITIAROSTER_EMAIL:
-			AddEmail(MILITIAROSTER_INTRO, MILITIAROSTER_INTRO_LENGTH, MAIL_ENRICO, GetWorldTotalMin(), -1, -1, TYPE_EMAIL_EMAIL_EDT, XML_ENRICO_MILITIA_WEBSITE);
+			SendEnricoWebsiteEmail(MILITIAROSTER_BOOKMARK, MILITIAROSTER_INTRO, MILITIAROSTER_INTRO_LENGTH, XML_ENRICO_MILITIA_WEBSITE);
 			break;
 #endif
 
@@ -669,7 +687,7 @@ BOOLEAN ExecuteStrategicEvent( STRATEGICEVENT *pEvent )
 
 #ifndef JA2UB
 		case EVENT_INTEL_ENRICO_EMAIL:
-			AddEmail(INTEL_ENRICO_INTRO, INTEL_ENRICO_INTRO_LENGTH, MAIL_ENRICO, GetWorldTotalMin(), -1, -1, TYPE_EMAIL_EMAIL_EDT, XML_ENRICO_INTEL);
+			SendEnricoWebsiteEmail(INTELMARKET_BOOKMARK, INTEL_ENRICO_INTRO, INTEL_ENRICO_INTRO_LENGTH, XML_ENRICO_INTEL);
 			break;
 #endif
 
