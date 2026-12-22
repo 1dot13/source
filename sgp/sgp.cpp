@@ -118,6 +118,7 @@ void				CreateStandardGamingPlatform(HWND hWindow);
 void				SafeSGPExit(void);
 static bool			CallGameLoop(bool wait);
 static CRITICAL_SECTION gcsGameLoop;
+void				StopGameLoopForExit(void);
 
 
 
@@ -532,6 +533,22 @@ BOOLEAN InitializeStandardGamingPlatform(HINSTANCE hInstance, int sCommandShow)
 	return TRUE;
 }
 
+// (the Alt+F4 crash in RenderTiles -> BodyType::GetLogicalSurfaceType): after WinMain returns, the
+// C runtime destroys the statics made after atexit( SafeSGPExit ) (the body type database among them) before that
+// handler runs, while the high-speed clock's timer thread still runs game frames (gfProgramIsRunning was still TRUE),
+// and a frame rendered from freed data. The loop stops here: no new frame (the flag, the callbacks), the frame under way
+// ends (the lock), and the lock stays with this thread (a late timer call's TryEnter fails; this thread may re-enter).
+void StopGameLoopForExit(void)
+{
+	static BOOLEAN fStopped = FALSE;
+	if ( fStopped )
+		return;
+	fStopped = TRUE;
+	gfProgramIsRunning = FALSE;
+	ClearTimerNotifyCallbacks();
+	EnterCriticalSection(&gcsGameLoop);
+}
+
 static void TimerActivatedCallback(INT32 timer, PTR state)
 {
 	if (gfApplicationActive && gfProgramIsRunning)
@@ -862,6 +879,7 @@ int PASCAL WinMain(HINSTANCE hInstance,	HINSTANCE hPrevInstance, LPSTR pCommandL
 			if (!GetMessage(&Message, NULL, 0, 0))
 			{
 				// It's quitting time
+				StopGameLoopForExit();
 				return Message.wParam;
 			}
 			// Ok, now that we have the message, let's handle it
@@ -902,6 +920,7 @@ int PASCAL WinMain(HINSTANCE hInstance,	HINSTANCE hPrevInstance, LPSTR pCommandL
 
 	// This is the normal exit point
 	FastDebugMsg("Exiting Game");
+	StopGameLoopForExit();
 	PostQuitMessage(0);
 
 	// SGPExit() will be called next through the atexit() mechanism...	This way we correctly process both normal exits and
