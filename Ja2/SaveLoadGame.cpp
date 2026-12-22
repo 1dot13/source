@@ -1,6 +1,7 @@
 #include "types.h"
 #include "Soldier Profile.h"
 #include "FileMan.h"
+#include "StagedFile.h"
 #include <string.h>
 #include <stdio.h>
 #include "DEBUG.H"
@@ -4993,6 +4994,10 @@ BOOLEAN SaveGame( int ubSaveGameID, STR16 pGameDesc )
 {
 	UINT32	uiNumBytesWritten=0;
 	HWFILE	hFile=0;
+	StagedFile save, inventory;
+#ifdef JA2BETAVERSION
+	const UINT32 previousQuickSaveNumber = guiCurrentQuickSaveNumber;
+#endif
 	SAVED_GAME_HEADER SaveGameHeader;
 	CHAR8		zSaveGameName[ MAX_PATH ];
 	//UINT8		saveDir[100];
@@ -5195,22 +5200,14 @@ BOOLEAN SaveGame( int ubSaveGameID, STR16 pGameDesc )
 	TimingLog("\nShutdown stuff", 10);
 #endif
 
-	//if the file already exists, delete it
-	if( FileExists( zSaveGameName ) )
+	if (gGameExternalOptions.fEnableInventoryPoolQ)
 	{
-		if( !FileDelete( zSaveGameName ) )
-		{
-			ScreenMsg( FONT_MCOLOR_WHITE, MSG_ERROR, L"ERROR deleting old save");
+		HWFILE poolFile = inventory.Open(std::string(zSaveGameName) + ".IPQ");
+		if (!poolFile || !SaveInventoryPoolQ(poolFile))
 			goto FAILED_TO_SAVE;
-		}
 	}
 
-	if(gGameExternalOptions.fEnableInventoryPoolQ)//dnl ch51 081009
-		if(!SaveInventoryPoolQ(ubSaveGameID))
-			return(FALSE);
-
-	// create the save game file
-	hFile = FileOpen( zSaveGameName, FILE_ACCESS_WRITE | FILE_CREATE_ALWAYS, FALSE );
+	hFile = save.Open(zSaveGameName);
 	if( !hFile )
 	{
 		ScreenMsg( FONT_MCOLOR_WHITE, MSG_ERROR, L"ERROR creating new save");
@@ -6042,8 +6039,10 @@ BOOLEAN SaveGame( int ubSaveGameID, STR16 pGameDesc )
 	TimingLog("File read done", 10);
 #endif
 
-	//Close the saved game file
-	FileClose( hFile );
+	// Commit closes both files before replacing either slot.
+	hFile = 0;
+	if (!save.Commit(gGameExternalOptions.fEnableInventoryPoolQ ? &inventory : nullptr))
+		goto FAILED_TO_SAVE;
 
 	// This defines, which savegame is highlighted in the load screen
 	if (ubSaveGameID == SAVE__END_TURN_NUM)
@@ -6130,23 +6129,22 @@ BOOLEAN SaveGame( int ubSaveGameID, STR16 pGameDesc )
 FAILED_TO_SAVE:
 
 #ifdef JA2BETAVERSION
-	SaveGameFilePosition( FileGetPos( hFile ), "Failed to Save!!!" );
+	if (hFile)
+		SaveGameFilePosition( FileGetPos( hFile ), "Failed to Save!!!" );
 #endif
 #if LOADSAVEGAME_LOGTIME
 	TimingLogStop();
 #endif
 
-	FileClose( hFile );
+	gTacticalStatus.uiFlags &= ~LOADING_SAVED_GAME;
 
 	if ( fWePausedIt )
 	{
 		UnPauseAfterSaveGame();
 	}
 
-	//Delete the failed attempt at saving
-#if 0
-	// 0verhaul:	Temporarily disabled to try to troubleshoot save game problems
-	DeleteSaveGameNumber( ubSaveGameID );
+#ifdef JA2BETAVERSION
+	guiCurrentQuickSaveNumber = previousQuickSaveNumber;
 #endif
 
 	//Put out an error message

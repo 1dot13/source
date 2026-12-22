@@ -33,6 +33,7 @@
 
 	#include "windows.h"
 	#include "FileMan.h"
+	#include "StagedFile.h"
 	#include "MemMan.h"
 	#include "DEBUG.H"
 	#include "io.h"
@@ -61,6 +62,165 @@ struct SOperation
 
 typedef std::map<vfs::IBaseFile*, SOperation> tFILEMAP;
 static tFILEMAP s_mapFiles;
+
+// The destination belongs to the VFS. Keep the temporary file out of its
+// directory index so a rename never leaves a cached entry for a missing file.
+HWFILE StagedFile::Open(const vfs::Path& path)
+{
+	try
+	{
+		auto* file = getVFS()->getWriteFile(path, vfs::CVirtualFile::SF_STOP_ON_WRITABLE_PROFILE);
+		if (file)
+		{
+			if (!file->_getRealPath(destination))
+				return 0;
+		}
+		else
+		{
+			// Let the VFS select the writable mount and create missing directories.
+			// Never truncate a file that appeared after the profile was mounted.
+			vfs::COpenWriteFile slot(path, true, false);
+			if (!slot->getSize())
+				reservation = path;
+			if (!slot->_getRealPath(destination))
+				return 0;
+		}
+
+		vfs::Path directory, name;
+		destination.splitLast(directory, name);
+		if (!GetTempFileNameW(directory.c_str(), L"JA2", 0, temporary))
+		{
+			temporary[0] = 0;
+			return 0;
+		}
+		m_file = CreateFileW(temporary, GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+		if (m_file == INVALID_HANDLE_VALUE)
+		{
+			m_file = nullptr;
+			return 0;
+		}
+		m_isOpen_write = true;
+		s_mapFiles[this].op = SOperation::WRITE;
+		return (HWFILE)static_cast<vfs::IBaseFile*>(this);
+	}
+	catch (const std::exception& ex)
+	{
+		OutputDebugStringA(ex.what());
+		return 0;
+	}
+}
+
+vfs::size_t StagedFile::write(const vfs::Byte* data, vfs::size_t size)
+{
+	// Some serializers ignore FileWrite's return value. A single short or
+	// failed write must prevent the whole file from being committed.
+	DWORD written = 0;
+	if (failed || !WriteFile(m_file, data, size, &written, nullptr) || written != size)
+	{
+		failed = true;
+		return 0;
+	}
+	return written;
+}
+
+void StagedFile::close()
+{
+	if (m_isOpen_write)
+	{
+		s_mapFiles.erase(this);
+		if (!CloseHandle(m_file))
+			failed = true;
+		m_file = nullptr;
+		m_isOpen_write = false;
+	}
+}
+
+StagedFile::~StagedFile() noexcept
+{
+	close();
+	if (temporary[0])
+		DeleteFileW(temporary);
+	if (!reservation.empty())
+	{
+		try
+		{
+			getVFS()->removeFileFromFS(reservation);
+		}
+		catch (...)
+		{
+			// The file logger could throw again on a full disk during unwinding.
+			OutputDebugStringA("JA2 could not remove the unused save slot.\n");
+		}
+	}
+}
+
+bool StagedFile::Finish()
+{
+	if (!m_isOpen_write)
+		return false;
+	if (!failed && !FlushFileBuffers(m_file))
+		failed = true;
+	close();
+	return !failed;
+}
+
+bool StagedFile::Replace()
+{
+	if (!MoveFileExW(temporary, destination.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+		return false;
+	temporary[0] = 0;
+	return true;
+}
+
+bool StagedFile::Commit(StagedFile* companion)
+{
+	if (!Finish() || (companion && !companion->Finish()))
+		return false;
+
+	// Only debug saves have a companion inventory file. Install it first
+	// and keep a copy to restore if the main replacement fails.
+	wchar_t backup[MAX_PATH] = {};
+	if (companion)
+	{
+		if (companion->reservation.empty())
+		{
+			// CopyFile would make a read-only backup that we cannot delete.
+			const DWORD attributes = GetFileAttributesW(companion->destination.c_str());
+			if (attributes == INVALID_FILE_ATTRIBUTES || (attributes & FILE_ATTRIBUTE_READONLY))
+				return false;
+
+			vfs::Path directory, name;
+			companion->destination.splitLast(directory, name);
+			if (!GetTempFileNameW(directory.c_str(), L"IPQ", 0, backup))
+				return false;
+			if (!CopyFileW(companion->destination.c_str(), backup, FALSE))
+			{
+				DeleteFileW(backup);
+				return false;
+			}
+		}
+		if (!companion->Replace())
+		{
+			if (backup[0])
+				DeleteFileW(backup);
+			return false;
+		}
+	}
+
+	if (!Replace())
+	{
+		if (backup[0] && !MoveFileExW(backup, companion->destination.c_str(), MOVEFILE_REPLACE_EXISTING))
+			SGP_ERROR() << L"Could not restore the inventory pool. Backup retained at " << backup << sgp::endl;
+		return false;
+	}
+
+	reservation = vfs::Path();
+	if (companion)
+		companion->reservation = vfs::Path();
+	if (backup[0])
+		DeleteFileW(backup);
+	return true;
+}
 
 //**************************************************************************
 //
