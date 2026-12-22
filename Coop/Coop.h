@@ -55,6 +55,9 @@ namespace coop
 	// result to every client: a path as MOVE (path only), its animation as ANIM. A client never searches for a path.
 	//
 	// From SOLDIERTYPE::EVENT_InternalGetNewSoldierPath, before anything else. TRUE: handled, return fResult.
+	// From ContinueMercMovement (a click on the portrait of a merc that stopped on its way), before it locks the UI. TRUE: a
+	// client's order went to the host (CMD_MOVE), or it is another player's merc (refused).
+	BOOLEAN UIContinueMove( SOLDIERTYPE *pSoldier, INT32 sDestGridNo );
 	BOOLEAN NewPath( SOLDIERTYPE *pSoldier, INT32 sDestGridNo, UINT16 usMovementAnim, BOOLEAN fFromUI,
 		BOOLEAN fForceRestart, BOOLEAN &fResult, void *pCaller );
 	// From UIHandleSoldierStanceChange, before anything else. TRUE: handled, return.

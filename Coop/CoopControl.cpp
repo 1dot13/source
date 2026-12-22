@@ -129,6 +129,7 @@ namespace coop
 	static std::deque<HELD_CMD>		gHeld;					// host: commands held while an attack resolves, in order
 	static BOOLEAN					gfHostInAttack = FALSE;	// host: HandleItem runs a client's attack now
 	static INT32					gsAttackMapPos = 0;		// host: that attack's clicked tile (HandleItem's mouse tile)
+	enum { MOVE_PLAIN, MOVE_RESTART, MOVE_CONTINUE };			// CMD_MOVE's kind: the path call's restart flag, or a stopped walk that goes on
 	static UINT16					gusOwnAttacker = 0xFFFF;	// client: my merc whose attack order is under way
 	static BOOLEAN					gfOwnAttackRun = FALSE;	// client: the host has run it (its attack busy ends it)
 	// the general turn-based UI lock (every turn-based order locks the issuing
@@ -1123,7 +1124,7 @@ namespace coop
 		UINT16	usUIMode = msg.U16();
 		UINT8	ubReverse = msg.U8();
 		UINT8	ubThroughPeople = msg.U8();
-		UINT8	ubForceRestart = msg.U8();
+		UINT8	ubKind = msg.U8();
 		UINT8	ubFast = msg.U8();
 
 		if ( !msg.OK() || TileIsOutOfBounds( sDest ) || usAnim >= NUMANIMATIONSTATES || usUIMode >= NUMANIMATIONSTATES ||
@@ -1161,10 +1162,18 @@ namespace coop
 			pSoldier->bReverse = bOldReverse;
 			return FALSE;
 		}
-		pSoldier->aiData.ubPendingAction = NO_PENDING_ACTION;
+		// A walk that goes on keeps what the merc is on its way to do (ContinueMercMovement).
+		if ( ubKind != MOVE_CONTINUE )
+			pSoldier->aiData.ubPendingAction = NO_PENDING_ACTION;
+		else
+		{
+			if ( !pSoldier->bGoodContPath )
+				pSoldier->aiData.ubPendingActionAnimCount = 0;
+			pSoldier->AdjustNoAPToFinishMove( FALSE );
+		}
 
 		gfGetNewPathThroughPeople = ubThroughPeople ? TRUE : FALSE;
-		BOOLEAN fMoved = HostRunPath( pSoldier, sDest, usAnim, TRUE, ubForceRestart ? TRUE : FALSE );
+		BOOLEAN fMoved = HostRunPath( pSoldier, sDest, usAnim, ubKind != MOVE_CONTINUE, ubKind != MOVE_PLAIN );
 		gfGetNewPathThroughPeople = FALSE;
 		if ( !fMoved )
 			sWhy = SoldierName( pSoldier ) + ": no path there.";
@@ -1741,6 +1750,45 @@ namespace coop
 	////////////////////////////////////////////////////////////////////////////////////////////////////////
 	// Hooks
 
+	static void ClientSendMove( SOLDIERTYPE *pSoldier, INT32 sDestGridNo, UINT16 usMovementAnim, UINT8 ubKind )
+	{
+		ModesClientScan( TRUE );		// stealth sets the cost and noise of the steps
+
+		CoopWriter msg( COOP_MSG_CMD_MOVE, NextSeq() );
+		msg.U16( pSoldier->ubID );
+		msg.U32( pSoldier->uiUniqueSoldierIdValue );
+		msg.U32( (UINT32)sDestGridNo );
+		msg.U16( usMovementAnim );
+		msg.U16( (UINT16)pSoldier->usUIMovementMode );
+		msg.U8( pSoldier->bReverse ? 1 : 0 );
+		msg.U8( gfGetNewPathThroughPeople ? 1 : 0 );
+		msg.U8( ubKind );
+		msg.U8( pSoldier->flags.fUIMovementFast ? 1 : 0 );
+		SendToHost( msg );
+		Log( "client: CMD_MOVE %s (%u) to %d, anim %u%s; here: %s (%u), end height %u, fast %u", SoldierName( pSoldier ).c_str(),
+			(UINT16)pSoldier->ubID, sDestGridNo, usMovementAnim, ubKind == MOVE_CONTINUE ? ", going on" : "",
+			gAnimControl[ pSoldier->usAnimState ].zAnimStr, pSoldier->usAnimState,
+			gAnimControl[ pSoldier->usAnimState ].ubEndHeight, pSoldier->flags.fUIMovementFast ? 1 : 0 );
+	}
+
+	// The engine's own way (lock the UI, then its path call) ends at NewPath's "no path" on a client: nothing would come from
+	// the host to take the wait cursor away.
+	BOOLEAN UIContinueMove( SOLDIERTYPE *pSoldier, INT32 sDestGridNo )
+	{
+		if ( !HooksOn() || pSoldier == NULL || pSoldier->bTeam != OUR_TEAM || guiApplying )
+			return FALSE;
+		if ( OwnerOf( pSoldier ) != LocalPlayerID() )
+		{
+			ShowRefused( pSoldier );
+			return TRUE;
+		}
+		if ( !IsClient() )
+			return FALSE;
+		if ( !SyncHoldsCommand( "CMD_MOVE" ) )
+			ClientSendMove( pSoldier, sDestGridNo, pSoldier->usUIMovementMode, MOVE_CONTINUE );
+		return TRUE;
+	}
+
 	BOOLEAN NewPath( SOLDIERTYPE *pSoldier, INT32 sDestGridNo, UINT16 usMovementAnim, BOOLEAN fFromUI,
 		BOOLEAN fForceRestart, BOOLEAN &fResult, void *pCaller )
 	{
@@ -1773,23 +1821,7 @@ namespace coop
 				UnSetUIBusy( pSoldier->ubID );		// as a refused move's CMD_RESULT: UIHandleCMoveMerc may have locked the UI
 				return TRUE;
 			}
-			ModesClientScan( TRUE );		// stealth sets the cost and noise of the steps
-
-			CoopWriter msg( COOP_MSG_CMD_MOVE, NextSeq() );
-			msg.U16( pSoldier->ubID );
-			msg.U32( pSoldier->uiUniqueSoldierIdValue );
-			msg.U32( (UINT32)sDestGridNo );
-			msg.U16( usMovementAnim );
-			msg.U16( (UINT16)pSoldier->usUIMovementMode );
-			msg.U8( pSoldier->bReverse ? 1 : 0 );
-			msg.U8( gfGetNewPathThroughPeople ? 1 : 0 );
-			msg.U8( fForceRestart ? 1 : 0 );
-			msg.U8( pSoldier->flags.fUIMovementFast ? 1 : 0 );
-			SendToHost( msg );
-			Log( "client: CMD_MOVE %s (%u) to %d, anim %u; here: %s (%u), end height %u, fast %u", SoldierName( pSoldier ).c_str(),
-				(UINT16)pSoldier->ubID, sDestGridNo, usMovementAnim, gAnimControl[ pSoldier->usAnimState ].zAnimStr, pSoldier->usAnimState,
-				gAnimControl[ pSoldier->usAnimState ].ubEndHeight, pSoldier->flags.fUIMovementFast ? 1 : 0 );
-
+			ClientSendMove( pSoldier, sDestGridNo, usMovementAnim, fForceRestart ? MOVE_RESTART : MOVE_PLAIN );
 
 			// As if the path was found: the UI plays its "OK" and goes on; the merc moves when the host says so.
 			fResult = TRUE;

@@ -14292,6 +14292,7 @@ void ContinueMercMovement( SOLDIERTYPE *pSoldier )
 
 		if ( EnoughPoints( pSoldier, sAPCost, 0, (BOOLEAN)(pSoldier->bTeam == gbPlayerNum) ) )
 		{
+			if ( coop::UIContinueMove( pSoldier, sGridNo ) ) return; // coop: a client's click goes to the host
 			// Acknowledge
 			if ( pSoldier->bTeam == gbPlayerNum )
 			{

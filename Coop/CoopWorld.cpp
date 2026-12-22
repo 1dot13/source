@@ -313,6 +313,7 @@ namespace coop
 		msg.U16( pSoldier->usAnimState );		// a halted walker is frozen on this script step and frame
 		msg.U16( pSoldier->usAniCode );
 		msg.U16( pSoldier->usAniFrame );
+		msg.U32( (UINT32)pSoldier->pathing.sFinalDestination );
 		SendToClients( msg );
 	}
 
@@ -724,6 +725,7 @@ namespace coop
 		UINT16	usAnim = msg.U16();
 		UINT16	usCode = msg.U16();
 		UINT16	usFrame = msg.U16();
+		INT32	sFinal = (INT32)msg.U32();
 
 		if ( !msg.OK() || TileIsOutOfBounds( sGridNo ) || ubDirection > 7 )
 			return;
@@ -746,7 +748,13 @@ namespace coop
 			if ( gTacticalStatus.uiFlags & INCOMBAT )
 				ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, TacticalStr[ GUY_HAS_RUN_OUT_OF_APS_STR ], pSoldier->GetName() );
 			UnSetUIBusy( pSoldier->ubID );
-			Log( "client: seq %u soldier %u out of points: the line and the UI here", msg.Seq(), usID );
+			// Where it was going, for the click on its portrait (UIContinueMove): AnimClientStop ended its path here.
+			if ( ( gTacticalStatus.uiFlags & INCOMBAT ) && sFinal != sGridNo && !TileIsOutOfBounds( sFinal ) )
+			{
+				pSoldier->sContPathLocation = sFinal;
+				pSoldier->bGoodContPath = TRUE;
+			}
+			Log( "client: seq %u soldier %u out of points: the line and the UI here; it was going to %d", msg.Seq(), usID, sFinal );
 		}
 	}
 
