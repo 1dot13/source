@@ -16524,7 +16524,7 @@ void	SOLDIERTYPE::StartMultiTurnAction( UINT8 usActionType, INT32 asGridNo )
 		return;
 
 	// wether an action is possible or not depends on action itself (there are actions without a gridno)
-	switch ( usMultiTurnAction )
+	switch ( usActionType )
 	{
 	case MTA_FORTIFY:
 	case MTA_REMOVE_FORTIFY:
@@ -16667,7 +16667,7 @@ BOOLEAN	SOLDIERTYPE::UpdateMultiTurnAction( )
 
 			UINT16 structindex;
 			if ( !this->GetInteractiveActionSkill( this->sMTActionGridNo, this->pathing.bLevel, INTERACTIVE_STRUCTURE_HACKABLE ) ||
-				 !InteractiveActionPossibleAtGridNo( this->sMTActionGridNo, this->pathing.bLevel, structindex ) == INTERACTIVE_STRUCTURE_HACKABLE )
+				 InteractiveActionPossibleAtGridNo( this->sMTActionGridNo, this->pathing.bLevel, structindex ) != INTERACTIVE_STRUCTURE_HACKABLE )
 				fActionStillValid = FALSE;
 		}
 		break;
@@ -16743,7 +16743,7 @@ BOOLEAN	SOLDIERTYPE::UpdateMultiTurnAction( )
 			{
 				UINT16 structindex;
 				UINT16 possibleaction = InteractiveActionPossibleAtGridNo( this->sMTActionGridNo, this->pathing.bLevel, structindex );
-				UINT16 skill = this->GetInteractiveActionSkill( sGridNo, this->pathing.bLevel, possibleaction );
+				UINT16 skill = this->GetInteractiveActionSkill( this->sMTActionGridNo, this->pathing.bLevel, possibleaction );
 
 				INT32 difficulty = gInteractiveStructure[structindex].difficulty;
 				INT32 luaactionid = gInteractiveStructure[structindex].luaactionid;
@@ -16755,11 +16755,11 @@ BOOLEAN	SOLDIERTYPE::UpdateMultiTurnAction( )
 				// call lua with the action id - perhaps we might do something special here
 				if ( luaactionid >= 0 )
 				{
-					LuaHandleInteractiveActionResult( gWorldSectorX, gWorldSectorY, gbWorldSectorZ, sGridNo, this->pathing.bLevel, this->ubID, possibleaction, luaactionid, difficulty, skill );
+					LuaHandleInteractiveActionResult( gWorldSectorX, gWorldSectorY, gbWorldSectorZ, this->sMTActionGridNo, this->pathing.bLevel, this->ubID, possibleaction, luaactionid, difficulty, skill );
 				}
 				else
 				{
-					DoInteractiveActionDefaultResult( sGridNo, this->ubID, (skill > difficulty) );
+					DoInteractiveActionDefaultResult( this->sMTActionGridNo, this->ubID, (skill > difficulty) );
 				}
 			}
 			break;
