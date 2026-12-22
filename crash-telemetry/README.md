@@ -42,7 +42,9 @@ and D1 counts every one against the daily quota.
 
 Get a local copy and open it in any SQLite tool (DB Browser for SQLite,
 DBeaver, DataGrip, `sqlite3`). Re-run to refresh it: only reports the copy lacks
-are read from D1, and `--full` rebuilds it from scratch.
+are read from D1, and `--full` rebuilds it from scratch. It takes Node 22.13 or
+newer (or Deno) and a read-only token: ask the maintainer who runs the Worker's
+Cloudflare account.
 
 ```sh
 export CLOUDFLARE_API_TOKEN=<token> CLOUDFLARE_ACCOUNT_ID=<account id>
