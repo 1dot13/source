@@ -726,7 +726,10 @@ UINT32	MPChatScreenHandle( )
 
 	MarkButtonsDirty();
 
-	EnableDisableChatLogScrollButtonsAndRegions();
+	// The scroll buttons exist only with the chat log (DoChatBox creates them under bIncludeChatLog): without it the ids
+	// are a former box's, freed or now another button's (a map screen chat box crashed on a freed one).
+	if ( gIncludeChatLog )
+		EnableDisableChatLogScrollButtonsAndRegions();
 
 	// Render buttons
 	RenderButtons( );
