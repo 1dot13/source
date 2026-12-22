@@ -7363,8 +7363,8 @@ BOOLEAN BuildFortification( INT32 sGridNo, SOLDIERTYPE *pSoldier, OBJECTTYPE *pO
 	if ( !pSoldier || !pObj )
 		return FALSE;
 
-	// no building on roofs
-	if( gsInterfaceLevel > 0 )
+	// no building on roofs (the merc's level: the viewer's roof view is no reason to refuse)
+	if( pSoldier->pathing.bLevel > 0 )
 		return FALSE;
 
 	// needs to be a valid location
@@ -7549,8 +7549,8 @@ BOOLEAN RemoveFortification( INT32 sGridNo, SOLDIERTYPE *pSoldier, OBJECTTYPE *p
 	if ( !pSoldier || !pObj )
 		return FALSE;
 
-	// not on roofs
-	if ( gsInterfaceLevel > 0 )
+	// not on roofs (the merc's level: the viewer's roof view is no reason to refuse)
+	if ( pSoldier->pathing.bLevel > 0 )
 		return FALSE;
 
 	// needs to be a valid location
