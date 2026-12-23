@@ -9773,7 +9773,7 @@ void SOLDIERTYPE::BeginSoldierGetup( void )
 			SOLDIERTYPE *pSoldier;
 			for (UINT32 uiLoop = 0; uiLoop < guiNumMercSlots; uiLoop++)
 			{
-				pSoldier = MercPtrs[uiLoop];
+				pSoldier = MercSlots[uiLoop];
 				if (pSoldier && pSoldier->usDragPersonID == this->ubID)
 				{
 					pSoldier->CancelDrag();
@@ -20782,7 +20782,7 @@ void	SOLDIERTYPE::SetDragOrderPerson( SoldierID usID )
 		SOLDIERTYPE *pSoldier;
 		for (UINT32 uiLoop = 0; uiLoop < guiNumMercSlots; ++uiLoop)
 		{
-			pSoldier = MercPtrs[uiLoop];
+			pSoldier = MercSlots[uiLoop];
 			if (pSoldier && pSoldier->usDragPersonID == usID)
 			{
 				pSoldier->CancelDrag();
@@ -20803,7 +20803,7 @@ void	SOLDIERTYPE::SetDragOrderCorpse( UINT32 uiCorpseID )
 		SOLDIERTYPE *pSoldier;
 		for (UINT32 uiLoop = 0; uiLoop < guiNumMercSlots; uiLoop++)
 		{
-			pSoldier = MercPtrs[uiLoop];
+			pSoldier = MercSlots[uiLoop];
 			if (pSoldier && pSoldier->sDragCorpseID == uiCorpseID)
 			{
 				pSoldier->CancelDrag();
@@ -20824,7 +20824,7 @@ void	SOLDIERTYPE::SetDragOrderStructure( INT32 sGridNo )
 		SOLDIERTYPE *pSoldier;
 		for ( UINT32 uiLoop = 0; uiLoop < guiNumMercSlots; ++uiLoop )
 		{
-			pSoldier = MercPtrs[uiLoop];
+			pSoldier = MercSlots[uiLoop];
 			if ( pSoldier && pSoldier->sDragGridNo == sGridNo )
 			{
 				pSoldier->CancelDrag();
