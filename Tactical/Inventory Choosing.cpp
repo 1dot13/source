@@ -16,6 +16,7 @@
 	#include "message.h"
 	#include "Soldier macros.h"		// added by Flugente
 	#include "Rebel Command.h"
+	#include "Tactical Save.h"
 extern WorldItems gAllWorldItems;
 
 /*
@@ -3661,25 +3662,6 @@ void EvaluateObjForItem_WithAmmo( std::vector<WORLDITEM>& pWorldItem, OBJECTTYPE
 	}
 }
 
-/**
-Makes sure that stack of items on stacksIndexInWorldItem is removed, if it does not contain any items now.
-
-Use after removing stuff from pWorldItem like by attaching it to something or by putting it into inventory.
-*/
-void RemoveStackIfEmpty(std::vector<WORLDITEM>& pWorldItem, UINT32 stacksIndexInWorldItem) {
-	if (pWorldItem[stacksIndexInWorldItem].object.ubNumberOfObjects < 1)
-	{
-		// account for items with invalid gridnos...
-		if (pWorldItem[stacksIndexInWorldItem].sGridNo != NOWHERE) 
-		{
-			RemoveItemFromPool(pWorldItem[stacksIndexInWorldItem].sGridNo, stacksIndexInWorldItem, pWorldItem[stacksIndexInWorldItem].ubLevel);
-		}
-
-		// setting this to false can lead to cases where we 'forget' items without a valid gridno - though I am unsure why.
-		//pWorldItem[ pSi->pos ].fExists = FALSE;		
-	}
-}
-
 // forward declaration for default parameter
 // if pSi has an entry, move gun from pWorldItem into pp
 void SearchItemRetrieval( std::vector<WORLDITEM>& pWorldItem, ItemSearchStruct* pSi, SOLDIERCREATE_STRUCT *pp, UINT8 usTake = 1 );//dnl ch75 271013
@@ -3712,9 +3694,6 @@ void SearchItemRetrieval( std::vector<WORLDITEM>& pWorldItem, ItemSearchStruct* 
 		pWorldItem[ pSi->pos ].object.MoveThisObjectTo(pp->Inv[ pSi->soldierslot ], usRealTake );	
 
 		SetTakenByMilitiaFlagsWhenForRetrievedItem(pWorldItem, pSi->pos, pp, pSi->soldierslot, usRealTake);
-
-		// account for items with invalid gridnos - when we take last item from the stack, the whole stack object should be gone
-		RemoveStackIfEmpty(pWorldItem, pSi->pos);
 	}
 
 	pSi->done = TRUE;
@@ -3947,7 +3926,7 @@ void MoveMilitiaEquipment(INT16 sSourceX, INT16 sSourceY, INT16 sTargetX, INT16 
 // This function loads the sector inventory of a given sector and fills the inventory of a SOLDIERCREATE_STRUCT according to the game settings. The soldier class is a parameter, but is currently not used
 // This function is rather lengthy, this is due to the fact that we have to loop over the entire sector inventory mulitple times. Below is a small documentation. If you change anything, please update it - Flugente
 
-// We loop over the inventory 3 times. I'll briefly explain why. After each loop we do a few other things - like taking items or doing further evaluation
+// We loop over the inventory 3 times to select equipment, then release the empty stacks.
 // Note that any items we checked have to be reachable AND not be 'taboo' to the militia.
 
 // Preparation:			load correct sector inventory
@@ -3974,12 +3953,10 @@ void MoveMilitiaEquipment(INT16 sSourceX, INT16 sSourceY, INT16 sTargetX, INT16 
 
 // 3rd loop:			If we ever decide to pick up a gun, we will have done so by now. We will look for fitting ammo in all ammo/guns, spawn correct magazines in our inventory, and remove ammo from found objects
 //						As we have decided on which launcher we want, we evaluate all launchers of this type and take if afterwards. We also move enough ammo into our inventory.
-//						If we created a new mag from the gun we took, try to add this to an empty inventory slot, if none is found, enlarge the inventory afterwards
 
 // 3rd loop afterwork:	Take launcher
-//						Add mag if created and it couldn't be added to empty slot earlier by enlarging the inventory
 
-// Exit:				Save changed inventory
+// Exit:				Remove empty stacks, save changed inventory and return any magazine ejected from the gun.
 void TakeMilitiaEquipmentfromSector( INT16 sMapX, INT16 sMapY, INT8 sMapZ, SOLDIERCREATE_STRUCT *pp, INT8 bSoldierClass )
 {
 	BOOLEAN fReturn					= FALSE;
@@ -4021,7 +3998,8 @@ void TakeMilitiaEquipmentfromSector( INT16 sMapX, INT16 sMapY, INT8 sMapZ, SOLDI
 	//						early exit if no items are found in sector at all
 		
 	// open sector inv
-	if( ( gWorldSectorX == sMapX )&&( gWorldSectorY == sMapY ) && (gbWorldSectorZ == sMapZ ) )
+	const bool sectorLoaded = gWorldSectorX == sMapX && gWorldSectorY == sMapY && gbWorldSectorZ == sMapZ;
+	if ( sectorLoaded )
 	{
 		uiTotalNumberOfRealItems = guiNumWorldItems;
 		pWorldItem = gWorldItems;
@@ -4520,7 +4498,6 @@ void TakeMilitiaEquipmentfromSector( INT16 sMapX, INT16 sMapY, INT8 sMapZ, SOLDI
 
 	// Third loop:		If we ever decide to pick up a gun, we will have done so now. We will look for fitting ammo in all ammo/guns, spawn correct magazines in our inventory, and remove ammo from found objects
 	//					As we have decided on which launcher we want, we evaluate all launchers of this type and take if afterwards. We also move enough ammo into our inventory.
-	//					If we created a new mag from the gun we took, try to add this to an empty invetory slot, if none is found, enlarge the inventory afterwards
 
 	// 3rd loop: take ammo and grenade launcher grenades
 	for( uiCount = 0; uiCount < uiTotalNumberOfRealItems; ++uiCount )				// ... for all items in the world ...
@@ -4592,14 +4569,6 @@ void TakeMilitiaEquipmentfromSector( INT16 sMapX, INT16 sMapY, INT8 sMapZ, SOLDI
 									--i;
 								}
 							}
-							
-							if ( pWorldItem[ uiCount ].object.ubNumberOfObjects < 1 )
-							{
-								if ( pWorldItem[ uiCount ].sGridNo != NOWHERE )
-									RemoveItemFromPool(pWorldItem[ uiCount ].sGridNo, uiCount, pWorldItem[ uiCount ].ubLevel);
-
-								pWorldItem[uiCount].fExists = FALSE;
-							}
 						}
 					}
 					else if ( Item[pWorldItem[ uiCount ].object.usItem].usItemClass & IC_LAUNCHER && !si[SI_LAUNCHER].done )
@@ -4624,31 +4593,9 @@ void TakeMilitiaEquipmentfromSector( INT16 sMapX, INT16 sMapY, INT8 sMapZ, SOLDI
 							gTempObject[0]->data.sObjectFlag |= TAKEN_BY_MILITIA;
 
 							PlaceObjectInSoldierCreateStruct( pp, &gTempObject );
-		
-							if ( pWorldItem[ uiCount ].object.ubNumberOfObjects < 1 )
-							{
-								if ( pWorldItem[ uiCount ].sGridNo != NOWHERE )
-									RemoveItemFromPool(pWorldItem[ uiCount ].sGridNo, uiCount, pWorldItem[ uiCount ].ubLevel);
-
-								pWorldItem[uiCount].fExists = FALSE;
-							}
 						}
 					}
 				}
-			}
-			// found an empty slot - we can put the magazine we created here
-			else if ( fNewMagCreated  )
-			{
-				pWorldItem[uiCount].fExists										= TRUE;
-				pWorldItem[uiCount].sGridNo										= dummygridno;
-				pWorldItem[uiCount].ubLevel										= 0;
-				pWorldItem[uiCount].usFlags										= WORLD_ITEM_REACHABLE;
-				pWorldItem[uiCount].bVisible									= 1;
-				pWorldItem[uiCount].bRenderZHeightAboveLevel					= 0;
-				pWorldItem[uiCount].soldierID									= NOBODY;
-				pWorldItem[uiCount].object										= newAmmoObj;
-
-				fNewMagCreated = FALSE;
 			}
 		}
 	}
@@ -4657,47 +4604,21 @@ void TakeMilitiaEquipmentfromSector( INT16 sMapX, INT16 sMapY, INT8 sMapZ, SOLDI
 
 	///////////////////////////////// 3rd loop afterwork /////////////////////////////////////////////////////////
 
-	// 3rd loop afterwork:	Take launcher
-	//						Add mag if created adn it couldn't be added to empty slot earlier by enlarging the inventory
+	SearchItemRetrieval( pWorldItem, &si[SI_LAUNCHER], pp );
 
-	SearchItemRetrieval( pWorldItem, &si[SI_LAUNCHER], pp );	
-
-	// it can happen that we create a new mag item (that happens if we search for guns but not ammo, and the gun we selected has ammo)
-	// if we didn't find an empty slot earlier, we still have to add the item, so we increase the sector inventory size by 1 to make room
-	if ( fNewMagCreated )
+	// A tactical pool index only identifies an item in the loaded sector.
+	// Remove consumed stacks before replacing the original world items so their graphics still match.
+	for ( uiCount = 0; uiCount < uiTotalNumberOfRealItems; ++uiCount )
 	{
-		// new total size needed is number of existing items found + number of needed ammo crate objects, but at least uiTotalNumberOfRealItems:
-		UINT32 uiNewInvSize = uiTotalNumberOfRealItems + 1;
+		WORLDITEM& stack = pWorldItem[uiCount];
+		if ( !stack.fExists || stack.object.exists() )
+			continue;
 
-		// create a bigger inventory wit big enough size
-		std::vector<WORLDITEM> pWorldItem_tmp(uiNewInvSize);//dnl ch75 271013
+		if ( sectorLoaded && stack.sGridNo != NOWHERE )
+			RemoveItemFromPool( stack.sGridNo, uiCount, stack.ubLevel );
 
-		// copy over old inventory
-		for( uiCount = 0; uiCount < uiTotalNumberOfRealItems; ++uiCount )
-		{
-			pWorldItem_tmp[uiCount] = pWorldItem[uiCount];
-		}
-
-		pWorldItem_tmp[uiCount].fExists										= TRUE;
-		pWorldItem_tmp[uiCount].sGridNo										= dummygridno;
-		pWorldItem_tmp[uiCount].ubLevel										= 0;
-		pWorldItem_tmp[uiCount].usFlags										= WORLD_ITEM_REACHABLE;
-		pWorldItem_tmp[uiCount].bVisible									= 1;
-		pWorldItem_tmp[uiCount].bRenderZHeightAboveLevel					= 0;
-		pWorldItem_tmp[uiCount].soldierID									= NOBODY;
-		pWorldItem_tmp[uiCount].object										= newAmmoObj;
-
-		fNewMagCreated = FALSE;
-
-		// use the new map
-		uiTotalNumberOfRealItems = uiNewInvSize;
-		pWorldItem = pWorldItem_tmp;
+		stack.fExists = FALSE;
 	}
-	///////////////////////////////// 3rd loop afterwork /////////////////////////////////////////////////////////
-
-	///////////////////////////////// Exit /////////////////////////////////////////////////////////
-
-	// Exit:				Save changed inventory
 
 #ifdef JA2TESTVERSION
 	std::vector<std::pair<BOOLEAN, UINT16> > overviewvector2;
@@ -4707,20 +4628,21 @@ void TakeMilitiaEquipmentfromSector( INT16 sMapX, INT16 sMapY, INT8 sMapZ, SOLDI
 	}
 #endif
 
-	// save the changed inventory
-	// open sector inv
-	if( ( sMapX == gWorldSectorX )&&( gWorldSectorY == sMapY ) && (gbWorldSectorZ == sMapZ ) )
-	{
-		guiNumWorldItems = uiTotalNumberOfRealItems;
+	if ( sectorLoaded )
 		gWorldItems = pWorldItem;
-	}
 	else
-	{
-		//Save the Items to the the file
-		UpdateWorldItems(sMapX, sMapY, (INT8)sMapZ, uiTotalNumberOfRealItems, pWorldItem);
-	}
+		UpdateWorldItems( sMapX, sMapY, sMapZ, uiTotalNumberOfRealItems, pWorldItem );
 
-	///////////////////////////////// Exit /////////////////////////////////////////////////////////
+	// Return the original magazine where the gun was picked up, including its tactical pool when loaded.
+	if ( fNewMagCreated )
+	{
+		const WORLDITEM& gun = pWorldItem[si[SI_GUN].pos];
+		const INT32 grid = gun.sGridNo == NOWHERE ? dummygridno : gun.sGridNo;
+		if ( sectorLoaded )
+			AddItemToPool( grid, &newAmmoObj, 1, gun.ubLevel, WORLD_ITEM_REACHABLE, -1 );
+		else
+			AddItemsToUnLoadedSector( sMapX, sMapY, sMapZ, grid, 1, &newAmmoObj, gun.ubLevel, WORLD_ITEM_REACHABLE, 0, 1, FALSE );
+	}
 }
 
 
@@ -4796,14 +4718,7 @@ void addAttachementsToMilitiaWeapon(std::vector<WORLDITEM>& pWorldItem, UINT16 u
 
 			if ( pObj != NULL && pObj->exists() )
 			{
-				BOOLEAN isAttachedNow = pGun->AttachObject( NULL, pObj, FALSE ); //do the actual attaching
-
-				if ( isAttachedNow )
-				{
-					//might be false, if attachement was not valid for the gun (like small scope to M-960A)
-					RemoveStackIfEmpty( pWorldItem, si[i].pos );	//chceck uiCount stack, might be empty now and should be removed
-					//SetTakenByMilitiaFlagsWhenForRetrievedItem(pWorldItem,... //Nav:I realized, this is not required for attachement, hopefuly correctly (because weapon got proper flags already)
-				}
+				pGun->AttachObject( NULL, pObj, FALSE );
 			}
 		}
 	}
