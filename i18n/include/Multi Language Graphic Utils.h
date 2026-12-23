@@ -45,7 +45,6 @@ enum
 	MLG_BOBBYRAYTITLE,	//inshy: translation needed for russian version
 	MLG_BR,
 	MLG_MP_GOLDPIECEBUTTONS,
-	MLG_ITEMINFOADVANCEDICONS,	// WANNE: Language specific Icons
 };
 
 BOOLEAN GetMLGFilename( SGPFILENAME filename, UINT16 usMLGGraphicID );
