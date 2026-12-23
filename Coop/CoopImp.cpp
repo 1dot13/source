@@ -11,8 +11,10 @@
 #include "CharProfile.h"
 #include "email.h"
 #include "finances.h"
+#include "FileMan.h"
 #include "Game Clock.h"
 #include "GameSettings.h"
+#include "GameVersion.h"
 #include "history.h"
 #include "IMP Confirm.h"
 #include "IMP Gear.h"
@@ -31,6 +33,14 @@
 #include "Text.h"
 
 extern BOOLEAN	fReBuildCharacterList;		// mapscreen.cpp
+extern BOOLEAN	fLoadingCharacterForPreviousImpProfile;	// IMP Confirm.cpp
+void	ResetActivationStringTextBox( void );	// IMP HomePage.cpp
+void	DistributeInitialGear( MERCPROFILESTRUCT *pProfile );	// IMP Confirm.cpp
+INT32	GetEquippedGearCost( MERCPROFILESTRUCT *pProfile );
+BOOLEAN	LoadImpCharacter( STR nickName );
+extern UINT32	guiCurrentSaveGameVersion;	// SaveLoadGame.cpp
+#define IMP_FILE_MAX	65536				// bytes; a file is about 8000
+#define IMP_FILE_TEMP	"CoopImp.tmp"		// host: a client's file, for the engine's own reader
 
 // IMP creation.
 //
@@ -48,11 +58,14 @@ extern BOOLEAN	fReBuildCharacterList;		// mapscreen.cpp
 // Chat aids (both sides; the host's own orders go through the same queue and checks, as player 0):
 //   "/imp <nickname> [male|female [gun]]" (gun: the gear page's gun and magazines) sends CMD_IMP with a fixed valid value set (the current trait system), "/imp bad"
 //   a set the pages cannot produce (every attribute and skill at the maximum: more points than the page gives),
+//   "/imp load <nickname> [cut]" (cut: a broken file) loads that saved IMP as the home page does (LoadImpCharacter); "/imp show <nickname>" (both) logs its profiles;
 //   "/imp info" logs the free IMP slots, the price, the balance and the team size.
 
 namespace coop
 {
 	static BOOLEAN	gfImpOut = FALSE;		// client: a CMD_IMP waits for the host's answer
+	static BOOLEAN	gfImpCut = FALSE;		// test aid: half the file goes
+	static BOOLEAN	gfImpLoad = FALSE;		// client: that order is a saved IMP's file
 	static BOOLEAN	gfImpFromPage = FALSE;	// client: that order came from the confirm page (not an aid)
 	static BOOLEAN	gfImpMade = FALSE;		// client: its order was done; the next own IMP's MERC_NEW writes the files
 
@@ -81,9 +94,12 @@ namespace coop
 	////////////////////////////////////////////////////////////////////////////////////////////////////////
 	// The message
 
+	enum ImpOrder { IMP_ORDER_VALUES = 0, IMP_ORDER_FILE };		// the pages' values; a saved IMP's file (its bytes)
+
 	static void WriteValues( CoopWriter &msg, const IMP_CREATE_VALUES &v, INT32 iShown )
 	{
 		msg.U16( 0xFFFF );		// the CMD_RESULT's first field (no profile before the creation)
+		msg.U8( IMP_ORDER_VALUES );
 		msg.U32( (UINT32)iShown );
 		msg.Str( WideToUtf8( v.zName ), 128 );
 		msg.Str( WideToUtf8( v.zNickname ), 64 );
@@ -133,7 +149,6 @@ namespace coop
 	static BOOLEAN ReadValues( CoopReader &msg, IMP_CREATE_VALUES &v, INT32 &iShown )
 	{
 		memset( &v, 0, sizeof(v) );
-		msg.U16();
 		iShown = (INT32)msg.U32();
 		std::wstring sName = Utf8ToWide( msg.Str( 128 ) );
 		std::wstring sNick = Utf8ToWide( msg.Str( 64 ) );
@@ -411,12 +426,48 @@ namespace coop
 		return TRUE;
 	}
 
-	BOOLEAN ImpLoadRefused()
+	// The file is this player's: the host has no copy. New kind (.dat2) first, then the old one, as LoadImpCharacter.
+	BOOLEAN ImpLoadRequest( const char *pName )
 	{
 		if ( !IsClient() || !SessionIsConnected() )
 			return FALSE;
-		Log( "client: loading a saved I.M.P. refused (not in co-op yet)" );
-		ShowStatus( "Co-op: loading a saved I.M.P. is not in co-op yet; make it on the pages." );
+		if ( gfImpOut )
+			return ShowStatus( "Co-op: your I.M.P. waits for the host's answer." ), TRUE;
+		if ( SyncHoldsCommand( "CMD_IMP" ) )
+			return TRUE;
+		std::vector<UINT8> data;
+		const char *pSuffix[2] = { ".dat2", ".dat" };
+		for ( int i = 0; i < 2 && data.empty(); i++ )
+		{
+			std::string sFile = std::string( pName ) + pSuffix[i];
+			HWFILE hFile = FileOpen( (STR)sFile.c_str(), FILE_ACCESS_READ, FALSE );
+			if ( !hFile )
+				continue;
+			UINT32 uiSize = FileGetSize( hFile ), uiRead = 0;
+			if ( uiSize > 0 && uiSize <= IMP_FILE_MAX )
+			{
+				data.resize( uiSize );
+				if ( !FileRead( hFile, &data[0], uiSize, &uiRead ) || uiRead != uiSize )
+					data.clear();
+			}
+			FileClose( hFile );
+		}
+		if ( data.empty() )
+		{
+			Log( "client: no saved I.M.P. '%s' could be read", pName );
+			ShowStatus( "Co-op: the saved I.M.P. '%s' could not be read.", pName );
+			return TRUE;
+		}
+		if ( gfImpCut )
+			data.resize( data.size() / 2 );
+		CoopWriter msg( COOP_MSG_CMD_IMP, NextSeq() );
+		msg.U16( 0xFFFF );
+		msg.U8( IMP_ORDER_FILE );
+		msg.Bytes( &data[0], (UINT32)data.size() );
+		MapCmdsSubmit( msg, COOP_MSG_CMD_IMP, std::string( "the saved I.M.P. " ) + pName + ", " + std::to_string( (UINT32)data.size() ) + " bytes" );
+		gfImpOut = TRUE;
+		gfImpLoad = TRUE;
+		ShowStatus( "Co-op: your saved I.M.P. went to the host." );
 		return TRUE;
 	}
 
@@ -425,10 +476,18 @@ namespace coop
 	void ImpClientResult( BOOLEAN fDone )
 	{
 		BOOLEAN fFromPage = gfImpFromPage;
+		BOOLEAN fLoad = gfImpLoad;
 		gfImpOut = FALSE;
+		gfImpLoad = FALSE;
 		gfImpFromPage = FALSE;
 		if ( !fDone )
 			return;
+		if ( fLoad )		// as the home page after LoadImpCharacter; the files stay as they are
+		{
+			if ( guiCurrentScreen == LAPTOP_SCREEN && guiCurrentLaptopMode == LAPTOP_MODE_CHAR_PROFILE && iCurrentImpPage == IMP_HOME_PAGE )
+				ResetActivationStringTextBox();
+			return;
+		}
 		gfImpMade = TRUE;
 		if ( !fFromPage )
 			return;
@@ -460,8 +519,143 @@ namespace coop
 	////////////////////////////////////////////////////////////////////////////////////////////////////////
 	// Host
 
+	// What the creation and a loaded IMP share, once it is on the team: whose it is, the results mail, the answer.
+	static BOOLEAN HostNewImp( UINT8 ubPlayer, UINT8 ubProfile, INT32 iCost, const char *pHow, std::string &sText )
+	{
+		AddEmail( IMP_EMAIL_PROFILE_RESULTS, IMP_EMAIL_PROFILE_RESULTS_LENGTH, IMP_PROFILE_RESULTS, GetWorldTotalMin( ), LaptopSaveInfo.iIMPIndex, -1, TYPE_EMAIL_EMAIL_EDT );
+		LaptopSaveInfo.sLastHiredMerc.iIdOfMerc = -1;		// as the page: no "arrives" popup for it on this side
+		SOLDIERTYPE *pSoldier = FindSoldierByProfileID( ubProfile, TRUE );
+		if ( pSoldier == NULL )
+		{
+			sText = WideToUtf8( gMercProfiles[ ubProfile ].zNickname ) + " was " + pHow + " (profile " + std::to_string( (UINT32)ubProfile ) +
+				", $" + std::to_string( iCost ) + " paid) but not hired.";
+			return FALSE;
+		}
+		ControlSetOwner( ubProfile, ubPlayer );		// the hiring player controls the IMP
+		fReBuildCharacterList = TRUE;		// the host stays on its map screen: its team list is rebuilt only on entry (mapscreen.cpp)
+		StopTimeCompression();
+		UINT32 uiArrive = pSoldier->uiTimeSoldierWillArrive;
+		char z[220];
+		_snprintf( z, sizeof(z), "%s (I.M.P., profile %u) %s for $%d; arrives on day %u at %02u:%02u.",
+			WideToUtf8( gMercProfiles[ ubProfile ].zNickname ).c_str(), (UINT32)ubProfile, pHow, iCost, uiArrive / 1440, ( uiArrive / 60 ) % 24, uiArrive % 60 );
+		z[ sizeof(z) - 1 ] = '\0';
+		sText = z;
+		return TRUE;
+	}
+
+	// LoadImpCharacter's reading: the header (new kind: 9999, the version, then the profile's number), the portrait, the profile.
+	static BOOLEAN ReadImpFile( INT32 &iPortrait, INT32 &iProfile, std::string &sText )
+	{
+		sText = "The saved I.M.P. could not be read.";
+		HWFILE hFile = FileOpen( IMP_FILE_TEMP, FILE_ACCESS_READ, FALSE );
+		if ( !hFile )
+			return FALSE;
+		UINT32 uiRead = 0;
+		INT32 iSlot = 0, iVersion = SAVE_GAME_VERSION;
+		BOOLEAN fOK = FileRead( hFile, &iSlot, sizeof(iSlot), &uiRead );
+		bool fOld = iSlot != 9999;
+		if ( fOK && !fOld )
+			fOK = FileRead( hFile, &iVersion, sizeof(iVersion), &uiRead ) && FileRead( hFile, &iSlot, sizeof(iSlot), &uiRead );
+		fOK = fOK && FileRead( hFile, &iPortrait, sizeof(iPortrait), &uiRead ) && iPortrait >= 0 && iPortrait < MAX_NEW_IMP_PORTRAITS;
+		if ( fOK && iVersion > SAVE_GAME_VERSION )
+		{
+			sText = "The saved I.M.P. is from a newer version of the game.";
+			fOK = FALSE;
+		}
+		iProfile = fOK ? GetFreeIMPSlot( iSlot ) : -1;
+		if ( fOK && iProfile == -1 )
+		{
+			sText = "No I.M.P. slot is free.";
+			fOK = FALSE;
+		}
+		if ( fOK )
+		{
+			MERCPROFILESTRUCT &m = gMercProfiles[ iProfile ];
+			guiCurrentSaveGameVersion = iVersion;
+			fOK = m.Load( hFile, fOld, false, false );
+			if ( guiCurrentSaveGameVersion < SEPARATE_VOICESETS )
+				m.usVoiceIndex = iProfile;
+			if ( guiCurrentSaveGameVersion < PROFILETYPE_STORED )
+				m.Type = gProfileType[ iProfile ];
+			guiCurrentSaveGameVersion = SAVE_GAME_VERSION;
+			// A file of another mod: its items do not exist here.
+			for ( size_t i = 0; fOK && i < m.inv.size(); i++ )
+				if ( m.inv[i] < 0 || m.inv[i] >= (INT32)gMAXITEMS_READ )
+				{
+					sText = "The saved I.M.P. has items this game does not know.";
+					fOK = FALSE;
+				}
+			if ( fOK && ( m.Type != PROFILETYPE_IMP || m.zNickname[0] == 0 ) )
+				fOK = FALSE;
+		}
+		FileClose( hFile );
+		return fOK;
+	}
+
+	static BOOLEAN HostLoadImp( UINT8 ubPlayer, CoopReader &msg, std::string &sText )
+	{
+		UINT32 uiLength = 0, uiWritten = 0;
+		const UINT8 *pData = msg.Bytes( uiLength, IMP_FILE_MAX );
+		if ( !msg.OK() || pData == NULL || uiLength == 0 )
+		{
+			sText = "The host could not read the I.M.P. order.";
+			return FALSE;
+		}
+		if ( NumberOfMercsOnPlayerTeam() >= OUR_TEAM_SIZE_NO_VEHICLE )
+		{
+			sText = WideToUtf8( AimPopUpText[ AIM_MEMBER_ALREADY_HAVE_MAX_MERCS ] );
+			return FALSE;
+		}
+		HWFILE hFile = FileOpen( IMP_FILE_TEMP, FILE_ACCESS_WRITE | FILE_CREATE_ALWAYS, FALSE );
+		BOOLEAN fWritten = hFile && FileWrite( hFile, pData, uiLength, &uiWritten );
+		if ( hFile )
+			FileClose( hFile );
+		if ( !fWritten )
+		{
+			FileDelete( IMP_FILE_TEMP );
+			sText = "The host could not store the saved I.M.P.";
+			return FALSE;
+		}
+		// The slot is written by the reading: any refusal after it puts the free slot back (LoadImpCharacter leaves it taken).
+		std::vector<MERCPROFILESTRUCT> before( gMercProfiles, gMercProfiles + NUM_PROFILES );
+		INT32 iPortrait = 0, iProfile = -1;
+		BOOLEAN fOK = ReadImpFile( iPortrait, iProfile, sText );
+		FileDelete( IMP_FILE_TEMP );
+		if ( !fOK )
+		{
+			if ( iProfile != -1 )
+				gMercProfiles[ iProfile ] = before[ iProfile ];
+			return FALSE;
+		}
+		MERCPROFILESTRUCT &m = gMercProfiles[ iProfile ];
+		DistributeInitialGear( &m );
+		INT32 iCost = GetProfileCost( FALSE, TRUE ) + max( 0, GetEquippedGearCost( &m ) - gGameExternalOptions.iIMPProfileCost );
+		if ( LaptopSaveInfo.iCurrentBalance < iCost )
+		{
+			sText = "The I.M.P. costs $" + std::to_string( iCost ) + "; the balance is $" + std::to_string( LaptopSaveInfo.iCurrentBalance ) + ".";
+			m = before[ iProfile ];
+			return FALSE;
+		}
+		LaptopSaveInfo.iIMPIndex = iProfile;
+		AddTransactionToPlayersBook( IMP_PROFILE, 0, GetWorldTotalMin( ), -( iCost ) );
+		AddHistoryToPlayersLog( HISTORY_CHARACTER_GENERATED, 0, GetWorldTotalMin( ), -1, -1 );
+		IMP_CREATE_VALUES v;
+		memset( &v, 0, sizeof(v) );
+		v.iPortrait = iPortrait;
+		v.fMale = m.bSex == MALE;
+		fLoadingCharacterForPreviousImpProfile = TRUE;
+		AddCharacterToPlayersTeamWith( &v );
+		fLoadingCharacterForPreviousImpProfile = FALSE;
+		LaptopSaveInfo.fIMPCompletedFlag = TRUE;
+		return HostNewImp( ubPlayer, (UINT8)iProfile, iCost, "loaded", sText );
+	}
+
 	BOOLEAN ImpHostRun( UINT8 ubPlayer, CoopReader &msg, std::string &sText )
 	{
+		msg.U16();
+		UINT8 ubOrder = msg.U8();
+		if ( msg.OK() && ubOrder == IMP_ORDER_FILE )
+			return HostLoadImp( ubPlayer, msg, sText );
 		IMP_CREATE_VALUES v;
 		INT32 iShown = 0;
 		if ( !ReadValues( msg, v, iShown ) )
@@ -511,30 +705,13 @@ namespace coop
 		AddCharacterToPlayersTeamWith( &v );
 		if ( ubPlayer == LocalPlayerID() )
 			WriteOutImpCharacterFilesAs( ubProfile, v.iPortrait );		// the creator's machine writes the IMP files
-		AddEmail( IMP_EMAIL_PROFILE_RESULTS, IMP_EMAIL_PROFILE_RESULTS_LENGTH, IMP_PROFILE_RESULTS, GetWorldTotalMin( ), LaptopSaveInfo.iIMPIndex, -1, TYPE_EMAIL_EMAIL_EDT );
-		LaptopSaveInfo.sLastHiredMerc.iIdOfMerc = -1;		// as the page: no "arrives" popup for it on this side
-		SOLDIERTYPE *pSoldier = FindSoldierByProfileID( ubProfile, TRUE );
-		if ( pSoldier == NULL )
-		{
-			sText = WideToUtf8( gMercProfiles[ ubProfile ].zNickname ) + " was created (profile " + std::to_string( (UINT32)ubProfile ) +
-				", $" + std::to_string( iCost ) + " paid) but not hired.";
-			return FALSE;
-		}
-		ControlSetOwner( ubProfile, ubPlayer );		// the hiring player controls the IMP
-		fReBuildCharacterList = TRUE;		// the host stays on its map screen: its team list is rebuilt only on entry (mapscreen.cpp)
-		StopTimeCompression();
-		UINT32 uiArrive = pSoldier->uiTimeSoldierWillArrive;
-		char z[220];
-		_snprintf( z, sizeof(z), "%s (I.M.P., profile %u) created for $%d; arrives on day %u at %02u:%02u.",
-			WideToUtf8( gMercProfiles[ ubProfile ].zNickname ).c_str(), (UINT32)ubProfile, iCost, uiArrive / 1440, ( uiArrive / 60 ) % 24, uiArrive % 60 );
-		z[ sizeof(z) - 1 ] = '\0';
-		sText = z;
-		return TRUE;
+		return HostNewImp( ubPlayer, ubProfile, iCost, "created", sText );
 	}
 
 	void ImpStop()
 	{
 		gfImpOut = FALSE;
+		gfImpLoad = FALSE;
 		gfImpFromPage = FALSE;
 		gfImpMade = FALSE;
 	}
@@ -638,6 +815,45 @@ namespace coop
 				pSide, CountEmptyIMPSlots(), iFree, GetProfileCostFor( 0, FALSE ), LaptopSaveInfo.iCurrentBalance,
 				(UINT32)NumberOfMercsOnPlayerTeam(), (INT32)OUR_TEAM_SIZE_NO_VEHICLE, gGameOptions.fNewTraitSystem ? 1 : 0, (UINT32)gIMPVoice.size() );
 			ShowStatus( "/imp info: %d free I.M.P. slots, price $%d (see coop.log).", CountEmptyIMPSlots(), GetProfileCostFor( 0, FALSE ) );
+			return TRUE;
+		}
+		if ( sArg == "load" && n >= 2 )
+		{
+			char zName[16];
+			strcpy( zName, zSex );
+			if ( !( IsHost() || IsClient() ) || !SessionIsConnected() )
+				return ShowStatus( "/imp: co-op is not running." ), TRUE;
+			gfImpCut = strcmp( zGear, "cut" ) == 0;
+			BOOLEAN fDone = LoadImpCharacter( zName );
+			gfImpCut = FALSE;
+			Log( "%s: /imp load %s: %d", pSide, zName, fDone );
+			return TRUE;
+		}
+		if ( sArg == "show" && n >= 2 )
+		{
+			std::wstring sWide = Utf8ToWide( zSex );
+			std::string sAll;
+			for ( UINT32 i = 0; i < NUM_PROFILES; i++ )
+			{
+				MERCPROFILESTRUCT &m = gMercProfiles[i];
+				if ( m.Type != PROFILETYPE_IMP || _wcsicmp( m.zNickname, sWide.c_str() ) != 0 )
+					continue;
+				SOLDIERTYPE *p = FindSoldierByProfileID( (UINT8)i, TRUE );
+				INT32 iItems = 0, iWorn = 0;
+				for ( size_t s = 0; s < m.inv.size(); s++ )
+					iItems += m.inv[s] * m.bInvNumber[s];
+				for ( UINT32 s = 0; p != NULL && s < p->inv.size(); s++ )
+					iWorn += p->inv[s].exists() ? p->inv[s].usItem * p->inv[s].ubNumberOfObjects : 0;
+				char z[260];
+				_snprintf( z, sizeof(z), " [profile %u stats %d %d %d %d %d %d %d %d %d %d level %d traits %d %d %d voice %u background %u type %u face %u items %d, merc %d owner %d carries %d]",
+					i, m.bLifeMax, m.bAgility, m.bStrength, m.bDexterity, m.bWisdom, m.bLeadership, m.bMarksmanship, m.bMedical, m.bMechanical,
+					m.bExplosive, m.bExpLevel, m.bSkillTraits[0], m.bSkillTraits[1], m.bSkillTraits[2], (UINT32)m.usVoiceIndex, (UINT32)m.usBackground, (UINT32)m.Type, (UINT32)m.ubFaceIndex,
+					iItems, p != NULL ? (INT32)(UINT16)p->ubID : -1, p != NULL ? (INT32)ControlOwnerOf( p ) : -1, iWorn );
+				z[ sizeof(z) - 1 ] = '\0';
+				sAll += z;
+			}
+			Log( "%s: /imp show %s:%s", pSide, zSex, sAll.c_str() );
+			ShowStatus( "/imp show: see the log." );
 			return TRUE;
 		}
 		std::string sSex = n >= 2 ? zSex : "male";

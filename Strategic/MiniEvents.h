@@ -7,5 +7,6 @@
 
 void InitMiniEvents();
 void CheckMiniEvents(UINT32 nextEventId);
+void MiniEventsRunLua( const char *pCode );	// coop: test aid, a line of Lua with the events' functions
 
 #endif

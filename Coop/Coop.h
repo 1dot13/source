@@ -815,9 +815,9 @@ namespace coop
 	// already out: a line). TRUE: return (nothing is created here; the merc comes as the host's MERC_NEW). Host and co-op
 	// off: FALSE (the page creates the IMP as in single player).
 	BOOLEAN ImpRequest( const IMP_CREATE_VALUES *pValues, INT32 iPriceShown );
-	// From LoadImpCharacter, first (a saved IMP loaded by "90210" or its nickname on the IMP home page). Client: refused
-	// with a line (not in co-op yet). TRUE: return FALSE.
-	BOOLEAN ImpLoadRefused();
+	// From LoadImpCharacter, first (a saved IMP loaded by "90210" or its nickname on the IMP home page), with the file's
+	// name without its suffix. Client: the file goes to the host (CMD_IMP), which makes the merc. TRUE: return FALSE.
+	BOOLEAN ImpLoadRequest( const char *pName );
 
 	// Client: an action of the map screen not in co-op yet (sector inventory moves, other submenus, removing a merc):
 	// TRUE, refused with a line. Host: FALSE.

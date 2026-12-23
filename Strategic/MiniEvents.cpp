@@ -1509,7 +1509,7 @@ static void QueueNextMiniEvent(UINT32 nextEventId, UINT32 hoursToNextMiniEvent)
 
 // LUA STUFF FOLLOWS
 
-void MiniEventsLua(UINT32 eventId)
+static void CollectEventMercs()
 {
 	gAllMercs.clear();
 
@@ -1528,6 +1528,20 @@ void MiniEventsLua(UINT32 eventId)
 			gAllMercs.push_back(pSoldier);
 		}
 	}
+}
+
+// coop: test aid
+void MiniEventsRunLua( const char *pCode )
+{
+	if ( gLS() == nullptr )
+		return;
+	CollectEventMercs();
+	gLS.EvalString( pCode, strlen( pCode ), "coop" );
+}
+
+void MiniEventsLua(UINT32 eventId)
+{
+	CollectEventMercs();
 
 	if (eventId > 0)
 	{
