@@ -3328,165 +3328,39 @@ void DisplayCharacterInfo( void )
 	{ 
 		SOLDIERTYPE *pSoldier = gCharactersList[bSelectedInfoChar].usSolID;
 	
-		UINT8	*pDestBuf;
 		UINT32 uiDestPitchBYTES = 0;
-		SGPRect ClipRect;
-		UINT8 ubBarWidth = 0;
-		UINT16 usColor = Get16BPPColor( FROMRGB( gGameExternalOptions.ubStatProgressBarsRed, gGameExternalOptions.ubStatProgressBarsGreen, gGameExternalOptions.ubStatProgressBarsBlue ) );
-		//pDestBuf = LockVideoSurface( FRAME_BUFFER, &uiDestPitchBYTES );
-		pDestBuf = LockVideoSurface( guiSAVEBUFFER, &uiDestPitchBYTES );
+		const UINT16 usColor = Get16BPPColor( FROMRGB( gGameExternalOptions.ubStatProgressBarsRed, gGameExternalOptions.ubStatProgressBarsGreen, gGameExternalOptions.ubStatProgressBarsBlue ) );
+		UINT8 *pDestBuf = LockVideoSurface( guiSAVEBUFFER, &uiDestPitchBYTES );
 
-		const auto STAT_WIDTH = UI_CHARPANEL.Attr.width;
-		const auto STAT_HEIGHT = UI_CHARPANEL.Attr.height;
-		// AGI
-		if (gMercProfiles[ pSoldier->ubProfile ].sAgilityGain)
+		auto& profile = gMercProfiles[pSoldier->ubProfile];
+		const auto& attrs = UI_CHARPANEL.Attr;
+		const auto drawStatBar = [&](const SGPPoint& position, INT16 gain, UINT8 stat)
 		{
-			const auto x = UI_CHARPANEL.Attr.AGL.iX;
-			const auto y = UI_CHARPANEL.Attr.AGL.iY;
+			if (!gain)
+				return;
 
-			ubBarWidth = (STAT_WIDTH * (gMercProfiles[ pSoldier->ubProfile ].sAgilityGain+1)) / SubpointsPerPoint(AGILAMT, &gMercProfiles[pSoldier->ubProfile]);
-			ubBarWidth = __max(0, __min(ubBarWidth, STAT_WIDTH));
-			ClipRect.iTop = (y-1);
-			ClipRect.iBottom = (y-1) + STAT_HEIGHT;
-			ClipRect.iLeft = x;
-			ClipRect.iRight = x + ubBarWidth;
-			Blt16BPPBufferHatchRectWithColor( (UINT16*)pDestBuf, uiDestPitchBYTES, &ClipRect, usColor );
-		}
+			// Keep the original byte conversion before limiting the width to the panel.
+			UINT8 width = static_cast<UINT8>((attrs.width * (gain + 1)) / SubpointsPerPoint(stat, &profile));
+			width = __max(0, __min(width, attrs.width));
 
-		// DEX
-		if (gMercProfiles[ pSoldier->ubProfile ].sDexterityGain)
-		{
-			const auto x = UI_CHARPANEL.Attr.DEX.iX;
-			const auto y = UI_CHARPANEL.Attr.DEX.iY;
+			SGPRect rect;
+			rect.iTop = position.iY - 1;
+			rect.iBottom = rect.iTop + attrs.height;
+			rect.iLeft = position.iX;
+			rect.iRight = position.iX + width;
+			Blt16BPPBufferHatchRectWithColor( (UINT16*)pDestBuf, uiDestPitchBYTES, &rect, usColor );
+		};
 
-			ubBarWidth = (STAT_WIDTH * (gMercProfiles[ pSoldier->ubProfile ].sDexterityGain+1)) / SubpointsPerPoint(DEXTAMT, &gMercProfiles[pSoldier->ubProfile]);
-			ubBarWidth = __max(0, __min(ubBarWidth, STAT_WIDTH));
-			ClipRect.iTop = (y-1);
-			ClipRect.iBottom = (y-1) + STAT_HEIGHT;
-			ClipRect.iLeft = x;
-			ClipRect.iRight = x + ubBarWidth;
-			Blt16BPPBufferHatchRectWithColor( (UINT16*)pDestBuf, uiDestPitchBYTES, &ClipRect, usColor );
-		}
-
-		// STR
-		if (gMercProfiles[ pSoldier->ubProfile ].sStrengthGain)
-		{
-			const auto x = UI_CHARPANEL.Attr.STR.iX;
-			const auto y = UI_CHARPANEL.Attr.STR.iY;
-
-			ubBarWidth = (STAT_WIDTH * (gMercProfiles[ pSoldier->ubProfile ].sStrengthGain+1)) / SubpointsPerPoint(STRAMT, &gMercProfiles[pSoldier->ubProfile]);
-			ubBarWidth = __max(0, __min(ubBarWidth, STAT_WIDTH));
-			ClipRect.iTop = (y-1);
-			ClipRect.iBottom = (y-1) + STAT_HEIGHT;
-			ClipRect.iLeft = x;
-			ClipRect.iRight = x + ubBarWidth;
-			Blt16BPPBufferHatchRectWithColor( (UINT16*)pDestBuf, uiDestPitchBYTES, &ClipRect, usColor );
-		}
-
-		// WIS
-		if (gMercProfiles[ pSoldier->ubProfile ].sWisdomGain)
-		{
-			const auto x = UI_CHARPANEL.Attr.WIS.iX;
-			const auto y = UI_CHARPANEL.Attr.WIS.iY;
-
-			ubBarWidth = (STAT_WIDTH * (gMercProfiles[ pSoldier->ubProfile ].sWisdomGain+1)) / SubpointsPerPoint(WISDOMAMT, &gMercProfiles[pSoldier->ubProfile]);
-			ubBarWidth = __max(0, __min(ubBarWidth, STAT_WIDTH));
-			ClipRect.iTop = (y-1);
-			ClipRect.iBottom = (y-1) + STAT_HEIGHT;
-			ClipRect.iLeft = x;
-			ClipRect.iRight = x + ubBarWidth;
-			Blt16BPPBufferHatchRectWithColor( (UINT16*)pDestBuf, uiDestPitchBYTES, &ClipRect, usColor );
-		}
-
-		// MRK
-		if (gMercProfiles[ pSoldier->ubProfile ].sMarksmanshipGain)
-		{
-			const auto x = UI_CHARPANEL.Attr.MRK.iX;
-			const auto y = UI_CHARPANEL.Attr.MRK.iY;
-
-			ubBarWidth = (STAT_WIDTH * (gMercProfiles[ pSoldier->ubProfile ].sMarksmanshipGain+1)) / SubpointsPerPoint(MARKAMT, &gMercProfiles[pSoldier->ubProfile]);
-			ubBarWidth = __max(0, __min(ubBarWidth, STAT_WIDTH));
-			ClipRect.iTop = (y-1);
-			ClipRect.iBottom = (y-1) + STAT_HEIGHT;
-			ClipRect.iLeft = x;
-			ClipRect.iRight = x + ubBarWidth;
-			Blt16BPPBufferHatchRectWithColor( (UINT16*)pDestBuf, uiDestPitchBYTES, &ClipRect, usColor );
-		}
-
-		// LDR
-		if (gMercProfiles[ pSoldier->ubProfile ].sLeadershipGain)
-		{
-			const auto x = UI_CHARPANEL.Attr.LDR.iX;
-			const auto y = UI_CHARPANEL.Attr.LDR.iY;
-
-			ubBarWidth = (STAT_WIDTH * (gMercProfiles[ pSoldier->ubProfile ].sLeadershipGain+1)) / SubpointsPerPoint(LDRAMT, &gMercProfiles[pSoldier->ubProfile]);
-			ubBarWidth = __max(0, __min(ubBarWidth, STAT_WIDTH));
-			ClipRect.iTop = (y-1);
-			ClipRect.iBottom = (y-1) + STAT_HEIGHT;
-			ClipRect.iLeft = x;
-			ClipRect.iRight = x + ubBarWidth;
-			Blt16BPPBufferHatchRectWithColor( (UINT16*)pDestBuf, uiDestPitchBYTES, &ClipRect, usColor );
-		}
-
-		// MECH
-		if (gMercProfiles[ pSoldier->ubProfile ].sMechanicGain)
-		{
-			const auto x = UI_CHARPANEL.Attr.MEC.iX;
-			const auto y = UI_CHARPANEL.Attr.MEC.iY;
-
-			ubBarWidth = (STAT_WIDTH * (gMercProfiles[ pSoldier->ubProfile ].sMechanicGain+1)) / SubpointsPerPoint(MECHANAMT, &gMercProfiles[pSoldier->ubProfile]);
-			ubBarWidth = __max(0, __min(ubBarWidth, STAT_WIDTH));
-			ClipRect.iTop = (y-1);
-			ClipRect.iBottom = (y-1) + STAT_HEIGHT;
-			ClipRect.iLeft = x;
-			ClipRect.iRight = x + ubBarWidth;
-			Blt16BPPBufferHatchRectWithColor( (UINT16*)pDestBuf, uiDestPitchBYTES, &ClipRect, usColor );
-		}
-
-		// EXPLO
-		if (gMercProfiles[ pSoldier->ubProfile ].sExplosivesGain)
-		{
-			const auto x = UI_CHARPANEL.Attr.EXP.iX;
-			const auto y = UI_CHARPANEL.Attr.EXP.iY;
-
-			ubBarWidth = (STAT_WIDTH * (gMercProfiles[ pSoldier->ubProfile ].sExplosivesGain+1)) / SubpointsPerPoint(EXPLODEAMT, &gMercProfiles[pSoldier->ubProfile]);
-			ubBarWidth = __max(0, __min(ubBarWidth, STAT_WIDTH));
-			ClipRect.iTop = (y-1);
-			ClipRect.iBottom = (y-1) + STAT_HEIGHT;
-			ClipRect.iLeft = x;
-			ClipRect.iRight = x + ubBarWidth;
-			Blt16BPPBufferHatchRectWithColor( (UINT16*)pDestBuf, uiDestPitchBYTES, &ClipRect, usColor );
-		}
-
-		// MED
-		if (gMercProfiles[ pSoldier->ubProfile ].sMedicalGain)
-		{
-			const auto x = UI_CHARPANEL.Attr.MED.iX;
-			const auto y = UI_CHARPANEL.Attr.MED.iY;
-
-			ubBarWidth = (STAT_WIDTH * (gMercProfiles[ pSoldier->ubProfile ].sMedicalGain+1)) / SubpointsPerPoint(MEDICALAMT, &gMercProfiles[pSoldier->ubProfile]);
-			ubBarWidth = __max(0, __min(ubBarWidth, STAT_WIDTH));
-			ClipRect.iTop = (y-1);
-			ClipRect.iBottom = (y-1) + STAT_HEIGHT;
-			ClipRect.iLeft = x;
-			ClipRect.iRight = x + ubBarWidth;
-			Blt16BPPBufferHatchRectWithColor( (UINT16*)pDestBuf, uiDestPitchBYTES, &ClipRect, usColor );
-		}
-
-		// EXPLEVEL
-		if (gMercProfiles[ pSoldier->ubProfile ].sExpLevelGain)
-		{
-			const auto x = UI_CHARPANEL.Attr.LVL.iX;
-			const auto y = UI_CHARPANEL.Attr.LVL.iY;
-
-			ubBarWidth = (STAT_WIDTH * (gMercProfiles[ pSoldier->ubProfile ].sExpLevelGain+1)) / SubpointsPerPoint(EXPERAMT, &gMercProfiles[pSoldier->ubProfile]);
-			ubBarWidth = __max(0, __min(ubBarWidth, STAT_WIDTH));
-			ClipRect.iTop = (y-1);
-			ClipRect.iBottom = (y-1) + STAT_HEIGHT;
-			ClipRect.iLeft = x;
-			ClipRect.iRight = x + ubBarWidth;
-			Blt16BPPBufferHatchRectWithColor( (UINT16*)pDestBuf, uiDestPitchBYTES, &ClipRect, usColor );
-		}
+		drawStatBar(attrs.AGL, profile.sAgilityGain, AGILAMT);
+		drawStatBar(attrs.DEX, profile.sDexterityGain, DEXTAMT);
+		drawStatBar(attrs.STR, profile.sStrengthGain, STRAMT);
+		drawStatBar(attrs.WIS, profile.sWisdomGain, WISDOMAMT);
+		drawStatBar(attrs.MRK, profile.sMarksmanshipGain, MARKAMT);
+		drawStatBar(attrs.LDR, profile.sLeadershipGain, LDRAMT);
+		drawStatBar(attrs.MEC, profile.sMechanicGain, MECHANAMT);
+		drawStatBar(attrs.EXP, profile.sExplosivesGain, EXPLODEAMT);
+		drawStatBar(attrs.MED, profile.sMedicalGain, MEDICALAMT);
+		drawStatBar(attrs.LVL, profile.sExpLevelGain, EXPERAMT);
 
 		UnLockVideoSurface( guiSAVEBUFFER );
 	}
