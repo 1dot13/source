@@ -401,6 +401,7 @@ namespace coop
 		GroupFieldAdd( f, "itemsfrom", p->usItemMoveSectorID, 2 );
 		GroupFieldAdd( f, "nomilitiagear", ( p->usSoldierFlagMask & SOLDIER_MOVEITEM_RESTRICTED ) ? 1 : 0, 1 );
 		GroupFieldAdd( f, "orders", (INT32)( p->usSoldierFlagMask2 & ORDER_FLAGS ), 4 );
+		GroupFieldAdd( f, "minieventhours", p->ubHoursRemainingOnMiniEvent, 2 );
 		return TRUE;
 	}
 
@@ -459,6 +460,7 @@ namespace coop
 		else
 			p->usSoldierFlagMask &= ~SOLDIER_MOVEITEM_RESTRICTED;
 		p->usSoldierFlagMask2 = ( p->usSoldierFlagMask2 & ~ORDER_FLAGS ) | ( (UINT32)f[i++].iValue & ORDER_FLAGS );
+		p->ubHoursRemainingOnMiniEvent = (UINT16)f[i++].iValue;
 		if ( !iInSector && p->bInSector )
 			MercLeftLoadedSector( p );
 		else if ( iInSector && !p->bInSector )
@@ -1647,6 +1649,14 @@ namespace coop
 		}
 	}
 
+	// The stat changes the personnel page shows.
+	static std::vector<INT8 *> ProfileDeltas( MERCPROFILESTRUCT &m )
+	{
+		INT8 *ap[] = { &m.bExpLevelDelta, &m.bLifeDelta, &m.bAgilityDelta, &m.bDexterityDelta, &m.bWisdomDelta, &m.bMarksmanshipDelta,
+			&m.bMedicalDelta, &m.bMechanicDelta, &m.bExplosivesDelta, &m.bStrengthDelta, &m.bLeadershipDelta };
+		return std::vector<INT8 *>( ap, ap + sizeof(ap) / sizeof(ap[0]) );
+	}
+
 	static BOOLEAN ProfileRead( const KEY &key, GROUP_FIELDS &f, std::vector<UINT8> &/*bytes*/ )
 	{
 		if ( key.first >= NUM_PROFILES )
@@ -1670,6 +1680,16 @@ namespace coop
 		GroupFieldAdd( f, "learnlike", m.bLearnToLikeCount, 1 );
 		GroupFieldAdd( f, "learnhate", m.bLearnToHateCount, 1 );
 		GroupFieldAdd( f, "snitchexposed", m.ubSnitchExposedCooldown, 2 );
+		std::vector<INT8 *> deltas = ProfileDeltas( m );
+		for ( size_t i = 0; i < deltas.size(); i++ )
+			GroupFieldAdd( f, "delta", *deltas[i], 1 );
+		// A mini event teaches a trait (MiniEvents.cpp l_AddSkill): four to a field.
+		for ( size_t i = 0; i < sizeof(m.bSkillTraits); i += 4 )
+		{
+			INT32 iFour = 0;
+			memcpy( &iFour, &m.bSkillTraits[i], min( (size_t)4, sizeof(m.bSkillTraits) - i ) );
+			GroupFieldAdd( f, "traits", iFour, 4 );
+		}
 		return TRUE;
 	}
 
@@ -1697,6 +1717,14 @@ namespace coop
 		m.bLearnToLikeCount = (INT8)c.Next();
 		m.bLearnToHateCount = (INT8)c.Next();
 		m.ubSnitchExposedCooldown = (UINT8)c.Next();
+		std::vector<INT8 *> deltas = ProfileDeltas( m );
+		for ( size_t i = 0; i < deltas.size(); i++ )
+			*deltas[i] = (INT8)c.Next();
+		for ( size_t i = 0; i < sizeof(m.bSkillTraits); i += 4 )
+		{
+			INT32 iFour = c.Next();
+			memcpy( &m.bSkillTraits[i], &iFour, min( (size_t)4, sizeof(m.bSkillTraits) - i ) );
+		}
 	}
 
 	// The personnel page's departed lists (dead, left, other): HireMerc takes a merc off them

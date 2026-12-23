@@ -18,6 +18,9 @@
 #include "finances.h"
 #include "Interface.h"
 #include "Game Clock.h"
+#include "Game Event Hook.h"
+#include "Game Events.h"
+#include "MiniEvents.h"
 #include "Interface Control.h"
 #include "LaptopSave.h"
 #include "Map Screen Helicopter.h"
@@ -2405,19 +2408,40 @@ namespace coop
 		// "/heli sky" (host): the SAM sites are ours; "/heli" (both): where it is, who is aboard, its route, the arrival sector.
 		if ( sText.compare( 0, 5, "/heli" ) == 0 )
 			return TravelAid( sText ), TRUE;
+		// Test aids "/minievent <n>" (host): the hidden mini event n comes in a minute; "/minievent send <merc> <hours>": the merc is away.
+		if ( sText.compare( 0, 11, "/minievent " ) == 0 )
+		{
+			int iEvent = 0, iHours = 0;
+			char zAway[64] = "";
+			if ( !IsHost() )
+				return ShowStatus( "/minievent: host only." ), TRUE;
+			gGameExternalOptions.fMiniEventsEnabled = TRUE;
+			InitMiniEvents();
+			if ( sscanf( sText.c_str(), "/minievent send %63s %d", zAway, &iHours ) == 2 && TeamMercByName( zAway ) != NULL )
+				MiniEventsRunLua( ( "CSendMercOnMiniEvent(" + std::to_string( (UINT32)TeamMercByName( zAway )->ubProfile ) + ", " + std::to_string( iHours ) + ")" ).c_str() );
+			else if ( sscanf( sText.c_str(), "/minievent %d", &iEvent ) == 1 && iEvent > 0 )
+				AddStrategicEvent( EVENT_MINIEVENT, GetWorldTotalMin() + 1, iEvent );
+			else
+				return ShowStatus( "Usage: /minievent <n> | /minievent send <merc> <hours>" ), TRUE;
+			Log( "host: %s: done", sText.c_str() );
+			ShowStatus( "/minievent: done (test aid)." );
+			return TRUE;
+		}
 		// Test aid "/merc <merc>" (both sides): what the strategic kinds hold of its assignment.
 		if ( sText.compare( 0, 6, "/merc " ) == 0 )
 		{
 			SOLDIERTYPE *p = TeamMercByName( sText.substr( 6 ).c_str() );
 			if ( p == NULL )
 				return ShowStatus( "/merc: no such merc." ), TRUE;
-			Log( "%s: /merc %u: assignment %d, old %d, stat %d, facility %d, repairs %d/%d/%d, items from %u (%u), orders %u, healable %d, sector %d,%d,%d, exposed %u, owed %d/%d",
+			Log( "%s: /merc %u: assignment %d, old %d, stat %d, facility %d, repairs %d/%d/%d, items from %u (%u), orders %u, healable %d, sector %d,%d,%d, exposed %u, owed %d/%d, away %u, traits %d %d %d %d, wisdom %d (%d)",
 				IsHost() ? "host" : "client", (UINT16)p->ubID, p->bAssignment, p->bOldAssignment, p->bTrainStat, p->sFacilityTypeOperated,
 				p->flags.fFixingSAMSite, p->flags.fFixingRobot, p->bVehicleUnderRepairID, p->usItemMoveSectorID,
 				( p->usSoldierFlagMask & SOLDIER_MOVEITEM_RESTRICTED ) ? 1 : 0,
 				p->usSoldierFlagMask2 & ( SOLDIER_SNITCHING_OFF | SOLDIER_PREVENT_MISBEHAVIOUR_OFF | SOLDIER_INTERROGATE_ALL ), p->iHealableInjury,
 				p->sSectorX, p->sSectorY, p->bSectorZ, p->ubProfile < NUM_PROFILES ? gMercProfiles[ p->ubProfile ].ubSnitchExposedCooldown : 0,
-				giTotalOwedForFacilityOperationsToday, gfOutstandingFacilityDebt ? 1 : 0 );
+				giTotalOwedForFacilityOperationsToday, gfOutstandingFacilityDebt ? 1 : 0, p->ubHoursRemainingOnMiniEvent,
+				gMercProfiles[ p->ubProfile ].bSkillTraits[0], gMercProfiles[ p->ubProfile ].bSkillTraits[1], gMercProfiles[ p->ubProfile ].bSkillTraits[2], gMercProfiles[ p->ubProfile ].bSkillTraits[3],
+				p->stats.bWisdom, gMercProfiles[ p->ubProfile ].bWisdomDelta );
 			return TRUE;
 		}
 		if ( sText.compare( 0, 5, "/cmd " ) != 0 )

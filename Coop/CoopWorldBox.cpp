@@ -423,7 +423,11 @@ namespace coop
 	{
 		if ( !IsHost() || gusMsgBox == 0 )
 			return;
-		HostClose( gusMsgBox, ubExitCode, ButtonName( guiMsgBoxFlags, ubExitCode ) );
+		std::string sChoice = ButtonName( guiMsgBoxFlags, ubExitCode );
+		OPEN_BOX *pBox = FindHostBox( gusMsgBox );
+		if ( pBox != NULL && ( guiMsgBoxFlags & MSG_BOX_FLAG_WIDE_BUTTONS ) && ( ubExitCode == MSG_BOX_RETURN_YES || ubExitCode == MSG_BOX_RETURN_NO ) )
+			sChoice = "\"" + ( ubExitCode == MSG_BOX_RETURN_YES ? pBox->sButton1 : pBox->sButton2 ) + "\"";		// a mini event
+		HostClose( gusMsgBox, ubExitCode, sChoice );
 		gusMsgBox = 0;
 		gusAnswerID = 0;
 		gfInWorldCallback = TRUE;
@@ -1195,6 +1199,9 @@ namespace coop
 		if ( !fMine )
 		{
 			std::string sButtons = ButtonsText( box.ubKind, box.uiFlags );
+			// A mini event's choice: what the host can answer.
+			if ( ( box.uiFlags & MSG_BOX_FLAG_WIDE_BUTTONS ) && !box.sButton1.empty() && !box.sButton2.empty() )
+				sButtons = "\"" + box.sButton1 + "\" or \"" + box.sButton2 + "\"";
 			sText += "  --  " + ( box.ubDecider == 0 ? std::string( "The host" ) : PlayerName( box.ubDecider ) ) + " decides" +
 				( sButtons.empty() ? "" : " (" + sButtons + ")" ) + "; this box closes with " +
 				( box.ubDecider == 0 ? std::string( "the host's" ) : "that answer" ) + ".";

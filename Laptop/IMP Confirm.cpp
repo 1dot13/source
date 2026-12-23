@@ -1490,7 +1490,7 @@ BOOLEAN LoadImpCharacter( STR nickName )
 
 	char zFileName[32];
 
-	if ( coop::ImpLoadRefused() ) // coop: a co-op client does not load a saved IMP yet
+	if ( coop::ImpLoadRequest( nickName ) ) // coop: a co-op client sends the file to the host
 		return FALSE;
 
 	//ADB first try to load the new kind
