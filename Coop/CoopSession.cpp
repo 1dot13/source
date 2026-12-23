@@ -417,6 +417,7 @@ namespace coop
 			case COOP_MSG_CMD_INSURANCE:
 			case COOP_MSG_CMD_FLOWERS:
 			case COOP_MSG_CMD_AIM_CALL:
+			case COOP_MSG_CMD_WEBSITE:
 			case COOP_MSG_CMD_IMP:
 			case COOP_MSG_CMD_RENEWAL:
 				MapCmdsHostReceived( it->second, data );		// run on the host's map screen frame

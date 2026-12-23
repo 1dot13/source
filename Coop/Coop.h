@@ -777,6 +777,13 @@ namespace coop
 	// skip the order here (the form is reset as after an order).
 	BOOLEAN FlowerOrderRequest( UINT32 uiFlower, UINT16 usDestinationID, BOOLEAN fNextDay, UINT8 ubExtras, UINT32 uiPriceShown );
 
+	// The pages of WHO, the PMC, the factories and the militia roster (CoopWebSites.cpp): CMD_WEBSITE instead of the
+	// page's change. TRUE (client): nothing changes here, the host's answer and state follow.
+	BOOLEAN WHOSubscribeRequest( BOOLEAN fSubscribe );
+	BOOLEAN PMCHireRequest( UINT8 ubRegulars, UINT8 ubVeterans, UINT8 ubSector );
+	BOOLEAN FactoryRequest( UINT32 uiSector, UINT32 uiFacility, UINT32 uiLine, BOOLEAN fOn );
+	BOOLEAN MilitiaFireRequest( UINT32 uiMilitia );
+
 	// IMP (CoopImp.cpp). From BtnIMPConfirmYes after its balance check, with the pages' finished
 	// values (ImpValuesFromPages) and the price the page charges (GetProfileCost). Client: CMD_IMP to the host (an order
 	// already out: a line). TRUE: return (nothing is created here; the merc comes as the host's MERC_NEW). Host and co-op

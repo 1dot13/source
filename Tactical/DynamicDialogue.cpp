@@ -28,6 +28,7 @@
 #include "Campaign.h"
 #include "Points.h"
 #include "BufferMan.h"
+#include "Coop.h" // coop
 
 #ifndef JA2UB
 #include "Meanwhile.h"
@@ -1122,6 +1123,8 @@ void AddOpinionEvent( UINT16 usProfileA, UINT16 usProfileB, UINT8 usEvent, BOOLE
 
 	if ( usEvent >= OPINIONEVENT_MAX )
 		return;
+
+	if ( coop::ClientSkipsHostLogicAt( "AddOpinionEvent" ) ) return; // coop: opinions are the host's
 
 	// don't use event if opinion modifier is off (thereby providing an easy way to turn off parts of this feature)
 	if ( !gDynamicOpinionEvent[usEvent].sOpinionModifier )

@@ -44,6 +44,10 @@
 #include "Map Screen Interface.h"
 #include "Map Screen Helicopter.h"
 #include "Queen Command.h"
+#include "CampaignStats.h"
+#include "laptop.h"
+#include "MilitiaIndividual.h"
+#include "PMC.h"
 
 // Strategic state groups.
 //
@@ -121,6 +125,8 @@ extern INT32						giBobbyRShipmentSelectedShipment;
 #define FNV_OFFSET				14695981039346656037ULL
 #define FNV_PRIME				1099511628211ULL
 
+extern INT32 gubModderLuaData[ MODDER_LUA_DATA_MAX ];		// Strategic/Quests.cpp
+void PMCPageRefresh( BOOLEAN fOrderDone );					// Laptop/PMC.cpp
 void ShowNPCEncyclopediaEntry( UINT8 ubNPC, BOOLEAN hidden );	// Laptop/BriefingRoom_Data.cpp (its header needs NUM_PROFILES first)
 namespace coop
 {
@@ -148,8 +154,15 @@ namespace coop
 		KIND_VEHICLE,
 		KIND_HELI,
 		KIND_NAMES,			// which NPC names the players know
-		KIND_LAST = KIND_NAMES,
+		KIND_CAMPAIGN,		// the campaign history site
+		KIND_OPINION,		// what the team's mercs think of the others (the merc comparison site)
+		KIND_LUAFACTS,		// the Lua scripts' own facts (factories and others)
+		KIND_PMC,
+		KIND_MILITIA,		// individual militia records
+		KIND_LAST = KIND_MILITIA,
 	};
+	#define CAMPAIGN_TOTALS_KEY	0xFFFFFFFF	// campaign kind: the totals; the incidents have their index
+	#define MAX_RECORDS			100000		// sanity limit for incidents and militia records
 	#define PATH_VEHICLE_KEY	0x10000		// path kind: vehicle i has key PATH_VEHICLE_KEY + i (soldiers: their id)
 	#define MAX_GROUP_WAYPOINTS	1024		// sanity limits for a received list
 	#define MAX_GROUP_PLAYERS	64
@@ -803,6 +816,7 @@ namespace coop
 		memcpy( gubQuest, pBytes, MAX_QUESTS );
 		memcpy( gubFact, pBytes + MAX_QUESTS, NUM_FACTS );
 		fMapPanelDirty = TRUE;
+		WebSitesPageRedraw( LAPTOP_MODE_WHO_CONTRACT, LAPTOP_MODE_WHO_CONTRACT );
 	}
 
 	////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -1980,6 +1994,319 @@ namespace coop
 				sText.empty() ? "" : ": ", sText.c_str() );
 	}
 
+	// Records without the structs' padding, which differs between the sides (a load reads field by field).
+	template<typename T> static void PutRaw( std::vector<UINT8> &bytes, const T &value )
+	{
+		const UINT8 *p = (const UINT8 *)&value;
+		bytes.insert( bytes.end(), p, p + sizeof(T) );
+	}
+
+	struct RAW_READER
+	{
+		const UINT8	*p;
+		UINT32		uiLeft;
+		BOOLEAN		fOK;
+		RAW_READER( const UINT8 *pBytes, UINT32 uiLength ) : p( pBytes ), uiLeft( uiLength ), fOK( TRUE ) {}
+		template<typename T> void Get( T &value )
+		{
+			if ( uiLeft < sizeof(T) )
+			{
+				fOK = FALSE;
+				uiLeft = 0;
+				return;
+			}
+			memcpy( &value, p, sizeof(T) );
+			p += sizeof(T);
+			uiLeft -= sizeof(T);
+		}
+	};
+
+	// The campaign history (gCampaignStats): the incidents, then the totals, whose count the pages use as the list's
+	// bound. The incident under way (gCurrentIncident) is on no page and is the host's alone.
+	static void CampaignKeys( std::vector<KEY> &keys )
+	{
+		for ( size_t i = 0; i < gCampaignStats.mIncidentVector.size(); i++ )
+			keys.push_back( KEY( (UINT32)i, 0 ) );
+		keys.push_back( KEY( CAMPAIGN_TOTALS_KEY, 0 ) );
+	}
+
+	static BOOLEAN CampaignRead( const KEY &key, GROUP_FIELDS &/*f*/, std::vector<UINT8> &bytes )
+	{
+		bytes.clear();
+		if ( key.first == CAMPAIGN_TOTALS_KEY )
+		{
+			const Campaign_Stats &s = gCampaignStats;
+			PutRaw( bytes, s.usKills );
+			PutRaw( bytes, s.usWounds );
+			PutRaw( bytes, s.usPrisoners );
+			PutRaw( bytes, s.usShots );
+			PutRaw( bytes, s.sMoneyEarned );
+			PutRaw( bytes, s.usConsumed );
+			PutRaw( bytes, s.usNumIncidents );
+			PutRaw( bytes, s.usHighestID );
+			return TRUE;
+		}
+		if ( key.first >= gCampaignStats.mIncidentVector.size() )
+			return FALSE;
+		const Incident_Stats &i = gCampaignStats.mIncidentVector[ key.first ];
+		PutRaw( bytes, i.usID );
+		PutRaw( bytes, i.usTime );
+		PutRaw( bytes, i.usSector );
+		PutRaw( bytes, i.usLevel );
+		PutRaw( bytes, i.usInterestRating );
+		PutRaw( bytes, i.usNPCDied );
+		PutRaw( bytes, i.usCivFactionFought );
+		PutRaw( bytes, i.usIncidentFlags );
+		PutRaw( bytes, i.usOneTimeEventFlags );
+		PutRaw( bytes, i.usKills );
+		PutRaw( bytes, i.usWounds );
+		PutRaw( bytes, i.usPrisoners );
+		PutRaw( bytes, i.usShots );
+		PutRaw( bytes, i.usParticipants );
+		PutRaw( bytes, i.usPromotions );
+		return TRUE;
+	}
+
+	static void CampaignRoom( UINT32 uiCount )
+	{
+		Incident_Stats empty;
+		empty.clear();
+		memset( empty.usFiller, 0, sizeof(empty.usFiller) );
+		if ( gCampaignStats.mIncidentVector.size() < uiCount )
+			gCampaignStats.mIncidentVector.resize( uiCount, empty );
+	}
+
+	static void CampaignWrite( const KEY &key, const GROUP_FIELDS &/*f*/, const UINT8 *pBytes, UINT32 uiLength )
+	{
+		RAW_READER r( pBytes, uiLength );
+		if ( key.first == CAMPAIGN_TOTALS_KEY )
+		{
+			Campaign_Stats &s = gCampaignStats;
+			UINT32 uiIncidents = 0;
+			r.Get( s.usKills );
+			r.Get( s.usWounds );
+			r.Get( s.usPrisoners );
+			r.Get( s.usShots );
+			r.Get( s.sMoneyEarned );
+			r.Get( s.usConsumed );
+			r.Get( uiIncidents );
+			r.Get( s.usHighestID );
+			if ( r.fOK && uiIncidents <= MAX_RECORDS )
+			{
+				CampaignRoom( uiIncidents );	// a page never reads past the list
+				s.usNumIncidents = uiIncidents;
+			}
+		}
+		else if ( key.first < MAX_RECORDS )
+		{
+			CampaignRoom( key.first + 1 );
+			Incident_Stats &i = gCampaignStats.mIncidentVector[ key.first ];
+			r.Get( i.usID );
+			r.Get( i.usTime );
+			r.Get( i.usSector );
+			r.Get( i.usLevel );
+			r.Get( i.usInterestRating );
+			r.Get( i.usNPCDied );
+			r.Get( i.usCivFactionFought );
+			r.Get( i.usIncidentFlags );
+			r.Get( i.usOneTimeEventFlags );
+			r.Get( i.usKills );
+			r.Get( i.usWounds );
+			r.Get( i.usPrisoners );
+			r.Get( i.usShots );
+			r.Get( i.usParticipants );
+			r.Get( i.usPromotions );
+		}
+		WebSitesPageRedraw( LAPTOP_MODE_CAMPAIGNHISTORY_SUMMARY, LAPTOP_MODE_CAMPAIGNHISTORY_LATESTNEWS );
+	}
+
+	static void CampaignRemove( const KEY &key )
+	{
+		if ( key.first < gCampaignStats.mIncidentVector.size() )
+			gCampaignStats.mIncidentVector.resize( key.first );
+		if ( gCampaignStats.usNumIncidents > gCampaignStats.mIncidentVector.size() )
+			gCampaignStats.usNumIncidents = (UINT32)gCampaignStats.mIncidentVector.size();
+	}
+
+	// Opinions of each merc of the team: the last days' events, the long-term sum and the profile's own values (they
+	// change with the time together).
+	static void OpinionKeys( std::vector<KEY> &keys )
+	{
+		for ( UINT16 i = gTacticalStatus.Team[ OUR_TEAM ].bFirstID; i <= gTacticalStatus.Team[ OUR_TEAM ].bLastID; i++ )
+		{
+			SOLDIERTYPE *pSoldier = MercPtrs[i];
+			if ( pSoldier != NULL && pSoldier->bActive && pSoldier->ubProfile < NUM_PROFILES )
+				keys.push_back( KEY( pSoldier->ubProfile, 0 ) );
+		}
+		std::sort( keys.begin(), keys.end() );
+		keys.erase( std::unique( keys.begin(), keys.end() ), keys.end() );
+	}
+
+	static BOOLEAN OpinionRead( const KEY &key, GROUP_FIELDS &/*f*/, std::vector<UINT8> &bytes )
+	{
+		bytes.clear();
+		if ( key.first >= NUM_PROFILES )
+			return FALSE;
+		const MERCPROFILESTRUCT &m = gMercProfiles[ key.first ];
+		PutRaw( bytes, m.usDynamicOpinionFlagmask );
+		PutRaw( bytes, m.sDynamicOpinionLongTerm );
+		PutRaw( bytes, m.bMercOpinion );
+		return TRUE;
+	}
+
+	static void OpinionWrite( const KEY &key, const GROUP_FIELDS &/*f*/, const UINT8 *pBytes, UINT32 uiLength )
+	{
+		MERCPROFILESTRUCT &m = gMercProfiles[ key.first ];		// OpinionRead checked the key
+		RAW_READER r( pBytes, uiLength );
+		r.Get( m.usDynamicOpinionFlagmask );
+		r.Get( m.sDynamicOpinionLongTerm );
+		r.Get( m.bMercOpinion );
+		WebSitesPageRedraw( LAPTOP_MODE_MERCCOMPARE_MATRIX, LAPTOP_MODE_MERCCOMPARE_ANALYZE );
+	}
+
+	// The scripts' own facts (SetModderLUAFact): the factories' progress and more.
+	static BOOLEAN LuaFactsRead( const KEY &/*key*/, GROUP_FIELDS &/*f*/, std::vector<UINT8> &bytes )
+	{
+		bytes.assign( (const UINT8 *)gubModderLuaData, (const UINT8 *)gubModderLuaData + sizeof(gubModderLuaData) );
+		return TRUE;
+	}
+
+	static void LuaFactsWrite( const KEY &/*key*/, const GROUP_FIELDS &/*f*/, const UINT8 *pBytes, UINT32 /*uiLength*/ )
+	{
+		memcpy( gubModderLuaData, pBytes, sizeof(gubModderLuaData) );
+		WebSitesPageRedraw( LAPTOP_MODE_FACILITY_PRODUCTION, LAPTOP_MODE_FACILITY_PRODUCTION );
+	}
+
+	// The PMC: its numbers, then the hired groups on their way.
+	static BOOLEAN PmcRead( const KEY &/*key*/, GROUP_FIELDS &/*f*/, std::vector<UINT8> &bytes )
+	{
+		bytes.clear();
+		PutRaw( bytes, gPMCData.usTotalMoneyEarned );
+		PutRaw( bytes, gPMCData.usRegularsHired );
+		PutRaw( bytes, gPMCData.usVeteransHired );
+		PutRaw( bytes, gPMCData.usRegularsAvailable );
+		PutRaw( bytes, gPMCData.usVeteransAvailable );
+		for ( size_t i = 0; i < gPMCHiringEvents.size(); i++ )
+		{
+			PutRaw( bytes, gPMCHiringEvents[i].usId );
+			PutRaw( bytes, gPMCHiringEvents[i].usSectorToArrive );
+			PutRaw( bytes, gPMCHiringEvents[i].usRegulars );
+			PutRaw( bytes, gPMCHiringEvents[i].usVeterans );
+			PutRaw( bytes, gPMCHiringEvents[i].usTimeToArrive );
+		}
+		return TRUE;
+	}
+
+	static void PmcWrite( const KEY &/*key*/, const GROUP_FIELDS &/*f*/, const UINT8 *pBytes, UINT32 uiLength )
+	{
+		RAW_READER r( pBytes, uiLength );
+		r.Get( gPMCData.usTotalMoneyEarned );
+		r.Get( gPMCData.usRegularsHired );
+		r.Get( gPMCData.usVeteransHired );
+		r.Get( gPMCData.usRegularsAvailable );
+		r.Get( gPMCData.usVeteransAvailable );
+		gPMCHiringEvents.clear();
+		while ( r.fOK && r.uiLeft > 0 )
+		{
+			PMCReinforcesHireEvent e;
+			r.Get( e.usId );
+			r.Get( e.usSectorToArrive );
+			r.Get( e.usRegulars );
+			r.Get( e.usVeterans );
+			r.Get( e.usTimeToArrive );
+			if ( r.fOK )
+				gPMCHiringEvents.push_back( e );
+		}
+		PMCPageRefresh( FALSE );
+	}
+
+	// Individual militia records, key: the militia's id (its place in the list + 1; records are never removed).
+	static void MilitiaKeys( std::vector<KEY> &keys )
+	{
+		for ( size_t i = 0; i < gIndividualMilitiaVector.size(); i++ )
+			keys.push_back( KEY( (UINT32)i + 1, 0 ) );
+	}
+
+	static BOOLEAN MilitiaRead( const KEY &key, GROUP_FIELDS &/*f*/, std::vector<UINT8> &bytes )
+	{
+		bytes.clear();
+		if ( key.first == 0 || key.first > gIndividualMilitiaVector.size() )
+			return FALSE;
+		const MILITIA &m = gIndividualMilitiaVector[ key.first - 1 ];
+		PutRaw( bytes, m.id );
+		PutRaw( bytes, m.flagmask );
+		PutRaw( bytes, m.origin );
+		PutRaw( bytes, m.originsector );
+		PutRaw( bytes, m.sector );
+		PutRaw( bytes, m.age );
+		PutRaw( bytes, m.militiarank );
+		PutRaw( bytes, m.bodytype );
+		PutRaw( bytes, m.skin );
+		PutRaw( bytes, m.hair );
+		PutRaw( bytes, m.forename );
+		PutRaw( bytes, m.surname );
+		PutRaw( bytes, m.callsign );
+		PutRaw( bytes, m.healthratio );
+		PutRaw( bytes, m.kills );
+		PutRaw( bytes, m.assists );
+		PutRaw( bytes, m.promotionpoints );
+		for ( size_t i = 0; i < m.history.size(); i++ )
+		{
+			PutRaw( bytes, m.history[i].id );
+			PutRaw( bytes, m.history[i].flagmask );
+		}
+		return TRUE;
+	}
+
+	static void MilitiaWrite( const KEY &key, const GROUP_FIELDS &/*f*/, const UINT8 *pBytes, UINT32 uiLength )
+	{
+		if ( key.first == 0 || key.first > MAX_RECORDS )
+			return;
+		MILITIA m;
+		RAW_READER r( pBytes, uiLength );
+		r.Get( m.id );
+		r.Get( m.flagmask );
+		r.Get( m.origin );
+		r.Get( m.originsector );
+		r.Get( m.sector );
+		r.Get( m.age );
+		r.Get( m.militiarank );
+		r.Get( m.bodytype );
+		r.Get( m.skin );
+		r.Get( m.hair );
+		r.Get( m.forename );
+		r.Get( m.surname );
+		r.Get( m.callsign );
+		r.Get( m.healthratio );
+		r.Get( m.kills );
+		r.Get( m.assists );
+		r.Get( m.promotionpoints );
+		while ( r.fOK && r.uiLeft > 0 )
+		{
+			MILITIA_BATTLEREPORT report;
+			r.Get( report.id );
+			r.Get( report.flagmask );
+			if ( r.fOK )
+				m.history.push_back( report );
+		}
+		if ( !r.fOK )
+		{
+			Log( "client: militia %u: %u bytes do not fit", key.first, uiLength );
+			return;
+		}
+		// The host sends them in the order of their ids: at most this one is new.
+		if ( gIndividualMilitiaVector.size() < key.first )
+			gIndividualMilitiaVector.resize( key.first, m );
+		gIndividualMilitiaVector[ key.first - 1 ] = m;
+		WebSitesMilitiaRedraw();
+	}
+
+	static void MilitiaRemove( const KEY &key )
+	{
+		if ( key.first > 0 && key.first <= gIndividualMilitiaVector.size() )
+			gIndividualMilitiaVector.resize( key.first - 1, MILITIA() );
+	}
+
 	// Kinds in the order the host scans and sends them (and so the client applies them within a message): movement groups
 	// before squads (SquadMovementGroups names groups) before mercs (ubGroupID, assignment = squad) before paths.
 	// Removals go after every set of a scan (HostScan), so a group is gone only after nothing names it any more.
@@ -2006,6 +2333,11 @@ namespace coop
 		{ KIND_LOG,		"log",		FALSE,	LogKeys,	LogRead,	LogWrite,		NULL,			NULL,			FALSE,	FALSE,	TRUE },
 		{ KIND_BOBBYR,	"bobbyr",	FALSE,	BobbyRKeys,	BobbyRRead,	BobbyRWrite,	NULL,			NULL,			FALSE },
 		{ KIND_SHIPMENT, "shipment", FALSE,	OneKey,		ShipmentRead,	ShipmentWrite,	NULL,		NULL,			FALSE,	FALSE,	TRUE },
+		{ KIND_CAMPAIGN, "campaign", FALSE,	CampaignKeys,	CampaignRead,	CampaignWrite,	NULL,	CampaignRemove,	TRUE,	FALSE,	TRUE },
+		{ KIND_OPINION,	"opinion",	FALSE,	OpinionKeys,	OpinionRead,	OpinionWrite,	NULL,	NULL,			FALSE },
+		{ KIND_LUAFACTS, "luafacts", FALSE,	OneKey,		LuaFactsRead,	LuaFactsWrite,	NULL,		NULL,			FALSE },
+		{ KIND_PMC,		"pmc",		FALSE,	OneKey,		PmcRead,	PmcWrite,		NULL,			NULL,			FALSE,	FALSE,	TRUE },
+		{ KIND_MILITIA,	"militia",	FALSE,	MilitiaKeys,	MilitiaRead,	MilitiaWrite,	NULL,	MilitiaRemove,	TRUE,	FALSE,	TRUE },
 	};
 	static const size_t NUM_KINDS = sizeof(gKinds) / sizeof(gKinds[0]);
 

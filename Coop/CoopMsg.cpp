@@ -99,6 +99,7 @@ namespace coop
 			case COOP_MSG_CMD_CONTRACT:	return "CMD_CONTRACT";
 			case COOP_MSG_CMD_DISMISS:	return "CMD_DISMISS";
 			case COOP_MSG_CMD_SLEEP:	return "CMD_SLEEP";
+			case COOP_MSG_CMD_WEBSITE:	return "CMD_WEBSITE";
 			case COOP_MSG_CMD_MILITIA_TRAIN:	return "CMD_MILITIA_TRAIN";
 			case COOP_MSG_MERC_NEW:		return "MERC_NEW";
 			case COOP_MSG_CMD_HIRE:		return "CMD_HIRE";

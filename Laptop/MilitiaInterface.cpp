@@ -23,6 +23,7 @@
 #include "Town Militia.h"
 #include "Interface Items.h"
 #include "Interface.h"		// for DIRTYLEVEL2
+#include "Coop.h" // coop
 
 extern BOOLEAN gfMilitiaWebsiteMainRedraw;
 
@@ -133,6 +134,7 @@ MilitiaPersonalDataTableFireConfirmationCallback( UINT8 val )
 		{
 			if ( !(militia.flagmask & (MILITIAFLAG_DEAD | MILITIAFLAG_FIRED | MILITIAFLAG_DESERTION )) )
 			{
+				if ( coop::MilitiaFireRequest( militia.id ) ) return; // coop: an order to the host
 				militia.Fire();
 
 				UpdateMilitia( militia );

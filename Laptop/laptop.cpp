@@ -4298,8 +4298,7 @@ void GoToWebPage(INT32 iPageId )
 {
 #endif
 	// coop: these pages change state a client neither mirrors nor sends
-	if ( ( iPageId == WHO_BOOKMARK || iPageId == PMC_BOOKMARK || iPageId == MILITIAROSTER_BOOKMARK || iPageId == INTELMARKET_BOOKMARK ||
-		iPageId == PRODUCTION_BOOKMARK || iPageId == REBELCOMMAND_BOOKMARK ) && coop::ClientNotYet( "This web site" ) ) return;
+	if ( ( iPageId == INTELMARKET_BOOKMARK || iPageId == REBELCOMMAND_BOOKMARK ) && coop::ClientNotYet( "This web site" ) ) return;
 	switch(iPageId)
 	{
 		case AIM_BOOKMARK:

@@ -26,6 +26,7 @@
 #include "Quests.h"
 #include "finances.h"
 #include "Game Clock.h"
+#include "Coop.h" // coop
 
 
 #define		MERCOMP_FONT_COLOR								2
@@ -234,6 +235,7 @@ void SelectLinkRegionCallBack_WHO_Contract( MOUSE_REGION * pRegion, INT32 iReaso
 	}
 	else if ( iReason & MSYS_CALLBACK_REASON_LBUTTON_UP )
 	{
+		if ( coop::WHOSubscribeRequest( !gubFact[FACT_DISEASE_WHODATA_SUBSCRIBED] ) ) return; // coop: an order to the host
 		gubFact[FACT_DISEASE_WHODATA_SUBSCRIBED] = !gubFact[FACT_DISEASE_WHODATA_SUBSCRIBED];
 
 		// if we've just subscribed, set data

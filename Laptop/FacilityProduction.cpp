@@ -17,6 +17,7 @@
 #include "Strategic Town Loyalty.h"
 #include "strategic.h"
 #include "BaseTable.h"
+#include "Coop.h" // coop
 
 // Every member below is specialised for each table, and nothing else defines them.
 // The specialisations have to be visible before the first use instantiates one.
@@ -244,6 +245,7 @@ void WriteAlteredProductionData()
 	{
 		if ( (*it).active != ( *it ).old_state )
 		{
+			if ( coop::FactoryRequest( ( *it ).sector, ( *it ).facilitytype, ( *it ).productionline, ( *it ).active ) ) continue; // coop: an order to the host
 			SetFacilityProductionState( SECTORX( ( *it ).sector ), SECTORY( ( *it ).sector ), 0, ( *it ).facilitytype, ( *it ).productionline, ( *it ).active );
 		}
 	}
