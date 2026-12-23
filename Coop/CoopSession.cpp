@@ -286,6 +286,7 @@ namespace coop
 		ControlPlayerLeft( ubPlayer, sName );
 		WorldBoxPlayerLeft( ubPlayer );
 		PlacementPlayerLeft( ubPlayer );
+		MilitiaMapPlayerLeft( ubPlayer );
 		BandagePlayerLeft( ubPlayer );
 
 		CoopWriter left( COOP_MSG_PLAYER_LEFT, NextSeq() );
@@ -418,6 +419,7 @@ namespace coop
 			case COOP_MSG_CMD_FLOWERS:
 			case COOP_MSG_CMD_AIM_CALL:
 			case COOP_MSG_CMD_WEBSITE:
+			case COOP_MSG_CMD_MILITIA_MAP:
 			case COOP_MSG_CMD_IMP:
 			case COOP_MSG_CMD_RENEWAL:
 				MapCmdsHostReceived( it->second, data );		// run on the host's map screen frame
@@ -610,6 +612,7 @@ namespace coop
 			case COOP_MSG_MERC_NEW:
 			case COOP_MSG_WORLD_BOX:
 			case COOP_MSG_WORLD_BOX_CLOSE:
+			case COOP_MSG_MILITIA_PLOT:
 			case COOP_MSG_MAP_MESSAGE:
 			case COOP_MSG_STATE:
 			case COOP_MSG_ANIM:

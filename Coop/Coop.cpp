@@ -175,6 +175,7 @@ namespace coop
 		StratGroupsStop();
 		TimeStop();
 		MapCmdsStop();
+		MilitiaMapStop();
 		LaptopStop();
 		WorldBoxStop();
 		SessionStop();
@@ -306,6 +307,7 @@ namespace coop
 		ControlUpdate();
 		StrategicUpdate();		// after the playback: a SCREEN applied this frame is followed at once
 		TimeUpdate();			// after the screen: votes, busy state, pause
+		MilitiaMapUpdate();
 		MapCmdsUpdate();		// the clients' map screen commands, on the host's map screen frame
 		WorldUpdate();
 		SoldiersUpdate();

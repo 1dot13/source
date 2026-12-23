@@ -106,6 +106,7 @@ extern BOOLEAN SoldierCanAffordNewStance( SOLDIERTYPE *pSoldier, UINT8 ubDesired
 
 void ResetMilitia()
 {
+	if ( coop::ClientSkipsHostLogicAt( "ResetMilitia" ) ) return; // coop: soldiers come as SOLDIER_NEW
 	UINT8 ubNumGreen = 0;
 	UINT8 ubNumReg = 0;
 	UINT8 ubNumVet = 0;

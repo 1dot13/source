@@ -30,6 +30,7 @@ set(CoopSrc
 "${CMAKE_CURRENT_SOURCE_DIR}/CoopSession.cpp"
 "${CMAKE_CURRENT_SOURCE_DIR}/CoopSites.cpp"
 "${CMAKE_CURRENT_SOURCE_DIR}/CoopWebSites.cpp"
+"${CMAKE_CURRENT_SOURCE_DIR}/CoopMilitiaMap.cpp"
 "${CMAKE_CURRENT_SOURCE_DIR}/CoopStrategic.cpp"
 "${CMAKE_CURRENT_SOURCE_DIR}/CoopStratGroups.cpp"
 "${CMAKE_CURRENT_SOURCE_DIR}/CoopTime.cpp"

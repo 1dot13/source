@@ -18,6 +18,8 @@ extern INT8 gbExitingMapScreenToWhere;	// Strategic/Map Screen Interface Bottom.
 class OBJECTTYPE;
 class WORLDITEM;
 
+struct path;		// Soldier Control.h
+
 namespace coop
 {
 	UINT8	FixtureSlot( const std::string &sName );	// CoopSync.cpp: the save slot of fixture fix-<name>.sav
@@ -738,6 +740,21 @@ namespace coop
 	BOOLEAN		MapCmdsChatCommand( const std::string &sText );	// "/cmd ..." (both); TRUE: was one
 	BOOLEAN		MapCmdsClientPlotting();					// client: a route is being plotted (its live paths are local now)
 	void		MapCmdsSubmit( CoopWriter &msg, UINT16 usType, const std::string &sWhat );	// client: send (held during a sync); host: queue as its own
+
+	BOOLEAN		MapCmdsRouteStep( UINT16 usFrom, UINT16 usTo, UINT8 ubGroup );	// host: that group can go from one sector to the next
+
+	// CoopMilitiaMap.cpp: the militia town box and militia routes.
+	BOOLEAN		MilitiaMapHostRun( UINT8 ubPlayer, CoopReader &msg, std::string &sText );	// CMD_MILITIA_MAP
+	void		MilitiaMapPlayerLeft( UINT8 ubPlayer );		// host: its group goes back or on its way
+	void		MilitiaMapClientPlot( CoopReader &msg );	// client: MILITIA_PLOT (on arrival)
+	void		MilitiaMapClientResult( UINT16 usCmd, BOOLEAN fDone );
+	void		MilitiaMapClientSyncLoaded();
+	void		MilitiaMapUpdate();
+	void		MilitiaMapStop();
+	BOOLEAN		MilitiaMapChatCommand( const std::string &sText );	// "/milcmd" (aid)
+	void		MilitiaBoxGarrisonRead( UINT32 uiSector, UINT16 *pusMen );				// the open box's sector: the host's garrison
+	void		MilitiaBoxGarrisonWritten( UINT32 uiSector, const UINT16 *pusPlanned );	// client: the host's sector was written
+	struct ::path	**MilitiaPathOfSlot( INT32 iSlot );			// gMilitiaPath's, or the host's kept while this client draws
 
 	// CoopLaptop.cpp: hiring, email opened, the new merc on clients, aids.
 	BOOLEAN		LaptopCmdIs( UINT16 usType );				// CMD_HIRE, CMD_EMAIL_OPENED; the CoopSites.cpp orders

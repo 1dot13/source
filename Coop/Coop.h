@@ -391,6 +391,20 @@ namespace coop
 	BOOLEAN UIMilitiaOrder( SOLDIERTYPE *pSoldier, SOLDIERTYPE *pMilitia, INT32 iOrder, BOOLEAN fCanCommunicate, BOOLEAN fAllowSectorOrder );
 	BOOLEAN UIMilitiaMove( SOLDIERTYPE *pSoldier, SOLDIERTYPE *pMilitia, INT32 sTile );
 	BOOLEAN MilitiaOrderIsClients();	// host: a client's order runs
+
+	// Militia on the map screen (CoopMilitiaMap.cpp). The town box: a client plans on its own copy, the plan goes to the host when
+	// the box closes. Disband: TRUE (client): done there.
+	void	MilitiaBoxOpened( INT16 sTown );
+	void	MilitiaBoxClosed();
+	BOOLEAN MilitiaBoxDisband();
+	// Militia routes. TRUE (client): sent to the host, or nothing to do here.
+	BOOLEAN MilitiaPlotOpen( INT16 sX, INT16 sY );
+	BOOLEAN MilitiaRouteConfirm();
+	BOOLEAN MilitiaRouteCancel( UINT8 ubGroup );
+	BOOLEAN MilitiaPlotAborted();
+	BOOLEAN MilitiaPlotCompleted();
+	BOOLEAN MilitiaGroupMen( UINT8 ubGroup, UINT8 ubRank, BOOLEAN fIntoGroup );
+	BOOLEAN MilitiaGroupInUse( UINT8 ubGroup );		// host: TRUE: a client draws for it now (a line says so)
 	// A menu the engine opens at the end of a talk click (CoopTalk.cpp). TRUE (host, a client's merc): its player opens it.
 	enum TalkMenu { TALKMENU_MILITIA = 0, TALKMENU_TURNCOAT };
 	BOOLEAN TalkMenuToPlayer( SOLDIERTYPE *pSoldier, SOLDIERTYPE *pTarget, UINT8 ubMenu );
