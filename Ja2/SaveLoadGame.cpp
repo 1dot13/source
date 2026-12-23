@@ -8359,6 +8359,18 @@ BOOLEAN LoadSoldierStructure(CHAR8** ppBuffer)
 				return FALSE;
 			}
 
+			// A saved count can outlast the battle. Leave it alone if the merc
+			// still sees anyone, even a neutral, to avoid guessing who counted.
+			if ( !is_networked && !gTacticalStatus.fMultiplayer && !(gTacticalStatus.uiFlags & INCOMBAT) &&
+				 !gTacticalStatus.fEnemyInSector && SavedSoldierInfo.bTeam == OUR_TEAM && SavedSoldierInfo.bInSector )
+			{
+				STRUCT_AIData& ai = SavedSoldierInfo.aiData;
+				if ( !ai.bNeutral && ai.bOppCnt > 0 && !memchr(ai.bOppList, SEEN_CURRENTLY, sizeof(ai.bOppList)) )
+				{
+					ai.bOppCnt = 0;
+				}
+			}
+
 			//Make sure all the pointer references are NULL'ed out.	
 			SavedSoldierInfo.pTempObject = NULL;
 			SavedSoldierInfo.pKeyRing = NULL;
