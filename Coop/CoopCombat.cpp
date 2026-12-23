@@ -657,7 +657,17 @@ namespace coop
 			ResetMultiSelection();
 		}
 		else if ( !fInCombat && fWasInCombat )
+		{
 			ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, pMessageStrings[ MSG_FTM_EXIT_COMBAT ] );
+			// A halted merc's destination is forgotten (ExitCombatMode does it for everyone). Not a merc still walking here: this
+			// game may be a moment behind the host, and its path ends by itself.
+			for ( SoldierID id = gTacticalStatus.Team[ OUR_TEAM ].bFirstID; id <= gTacticalStatus.Team[ OUR_TEAM ].bLastID; ++id )
+			{
+				SOLDIERTYPE *pSoldier = id;
+				if ( pSoldier->bActive && pSoldier->bInSector && pSoldier->pathing.usPathIndex >= pSoldier->pathing.usPathDataSize )
+					pSoldier->pathing.sFinalDestination = pSoldier->sGridNo;
+			}
+		}
 
 		// The turn bar, as the host shows it.
 		std::wstring sTop = Utf8ToWide( state.sTop );
