@@ -423,6 +423,8 @@ namespace coop
 		if ( !_stricmp( zStat, "trait" ) )
 		{
 			pSoldier->stats.ubSkillTraits[ 0 ] = pSoldier->stats.ubSkillTraits[ 1 ] = (UINT8)iValue;		// soldier profile type.h, the new traits
+			if ( iValue == SNITCH_NT && pSoldier->ubProfile < NUM_PROFILES )		// the one the engine asks the profile for
+				gMercProfiles[ pSoldier->ubProfile ].bSkillTraits[ 0 ] = SNITCH_NT;
 			return ShowStatus( "/stat: soldier %u trait now %d.", (UINT16)pSoldier->ubID, iValue );
 		}
 		if ( !_stricmp( zStat, "breathmax" ) )		// tired: may sleep
