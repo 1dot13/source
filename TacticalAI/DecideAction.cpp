@@ -7326,8 +7326,13 @@ void DecideAlertStatus( SOLDIERTYPE *pSoldier )
 			// if either status is < RED (ie. anything but RED->BLACK && BLACK->RED)
 			if ((bOldStatus < STATUS_RED) || (pSoldier->aiData.bAlertStatus < STATUS_RED))
 			{
-				// force a NEW action decision on next pass through HandleManAI()
-				SetNewSituation( pSoldier );
+				// CheckForChangingOrders can queue a civilian's return. A new
+				// decision on the next tick would cancel the walk before it starts.
+				if (pSoldier->aiData.bAlertStatus != STATUS_GREEN ||
+					pSoldier->aiData.bNextAction != AI_ACTION_END_COWER_AND_MOVE)
+				{
+					SetNewSituation( pSoldier );
+				}
 			}
 
 			// if this guy JUST discovered that there were opponents here for sure...
