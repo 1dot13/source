@@ -2283,6 +2283,10 @@ void AddEnemiesToBattle( GROUP *pGroup, UINT8 ubStrategicInsertionCode, UINT16 u
 	ubCurrSlot = 0;
 	while( ubTotalSoldiers )
 	{
+		// only vehicles left and no room for them: they stay out of the battle
+		if ( ubTotalSoldiers == ubNumTanks + ubNumJeeps && ubNumberOfVehicles >= 9 )
+			break;
+
 		if( ubNumElites && Random( ubTotalSoldiers ) < ubNumElites )
 		{
 			ubNumElites--;
