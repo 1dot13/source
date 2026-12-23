@@ -1,3 +1,4 @@
+	#include <iterator>
 	#include <stdio.h>
 	#include "types.h"
 	#include "Strategic Movement.h"
@@ -1138,6 +1139,58 @@ void SAIReportError( STR16 wErrorString )
 
 
 
+static void InitWeaponCaches()
+{
+	struct WeaponCache
+	{
+		UINT8 x, y;
+		UINT8 troopSetting;
+	};
+
+	const auto& difficulty = zDiffSetting[gGameOptions.ubDifficultyLevel];
+	const WeaponCache caches[] = {
+		{ gModSettings.ubWeaponCache1X, gModSettings.ubWeaponCache1Y, difficulty.iWeaponCacheTroops1 },
+		{ gModSettings.ubWeaponCache2X, gModSettings.ubWeaponCache2Y, difficulty.iWeaponCacheTroops2 },
+		{ gModSettings.ubWeaponCache3X, gModSettings.ubWeaponCache3Y, difficulty.iWeaponCacheTroops3 },
+		{ gModSettings.ubWeaponCache4X, gModSettings.ubWeaponCache4Y, difficulty.iWeaponCacheTroops4 },
+		{ gModSettings.ubWeaponCache5X, gModSettings.ubWeaponCache5Y, difficulty.iWeaponCacheTroops5 }
+	};
+
+	const auto placeCache = [](const WeaponCache& cache)
+	{
+		if (cache.x == 0 || cache.y == 0)
+			return false;
+
+		auto& sector = SectorInfo[SECTOR(cache.x, cache.y)];
+		sector.uiFlags |= SF_USE_ALTERNATE_MAP;
+		sector.ubNumTroops = static_cast<UINT8>(6 + cache.troopSetting * 2);
+		return true;
+	};
+
+	if (gGameExternalOptions.fEnableAllWeaponCaches)
+	{
+		for (const auto& cache : caches)
+			placeCache(cache);
+		return;
+	}
+
+	const int slots = Chance(50) ? (Chance(25) ? 3 : 2) : 1;
+	bool picked[std::size(caches)] = {};
+	int used = 0;
+
+	// The original retry limit allowed 26 draws, including duplicate picks.
+	for (int draws = 0; draws < 26 && used < slots; ++draws)
+	{
+		const UINT32 index = Random(std::size(caches));
+		if (picked[index])
+			continue;
+
+		// Disabled entries consume a slot but remain eligible for another draw.
+		picked[index] = placeCache(caches[index]);
+		++used;
+	}
+}
+
 void InitStrategicAI()
 {
 	INT32 i, cnt, iRandom;
@@ -1585,200 +1638,7 @@ void InitStrategicAI()
 	//SectorInfo[SEC_I8].uiFlags |= SF_SAM_SITE;
 	//SectorInfo[SEC_N4].uiFlags |= SF_SAM_SITE;
 
-	//final thing to do is choose 1 cache map out of 5 possible maps.	Simply select the sector randomly,
-	//set up the flags to use the alternate map, then place 8-12 regular troops there (no ai though).
-	//changing MAX_STRATEGIC_TEAM_SIZE may require changes to to the defending force here.
-	if ( !gGameExternalOptions.fEnableAllWeaponCaches ) // SANDRO - weapon caches settings changed
-	{
-		// added a chance to have more than one weapon caches in game
-		INT8 ubPicked[2] = { 0,0 };
-		UINT8 cnt, cnt2, ubNumberCaches, ubSector;
-		
-		ubNumberCaches = ( Chance( 50 ) ? (Chance( 25 ) ?  3 : 2 ) : 1);
-		cnt2 = 0;
-
-		for (cnt = 0; cnt < ubNumberCaches; cnt++)
-		{
-			ubSector = (1 + Random ( 5 ));
-			switch( ubSector )
-			{
-				case 1:	
-					if( ubPicked[0] != ubSector && ubPicked[1] != ubSector )
-					{
-						// (0,0) coordinates signify a not used cache sector
-						if ( gModSettings.ubWeaponCache1X == 0 || gModSettings.ubWeaponCache1Y == 0 )
-						{
-							break;
-						}
-						pSector = &SectorInfo[ SECTOR( gModSettings.ubWeaponCache1X, gModSettings.ubWeaponCache1Y ) ]; //SEC_E11
-						pSector->uiFlags |= SF_USE_ALTERNATE_MAP;					
-						pSector->ubNumTroops = (UINT8)(6 + zDiffSetting[gGameOptions.ubDifficultyLevel].iWeaponCacheTroops1 * 2);	
-						if (ubPicked[0] == 0)
-							ubPicked[0] = ubSector;
-						else if (ubPicked[1] == 0)
-							ubPicked[1] = ubSector; 
-						else 
-							cnt2 += 25;
-					}
-					else 
-					{
-						cnt--; 
-					}
-					break;
-				case 2:	
-					if( ubPicked[0] != ubSector && ubPicked[1] != ubSector )
-					{
-						if ( gModSettings.ubWeaponCache2X == 0 || gModSettings.ubWeaponCache2Y == 0 )
-						{
-							break;
-						}
-						pSector = &SectorInfo[ SECTOR( gModSettings.ubWeaponCache2X, gModSettings.ubWeaponCache2Y ) ]; //SEC_H5
-						pSector->uiFlags |= SF_USE_ALTERNATE_MAP;
-						pSector->ubNumTroops = (UINT8)(6 + zDiffSetting[gGameOptions.ubDifficultyLevel].iWeaponCacheTroops2 * 2);
-						if (ubPicked[0] == 0)
-							ubPicked[0] = ubSector;
-						else if (ubPicked[1] == 0)
-							ubPicked[1] = ubSector; 
-						else 
-							cnt2 += 25;
-					}
-					else 
-					{
-						cnt--; 
-					}
-					break;
-				case 3:	
-					if( ubPicked[0] != ubSector && ubPicked[1] != ubSector )
-					{
-						if ( gModSettings.ubWeaponCache3X == 0 || gModSettings.ubWeaponCache3Y == 0 )
-						{
-							break;
-						}
-						pSector = &SectorInfo[ SECTOR( gModSettings.ubWeaponCache3X, gModSettings.ubWeaponCache3Y ) ]; //SEC_H10
-						pSector->uiFlags |= SF_USE_ALTERNATE_MAP;
-						pSector->ubNumTroops = (UINT8)(6 + zDiffSetting[gGameOptions.ubDifficultyLevel].iWeaponCacheTroops3 * 2);
-						if (ubPicked[0] == 0)
-							ubPicked[0] = ubSector;
-						else if (ubPicked[1] == 0)
-							ubPicked[1] = ubSector; 
-						else 
-							cnt2 += 25;
-					}
-					else 
-					{
-						cnt--; 
-					}
-					break;
-				case 4:	
-					if( ubPicked[0] != ubSector && ubPicked[1] != ubSector )
-					{
-						if ( gModSettings.ubWeaponCache4X == 0 || gModSettings.ubWeaponCache4Y == 0 )
-						{
-							break;
-						}
-						pSector = &SectorInfo[ SECTOR( gModSettings.ubWeaponCache4X, gModSettings.ubWeaponCache4Y ) ]; //SEC_J12
-						pSector->uiFlags |= SF_USE_ALTERNATE_MAP;
-						pSector->ubNumTroops = (UINT8)(6 + zDiffSetting[gGameOptions.ubDifficultyLevel].iWeaponCacheTroops4 * 2);
-						if (ubPicked[0] == 0)
-							ubPicked[0] = ubSector;
-						else if (ubPicked[1] == 0)
-							ubPicked[1] = ubSector; 
-						else 
-							cnt2 += 25;
-					}
-					else 
-					{
-						cnt--; 
-					}
-					break;
-				case 5:	
-					if( ubPicked[0] != ubSector && ubPicked[1] != ubSector )
-					{
-						if ( gModSettings.ubWeaponCache5X == 0 || gModSettings.ubWeaponCache5Y == 0 )
-						{
-							break;
-						}
-						pSector = &SectorInfo[ SECTOR( gModSettings.ubWeaponCache5X, gModSettings.ubWeaponCache5Y ) ]; //SEC_M9
-						pSector->uiFlags |= SF_USE_ALTERNATE_MAP;
-						pSector->ubNumTroops = (UINT8)(6 + zDiffSetting[gGameOptions.ubDifficultyLevel].iWeaponCacheTroops5 * 2);
-						if (ubPicked[0] == 0)
-							ubPicked[0] = ubSector;
-						else if (ubPicked[1] == 0)
-							ubPicked[1] = ubSector; 
-						else 
-							cnt2 += 25;
-					}
-					else 
-					{
-						cnt--; 
-					}
-					break;
-			}
-
-			cnt2++;
-			if (cnt2 > 25)
-				break;
-		}
-	}
-	else
-	{
-		if ( gModSettings.ubWeaponCache1X != 0 && gModSettings.ubWeaponCache1Y != 0 )
-		{
-			pSector = &SectorInfo[SECTOR( gModSettings.ubWeaponCache1X, gModSettings.ubWeaponCache1Y )]; //SEC_E11
-			pSector->uiFlags |= SF_USE_ALTERNATE_MAP;
-			pSector->ubNumTroops = (UINT8)(6 + zDiffSetting[gGameOptions.ubDifficultyLevel].iWeaponCacheTroops1 * 2);
-		}
-
-		if ( gModSettings.ubWeaponCache2X != 0 && gModSettings.ubWeaponCache2Y != 0 )
-		{
-			pSector = &SectorInfo[SECTOR( gModSettings.ubWeaponCache2X, gModSettings.ubWeaponCache2Y )]; //SEC_H5
-			pSector->uiFlags |= SF_USE_ALTERNATE_MAP;
-			pSector->ubNumTroops = (UINT8)(6 + zDiffSetting[gGameOptions.ubDifficultyLevel].iWeaponCacheTroops2 * 2);
-		}
-
-		if ( gModSettings.ubWeaponCache3X != 0 && gModSettings.ubWeaponCache3Y != 0 )
-		{
-			pSector = &SectorInfo[SECTOR( gModSettings.ubWeaponCache3X, gModSettings.ubWeaponCache3Y )]; //SEC_H10
-			pSector->uiFlags |= SF_USE_ALTERNATE_MAP;
-			pSector->ubNumTroops = (UINT8)(6 + zDiffSetting[gGameOptions.ubDifficultyLevel].iWeaponCacheTroops3 * 2);
-		}
-
-		if ( gModSettings.ubWeaponCache4X != 0 && gModSettings.ubWeaponCache4Y != 0 )
-		{
-			pSector = &SectorInfo[SECTOR( gModSettings.ubWeaponCache4X, gModSettings.ubWeaponCache4Y )]; //SEC_J12
-			pSector->uiFlags |= SF_USE_ALTERNATE_MAP;
-			pSector->ubNumTroops = (UINT8)(6 + zDiffSetting[gGameOptions.ubDifficultyLevel].iWeaponCacheTroops4 * 2);
-		}
-
-		if ( gModSettings.ubWeaponCache5X != 0 && gModSettings.ubWeaponCache5Y != 0 )
-		{
-			pSector = &SectorInfo[SECTOR( gModSettings.ubWeaponCache5X, gModSettings.ubWeaponCache5Y )]; //SEC_M9
-			pSector->uiFlags |= SF_USE_ALTERNATE_MAP;
-			pSector->ubNumTroops = (UINT8)(6 + zDiffSetting[gGameOptions.ubDifficultyLevel].iWeaponCacheTroops5 * 2);
-		}
-		
-		/*
-		pSector = &SectorInfo[ SECTOR( gModSettings.ubWeaponCache1X, gModSettings.ubWeaponCache1Y ) ]; //SEC_E11
-		pSector->uiFlags |= SF_USE_ALTERNATE_MAP;
-		pSector->ubNumTroops = (UINT8)(6 + gGameOptions.ubDifficultyLevel * 2);
-
-		pSector = &SectorInfo[ SECTOR( gModSettings.ubWeaponCache2X, gModSettings.ubWeaponCache2Y ) ]; //SEC_H5
-		pSector->uiFlags |= SF_USE_ALTERNATE_MAP;
-		pSector->ubNumTroops = (UINT8)(6 + gGameOptions.ubDifficultyLevel * 2);
-
-		pSector = &SectorInfo[ SECTOR( gModSettings.ubWeaponCache3X, gModSettings.ubWeaponCache3Y ) ]; //SEC_H10
-		pSector->uiFlags |= SF_USE_ALTERNATE_MAP;
-		pSector->ubNumTroops = (UINT8)(6 + gGameOptions.ubDifficultyLevel * 2);
-
-		pSector = &SectorInfo[ SECTOR( gModSettings.ubWeaponCache4X, gModSettings.ubWeaponCache4Y ) ]; //SEC_J12
-		pSector->uiFlags |= SF_USE_ALTERNATE_MAP;
-		pSector->ubNumTroops = (UINT8)(6 + gGameOptions.ubDifficultyLevel * 2);
-
-		pSector = &SectorInfo[ SECTOR( gModSettings.ubWeaponCache5X, gModSettings.ubWeaponCache5Y ) ]; //SEC_M9
-		pSector->uiFlags |= SF_USE_ALTERNATE_MAP;
-		pSector->ubNumTroops = (UINT8)(6 + gGameOptions.ubDifficultyLevel * 2);
-		*/
-	}
+	InitWeaponCaches();
 
 	ValidateWeights( 1 );
 }
