@@ -3023,6 +3023,7 @@ STR16 pSnitchPrisonExposedStrings[] =
 STR16 pSnitchGatheringRumoursResultStrings[] =
 {
 	L"%s a entendu des rumeurs sur une activité ennemie dans le secteur %d.",
+	L"%s signale que les corps non enterrés ont fait baisser la loyauté à %s.",
 
 };
 

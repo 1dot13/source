@@ -6461,6 +6461,7 @@ void HandleStrategicDiseaseAndBurial()
 		return;
 
 	UINT32 currenttime = GetWorldTotalMin();
+	bool lostLoyalty[MAX_TOWNS] = {};
 
 	// turn corpses into disease once they are old enough
 	for ( INT16 sX = 1; sX < MAP_WORLD_X - 1; ++sX )
@@ -6600,11 +6601,13 @@ void HandleStrategicDiseaseAndBurial()
 					{
 						INT8 bTownId = GetTownIdForSector( sX, sY );
 
-						// if NOT in a town
 						if ( bTownId != BLANK_SECTOR )
 						{
+							const UINT8 previousRating = gTownLoyalty[bTownId].ubRating;
 							UINT32 uiLoyaltyChange = corpsesremoved_rot * LOYALTY_PENALTY_ROTTED_CORPSE;
 							DecrementTownLoyalty( bTownId, uiLoyaltyChange );
+							if (gTownLoyalty[bTownId].ubRating < previousRating)
+								lostLoyalty[bTownId] = true;
 						}
 					}
 
@@ -6638,11 +6641,25 @@ void HandleStrategicDiseaseAndBurial()
 		}
 	}
 	
-	// mercs remove strategic disease
+	// Report a visible loss once per town, without revealing infection levels.
 	SOLDIERTYPE *pSoldier = NULL;
 	UINT32 uiCnt = 0;
 	for ( uiCnt = 0, pSoldier = MercPtrs[uiCnt]; uiCnt <= gTacticalStatus.Team[gbPlayerNum].bLastID; ++uiCnt, ++pSoldier )
 	{
+		if (pSoldier->bActive && (pSoldier->bAssignment == SNITCH_GATHER_RUMOURS || pSoldier->bAssignment == FACILITY_GATHER_RUMOURS) &&
+			pSoldier->stats.bLife >= OKLIFE && !pSoldier->bSectorZ && !pSoldier->flags.fMercAsleep && !pSoldier->flags.fBetweenSectors)
+		{
+			const INT8 town = GetTownIdForSector(pSoldier->sSectorX, pSoldier->sSectorY);
+			if (town != BLANK_SECTOR && lostLoyalty[town] && gfTownUsesLoyalty[town] && EnoughTimeOnAssignment(pSoldier) &&
+				SectorOursAndPeaceful(pSoldier->sSectorX, pSoldier->sSectorY, 0))
+			{
+				ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, pSnitchGatheringRumoursResultStrings[SNITCH_GATHERING_RUMOURS_LOYALTY],
+					pSoldier->GetName(), pTownNames[town]);
+				lostLoyalty[town] = false;
+			}
+		}
+
+		// mercs remove strategic disease
 		if ( pSoldier->bActive && pSoldier->bAssignment == DISEASE_DOCTOR_SECTOR && !pSoldier->bSectorZ &&
 			!pSoldier->flags.fMercAsleep && EnoughTimeOnAssignment( pSoldier ) && CanCharacterTreatSectorDisease( pSoldier ) )
 		{
