@@ -741,6 +741,11 @@ namespace coop
 		AnimClientStop( pSoldier, sGridNo, (INT8)ubDirection, ubHalted ? TRUE : FALSE );
 		if ( ubHalted )
 			AnimClientHaltFrame( pSoldier, usAnim, usCode, usFrame, msg.Seq() );
+		// A halted merc keeps its destination, for the click on its portrait (CheckForMercContMove, UIContinueMove). Kept in the
+		// engine's own field, so it is forgotten where the engine forgets it: a full stop (AnimClientStop, as EVENT_StopMerc),
+		// a new path, an attack, the end of combat (ClientApplyCombat, as ExitCombatMode).
+		if ( ubHalted && pSoldier->bTeam == OUR_TEAM && !TileIsOutOfBounds( sFinal ) )
+			pSoldier->pathing.sFinalDestination = sFinal;
 		// Step 3 row 7: the halt for points is the host's; this player still gets the engine's line and
 		// the UI back for an own merc (HaltGuyFromNewGridNoBecauseOfNoAPs, Overhead.cpp:1996-2001).
 		if ( ubHalted && pSoldier->bTeam == gbPlayerNum && ControlOwnerOf( pSoldier ) == LocalPlayerID() )
@@ -748,12 +753,6 @@ namespace coop
 			if ( gTacticalStatus.uiFlags & INCOMBAT )
 				ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, TacticalStr[ GUY_HAS_RUN_OUT_OF_APS_STR ], pSoldier->GetName() );
 			UnSetUIBusy( pSoldier->ubID );
-			// Where it was going, for the click on its portrait (UIContinueMove): AnimClientStop ended its path here.
-			if ( ( gTacticalStatus.uiFlags & INCOMBAT ) && sFinal != sGridNo && !TileIsOutOfBounds( sFinal ) )
-			{
-				pSoldier->sContPathLocation = sFinal;
-				pSoldier->bGoodContPath = TRUE;
-			}
 			Log( "client: seq %u soldier %u out of points: the line and the UI here; it was going to %d", msg.Seq(), usID, sFinal );
 		}
 	}
