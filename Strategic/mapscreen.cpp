@@ -11000,9 +11000,9 @@ void AbortMovementPlottingMode( void )
 		MilitiaplotFinish( );
 
 		fPlotForMilitia = FALSE;
-	}
 
-	gMilitiaPath[gMilitiaGroupId].path = NULL;
+		gMilitiaPath[gMilitiaGroupId].path = NULL;
+	}
 
 	// tell player the route was UNCHANGED
 	MapScreenMessage( FONT_MCOLOR_LTYELLOW, MSG_MAP_UI_POSITION_MIDDLE, pMapPlotStrings[ 2 ] );
