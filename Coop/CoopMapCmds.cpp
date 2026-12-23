@@ -14,6 +14,9 @@
 #include "types.h"
 #include "Assignments.h"
 #include "Campaign Types.h"
+#include "Facilities.h"
+#include "finances.h"
+#include "Interface.h"
 #include "Game Clock.h"
 #include "Interface Control.h"
 #include "LaptopSave.h"
@@ -65,6 +68,11 @@
 // "/cmd route <merc> <x> <y>" (the merc's route plus the engine's path to x,y), "/cmd cancel <merc>", "/cmd assign
 // <merc> <assignment> [p1 [p2 [p3]]]", "/cmd squad <merc> <n>" (1-based), "/cmd contract <merc> day|week|2weeks",
 // "/cmd dismiss <merc>", "/cmd train <merc>" (client: the cost box), "/cmd trainhere <merc>" (test aid, see TrainHereAid).
+// "/cmd facility <merc> <type> <work> [vehicle]", "interrogate <merc> <flag>", "snitch <merc> <flag> <0|1>", "paydebt <merc>
+// <amount>", "removeepc <merc>" (ASSIGN_...), "/cmd workhere <merc> <type> [debt]" and "/cmd diseaseon <merc>" (test aids).
+//
+// Assignments: every line of the assignment menu is an order. The questions the engine asks around one (surgery before
+// doctoring, a facility's hourly cost, its unpaid debt) are asked at the client first; the answer sends the order.
 
 // Engine state without a header (Strategic/mapscreen.cpp, Map Screen Interface.cpp, Assignments.cpp).
 extern PathStPtr	gpCharacterPreviousMercPath[ CODE_MAXIMUM_NUMBER_OF_PLAYER_SLOTS ];
@@ -72,6 +80,19 @@ extern CHAR16		gsCustomErrorString[ 128 ];
 extern UINT32		guiCurrentScreen;
 void	RestorePreviousPaths( void );
 BOOLEAN	BasicCanCharacterTrainMilitia( SOLDIERTYPE *pCharacter );
+BOOLEAN	BasicCanCharacterFacility( SOLDIERTYPE *pSoldier );
+BOOLEAN	CanCharacterRepairVehicle( SOLDIERTYPE *pSoldier, INT32 iVehicleId );
+BOOLEAN	MakeSureToolKitIsInHand( SOLDIERTYPE *pSoldier );
+void	MakeSoldierKnownAsMercInPrison( SOLDIERTYPE *pSoldier, INT16 sMapX, INT16 sMapY );
+BOOLEAN	CanSoldierBeHealedByDoctor( SOLDIERTYPE *pSoldier, SOLDIERTYPE *pDoctor, BOOLEAN fIgnoreAssignment, BOOLEAN fThisHour, BOOLEAN fSkipKitCheck, BOOLEAN fSkipSkillCheck, BOOLEAN fCheckForSurgery );
+void	SurgeryBeforeDoctoringRequesterCallback( UINT8 bExitValue );
+void	SurgeryBeforePatientingRequesterCallback( UINT8 bExitValue );
+extern SOLDIERTYPE	*pAutomaticSurgeryDoctor;
+extern SOLDIERTYPE	*pAutomaticSurgeryPatient;
+extern BOOLEAN		fShowAssignmentMenu;
+extern BOOLEAN		fShowPrisonerMenu;
+extern INT32		giAssignHighLine;
+extern BOOLEAN		fMapScreenBottomDirty;
 #ifdef JA2UB
 BOOLEAN	CanMercBeAllowedToLeaveTeam( SOLDIERTYPE *pSoldier );
 #endif
@@ -316,18 +337,37 @@ namespace coop
 		Submit( msg, COOP_MSG_CMD_ROUTE_CANCEL, Name( pSoldier ) + "'s group, had " + NodesText( had ) );
 	}
 
-	static void SendAssign( SOLDIERTYPE *pSoldier, INT8 bAssignment, INT32 iParam1, INT32 iParam2, INT32 iParam3 )
+	// What a CMD_ASSIGN changes. ASSIGN_SET: the assignment, parameters as SetSoldierAssignment takes them, but for doctor and
+	// patient (1: the answer of the surgery box, SURGERY_...) and moving items (1: the sector, 2: leave the militia's gear).
+	enum
+	{
+		ASSIGN_SET,
+		ASSIGN_FACILITY,		// facility type, FAC_..., vehicle
+		ASSIGN_INTERROGATE,		// SOLDIER_INTERROGATE_... flag: whom an interrogator questions
+		ASSIGN_SNITCH,			// SOLDIER_SNITCHING_OFF or SOLDIER_PREVENT_MISBEHAVIOUR_OFF, 1: set
+		ASSIGN_PAY_DEBT,		// the amount the box showed; the merc is only the sender's
+		ASSIGN_REMOVE_EPC,
+		ASSIGN_KINDS
+	};
+	static const char *gpAssignKind[ ASSIGN_KINDS ] = { "assignment", "facility", "interrogate", "snitch", "pay the facilities' debt", "remove the escorted person" };
+	enum { SURGERY_NONE, SURGERY_BLOOD_BAG, SURGERY_YES };
+
+	static void SendAssign( SOLDIERTYPE *pSoldier, INT8 bAssignment, INT32 iParam1, INT32 iParam2, INT32 iParam3, UINT8 ubKind = ASSIGN_SET )
 	{
 		CoopWriter msg( COOP_MSG_CMD_ASSIGN, NextSeq() );
 		msg.U16( (UINT16)pSoldier->ubID );
 		msg.U32( pSoldier->uiUniqueSoldierIdValue );
+		msg.U8( ubKind );
 		msg.U8( (UINT8)bAssignment );
 		msg.U32( (UINT32)iParam1 );
 		msg.U32( (UINT32)iParam2 );
 		msg.U32( (UINT32)iParam3 );
 		char zText[128];
-		_snprintf( zText, sizeof(zText), "%s, assignment %d (%s; %d %d %d)", Name( pSoldier ).c_str(), (int)bAssignment,
-			AssignmentText( bAssignment ).c_str(), iParam1, iParam2, iParam3 );
+		if ( ubKind == ASSIGN_SET )
+			_snprintf( zText, sizeof(zText), "%s, assignment %d (%s; %d %d %d)", Name( pSoldier ).c_str(), (int)bAssignment,
+				AssignmentText( bAssignment ).c_str(), iParam1, iParam2, iParam3 );
+		else
+			_snprintf( zText, sizeof(zText), "%s, %s (%d %d %d)", Name( pSoldier ).c_str(), gpAssignKind[ ubKind ], iParam1, iParam2, iParam3 );
 		zText[ sizeof(zText) - 1 ] = '\0';
 		Submit( msg, COOP_MSG_CMD_ASSIGN, zText );
 	}
@@ -579,6 +619,115 @@ namespace coop
 		return TRUE;
 	}
 
+	// The questions the engine asks around an assignment (surgery before doctoring, what a facility costs an hour) are asked
+	// here before the order goes out, one at a time (DoMessageBox drops a second one).
+	struct ASSIGN_BOX
+	{
+		UINT16	usID;
+		UINT32	uiUnique;
+		INT8	bAssignment;
+		INT32	iType, iWork, iVehicle;		// facility
+	};
+	static ASSIGN_BOX gAssignBox;
+
+	static SOLDIERTYPE *AssignBoxMerc()
+	{
+		SOLDIERTYPE *pSoldier = gAssignBox.usID < TOTAL_SOLDIERS ? MercPtrs[ gAssignBox.usID ] : NULL;
+		return pSoldier != NULL && pSoldier->bActive && pSoldier->uiUniqueSoldierIdValue == gAssignBox.uiUnique ? pSoldier : NULL;
+	}
+
+	static void AssignAskBox( const CHAR16 *pText, UINT32 uiFlags, MSGBOX_CALLBACK pCallback )
+	{
+		SGPRect rect = { 0, 0, 640, INV_INTERFACE_START_Y };
+		CHAR16	zText[ 512 ];
+		wcsncpy( zText, pText, 511 );
+		zText[ 511 ] = 0;
+		Log( "client: assignment question: %s", WideToUtf8( zText ).c_str() );
+		if ( guiCurrentScreen == MAP_SCREEN )
+			DoMapMessageBox( MSG_BOX_BASIC_STYLE, zText, MAP_SCREEN, uiFlags, pCallback );
+		else
+			DoMessageBox( MSG_BOX_BASIC_STYLE, zText, GAME_SCREEN, uiFlags, pCallback, &rect );
+	}
+
+	// The surgery the engine offers when that merc becomes a doctor (AssignmentMenuBtnCallback) or a patient
+	// (CheckForSurgery): the doctor, the patient (the first, for a doctor), how many. The host looks again before it operates.
+	static UINT32 SurgeryOffer( SOLDIERTYPE *pSoldier, INT8 bAssignment, SOLDIERTYPE *&pDoctor, SOLDIERTYPE *&pPatient )
+	{
+		UINT32 uiCount = 0;
+		pDoctor = pPatient = NULL;
+		if ( !gGameOptions.fNewTraitSystem )
+			return 0;
+		for ( UINT16 i = gTacticalStatus.Team[ OUR_TEAM ].bFirstID; i <= gTacticalStatus.Team[ OUR_TEAM ].bLastID; i++ )
+		{
+			SOLDIERTYPE *p = MercPtrs[ i ];
+			if ( p == NULL || !p->bActive )
+				continue;
+			if ( bAssignment == DOCTOR )
+			{
+				if ( NUM_SKILL_TRAITS( pSoldier, DOCTOR_NT ) < gSkillTraitValues.ubDONumberTraitsNeededForSurgery ||
+					!CanSoldierBeHealedByDoctor( p, pSoldier, FALSE, HEALABLE_EVER, FALSE, FALSE, TRUE ) )
+					continue;
+				pDoctor = pSoldier;
+				if ( uiCount++ == 0 )
+					pPatient = p;
+			}
+			else
+			{
+				if ( pSoldier->iHealableInjury < 100 || p == pSoldier || !p->bInSector || IsVehicleSoldier( p ) || !IS_DOCTOR( p->bAssignment ) ||
+					FindMedKit( p ) == NO_SLOT || p->stats.bLife < OKLIFE || p->bCollapsed || p->stats.bMedical <= 0 ||
+					NUM_SKILL_TRAITS( p, DOCTOR_NT ) < gSkillTraitValues.ubDONumberTraitsNeededForSurgery ||
+					( pDoctor != NULL && NUM_SKILL_TRAITS( p, DOCTOR_NT ) <= NUM_SKILL_TRAITS( pDoctor, DOCTOR_NT ) ) )
+					continue;
+				pDoctor = p;
+				pPatient = pSoldier;
+				uiCount = 1;
+			}
+		}
+		return uiCount;
+	}
+
+	static void SurgeryBoxCallback( UINT8 ubExit )
+	{
+		SOLDIERTYPE *pSoldier = AssignBoxMerc();
+		if ( pSoldier == NULL )
+			return;
+		// The engine's reading of the same buttons (SurgeryBeforeDoctoringRequesterCallback).
+		INT32 iAnswer = ubExit == 1 ? SURGERY_BLOOD_BAG : ubExit == MSG_BOX_RETURN_YES ? SURGERY_YES : SURGERY_NONE;
+		SendAssign( pSoldier, gAssignBox.bAssignment, iAnswer, 0, 0 );
+	}
+
+	// TRUE: asked, the answer sends the order.
+	static BOOLEAN AskSurgery( SOLDIERTYPE *pSoldier, INT8 bAssignment )
+	{
+		SOLDIERTYPE	*pDoctor, *pPatient;
+		UINT32		uiCount = bAssignment == DOCTOR || bAssignment == PATIENT ? SurgeryOffer( pSoldier, bAssignment, pDoctor, pPatient ) : 0;
+		if ( uiCount == 0 )
+			return FALSE;
+		gAssignBox.usID = pSoldier->ubID;
+		gAssignBox.uiUnique = pSoldier->uiUniqueSoldierIdValue;
+		gAssignBox.bAssignment = bAssignment;
+		CHAR16	zText[ 512 ];
+		INT32	iPercent = gSkillTraitValues.ubDOSurgeryHealPercentBase + gSkillTraitValues.ubDOSurgeryHealPercentOnTop * NUM_SKILL_TRAITS( pDoctor, DOCTOR_NT );
+		INT32	iWithout = pPatient->iHealableInjury * iPercent / 10000;
+		INT32	iWith = pPatient->iHealableInjury * ( iPercent + gSkillTraitValues.ubDOSurgeryHealPercentBloodbag ) / 10000;
+		if ( uiCount == 1 && gSkillTraitValues.ubDOSurgeryHealPercentBloodbag > 0 && pDoctor->GetObjectWithItemFlag( BLOOD_BAG ) != NULL && iWith > iWithout )
+		{
+			swprintf( zText, New113Message[ MSG113_SURGERY_BEFORE_DOCTOR_ASSIGNMENT_BLOODBAG ], pPatient->GetName(), iWithout, iWith );
+			wcscpy( gzUserDefinedButton[0], New113Message[ MSG113_BLOODBAGOPTIONS_YESSTAR ] );
+			wcscpy( gzUserDefinedButton[1], New113Message[ MSG113_BLOODBAGOPTIONS_YES ] );
+			wcscpy( gzUserDefinedButton[2], New113Message[ MSG113_BLOODBAGOPTIONS_NO ] );
+			wcscpy( gzUserDefinedButton[3], New113Message[ MSG113_BLOODBAGOPTIONS_NO ] );
+			AssignAskBox( zText, MSG_BOX_FLAG_GENERIC_FOUR_BUTTONS | MSG_BOX_BUTTONS_HORIZONTAL_ORIENTATION, SurgeryBoxCallback );
+			return TRUE;
+		}
+		if ( bAssignment == DOCTOR )
+			swprintf( zText, New113Message[ MSG113_SURGERY_BEFORE_DOCTOR_ASSIGNMENT ], uiCount );
+		else
+			swprintf( zText, New113Message[ MSG113_SURGERY_BEFORE_PATIENT_ASSIGNMENT ] );
+		AssignAskBox( zText, MSG_BOX_FLAG_YESNO, SurgeryBoxCallback );
+		return TRUE;
+	}
+
 	BOOLEAN AssignmentChoice( SOLDIERTYPE *pSoldier, INT8 bAssignment, INT32 iParam1, INT32 iParam2, INT32 iParam3 )
 	{
 		if ( !On() || gfHostRunning || pSoldier == NULL )
@@ -587,10 +736,119 @@ namespace coop
 		AssignTargets( pSoldier, targets );
 		if ( IsHost() )
 			return HostRefusesTargets( targets, "assignment" );
-		for ( size_t i = 0; i < targets.size(); i++ )
+		// The surgery question is about the menu's merc only, as in the engine.
+		for ( size_t i = AskSurgery( pSoldier, bAssignment ) ? 1 : 0; i < targets.size(); i++ )
 			SendAssign( targets[i], bAssignment, iParam1, iParam2, iParam3 );
 		ShowStatus( "Co-op: assignment sent to the host." );
 		return TRUE;
+	}
+
+	static void CloseAssignMenu()
+	{
+		fShowAssignmentMenu = FALSE;
+		fShowPrisonerMenu = FALSE;
+		giAssignHighLine = -1;
+		fTeamPanelDirty = TRUE;
+		fMapScreenBottomDirty = TRUE;
+	}
+
+	// Client: a facility's work goes to the host. Interrogation: the menu of whom to question opens at once, as in the engine;
+	// its order runs after this one.
+	static void SendFacility( SOLDIERTYPE *pSoldier, INT32 iType, INT32 iWork, INT32 iVehicle )
+	{
+		SendAssign( pSoldier, NO_ASSIGNMENT, iType, iWork, iVehicle, ASSIGN_FACILITY );
+		if ( iWork != FAC_INTERROGATE_PRISONERS )
+			return CloseAssignMenu();
+		fShowAssignmentMenu = TRUE;
+		fShowPrisonerMenu = TRUE;
+		DetermineBoxPositions();
+	}
+
+	static void FacilityCostCallback( UINT8 ubExit )
+	{
+		SOLDIERTYPE *pSoldier = AssignBoxMerc();
+		if ( ubExit == MSG_BOX_RETURN_YES && pSoldier != NULL )
+			SendFacility( pSoldier, gAssignBox.iType, gAssignBox.iWork, gAssignBox.iVehicle );
+		else
+			CloseAssignMenu();
+	}
+
+	BOOLEAN FacilityChoice( SOLDIERTYPE *pSoldier, UINT8 ubType, UINT8 ubWork, INT16 sVehicle )
+	{
+		if ( !On() || gfHostRunning || pSoldier == NULL )
+			return FALSE;
+		if ( IsHost() )
+		{
+			if ( !HostRefusesTargets( std::vector<SOLDIERTYPE *>( 1, pSoldier ), "facility work" ) )
+				return FALSE;
+			CloseAssignMenu();
+			return TRUE;
+		}
+		INT32 iCost = gFacilityTypes[ ubType ].AssignmentData[ ubWork ].sCostPerHour;
+		if ( iCost <= 0 )
+		{
+			SendFacility( pSoldier, ubType, ubWork, sVehicle );
+			return TRUE;
+		}
+		// The engine sets the assignment, asks, and takes it back on "no": here the question comes first.
+		gAssignBox.usID = pSoldier->ubID;
+		gAssignBox.uiUnique = pSoldier->uiUniqueSoldierIdValue;
+		gAssignBox.iType = ubType;
+		gAssignBox.iWork = ubWork;
+		gAssignBox.iVehicle = sVehicle;
+		CHAR16 zText[ 256 ];
+		swprintf( zText, New113HAMMessage[13], iCost );
+		AssignAskBox( zText, MSG_BOX_FLAG_YESNO, FacilityCostCallback );
+		return TRUE;
+	}
+
+	BOOLEAN FacilityDebtPay( SOLDIERTYPE *pSoldier )
+	{
+		if ( !IsClient() || !On() )
+			return FALSE;
+		// The menu may have closed under the box: any merc of this player carries the order.
+		for ( UINT16 i = gTacticalStatus.Team[ OUR_TEAM ].bFirstID; pSoldier == NULL && i <= gTacticalStatus.Team[ OUR_TEAM ].bLastID; i++ )
+			if ( MercPtrs[i] != NULL && MercPtrs[i]->bActive && ControlOwnerOf( MercPtrs[i] ) == LocalPlayerID() )
+				pSoldier = MercPtrs[i];
+		if ( pSoldier != NULL )
+			SendAssign( pSoldier, NO_ASSIGNMENT, giTotalOwedForFacilityOperationsToday, 0, 0, ASSIGN_PAY_DEBT );
+		return TRUE;
+	}
+
+	BOOLEAN InterrogateChoice( SOLDIERTYPE *pSoldier, UINT32 uiFlag )
+	{
+		if ( !On() || gfHostRunning || pSoldier == NULL )
+			return FALSE;
+		if ( IsHost() && !HostRefusesTargets( std::vector<SOLDIERTYPE *>( 1, pSoldier ), "interrogation" ) )
+			return FALSE;
+		if ( IsClient() )
+			SendAssign( pSoldier, NO_ASSIGNMENT, (INT32)uiFlag, 0, 0, ASSIGN_INTERROGATE );
+		CloseAssignMenu();
+		return TRUE;
+	}
+
+	BOOLEAN SnitchChoice( SOLDIERTYPE *pSoldier, INT32 iValue )
+	{
+		if ( !On() || gfHostRunning || pSoldier == NULL || iValue == SNITCH_MENU_TOGGLE_CANCEL )
+			return FALSE;
+		if ( IsHost() )
+			return HostRefusesTargets( std::vector<SOLDIERTYPE *>( 1, pSoldier ), "snitch order" );
+		BOOLEAN	fSnitching = iValue == SNITCH_MENU_TOGGLE_ON || iValue == SNITCH_MENU_TOGGLE_OFF;
+		SendAssign( pSoldier, NO_ASSIGNMENT, fSnitching ? SOLDIER_SNITCHING_OFF : SOLDIER_PREVENT_MISBEHAVIOUR_OFF,
+			iValue == SNITCH_MENU_TOGGLE_OFF || iValue == SNITCH_MENU_MISBEHAVIOUR_OFF, 0, ASSIGN_SNITCH );
+		return TRUE;
+	}
+
+	// A menu line that opens a submenu sets the merc's old assignment to the present one, for the submenu's choice. On a client
+	// nothing here uses it and it is the host's value: put back in the next frame.
+	static UINT16	gusOldAssignMerc = 0xFFFF;
+	static INT8		gbOldAssign = 0;
+
+	static BOOLEAN KeepOldAssignment( SOLDIERTYPE *pSoldier )
+	{
+		gusOldAssignMerc = pSoldier->ubID;
+		gbOldAssign = pSoldier->bOldAssignment;
+		return FALSE;
 	}
 
 	BOOLEAN AssignmentMenuClick( SOLDIERTYPE *pSoldier, INT32 iValue, BOOLEAN fEpc )
@@ -617,7 +875,15 @@ namespace coop
 			switch ( iValue )
 			{
 				case EPC_MENU_ON_DUTY:	return FALSE;
+				case EPC_MENU_VEHICLE:	return FALSE;		// its submenu's leaf is hooked (VehicleMenuBtnCallback)
 				case EPC_MENU_PATIENT:	bLeaf = PATIENT; fCan = CanCharacterPatient( pSoldier ); break;
+				case EPC_MENU_REMOVE:
+					// In tactical the engine starts the person's talk about the wrong sector (UnEscortEPC).
+					if ( guiCurrentScreen != MAP_SCREEN )
+						ShowStatus( "Co-op: let %s go on the map screen.", Name( pSoldier ).c_str() );
+					else
+						SendAssign( pSoldier, NO_ASSIGNMENT, 0, 0, 0, ASSIGN_REMOVE_EPC );
+					return TRUE;
 				default:				return MapActionRefused( "this assignment" );
 			}
 		}
@@ -630,7 +896,12 @@ namespace coop
 				case ASSIGN_MENU_REPAIR:
 				case ASSIGN_MENU_TRAIN:
 				case ASSIGN_MENU_MILITIA:
-					return FALSE;
+				case ASSIGN_MENU_SNITCH:
+				case ASSIGN_MENU_FACILITY:
+				case ASSIGN_MENU_DOCTOR_DIAGNOSIS:
+				case ASSIGN_MENU_MOVE_ITEMS:
+				case ASSIGN_MENU_SPY:
+					return KeepOldAssignment( pSoldier );
 				case ASSIGN_MENU_DOCTOR:			bLeaf = DOCTOR;			fCan = CanCharacterDoctor( pSoldier ); break;
 				case ASSIGN_MENU_PATIENT:			bLeaf = PATIENT;		fCan = CanCharacterPatient( pSoldier ); break;
 				case ASSIGN_MENU_RADIO_SCAN:		bLeaf = RADIO_SCAN;		fCan = pSoldier->CanUseRadio(); break;
@@ -776,6 +1047,35 @@ namespace coop
 			SectorInfo[ SECTOR( pSoldier->sSectorX, pSoldier->sSectorY ) ].fMilitiaTrainingPaid, plan.iCost, LaptopSaveInfo.iCurrentBalance );
 		ShowStatus( "/cmd trainhere: %s may train militia in %s (test aid).", Name( pSoldier ).c_str(),
 			StrategicSectorText( pSoldier->sSectorX, pSoldier->sSectorY, 0 ).c_str() );
+	}
+
+	// Test aid "/cmd workhere <merc> <facility type> [debt]" (both sides): that facility stands in the merc's sector (static data
+	// of each game); on the host the sector is ours, and debt dollars are owed for facilities.
+	static void WorkHereAid( SOLDIERTYPE *pSoldier, const char *pArgs )
+	{
+		int iType = 0, iDebt = 0;
+		if ( sscanf( pArgs, "%d %d", &iType, &iDebt ) < 1 || iType <= 0 || iType >= NUM_FACILITY_TYPES )
+			return ShowStatus( "Usage: /cmd workhere <merc> <facility type> [debt]" );
+		UINT8 ubSector = SECTOR( pSoldier->sSectorX, pSoldier->sSectorY );
+		gFacilityLocations[ ubSector ][ iType ].fFacilityHere = TRUE;
+		if ( IsHost() )
+		{
+			StrategicMap[ CALCULATE_STRATEGIC_INDEX( pSoldier->sSectorX, pSoldier->sSectorY ) ].fEnemyControlled = FALSE;
+			if ( iDebt > 0 )
+			{
+				giTotalOwedForFacilityOperationsToday = iDebt;
+				gfOutstandingFacilityDebt = TRUE;
+			}
+		}
+		std::string sWork;
+		for ( UINT8 i = 1; i < NUM_FACILITY_ASSIGNMENTS; i++ )
+		{
+			if ( gFacilityTypes[ iType ].AssignmentData[ i ].ubStaffLimit )
+				sWork += " " + std::to_string( i ) + ( CanCharacterFacility( pSoldier, (UINT8)iType, i ) ? "+" : "-" );
+		}
+		Log( "%s: /cmd workhere %s: facility %d (%s), basic %d, work%s", IsHost() ? "host" : "client", Name( pSoldier ).c_str(), iType,
+			WideToUtf8( gFacilityTypes[ iType ].szFacilityName ).c_str(), BasicCanCharacterFacility( pSoldier ), sWork.c_str() );
+		ShowStatus( "/cmd workhere: facility %d is here.", iType );
 	}
 
 	BOOLEAN MilitiaTrainChoice( SOLDIERTYPE *pSoldier )
@@ -1081,13 +1381,187 @@ namespace coop
 			case DRILL_MILITIA:
 			case DOCTOR_MILITIA:
 			case VEHICLE:			// SetSoldierAssignment checks the vehicle (access, space)
+			case SNITCH_SPREAD_PROPAGANDA:
+			case SNITCH_GATHER_RUMOURS:
+			case DISEASE_DIAGNOSE:
+			case DISEASE_DOCTOR_SECTOR:
 				return TRUE;
 		}
 		return FALSE;
 	}
 
+	// The steps the menus' own leaves share, for the ones SetSoldierAssignment does not know (SpyMenuBtnCallback leaves the
+	// squad and the group alone, FacilityAssignmentMenuBtnCallback the time).
+	static void HostPutOn( SOLDIERTYPE *pSoldier, INT8 bAssignment, BOOLEAN fTime, BOOLEAN fSquad )
+	{
+		pSoldier->bOldAssignment = pSoldier->bAssignment;
+		if ( fTime && pSoldier->bAssignment != bAssignment )
+			SetTimeOfAssignmentChangeForMerc( pSoldier );
+		if ( pSoldier->bOldAssignment == VEHICLE )
+			TakeSoldierOutOfVehicle( pSoldier );
+		if ( fSquad )
+			RemoveCharacterFromSquads( pSoldier );
+		ChangeSoldiersAssignment( pSoldier, bAssignment );
+		if ( fSquad )
+			AssignMercToAMovementGroup( pSoldier );
+	}
+
+	// FacilityAssignmentMenuBtnCallback for that merc, without its boxes: the player answered the cost before.
+	static BOOLEAN HostFacility( SOLDIERTYPE *pSoldier, INT32 iType, INT32 iWork, INT32 iVehicle, std::string &sText )
+	{
+		if ( iType <= 0 || iType >= NUM_FACILITY_TYPES || iType >= MAX_NUM_FACILITY_TYPES || iWork <= FAC_AMBIENT || iWork >= NUM_FACILITY_ASSIGNMENTS )
+		{
+			sText = "The host could not read the facility order.";
+			return FALSE;
+		}
+		if ( !BasicCanCharacterFacility( pSoldier ) || !CanCharacterFacility( pSoldier, (UINT8)iType, (UINT8)iWork ) ||
+			( iWork == FAC_REPAIR_VEHICLE && ( iVehicle < 0 || iVehicle >= ubNumberOfVehicles || !CanCharacterRepairVehicle( pSoldier, iVehicle ) ) ) )
+		{
+			sText = Name( pSoldier ) + " cannot do that there now.";
+			return FALSE;
+		}
+		if ( gFacilityTypes[ iType ].AssignmentData[ iWork ].sCostPerHour > 0 && giTotalOwedForFacilityOperationsToday && gfOutstandingFacilityDebt )
+		{
+			sText = "The debt for the facilities must be paid first.";
+			return FALSE;
+		}
+
+		// The trained stat, in the order of FAC_PRACTICE_..., FAC_STUDENT_... and FAC_TRAINER_....
+		static const INT8	bStats[] = { STRENGTH, DEXTERITY, AGILITY, HEALTH, MARKSMANSHIP, MEDICAL, MECHANICAL, LEADERSHIP, EXPLOSIVE_ASSIGN };
+		static_assert( FAC_STUDENT_STRENGTH - FAC_PRACTICE_STRENGTH == 9 && FAC_TRAINER_STRENGTH - FAC_STUDENT_STRENGTH == 9 &&
+			FAC_PRACTICE_EXPLOSIVES - FAC_PRACTICE_STRENGTH == 8 && FAC_PRACTICE_LEADERSHIP - FAC_PRACTICE_STRENGTH == 7, "the facility stats' order" );
+		INT8	bNew = NO_ASSIGNMENT, bStat = -1;
+		BOOLEAN	fRepair = iWork == FAC_REPAIR_ITEMS || iWork == FAC_REPAIR_VEHICLE || iWork == FAC_REPAIR_ROBOT;
+		if ( iWork >= FAC_PRACTICE_STRENGTH && iWork <= FAC_TRAINER_EXPLOSIVES )
+		{
+			INT32 iGroup = ( iWork - FAC_PRACTICE_STRENGTH ) / 9;
+			bStat = bStats[ ( iWork - FAC_PRACTICE_STRENGTH ) % 9 ];
+			bNew = iGroup == 0 ? TRAIN_SELF : iGroup == 1 ? TRAIN_BY_OTHER : TRAIN_TEAMMATE;
+		}
+		else switch ( iWork )
+		{
+			case FAC_STAFF:							bNew = FACILITY_STAFF; break;
+			case FAC_FOOD:							bNew = FACILITY_EAT; break;
+			case FAC_REST:							bNew = FACILITY_REST; break;
+			case FAC_REPAIR_ITEMS:
+			case FAC_REPAIR_VEHICLE:
+			case FAC_REPAIR_ROBOT:					bNew = FACILITY_REPAIR; break;
+			case FAC_DOCTOR:						bNew = FACILITY_DOCTOR; break;
+			case FAC_PATIENT:						bNew = FACILITY_PATIENT; break;
+			case FAC_INTERROGATE_PRISONERS:			bNew = FACILITY_INTERROGATE_PRISONERS; break;
+			case FAC_PRISON_SNITCH:					bNew = FACILITY_PRISON_SNITCH; break;
+			case FAC_SPREAD_PROPAGANDA:				bNew = FACILITY_SPREAD_PROPAGANDA; break;
+			case FAC_SPREAD_PROPAGANDA_GLOBAL:		bNew = FACILITY_SPREAD_PROPAGANDA_GLOBAL; break;
+			case FAC_GATHER_RUMOURS:				bNew = FACILITY_GATHER_RUMOURS; break;
+			case FAC_STRATEGIC_MILITIA_MOVEMENT:	bNew = FACILITY_STRATEGIC_MILITIA_MOVEMENT; break;
+		}
+		if ( bNew == NO_ASSIGNMENT )
+		{
+			sText = "The host does not know that work.";
+			return FALSE;
+		}
+		if ( fRepair )
+			MakeSureToolKitIsInHand( pSoldier );
+		if ( iWork == FAC_DOCTOR )
+			MakeSureMedKitIsInHand( pSoldier );
+		if ( iWork == FAC_INTERROGATE_PRISONERS )
+			MakeSoldierKnownAsMercInPrison( pSoldier, pSoldier->sSectorX, pSoldier->sSectorY );
+		if ( bStat >= 0 )
+			pSoldier->bTrainStat = bStat;
+		INT8 bBefore = pSoldier->bAssignment;
+		HostPutOn( pSoldier, bNew, FALSE, TRUE );
+		if ( fRepair )
+		{
+			pSoldier->flags.fFixingRobot = iWork == FAC_REPAIR_ROBOT;
+			pSoldier->bVehicleUnderRepairID = iWork == FAC_REPAIR_VEHICLE ? (INT8)iVehicle : -1;
+		}
+		MakeSoldiersTacticalAnimationReflectAssignment( pSoldier );
+		pSoldier->sFacilityTypeOperated = (INT16)iType;
+		StopTimeCompression();
+		sText = Name( pSoldier ) + ": " + AssignmentText( bBefore ) + " -> " + AssignmentText( bNew ) + " (" +
+			WideToUtf8( gFacilityTypes[ iType ].szFacilityName ) + ").";
+		return TRUE;
+	}
+
+	// DisplayMoveItemsMenu's sectors: ours and peaceful, in this merc's town or beside it.
+	static BOOLEAN MoveItemsFrom( SOLDIERTYPE *pSoldier, INT32 iSector )
+	{
+		if ( iSector < 0 || iSector > 255 || pSoldier->bSectorZ != 0 )
+			return FALSE;
+		INT16	sX = SECTORX( iSector ), sY = SECTORY( iSector );
+		UINT8	ubTown = GetTownIdForSector( pSoldier->sSectorX, pSoldier->sSectorY ), ubThere = GetTownIdForSector( sX, sY );
+		if ( ubTown == BLANK_SECTOR || ( sX == pSoldier->sSectorX && sY == pSoldier->sSectorY ) || !SectorOursAndPeaceful( sX, sY, 0 ) )
+			return FALSE;
+		return ubThere == ubTown || ( ubThere == BLANK_SECTOR &&
+			( GetTownIdForSector( min( sX + 1, MAP_WORLD_X - 2 ), sY ) == ubTown || GetTownIdForSector( max( sX - 1, 1 ), sY ) == ubTown ||
+			GetTownIdForSector( sX, min( sY + 1, MAP_WORLD_Y - 2 ) ) == ubTown || GetTownIdForSector( sX, max( sY - 1, 1 ) ) == ubTown ) );
+	}
+
+	// The kinds of CMD_ASSIGN that change something else than the assignment.
+	static BOOLEAN HostAssignDetail( SOLDIERTYPE *pSoldier, UINT8 ubKind, INT32 iParam1, INT32 iParam2, std::string &sText )
+	{
+		switch ( ubKind )
+		{
+			case ASSIGN_INTERROGATE:
+				if ( pSoldier->bAssignment != FACILITY_INTERROGATE_PRISONERS || ( iParam1 & SOLDIER_INTERROGATE_ALL ) != iParam1 ||
+					iParam1 == 0 || ( iParam1 & ( iParam1 - 1 ) ) != 0 )
+				{
+					sText = Name( pSoldier ) + " does not interrogate prisoners.";
+					return FALSE;
+				}
+				pSoldier->usSoldierFlagMask2 = ( pSoldier->usSoldierFlagMask2 & ~SOLDIER_INTERROGATE_ALL ) | (UINT32)iParam1;
+				sText = Name( pSoldier ) + " questions other prisoners now.";
+				return TRUE;
+			case ASSIGN_SNITCH:
+				if ( ( iParam1 != SOLDIER_SNITCHING_OFF && iParam1 != SOLDIER_PREVENT_MISBEHAVIOUR_OFF ) || !CanCharacterSnitch( pSoldier ) )
+				{
+					sText = Name( pSoldier ) + " cannot snitch now.";
+					return FALSE;
+				}
+				if ( iParam2 )
+					pSoldier->usSoldierFlagMask2 |= (UINT32)iParam1;
+				else
+					pSoldier->usSoldierFlagMask2 &= ~(UINT32)iParam1;
+				sText = Name( pSoldier ) + ( iParam1 == SOLDIER_SNITCHING_OFF ? ": reporting " : ": preventing misbehaviour " ) + ( iParam2 ? "off." : "on." );
+				return TRUE;
+			case ASSIGN_PAY_DEBT:
+			{
+				INT32 iOwed = giTotalOwedForFacilityOperationsToday;
+				if ( iOwed <= 0 || iOwed != iParam1 || LaptopSaveInfo.iCurrentBalance < iOwed )
+				{
+					sText = iOwed <= 0 ? "Nothing is owed for facilities." : iOwed != iParam1 ? "The debt changed: ask again." : "Not enough money to pay the debt.";
+					return FALSE;
+				}
+				// PayFacilityDebtManuallyYesNoBoxCallback's "yes".
+				AddTransactionToPlayersBook( FACILITY_OPERATIONS, 0, GetWorldTotalMin(), -iOwed );
+				giTotalOwedForFacilityOperationsToday = 0;
+				gfOutstandingFacilityDebt = FALSE;
+				sText = "Paid $" + std::to_string( iOwed ) + " for the facilities.";
+				return TRUE;
+			}
+			case ASSIGN_REMOVE_EPC:
+			{
+				if ( pSoldier->ubWhatKindOfMercAmI != MERC_TYPE__EPC )
+				{
+					sText = Name( pSoldier ) + " is not escorted.";
+					return FALSE;
+				}
+				// The order is one of the map screen; UnEscortEPC looks at the host's own screen.
+				UINT32 uiOld = guiTacticalInterfaceFlags;
+				guiTacticalInterfaceFlags |= INTERFACE_MAPSCREEN;
+				UnEscortEPC( pSoldier );
+				guiTacticalInterfaceFlags = uiOld;
+				sText = Name( pSoldier ) + " is no longer escorted.";
+				return TRUE;
+			}
+		}
+		sText = "The host does not know that order.";
+		return FALSE;
+	}
+
 	static BOOLEAN HostAssign( UINT8 ubPlayer, SOLDIERTYPE *pSoldier, CoopReader &msg, std::string &sText )
 	{
+		UINT8	ubKind = msg.U8();
 		INT8	bAssignment = (INT8)msg.U8();
 		INT32	iParam1 = (INT32)msg.U32(), iParam2 = (INT32)msg.U32(), iParam3 = (INT32)msg.U32();
 		if ( !msg.OK() )
@@ -1100,13 +1574,40 @@ namespace coop
 			sText = NotYours( pSoldier );
 			return FALSE;
 		}
+		if ( ubKind == ASSIGN_FACILITY )
+			return HostFacility( pSoldier, iParam1, iParam2, iParam3, sText );
+		if ( ubKind != ASSIGN_SET )
+			return HostAssignDetail( pSoldier, ubKind, iParam1, iParam2, sText );
+		if ( bAssignment == MOVE_EQUIPMENT || bAssignment == BURIAL || SPY_LOCATION( bAssignment ) )
+		{
+			// SetSoldierAssignment does not know them, or (MOVE_EQUIPMENT) does not check: the menu's checks and steps.
+			BOOLEAN fSpy = SPY_LOCATION( bAssignment );
+			if ( fSpy ? !CanCharacterSpyAssignment( pSoldier ) : bAssignment == BURIAL ? !CanCharacterBurial( pSoldier ) :
+				( !CanCharacterPractise( pSoldier ) || !MoveItemsFrom( pSoldier, iParam1 ) ) )
+			{
+				sText = Name( pSoldier ) + " cannot take " + AssignmentText( bAssignment ) + " now.";
+				return FALSE;
+			}
+			INT8 bWas = pSoldier->bAssignment;
+			HostPutOn( pSoldier, bAssignment, TRUE, !fSpy );
+			if ( bAssignment == MOVE_EQUIPMENT )
+			{
+				pSoldier->usItemMoveSectorID = (UINT8)iParam1;
+				if ( iParam2 )
+					pSoldier->usSoldierFlagMask |= SOLDIER_MOVEITEM_RESTRICTED;
+				else
+					pSoldier->usSoldierFlagMask &= ~SOLDIER_MOVEITEM_RESTRICTED;
+			}
+			StopTimeCompression();
+			sText = Name( pSoldier ) + ": " + AssignmentText( bWas ) + " -> " + AssignmentText( bAssignment ) + ".";
+			return TRUE;
+		}
 		if ( !AssignmentAllowed( bAssignment ) )
 		{
 			sText = AssignmentText( bAssignment ) + " is not possible for a client yet.";
 			return FALSE;
 		}
-		// SetSoldierAssignment runs the CanCharacter... check of each assignment itself (Assignments.cpp:16781 ff.);
-		// the menu's extra boxes (surgery before doctoring) are left out.
+		// SetSoldierAssignment runs the CanCharacter... check of each assignment itself.
 		INT8 bBefore = pSoldier->bAssignment;
 		SetSoldierAssignment( pSoldier, bAssignment, iParam1, iParam2, iParam3 );
 		BOOLEAN fTrain = bAssignment == TRAIN_SELF || bAssignment == TRAIN_TEAMMATE || bAssignment == TRAIN_BY_OTHER;
@@ -1117,6 +1618,19 @@ namespace coop
 		}
 		StopTimeCompression();
 		sText = Name( pSoldier ) + ": " + AssignmentText( bBefore ) + " -> " + AssignmentText( bAssignment ) + ".";
+		SOLDIERTYPE *pDoctor, *pPatient;
+		if ( ( bAssignment == DOCTOR || bAssignment == PATIENT ) && ( iParam1 == SURGERY_BLOOD_BAG || iParam1 == SURGERY_YES ) &&
+			SurgeryOffer( pSoldier, bAssignment, pDoctor, pPatient ) > 0 )
+		{
+			// The engine's callback with the player's answer. Its "Healed!" box goes to that player (CoopWorldBox.cpp).
+			pAutomaticSurgeryDoctor = pDoctor;
+			pAutomaticSurgeryPatient = pPatient;
+			Log( "host: surgery by %s before the assignment, answer %d", Name( pDoctor ).c_str(), iParam1 );
+			if ( bAssignment == DOCTOR )
+				SurgeryBeforeDoctoringRequesterCallback( (UINT8)( iParam1 == SURGERY_BLOOD_BAG ? 1 : MSG_BOX_RETURN_YES ) );
+			else
+				SurgeryBeforePatientingRequesterCallback( (UINT8)( iParam1 == SURGERY_BLOOD_BAG ? 1 : MSG_BOX_RETURN_YES ) );
+		}
 		return TRUE;
 	}
 
@@ -1444,6 +1958,12 @@ namespace coop
 	{
 		if ( IsClient() && !gPlotHad.empty() && !Plotting() )
 			gPlotHad.clear();		// the plot ended without a confirm (abort)
+		if ( gusOldAssignMerc != 0xFFFF )
+		{
+			if ( IsClient() && MercPtrs[ gusOldAssignMerc ]->bActive )
+				MercPtrs[ gusOldAssignMerc ]->bOldAssignment = gbOldAssign;
+			gusOldAssignMerc = 0xFFFF;
+		}
 		if ( IsClient() && gusTrainAid != 0xFFFF && guiCurrentScreen == MAP_SCREEN )
 		{
 			// "/cmd train": MilitiaMenuBtnCallback's train branch for that merc (its checks, then the co-op hook).
@@ -1516,6 +2036,21 @@ namespace coop
 
 	BOOLEAN MapCmdsChatCommand( const std::string &sText )
 	{
+		// Test aid "/merc <merc>" (both sides): what the strategic kinds hold of its assignment.
+		if ( sText.compare( 0, 6, "/merc " ) == 0 )
+		{
+			SOLDIERTYPE *p = TeamMercByName( sText.substr( 6 ).c_str() );
+			if ( p == NULL )
+				return ShowStatus( "/merc: no such merc." ), TRUE;
+			Log( "%s: /merc %u: assignment %d, old %d, stat %d, facility %d, repairs %d/%d/%d, items from %u (%u), orders %u, healable %d, sector %d,%d,%d, exposed %u, owed %d/%d",
+				IsHost() ? "host" : "client", (UINT16)p->ubID, p->bAssignment, p->bOldAssignment, p->bTrainStat, p->sFacilityTypeOperated,
+				p->flags.fFixingSAMSite, p->flags.fFixingRobot, p->bVehicleUnderRepairID, p->usItemMoveSectorID,
+				( p->usSoldierFlagMask & SOLDIER_MOVEITEM_RESTRICTED ) ? 1 : 0,
+				p->usSoldierFlagMask2 & ( SOLDIER_SNITCHING_OFF | SOLDIER_PREVENT_MISBEHAVIOUR_OFF | SOLDIER_INTERROGATE_ALL ), p->iHealableInjury,
+				p->sSectorX, p->sSectorY, p->bSectorZ, p->ubProfile < NUM_PROFILES ? gMercProfiles[ p->ubProfile ].ubSnitchExposedCooldown : 0,
+				giTotalOwedForFacilityOperationsToday, gfOutstandingFacilityDebt ? 1 : 0 );
+			return TRUE;
+		}
 		if ( sText.compare( 0, 5, "/cmd " ) != 0 )
 			return FALSE;
 		char	zWhat[32] = "", zMerc[64] = "", zArg[32] = "";
@@ -1559,6 +2094,25 @@ namespace coop
 			if ( n < 4 && iA == REPAIR )
 				iD = -1;		// repair of items: no vehicle (RepairMenuBtnCallback's REPAIR_MENU_ITEMS)
 			SendAssign( pSoldier, (INT8)iA, iB, iC, iD );
+			return TRUE;
+		}
+		if ( sWhat == "facility" || sWhat == "interrogate" || sWhat == "snitch" || sWhat == "paydebt" || sWhat == "removeepc" )
+		{
+			sscanf( pRest, "%d %d %d", &iA, &iB, &iC );
+			SendAssign( pSoldier, NO_ASSIGNMENT, iA, iB, iC, sWhat == "facility" ? ASSIGN_FACILITY : sWhat == "interrogate" ? ASSIGN_INTERROGATE :
+				sWhat == "snitch" ? ASSIGN_SNITCH : sWhat == "paydebt" ? ASSIGN_PAY_DEBT : ASSIGN_REMOVE_EPC );
+			return TRUE;
+		}
+		if ( sWhat == "diseaseon" )		// test aid (both sides): the disease system, off in our data's options
+		{
+			gGameExternalOptions.fDisease = gGameExternalOptions.fDiseaseStrategic = TRUE;
+			Log( "%s: /cmd diseaseon: diagnose %d, treat %d, bury %d", IsHost() ? "host" : "client", CanCharacterDiagnoseDisease( pSoldier ),
+				CanCharacterTreatSectorDisease( pSoldier ), CanCharacterBurial( pSoldier ) );
+			return TRUE;
+		}
+		if ( sWhat == "workhere" )
+		{
+			WorkHereAid( pSoldier, pRest );
 			return TRUE;
 		}
 		if ( sWhat == "squad" )

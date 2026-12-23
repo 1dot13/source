@@ -74,8 +74,6 @@ namespace coop
 		}
 		if ( ubOp == SKILL_USE && ubSkill == SKILLS_CREATE_TURNCOAT )
 			return FALSE;		// the box opens here first
-		if ( ubOp == SKILL_USE && ( ubSkill == SKILLS_INTEL_CONCEAL || ubSkill == SKILLS_INTEL_GATHERINTEL ) )
-			return ClientNotYet( "Concealing or gathering intelligence" );
 		if ( SyncHoldsCommand( "CMD_SKILL" ) )
 			return TRUE;
 		if ( ubOp == SKILL_USE && ubSkill == SKILLS_DRAG && sTile == NOWHERE && uiID >= NOBODY )
@@ -212,8 +210,7 @@ namespace coop
 		if ( fOK && ubOp == SKILL_USE )
 		{
 			// The drag and the turncoat skills use the id. The menu gives a tile, or (drag) a soldier or a corpse.
-			if ( ubSkill == SKILLS_INTEL_CONCEAL || ubSkill == SKILLS_INTEL_GATHERINTEL || ubSkill == SKILLS_CREATE_TURNCOAT ||
-				ubSkill == SKILLS_RADIO_ARTILLERY || ubSkill == SKILLS_RADIO_CALLREINFORCEMENTS )
+			if ( ubSkill == SKILLS_CREATE_TURNCOAT || ubSkill == SKILLS_RADIO_ARTILLERY || ubSkill == SKILLS_RADIO_CALLREINFORCEMENTS )
 				fOK = FALSE;
 			else if ( ubSkill == SKILLS_DRAG && !fTile )
 				fOK = uiID < (UINT32)TOTAL_SOLDIERS || ( uiID >= NOBODY && uiID - (UINT32)(UINT16)NOBODY < (UINT32)giNumRottingCorpse && gRottingCorpse[ uiID - NOBODY ].fActivated );
@@ -256,7 +253,11 @@ namespace coop
 		BOOLEAN		fOldMulti = gTacticalStatus.fAtLeastOneGuyOnMultiSelect;
 		gusSelectedSoldier = pSoldier->ubID;
 		gsInterfaceLevel = bLevel;
-		guiCurrentScreen = GAME_SCREEN;		// the host may be on its map screen (background tactical)
+		// Concealing takes the last merc off the sector: the engine then unloads it and goes to the map screen from tactical only,
+		// so it must see the host's own screen.
+		BOOLEAN		fConceal = ubOp == SKILL_USE && ( ubSkill == SKILLS_INTEL_CONCEAL || ubSkill == SKILLS_INTEL_GATHERINTEL );
+		if ( !fConceal )
+			guiCurrentScreen = GAME_SCREEN;		// the host may be on its map screen (background tactical)
 		gTacticalStatus.fAtLeastOneGuyOnMultiSelect = FALSE;
 		ControlApplying( 1 );
 		BOOLEAN fDone = RunOp( pSoldier, ubOp, ubSkill, sTile, uiID, uiSector, bLevel, sWhy );
@@ -265,7 +266,8 @@ namespace coop
 		guiCurrentScreen = uiOldScreen;
 		guiPendingOverrideEvent = uiOldOverride;
 		gsInterfaceLevel = sOldLevel;
-		gusSelectedSoldier = oldSelected;
+		if ( !fConceal || ( gfWorldLoaded && oldSelected != NOBODY && oldSelected->bInSector ) )
+			gusSelectedSoldier = oldSelected;
 		GroupsFlush( "the skill" );
 		return fDone;
 	}

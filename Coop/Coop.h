@@ -714,6 +714,13 @@ namespace coop
 	// From a submenu's leaf (repair, training stat, training workers, militia drill and doctor), after its own check,
 	// before the change: the assignment as SetSoldierAssignment takes it. TRUE: close the menus and return.
 	BOOLEAN AssignmentChoice( SOLDIERTYPE *pSoldier, INT8 bAssignment, INT32 iParam1, INT32 iParam2, INT32 iParam3 );
+	// From FacilityAssignmentMenuBtnCallback, after its checks (work: FAC_...); from the "yes" of the facility debt's box; from
+	// PrisonerMenuBtnCallback (SOLDIER_INTERROGATE_...). TRUE: return (the menus are closed, or the next one opened).
+	BOOLEAN FacilityChoice( SOLDIERTYPE *pSoldier, UINT8 ubType, UINT8 ubWork, INT16 sVehicle );
+	BOOLEAN FacilityDebtPay( SOLDIERTYPE *pSoldier );
+	BOOLEAN InterrogateChoice( SOLDIERTYPE *pSoldier, UINT32 uiFlag );
+	// From SnitchToggleMenuBtnCallback (SNITCH_MENU_TOGGLE_...). TRUE: close the menus and return.
+	BOOLEAN SnitchChoice( SOLDIERTYPE *pSoldier, INT32 iValue );
 	// From SquadMenuBtnCallback, after its cancel branch. TRUE: close the menu and return.
 	BOOLEAN SquadChoice( SOLDIERTYPE *pSoldier, INT8 bSquad );
 	// From MilitiaMenuBtnCallback's train branch, after its checks. Client: the engine's cost box with the price from its

@@ -17,6 +17,7 @@
 #include "types.h"
 #include "BufferMan.h"
 #include "Campaign Types.h"
+#include "Facilities.h"
 #include "Game Clock.h"
 #include "Interface.h"
 #include "LaptopSave.h"
@@ -300,12 +301,16 @@ namespace coop
 	static BOOLEAN MoneyRead( const KEY &/*key*/, GROUP_FIELDS &f, std::vector<UINT8> &/*bytes*/ )
 	{
 		GroupFieldAdd( f, "balance", LaptopSaveInfo.iCurrentBalance, 4 );
+		GroupFieldAdd( f, "facilitiesowed", giTotalOwedForFacilityOperationsToday, 4 );
+		GroupFieldAdd( f, "facilitydebt", gfOutstandingFacilityDebt ? 1 : 0, 1 );
 		return TRUE;
 	}
 
 	static void MoneyWrite( const KEY &/*key*/, const GROUP_FIELDS &f, const UINT8 * /*pBytes*/, UINT32 /*uiLength*/ )
 	{
 		LaptopSaveInfo.iCurrentBalance = f[0].iValue;
+		giTotalOwedForFacilityOperationsToday = f[1].iValue;
+		gfOutstandingFacilityDebt = f[2].iValue ? TRUE : FALSE;
 		fMapScreenBottomDirty = TRUE;
 	}
 
@@ -341,6 +346,7 @@ namespace coop
 	// in the loaded sector, vehicle, previous sector). They agree with the squads and group kinds (AddCharacterToSquad
 	// sets the group id together with the group's player list, Tactical/Squads.cpp:303-305), which come first in each
 	// message (gKinds order).
+	static const UINT32 ORDER_FLAGS = SOLDIER_SNITCHING_OFF | SOLDIER_PREVENT_MISBEHAVIOUR_OFF | SOLDIER_INTERROGATE_ALL;
 	static void MercLeftLoadedSector( SOLDIERTYPE *p );
 	static BOOLEAN MercRead( const KEY &key, GROUP_FIELDS &f, std::vector<UINT8> &/*bytes*/ )
 	{
@@ -386,6 +392,13 @@ namespace coop
 		GroupFieldAdd( f, "vehicleid", p->iVehicleId, 4 );
 		GroupFieldAdd( f, "vehicle", p->bVehicleID, 1 );
 		GroupFieldAdd( f, "prevsector", p->ubPrevSectorID, 2 );
+		GroupFieldAdd( f, "healable", p->iHealableInjury, 4 );
+		GroupFieldAdd( f, "fixsam", p->flags.fFixingSAMSite, 1 );
+		GroupFieldAdd( f, "fixrobot", p->flags.fFixingRobot, 1 );
+		GroupFieldAdd( f, "fixvehicle", p->bVehicleUnderRepairID, 1 );
+		GroupFieldAdd( f, "itemsfrom", p->usItemMoveSectorID, 2 );
+		GroupFieldAdd( f, "nomilitiagear", ( p->usSoldierFlagMask & SOLDIER_MOVEITEM_RESTRICTED ) ? 1 : 0, 1 );
+		GroupFieldAdd( f, "orders", (INT32)( p->usSoldierFlagMask2 & ORDER_FLAGS ), 4 );
 		return TRUE;
 	}
 
@@ -434,6 +447,16 @@ namespace coop
 		p->iVehicleId = f[i++].iValue;
 		p->bVehicleID = (INT8)f[i++].iValue;
 		p->ubPrevSectorID = (UINT8)f[i++].iValue;
+		p->iHealableInjury = f[i++].iValue;
+		p->flags.fFixingSAMSite = (UINT8)f[i++].iValue;
+		p->flags.fFixingRobot = (UINT8)f[i++].iValue;
+		p->bVehicleUnderRepairID = (INT8)f[i++].iValue;
+		p->usItemMoveSectorID = (UINT8)f[i++].iValue;
+		if ( f[i++].iValue )
+			p->usSoldierFlagMask |= SOLDIER_MOVEITEM_RESTRICTED;
+		else
+			p->usSoldierFlagMask &= ~SOLDIER_MOVEITEM_RESTRICTED;
+		p->usSoldierFlagMask2 = ( p->usSoldierFlagMask2 & ~ORDER_FLAGS ) | ( (UINT32)f[i++].iValue & ORDER_FLAGS );
 		if ( !iInSector && p->bInSector )
 			MercLeftLoadedSector( p );
 		else if ( iInSector && !p->bInSector )
@@ -1574,6 +1597,7 @@ namespace coop
 			GroupFieldAdd( f, "hatedtime", m.bHatedTime[i], 1 );
 		GroupFieldAdd( f, "learnlike", m.bLearnToLikeCount, 1 );
 		GroupFieldAdd( f, "learnhate", m.bLearnToHateCount, 1 );
+		GroupFieldAdd( f, "snitchexposed", m.ubSnitchExposedCooldown, 2 );
 		return TRUE;
 	}
 
@@ -1600,6 +1624,7 @@ namespace coop
 			m.bHatedTime[i] = (INT8)c.Next();
 		m.bLearnToLikeCount = (INT8)c.Next();
 		m.bLearnToHateCount = (INT8)c.Next();
+		m.ubSnitchExposedCooldown = (UINT8)c.Next();
 	}
 
 	// The personnel page's departed lists (dead, left, other): HireMerc takes a merc off them
