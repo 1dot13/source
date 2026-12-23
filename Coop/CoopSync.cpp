@@ -1378,8 +1378,9 @@ namespace coop
 				break;
 
 			case GAME_SCREEN:
-				// lines the host skipped are heard to their end here first; the host's load hold waits.
-				if ( TalkClientLinesLeft() )
+				// lines the host skipped are heard to their end here first; the host's load hold waits. Not with my
+				// placement screen open: nobody talks under it (CoopQuotes.cpp keeps the lines for after the load).
+				if ( !gfTacticalPlacementGUIActive && TalkClientLinesLeft() )
 					ClientLoadWait( "after the last lines" );
 				else
 					ClientStartFade();

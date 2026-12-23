@@ -10,6 +10,7 @@
 #include "types.h"
 #include "Animation Control.h"
 #include "Interface.h"
+#include "Dialogue Control.h"
 #include "Isometric Utils.h"
 #include "Items.h"
 #include "Map Information.h"
@@ -59,7 +60,7 @@ extern UINT32 guiLastTacticalRealTime;		// Strategic/Strategic Turns.cpp (no hea
 // save and the next check. A new sector starts them over without sending (a client gets a new sector by sync).
 //
 // Chat test aids (host): "/pose <soldier> <direction 0-7> <stand|crouch|prone>", "/noise <x> <y> [volume]",
-// "/remove <soldier>" (not a player merc).
+// "/remove <soldier>" (not a player merc), "/quote <soldier> <quote>" (a merc says that line).
 
 #define PRESENCE_INTERVAL		100		// ms
 
@@ -789,6 +790,19 @@ namespace coop
 		ShowStatus( "/item: soldier %d slot %d now item %d.", iID, iSlot, iItem );
 	}
 
+	static void HostQuote( const std::string &sArgs )
+	{
+		INT32		iID = -1, iQuote = -1;
+		SOLDIERTYPE	*pSoldier;
+
+		if ( sscanf( sArgs.c_str(), "%d %d", &iID, &iQuote ) != 2 || ( pSoldier = ChatSoldier( iID ) ) == NULL || pSoldier->bTeam != OUR_TEAM || iQuote < 0 )
+		{
+			ShowStatus( "Usage: /quote <soldier> <quote> (a player merc)" );
+			return;
+		}
+		ShowStatus( "/quote: soldier %d quote %d: %s.", iID, iQuote, TacticalCharacterDialogue( pSoldier, (UINT16)iQuote ) ? "queued" : "not queued" );
+	}
+
 	BOOLEAN SoldiersChatCommand( const std::string &sText )
 	{
 		static const struct { const char *pName; void (*pfnRun)( const std::string & ); } commands[] =
@@ -797,6 +811,7 @@ namespace coop
 			{ "/noise", HostNoise },
 			{ "/remove", HostRemove },
 			{ "/item", HostItem },
+			{ "/quote", HostQuote },
 		};
 
 		for ( size_t i = 0; i < sizeof(commands) / sizeof(commands[0]); i++ )

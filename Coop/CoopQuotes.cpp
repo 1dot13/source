@@ -14,6 +14,7 @@
 #include "Overhead.h"
 #include "Soldier Control.h"
 #include "Soldier Profile.h"
+#include "Tactical Placement GUI.h"
 #include "worlddef.h"
 
 // Merc quotes and battle sounds from the host.
@@ -351,8 +352,23 @@ namespace coop
 		gQuotes.clear();
 	}
 
+	// Client: lines that came while my merc placement screen was open. The game screen runs no dialogue then, and the load
+	// that ends the placement empties the queue: they are said after it.
+	static std::vector< std::vector<UINT8> >	gHeldLines;
+
 	void QuotesUpdate()
 	{
+		if ( IsClient() && !gHeldLines.empty() && !gfTacticalPlacementGUIActive && !SyncClientBusy() )
+		{
+			std::vector< std::vector<UINT8> > lines;
+			lines.swap( gHeldLines );
+			Log( "client: %u line(s) held during the placement: now", (UINT32)lines.size() );
+			for ( size_t i = 0; i < lines.size(); i++ )
+			{
+				CoopReader msg( lines[i] );
+				QuotesClientApply( msg );
+			}
+		}
 		if ( IsHost() )
 			HostSendQuotes();
 		else if ( IsClient() && !gSpeaking.empty() )
@@ -380,6 +396,7 @@ namespace coop
 		guiAllow = 0;
 		gfApplyingSound = FALSE;
 		gSpeaking.clear();
+		gHeldLines.clear();
 	}
 
 	////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -451,8 +468,29 @@ namespace coop
 			fPlayed ? "played" : fHeld ? "held (merc talks)" : "not played" );
 	}
 
+	// A line, or a battle sound that is a dialogue item (kind 1), while my placement screen is open.
+	static BOOLEAN ClientHoldsLine( CoopReader &msg )
+	{
+		if ( !gfTacticalPlacementGUIActive || ( msg.Type() != COOP_MSG_QUOTE && msg.Type() != COOP_MSG_BATTLE_SOUND ) )
+			return FALSE;
+		if ( msg.Type() == COOP_MSG_BATTLE_SOUND )
+		{
+			CoopReader peek( msg.Data() );
+			peek.U16();
+			peek.U32();
+			peek.U8();
+			if ( peek.U8() != 1 )
+				return FALSE;
+		}
+		Log( "client: seq %u line held: my placement screen is open", msg.Seq() );
+		gHeldLines.push_back( msg.Data() );
+		return TRUE;
+	}
+
 	BOOLEAN QuotesClientApply( CoopReader &msg )
 	{
+		if ( ClientHoldsLine( msg ) )
+			return TRUE;
 		if ( msg.Type() == COOP_MSG_BATTLE_SOUND )
 		{
 			ClientApplyBattleSound( msg );
