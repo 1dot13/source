@@ -1272,6 +1272,9 @@ BOOLEAN LoadCurrentSectorsInformationFromTempItemsFile()
 {
 	BOOLEAN fUsedTempFile = FALSE;
 
+	// A cutscene map can be discarded without going through the save path.
+	gfWasInMeanwhile = FALSE;
+
 	//
 	// Load in the sectors ITems
 	//
@@ -1676,6 +1679,7 @@ BOOLEAN RetrieveTempFileFromSavedGameBuffer(CHAR8** ppBuffer, UINT32 uiType, INT
 //Deletes the Temp map Directory
 BOOLEAN InitTacticalSave( BOOLEAN fCreateTempDir )
 {
+	gfWasInMeanwhile = FALSE;
 	EraseDirectory( MAPS_DIR );
 	if( fCreateTempDir )
 	{
