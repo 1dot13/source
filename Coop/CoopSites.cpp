@@ -132,7 +132,8 @@ namespace coop
 	BOOLEAN SitesCmdIs( UINT16 usType )
 	{
 		return usType == COOP_MSG_CMD_MERC_ACCOUNT || usType == COOP_MSG_CMD_BOBBYR_ORDER || usType == COOP_MSG_CMD_INSURANCE ||
-			usType == COOP_MSG_CMD_FLOWERS || usType == COOP_MSG_CMD_AIM_CALL || usType == COOP_MSG_CMD_WEBSITE;
+			usType == COOP_MSG_CMD_FLOWERS || usType == COOP_MSG_CMD_AIM_CALL || usType == COOP_MSG_CMD_WEBSITE ||
+			usType == COOP_MSG_CMD_MILITIA_MAP;
 	}
 
 	static INT32 ProfileByName( const char *pName )
@@ -817,6 +818,7 @@ namespace coop
 			case COOP_MSG_CMD_FLOWERS:		return HostFlowers( msg, sText );
 			case COOP_MSG_CMD_AIM_CALL:		return HostAimCall( msg, sText );
 			case COOP_MSG_CMD_WEBSITE:		return WebSitesHostRun( ubPlayer, msg, sText );
+			case COOP_MSG_CMD_MILITIA_MAP:	return MilitiaMapHostRun( ubPlayer, msg, sText );
 		}
 		sText = "Unknown order.";
 		return FALSE;
@@ -872,7 +874,7 @@ namespace coop
 
 	BOOLEAN SitesChatCommand( const std::string &sText )
 	{
-		if ( WebSitesChatCommand( sText ) )
+		if ( MilitiaMapChatCommand( sText ) || WebSitesChatCommand( sText ) )
 			return TRUE;
 		if ( sText == "/merchirable" )
 		{

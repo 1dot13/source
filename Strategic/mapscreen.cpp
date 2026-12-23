@@ -10990,6 +10990,7 @@ void AbortMovementPlottingMode( void )
 	SetSelectedDestChar( -1 );
 	fPlotForHelicopter = FALSE;
 	
+	if ( fPlotForMilitia && coop::MilitiaPlotAborted( ) ) fPlotForMilitia = FALSE; // coop: the host dissolves the group
 	if ( fPlotForMilitia )
 	{
 		if ( gMilitiaPath[gMilitiaGroupId].sGroupid > -1 )
@@ -13401,6 +13402,8 @@ BOOLEAN CheckIfClickOnLastSectorInPath( INT16 sX, INT16 sY )
 		// helicopter route confirmed
 		if ( gMilitiaPath[gMilitiaGroupId].sGroupid > -1 && CALCULATE_STRATEGIC_INDEX(sX, sY) == GetLastSectorOfMilitiaPath( ) )
 		{
+			if ( coop::MilitiaRouteConfirm( ) ) { EndConfirmMapMoveMode( ); return( TRUE ); } // coop: a client's route goes to the host
+
 			// rebuild waypoints
 			ppMovePath = &( gMilitiaPath[gMilitiaGroupId].path );
 
@@ -16516,6 +16519,7 @@ void DestinationPlottingCompleted( void )
 	SetSelectedDestChar( -1 );
 	giDestHighLine = -1;
 	
+	if ( fPlotForMilitia && coop::MilitiaPlotCompleted( ) ) fPlotForMilitia = FALSE; // coop: the group is the host's
 	// Flugente: add militia from the starting sector to the group
 	if ( fPlotForMilitia )
 	{
@@ -16558,7 +16562,6 @@ void DestinationPlottingCompleted( void )
 
 void HandleMilitiaRedistributionClick( void )
 {
-	if ( coop::ClientNotYet( "Moving militia" ) ) return; // coop: not a command yet
 	INT8 bTownId;
 	//BOOLEAN fTownStillHidden;
 	CHAR16 sString[ 128 ];
@@ -17545,7 +17548,6 @@ void HandleWhenPlayerHasNoMercsAndNoLaptop()
 // Flugente: militia movement
 BOOLEAN RequestGiveMilitiaNewDestination( void )
 {
-	if ( coop::ClientNotYet( "A militia route" ) ) return( FALSE ); // coop: not a command yet
 	// are we even allowed to give militia orders in this sector?
 	if ( !CanGiveStrategicMilitiaMoveOrder( sSelMapX, sSelMapY ) )
 	{
@@ -17553,6 +17555,8 @@ BOOLEAN RequestGiveMilitiaNewDestination( void )
 
 		return FALSE;
 	}
+
+	if ( coop::MilitiaPlotOpen( sSelMapX, sSelMapY ) ) return FALSE; // coop: the host makes the group, the drawing starts when it is here
 
 	// if there are no more static militia in this sector, but a group is, select the last group
 	BOOLEAN fGroupAlreadyExists = FALSE;
@@ -17562,6 +17566,8 @@ BOOLEAN RequestGiveMilitiaNewDestination( void )
 		if ( GetLastMilitiaGroupInSector( sSelMapX, sSelMapY, groupid ) )
 		{
 			INT16 internalslot = GetMilitiaPathSlot( groupid );
+
+			if ( coop::MilitiaGroupInUse( groupid ) ) return FALSE; // coop: a client draws for it
 
 			if ( internalslot > -1 )
 			{

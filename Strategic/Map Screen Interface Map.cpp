@@ -2143,6 +2143,7 @@ void CancelPathForGroup( GROUP *pGroup )
 
 void CancelPathForMilitiaGroup( UINT8 uGroupId )
 {
+	if ( coop::MilitiaRouteCancel( uGroupId ) ) return; // coop: a client's cancel goes to the host
 	// we're clearing everything beyond the *current* sector, that's quite different.  Since we're basically cancelling
 	// his movement completely, we must also make sure his next X,Y are changed and he officially "returns" to his sector
 	INT16 militiapathslot = GetMilitiaPathSlot( uGroupId );
@@ -5379,6 +5380,8 @@ void CreateDestroyMilitiaPopUPRegions( void )
 		CreateMilitiaPanelBottomButton( );
 		
 		gfMilitiaPopupCreated = TRUE;
+
+		coop::MilitiaBoxOpened( sSelectedMilitiaTown ); // coop: a client plans on its own copy
 	}
 	else if( gfMilitiaPopupCreated  && ( !fShowMilitia || !sSelectedMilitiaTown ) )
 	{
@@ -5394,6 +5397,8 @@ void CreateDestroyMilitiaPopUPRegions( void )
 		DeleteMilitiaPanelBottomButton( );
 
 		gfMilitiaPopupCreated = FALSE;
+
+		coop::MilitiaBoxClosed( ); // coop: a client's plan goes to the host
 	}
 }
 
@@ -7747,6 +7752,8 @@ void MilitiaDisbandYesNoBoxCallback( UINT8 bExitValue )
 	// yes
 	if( bExitValue == MSG_BOX_RETURN_YES )
 	{
+		if ( coop::MilitiaBoxDisband( ) ) return; // coop: with a client's plan to the host
+
 		if( sSelectedMilitiaTown != BLANK_SECTOR )
 		{
 			// HEADROCK HAM 3.6: Adjust loyalty based on how many militia were disbanded, compared to
@@ -8018,6 +8025,8 @@ void MilitiaGroupBoxRegionClickCallback( MOUSE_REGION *pRegion, INT32 iReason )
 	{
 		UINT8 usValue = (UINT8)MSYS_GetRegionUserData( pRegion, 0 );
 
+		if ( coop::MilitiaGroupInUse( usValue ) ) return; // coop: a client draws for it
+
 		INT16 slot = GetMilitiaPathSlot( usValue );
 
 		if ( slot > -1 )
@@ -8034,7 +8043,6 @@ void MilitiaGroupBoxRegionClickCallback( MOUSE_REGION *pRegion, INT32 iReason )
 
 void MilitiaGroupBoxButtonCallback( GUI_BUTTON *btn, INT32 reason )
 {
-	if ( coop::ClientNotYet( "Changing a militia group" ) ) return; // coop: not a command yet
 	if ( reason & MSYS_CALLBACK_REASON_LBUTTON_DWN )
 	/*{
 		btn->uiFlags |= (BUTTON_CLICKED_ON);
@@ -8052,6 +8060,8 @@ void MilitiaGroupBoxButtonCallback( GUI_BUTTON *btn, INT32 reason )
 				UINT8 id = (UINT8)btn->UserData[0];
 
 				UINT8 militiatype = id / 2;
+
+				if ( coop::MilitiaGroupMen( pGroup->ubGroupID, militiatype, !( id % 2 ) ) ) return; // coop: a client's click goes to the host
 
 				// for now, always alter by 1
 				UINT16 howmany = 1;

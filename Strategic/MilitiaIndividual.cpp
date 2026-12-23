@@ -1248,6 +1248,7 @@ UINT32 GetDailyUpkeep_IndividualMilitia( UINT32& arNumGreen, UINT32& arNumRegula
 // if the player repositions militia in a town in strategic, we need to reposition militia as well
 void PickIndividualMilitia( UINT8 aSector, UINT8 ubType, UINT16 aNumber )
 {
+	if ( coop::ClientSkipsHostLogicAt( "PickIndividualMilitia" ) ) return; // coop: the host's records are mirrored
 	std::vector<MILITIA>::iterator itend = gIndividualMilitiaVector.end( );
 	for ( std::vector<MILITIA>::iterator it = gIndividualMilitiaVector.begin( ); it != itend; ++it )
 	{
@@ -1284,6 +1285,7 @@ void PickIndividualMilitia( UINT8 aSector, UINT8 ubType, UINT16 aNumber )
 
 void DropIndividualMilitia( UINT8 aSector, UINT8 ubType, UINT16 aNumber )
 {
+	if ( coop::ClientSkipsHostLogicAt( "DropIndividualMilitia" ) ) return; // coop: the host's records are mirrored
 	std::vector<MILITIA>::iterator itend = gIndividualMilitiaVector.end( );
 	for ( std::vector<MILITIA>::iterator it = gIndividualMilitiaVector.begin( ); it != itend; ++it )
 	{

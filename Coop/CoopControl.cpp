@@ -2509,6 +2509,7 @@ namespace coop
 						ClientOwnAttackEnds( "refused" );
 				}
 				ItemCmdsClientResult( usCmd, usID, ubDone == CMD_DONE );		// a refused pickup unlocks the UI
+				MilitiaMapClientResult( usCmd, ubDone == CMD_DONE );
 				LaptopClientResult( usCmd, usID, ubDone == CMD_DONE );		// a refused hire puts the profile's gear back
 				if ( !sText.empty() )
 					ShowStatus( "%s", sText.c_str() );
@@ -2520,6 +2521,10 @@ namespace coop
 				}
 				break;
 			}
+
+			case COOP_MSG_MILITIA_PLOT:		// at once: the group is waited for
+				MilitiaMapClientPlot( msg );
+				break;
 
 			case COOP_MSG_WORLD_BOX:		// at once, as NOTICE (a box of the moment; the host is paused by its own)
 			case COOP_MSG_WORLD_BOX_CLOSE:

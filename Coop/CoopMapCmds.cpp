@@ -1221,6 +1221,18 @@ namespace coop
 	////////////////////////////////////////////////////////////////////////////////////////////////////////
 	// Host: running the commands
 
+	// One step of a route as the strategic path finder accepts it (see HostRoute).
+	BOOLEAN MapCmdsRouteStep( UINT16 usFrom, UINT16 usTo, UINT8 ubGroup )
+	{
+		INT32 iFrom = usFrom, iTo = usTo, iDelta = iTo - iFrom;
+		INT16 sX = (INT16)( iTo % MAP_WORLD_X ), sY = (INT16)( iTo / MAP_WORLD_X );
+		UINT8 ubDir = iDelta == -MAP_WORLD_X ? 0 : iDelta == 1 ? 1 : iDelta == MAP_WORLD_X ? 2 : iDelta == -1 ? 3 : 4;
+		return ubDir < 4 && sX > 0 && sX < MAP_WORLD_X - 1 && sY > 0 && sY < MAP_WORLD_X - 1 &&
+			IsTheCursorAllowedToHighLightThisSector( sX, sY ) &&
+			SectorInfo[ SECTOR( sX, sY ) ].ubTraversability[ THROUGH_STRATEGIC_MOVE ] != GROUNDBARRIER &&
+			GetTravelTimeForGroup( (UINT8)SECTOR( iFrom % MAP_WORLD_X, iFrom / MAP_WORLD_X ), ubDir, ubGroup ) != (INT32)0xffffffff;
+	}
+
 	static BOOLEAN HostRoute( UINT8 ubPlayer, SOLDIERTYPE *pSoldier, CoopReader &msg, BOOLEAN fCancel, std::string &sText )
 	{
 		NODES had, plotted;
@@ -1312,17 +1324,9 @@ namespace coop
 		}
 		for ( size_t i = 1; i < plotted.size(); i++ )
 		{
-			INT32 iFrom = plotted[ i - 1 ], iTo = plotted[i], iDelta = iTo - iFrom;
-			INT16 sX = (INT16)( iTo % MAP_WORLD_X ), sY = (INT16)( iTo / MAP_WORLD_X );
-			UINT8 ubDir = iDelta == -MAP_WORLD_X ? 0 : iDelta == 1 ? 1 : iDelta == MAP_WORLD_X ? 2 : iDelta == -1 ? 3 : 4;
-			BOOLEAN fOk = ubDir < 4 && sX > 0 && sX < MAP_WORLD_X - 1 && sY > 0 && sY < MAP_WORLD_X - 1 &&
-				IsTheCursorAllowedToHighLightThisSector( sX, sY ) &&
-				SectorInfo[ SECTOR( sX, sY ) ].ubTraversability[ THROUGH_STRATEGIC_MOVE ] != GROUNDBARRIER;
-			if ( fOk )
-				fOk = GetTravelTimeForGroup( (UINT8)SECTOR( iFrom % MAP_WORLD_X, iFrom / MAP_WORLD_X ), ubDir, ubGroup ) != (INT32)0xffffffff;
-			if ( !fOk )
+			if ( !MapCmdsRouteStep( plotted[ i - 1 ], plotted[i], ubGroup ) )
 			{
-				sText = Name( pSoldier ) + "'s group cannot go from " + SectorOf( (UINT16)iFrom ) + " to " + SectorOf( (UINT16)iTo ) + ".";
+				sText = Name( pSoldier ) + "'s group cannot go from " + SectorOf( plotted[ i - 1 ] ) + " to " + SectorOf( plotted[i] ) + ".";
 				return FALSE;
 			}
 		}

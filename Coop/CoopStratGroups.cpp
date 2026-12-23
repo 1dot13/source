@@ -160,7 +160,8 @@ namespace coop
 		KIND_LUAFACTS,		// the Lua scripts' own facts (factories and others)
 		KIND_PMC,
 		KIND_MILITIA,		// individual militia records
-		KIND_LAST = KIND_MILITIA,
+		KIND_MILPATH,		// the militia groups' routes (gMilitiaPath)
+		KIND_LAST = KIND_MILPATH,
 	};
 	#define CAMPAIGN_TOTALS_KEY	0xFFFFFFFF	// campaign kind: the totals; the incidents have their index
 	#define MAX_RECORDS			100000		// sanity limit for incidents and militia records
@@ -514,6 +515,7 @@ namespace coop
 			return FALSE;
 		SECTORINFO sector = SectorInfo[ key.first ];
 		sector.uiFlags &= ~SECTOR_LOCAL_FLAGS;
+		MilitiaBoxGarrisonRead( key.first, sector.ubNumberOfCivsAtLevel );		// this client's open militia box
 		bytes.resize( sizeof(SECTORINFO) + sizeof(StrategicMapElement) );
 		memcpy( &bytes[0], &sector, sizeof(SECTORINFO) );
 		memcpy( &bytes[ sizeof(SECTORINFO) ], &MapEntry( key.first ), sizeof(StrategicMapElement) );
@@ -523,7 +525,10 @@ namespace coop
 	static void SectorWrite( const KEY &key, const GROUP_FIELDS &/*f*/, const UINT8 *pBytes, UINT32 /*uiLength*/ )
 	{
 		UINT32 uiOwn = SectorInfo[ key.first ].uiFlags & SECTOR_LOCAL_FLAGS;
+		UINT16 ausPlanned[ MAX_MILITIA_LEVELS ];
+		memcpy( ausPlanned, SectorInfo[ key.first ].ubNumberOfCivsAtLevel, sizeof(ausPlanned) );
 		memcpy( &SectorInfo[ key.first ], pBytes, sizeof(SECTORINFO) );
+		MilitiaBoxGarrisonWritten( key.first, ausPlanned );
 		SectorInfo[ key.first ].uiFlags = ( SectorInfo[ key.first ].uiFlags & ~SECTOR_LOCAL_FLAGS ) | uiOwn;
 		memcpy( &MapEntry( key.first ), pBytes + sizeof(SECTORINFO), sizeof(StrategicMapElement) );
 		fMapPanelDirty = TRUE;
@@ -1383,6 +1388,7 @@ namespace coop
 		}
 	}
 
+	static void PathFields( PathStPtr pHead, GROUP_FIELDS &f );
 	static BOOLEAN PathRead( const KEY &key, GROUP_FIELDS &f, std::vector<UINT8> &/*bytes*/ )
 	{
 		PathStPtr *ppPath = PathSlot( key );
@@ -1391,6 +1397,12 @@ namespace coop
 		PathStPtr pHead = *ppPath;
 		while ( pHead != NULL && pHead->pPrev != NULL )		// the head, without moving the engine's pointer
 			pHead = pHead->pPrev;
+		PathFields( pHead, f );
+		return TRUE;
+	}
+
+	static void PathFields( PathStPtr pHead, GROUP_FIELDS &f )
+	{
 		UINT32 uiNodes = 0;
 		for ( PathStPtr pNode = pHead; pNode != NULL; pNode = pNode->pNext )
 			uiNodes++;
@@ -1401,7 +1413,6 @@ namespace coop
 			GroupFieldAdd( f, "eta", (INT32)pNode->uiEta, 4 );
 			GroupFieldAdd( f, "speed", pNode->fSpeed, 1 );
 		}
-		return TRUE;
 	}
 
 	static BOOLEAN PathShape( const UINT8 *pData, UINT32 uiLength, GROUP_FIELDS &f )
@@ -1420,13 +1431,21 @@ namespace coop
 
 	// The old list freed with ClearStrategicPathList( head, -1 ) (Strategic Pathing.cpp:854: -1 leaves the group's
 	// waypoints alone; those come with the group kind), the host's nodes built in order.
+	static void PathBuild( PathStPtr *ppPath, FIELD_CURSOR &c );
 	static void PathWrite( const KEY &key, const GROUP_FIELDS &f, const UINT8 * /*pBytes*/, UINT32 /*uiLength*/ )
 	{
 		PathStPtr *ppPath = PathSlot( key );
 		if ( ppPath == NULL )
 			return;
-		*ppPath = ClearStrategicPathList( MoveToBeginningOfPathList( *ppPath ), -1 );
 		FIELD_CURSOR	c( f );
+		PathBuild( ppPath, c );
+		if ( key.first < PATH_VEHICLE_KEY )
+			MapCmdsClientPathApplied( (UINT16)key.first );		// the host's path while this player plots
+	}
+
+	static void PathBuild( PathStPtr *ppPath, FIELD_CURSOR &c )
+	{
+		*ppPath = ClearStrategicPathList( MoveToBeginningOfPathList( *ppPath ), -1 );
 		UINT32			uiNodes = (UINT16)c.Next();
 		PathStPtr		pLast = NULL;
 		for ( UINT32 i = 0; i < uiNodes; i++ )
@@ -1446,8 +1465,52 @@ namespace coop
 		}
 		fMapPanelDirty = TRUE;
 		fTeamPanelDirty = TRUE;
-		if ( key.first < PATH_VEHICLE_KEY )
-			MapCmdsClientPathApplied( (UINT16)key.first );		// the host's path while this player plots
+	}
+
+	// The militia groups' routes: gMilitiaPath, key: the slot. A slot whose group is gone, or is no militia group any more, is empty
+	// (the engine leaves both the old id and the old path in it). While this client draws a route, the host's path is kept aside
+	// (MilitiaPathOfSlot).
+	static void MilPathKeys( std::vector<KEY> &keys )
+	{
+		for ( UINT32 i = 0; i < MILITIA_PATROLS_MAX; i++ )
+			keys.push_back( KEY( i, 0 ) );
+	}
+
+	static BOOLEAN MilPathRead( const KEY &key, GROUP_FIELDS &f, std::vector<UINT8> &/*bytes*/ )
+	{
+		if ( key.first >= MILITIA_PATROLS_MAX )
+			return FALSE;
+		INT16 sGroup = gMilitiaPath[ key.first ].sGroupid;
+		GROUP *pGroup = sGroup > 0 && sGroup <= 255 ? GetGroup( (UINT8)sGroup ) : NULL;
+		BOOLEAN fUsed = pGroup != NULL && pGroup->usGroupTeam == MILITIA_TEAM;
+		GroupFieldAdd( f, "group", fUsed ? sGroup : -1, 2 );
+		PathFields( fUsed ? MoveToBeginningOfPathList( *MilitiaPathOfSlot( (INT32)key.first ) ) : NULL, f );
+		return TRUE;
+	}
+
+	static BOOLEAN MilPathShape( const UINT8 *pData, UINT32 uiLength, GROUP_FIELDS &f )
+	{
+		f.clear();
+		GROUP_FIELDS count;
+		GroupFieldAdd( count, "group", 0, 2 );
+		GroupFieldAdd( count, "nodes", 0, 2 );
+		if ( !ReadPrefix( count, pData, uiLength ) )
+			return FALSE;
+		UINT32 uiNodes = (UINT16)count[1].iValue;
+		if ( uiNodes > MAX_PATH_NODES )
+			return FALSE;
+		GroupFieldAdd( f, "group", 0, 2 );
+		PathTemplate( uiNodes, f );
+		return TRUE;
+	}
+
+	static void MilPathWrite( const KEY &key, const GROUP_FIELDS &f, const UINT8 * /*pBytes*/, UINT32 /*uiLength*/ )
+	{
+		if ( key.first >= MILITIA_PATROLS_MAX )
+			return;
+		FIELD_CURSOR c( f );
+		gMilitiaPath[ key.first ].sGroupid = (INT16)c.Next();
+		PathBuild( MilitiaPathOfSlot( (INT32)key.first ), c );
 	}
 
 	////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -2344,6 +2407,7 @@ namespace coop
 		{ KIND_MERC,	"merc",		TRUE,	MercKeys,	MercRead,	MercWrite,		NULL,			NULL,			FALSE },
 		{ KIND_VEHICLE,	"vehicle",	TRUE,	VehicleKeys,	VehicleRead,	VehicleWrite,	VehicleShape,	NULL,			TRUE },
 		{ KIND_PATH,	"path",		TRUE,	PathKeys,	PathRead,	PathWrite,		PathShape,		NULL,			FALSE },
+		{ KIND_MILPATH,	"milpath",	TRUE,	MilPathKeys,	MilPathRead,	MilPathWrite,	MilPathShape,	NULL,		FALSE },
 		{ KIND_SECTOR,	"sector",	FALSE,	SectorKeys,	SectorRead,	SectorWrite,	NULL,			NULL,			FALSE },
 		{ KIND_UNDERGROUND, "underground", FALSE, UndergroundKeys, UndergroundRead, UndergroundWrite, NULL,	NULL,			FALSE },
 		{ KIND_HELI,	"heli",		TRUE,	OneKey,		HeliRead,	HeliWrite,		NULL,			NULL,			FALSE },
@@ -2382,7 +2446,7 @@ namespace coop
 		zText[0] = '\0';
 		if ( kind.ubID == KIND_PATH && key.first >= PATH_VEHICLE_KEY )
 			_snprintf( zText, sizeof(zText), " vehicle %u", key.first - PATH_VEHICLE_KEY );
-		else if ( kind.ubID == KIND_GROUP )
+		else if ( kind.ubID == KIND_GROUP || kind.ubID == KIND_MILPATH )
 			_snprintf( zText, sizeof(zText), " %u", key.first );
 		else if ( kind.ubID == KIND_MERC || kind.ubID == KIND_PATH )
 		{

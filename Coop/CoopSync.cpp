@@ -1176,6 +1176,8 @@ namespace coop
 		if ( fLoaded )
 			TalkClientSyncLoaded();		// my panel closes; the host sends OPEN again
 		if ( fLoaded )
+			MilitiaMapClientSyncLoaded();
+		if ( fLoaded )
 			ShopClientSyncLoaded();
 		UINT64	uiHash = 0;
 		std::string sSummary = fLoaded ? StateSummary( uiHash ) : std::string( "load failed" );
