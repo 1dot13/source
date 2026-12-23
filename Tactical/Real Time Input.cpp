@@ -224,7 +224,10 @@ void	QueryRTLeftButton( UINT32 *puiNewEvent )
 										{
 											pSoldier->sStartGridNo = usMapPos;
 											ResetBurstLocations( );
-											pSoldier->bDoAutofire = 6;
+											// A zero autofire count lets the weapon determine its fixed burst size.
+											const bool autofire = pSoldier->bWeaponMode == WM_AUTOFIRE ||
+												pSoldier->bWeaponMode == WM_ATTACHED_GL_AUTO || pSoldier->bWeaponMode == WM_ATTACHED_UB_AUTO;
+											pSoldier->bDoAutofire = autofire ? 6 : 0;
 											*puiNewEvent = A_CHANGE_TO_CONFIM_ACTION;
 										}
 										else
