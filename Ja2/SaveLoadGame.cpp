@@ -6423,10 +6423,12 @@ BOOLEAN LoadSavedGame( int ubSavedGameID )
 			//Load the sector
 			SetCurrentWorldSector( sLoadSectorX, sLoadSectorY, bLoadSectorZ );
 		}
+		else coop::SectorLoadStarts( 0, 0, -1 ); // coop: no sector to load: the clients get the game all the same
 	}
 	else
 	{ //By clearing these values, we can avoid "in sector" checks -- at least, that's the theory.
 		gWorldSectorX = gWorldSectorY = 0;
+		coop::SectorLoadStarts( 0, 0, -1 ); // coop: no sector to load: the clients get the game all the same
 
 		//Since there is no 
 		if( SaveGameHeader.sSectorX == -1 || SaveGameHeader.sSectorY == -1 || SaveGameHeader.bSectorZ == -1 )

@@ -240,6 +240,12 @@ namespace coop
 		GroupFieldAdd( f, "locked", gfLockPauseState, 1, GROUP_FIELD_NOHASH );
 		// not in the save. Nobody: -1 (1-byte fields are read back signed, CoopGroups.cpp ReadFields).
 		GroupFieldAdd( f, "pausedby", TimePausedBy() == TIME_NOBODY ? -1 : (INT32)TimePausedBy(), 1 );
+		// The map's battle mark: a client's panel sets it, but what clears it (autoresolve, retreat, the battle's end) runs on the
+		// host only. COMBAT carries it too, but only with a sector loaded.
+		GroupFieldAdd( f, "battlemark", gfBlitBattleSectorLocator ? 1 : 0, 1 );
+		GroupFieldAdd( f, "markx", gfBlitBattleSectorLocator ? gubPBSectorX : 0, 1 );
+		GroupFieldAdd( f, "marky", gfBlitBattleSectorLocator ? gubPBSectorY : 0, 1 );
+		GroupFieldAdd( f, "markz", gfBlitBattleSectorLocator ? gubPBSectorZ : 0, 1 );
 		return TRUE;
 	}
 
@@ -251,6 +257,19 @@ namespace coop
 		gfGamePaused = f[3].iValue ? TRUE : FALSE;
 		gfPauseDueToPlayerGamePause = f[4].iValue ? TRUE : FALSE;
 		TimeSetPausedBy( f[6].iValue < 0 ? TIME_NOBODY : (UINT8)f[6].iValue );
+		BOOLEAN fMark = f[7].iValue ? TRUE : FALSE;
+		if ( ( gfBlitBattleSectorLocator ? TRUE : FALSE ) != fMark )
+		{
+			Log( "client: battle mark %s", fMark ? "on" : "off" );
+			fMapPanelDirty = TRUE;
+		}
+		gfBlitBattleSectorLocator = fMark;
+		if ( fMark )
+		{
+			gubPBSectorX = (UINT8)f[8].iValue;
+			gubPBSectorY = (UINT8)f[9].iValue;
+			gubPBSectorZ = (UINT8)f[10].iValue;
+		}
 		fMapScreenBottomDirty = TRUE;
 	}
 
