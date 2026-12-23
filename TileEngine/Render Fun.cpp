@@ -8,6 +8,7 @@
 	#include "Fog Of War.h"
 	#include "Dialogue Control.h"
 	#include "random.h"
+	#include <algorithm>
 
 // Room Information
 //UINT8						gubWorldRoomInfo[ WORLD_MAX ];
@@ -80,20 +81,19 @@ BOOLEAN InAHiddenRoom( INT32 sGridNo, UINT16 *pusRoomNo )
 }
 
 
-// @@ATECLIP TO WORLD!
 void SetRecalculateWireFrameFlagRadius(INT16 sX, INT16 sY, INT16 sRadius)
 {
-	INT16 sCountX, sCountY;
-	UINT32 uiTile;
+	// Keep the extra row and column of the original update rectangle.
+	const INT32 left = std::max<INT32>(0, sX - sRadius);
+	const INT32 top = std::max<INT32>(0, sY - sRadius);
+	const INT32 right = std::min<INT32>(WORLD_COLS, sX + sRadius + 2);
+	const INT32 bottom = std::min<INT32>(WORLD_ROWS, sY + sRadius + 2);
 
-	for(sCountY=sY-sRadius; sCountY < (sY+sRadius+2); sCountY++)
+	for (INT32 y = top; y < bottom; ++y)
 	{
-		for(sCountX=sX-sRadius; sCountX < (sX+sRadius+2); sCountX++)
+		for (INT32 x = left; x < right; ++x)
 		{
-			uiTile=MAPROWCOLTOPOS(sCountY, sCountX);
-
-			gpWorldLevelData[uiTile].uiFlags |= MAPELEMENT_RECALCULATE_WIREFRAMES;
-
+			gpWorldLevelData[MAPROWCOLTOPOS(y, x)].uiFlags |= MAPELEMENT_RECALCULATE_WIREFRAMES;
 		}
 	}
 }
