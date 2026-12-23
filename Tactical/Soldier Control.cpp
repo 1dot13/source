@@ -1290,13 +1290,8 @@ MERCPROFILESTRUCT::MERCPROFILESTRUCT( )
 }
 
 // Copy Constructor
-MERCPROFILESTRUCT::MERCPROFILESTRUCT( const MERCPROFILESTRUCT& src )
-{
-	memcpy( this, &src, SIZEOF_MERCPROFILESTRUCT_POD );
-	inv = src.inv;
-	bInvStatus = src.bInvStatus;
-	bInvNumber = src.bInvNumber;
-}
+// All members: the ones after the inventory too (records, background, voice, type, opinions, growth modifiers).
+MERCPROFILESTRUCT::MERCPROFILESTRUCT( const MERCPROFILESTRUCT& src ) = default;
 
 // Conversion Constructor
 MERCPROFILESTRUCT& MERCPROFILESTRUCT::operator=(const OLD_MERCPROFILESTRUCT_101& src)
@@ -1548,16 +1543,7 @@ MERCPROFILESTRUCT& MERCPROFILESTRUCT::operator=(const OLD_MERCPROFILESTRUCT_101&
 }
 
 // Assignment operator
-MERCPROFILESTRUCT& MERCPROFILESTRUCT::operator=(const MERCPROFILESTRUCT& src)
-{
-	if ( this != &src ) {
-		memcpy( this, &src, SIZEOF_MERCPROFILESTRUCT_POD );
-		inv = src.inv;
-		bInvStatus = src.bInvStatus;
-		bInvNumber = src.bInvNumber;
-	}
-	return *this;
-}
+MERCPROFILESTRUCT& MERCPROFILESTRUCT::operator=(const MERCPROFILESTRUCT& src) = default;
 
 // Destructor
 MERCPROFILESTRUCT::~MERCPROFILESTRUCT( )
