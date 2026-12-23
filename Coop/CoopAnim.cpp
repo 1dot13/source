@@ -1112,6 +1112,13 @@ namespace coop
 	void AnimSyncLoaded()
 	{
 		gClient.clear();
+		// Saved in the middle of a turn: this game's engine would take the next step by itself (TurnSoldier). The host's DIR turns it.
+		for ( UINT16 i = 0; i < TOTAL_SOLDIERS; i++ )
+		{
+			SOLDIERTYPE *pSoldier = MercPtrs[ i ];
+			if ( pSoldier != NULL && pSoldier->bActive && pSoldier->bInSector && !IsMoving( pSoldier->usAnimState ) )
+				pSoldier->pathing.bDesiredDirection = pSoldier->ubDirection;
+		}
 	}
 
 	void AnimStop()
