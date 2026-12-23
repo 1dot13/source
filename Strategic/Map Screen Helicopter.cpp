@@ -16,6 +16,7 @@
 #include "Soldier Profile.h"
 #include "Assignments.h"
 #include "strategicmap.h"
+#include "Coop.h" // coop
 #include "worlddef.h"
 #include "worldman.h"
 #include "Map Screen Interface.h"
@@ -1504,7 +1505,7 @@ void SetUpHelicopterForMovement( void )
 	INT32 iCounter = 0;
 
 	// if no group, create one for vehicle
-	if( pVehicleList[ iHelicopterVehicleId ].ubMovementGroup == 0 )
+	if( pVehicleList[ iHelicopterVehicleId ].ubMovementGroup == 0 && !coop::ClientSkipsHostLogicAt( "SetUpHelicopterForMovement" ) ) // coop: groups are the host's
 	{
 		// get the vehicle a mvt group
 		pVehicleList[ iHelicopterVehicleId ].ubMovementGroup = CreateNewVehicleGroupDepartingFromSector( ( UINT8 )( pVehicleList[ iHelicopterVehicleId ].sSectorX ), ( UINT8 )( pVehicleList[ iHelicopterVehicleId ].sSectorY ), iHelicopterVehicleId );

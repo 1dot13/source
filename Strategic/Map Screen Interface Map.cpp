@@ -2072,6 +2072,7 @@ void CancelPathForCharacter( SOLDIERTYPE *pCharacter )
 
 void CancelPathForVehicle( VEHICLETYPE *pVehicle, BOOLEAN fAlreadyReversed )
 {
+	if ( coop::HeliRouteCancel( (INT32)( pVehicle - pVehicleList ) ) ) return; // coop: a client's cancel goes to the host
 	// we're clearing everything beyond the *current* sector, that's quite different.  Since we're basically cancelling
 	// his movement completely, we must also make sure his next X,Y are changed and he officially "returns" to his sector
 	pVehicle->pMercPath = ClearStrategicPathList( pVehicle->pMercPath, pVehicle->ubMovementGroup );

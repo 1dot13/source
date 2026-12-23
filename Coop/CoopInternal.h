@@ -743,6 +743,12 @@ namespace coop
 
 	BOOLEAN		MapCmdsRouteStep( UINT16 usFrom, UINT16 usTo, UINT8 ubGroup );	// host: that group can go from one sector to the next
 
+	BOOLEAN		TravelHostRun( UINT8 ubPlayer, CoopReader &msg, std::string &sText );	// CMD_TRAVEL
+	void		SkyriderClientLine( CoopReader &msg );		// client: SKYRIDER_LINE
+	void		SkyriderHostLine( UINT16 usQuote );			// host: a line of his was queued here
+	struct ::path	**HeliPathHeld();						// client: the helicopter's path on the host while this player draws its route, else NULL
+	void		HeliMapSyncLoaded();						// client
+
 	// CoopMilitiaMap.cpp: the militia town box and militia routes.
 	BOOLEAN		MilitiaMapHostRun( UINT8 ubPlayer, CoopReader &msg, std::string &sText );	// CMD_MILITIA_MAP
 	void		MilitiaMapPlayerLeft( UINT8 ubPlayer );		// host: its group goes back or on its way

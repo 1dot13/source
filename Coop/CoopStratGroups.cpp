@@ -129,6 +129,7 @@ extern INT32						giBobbyRShipmentSelectedShipment;
 extern INT32 gubModderLuaData[ MODDER_LUA_DATA_MAX ];		// Strategic/Quests.cpp
 void PMCPageRefresh( BOOLEAN fOrderDone );					// Laptop/PMC.cpp
 void ShowNPCEncyclopediaEntry( UINT8 ubNPC, BOOLEAN hidden );	// Laptop/BriefingRoom_Data.cpp (its header needs NUM_PROFILES first)
+extern INT16 gsMercArriveSectorX, gsMercArriveSectorY;		// Tactical/Merc Hiring.cpp
 namespace coop
 {
 	enum
@@ -724,6 +725,9 @@ namespace coop
 		GroupFieldAdd( f, "refueltime", gubHelicopterTimeToFullRefuel, 1 );
 		GroupFieldAdd( f, "samcongrats", gfSkyriderSaidCongratsOnTakingSAM, 1 );
 		GroupFieldAdd( f, "progresscomment", gubPlayerProgressSkyriderLastCommentedOn, 1 );
+		GroupFieldAdd( f, "skyriderbalance", gMercProfiles[ SKYRIDER ].iBalance, 4 );
+		GroupFieldAdd( f, "arrivalx", gsMercArriveSectorX, 2 );
+		GroupFieldAdd( f, "arrivaly", gsMercArriveSectorY, 2 );
 		for ( int i = 0; i < NUMBER_OF_REFUEL_SITES && i < MAX_NUMBER_OF_REFUEL_SITES; i++ )
 		{
 			GroupFieldAdd( f, "refuelopen", fRefuelingSiteAvailable[i], 1 );
@@ -760,6 +764,9 @@ namespace coop
 		gubHelicopterTimeToFullRefuel = (UINT8)f[i++].iValue;
 		gfSkyriderSaidCongratsOnTakingSAM = f[i++].iValue ? TRUE : FALSE;
 		gubPlayerProgressSkyriderLastCommentedOn = (UINT8)f[i++].iValue;
+		gMercProfiles[ SKYRIDER ].iBalance = f[i++].iValue;
+		gsMercArriveSectorX = (INT16)f[i++].iValue;
+		gsMercArriveSectorY = (INT16)f[i++].iValue;
 		for ( int s = 0; s < NUMBER_OF_REFUEL_SITES && s < MAX_NUMBER_OF_REFUEL_SITES; s++ )
 		{
 			fRefuelingSiteAvailable[s] = f[i++].iValue ? TRUE : FALSE;
@@ -1361,6 +1368,8 @@ namespace coop
 			UINT32 uiVehicle = key.first - PATH_VEHICLE_KEY;
 			if ( pVehicleList == NULL || uiVehicle >= ubNumberOfVehicles || !pVehicleList[ uiVehicle ].fValid )
 				return NULL;
+			if ( (INT32)uiVehicle == iHelicopterVehicleId && HeliPathHeld() != NULL )
+				return HeliPathHeld();
 			return &pVehicleList[ uiVehicle ].pMercPath;
 		}
 		SOLDIERTYPE *p = TeamMerc( key );

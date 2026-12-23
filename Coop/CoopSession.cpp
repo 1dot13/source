@@ -420,6 +420,7 @@ namespace coop
 			case COOP_MSG_CMD_AIM_CALL:
 			case COOP_MSG_CMD_WEBSITE:
 			case COOP_MSG_CMD_MILITIA_MAP:
+			case COOP_MSG_CMD_TRAVEL:
 			case COOP_MSG_CMD_IMP:
 			case COOP_MSG_CMD_RENEWAL:
 				MapCmdsHostReceived( it->second, data );		// run on the host's map screen frame
@@ -613,6 +614,7 @@ namespace coop
 			case COOP_MSG_WORLD_BOX:
 			case COOP_MSG_WORLD_BOX_CLOSE:
 			case COOP_MSG_MILITIA_PLOT:
+			case COOP_MSG_SKYRIDER_LINE:
 			case COOP_MSG_MAP_MESSAGE:
 			case COOP_MSG_STATE:
 			case COOP_MSG_ANIM:

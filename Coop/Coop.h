@@ -392,6 +392,11 @@ namespace coop
 	BOOLEAN UIMilitiaMove( SOLDIERTYPE *pSoldier, SOLDIERTYPE *pMilitia, INT32 sTile );
 	BOOLEAN MilitiaOrderIsClients();	// host: a client's order runs
 
+	// The map screen's arrival sector and helicopter (CoopMapCmds.cpp). TRUE: done here (client: sent; host: refused).
+	BOOLEAN ArrivalSectorRequest( INT16 sX, INT16 sY );
+	BOOLEAN HeliRouteConfirm();
+	BOOLEAN HeliRouteCancel( INT32 iVehicle );		// inside a drawing
+
 	// Militia on the map screen (CoopMilitiaMap.cpp). The town box: a client plans on its own copy, the plan goes to the host when
 	// the box closes. Disband: TRUE (client): done there.
 	void	MilitiaBoxOpened( INT16 sTown );

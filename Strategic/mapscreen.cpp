@@ -6069,7 +6069,6 @@ UINT32 MapScreenHandle(void)
 
 	if ( gfRequestGiveSkyriderNewDestination )
 	{
-		if ( !coop::ClientSkipsHostLogicAt( "RequestGiveSkyriderNewDestination" ) ) // coop
 		RequestGiveSkyriderNewDestination();
 		gfRequestGiveSkyriderNewDestination = FALSE;
 	}
@@ -6743,7 +6742,7 @@ UINT32 HandleMapUI( )
 						{
 							CHAR16 sMsgString[ 128 ], sMsgSubString[ 64 ];
 
-							if ( coop::ClientNotYet( "Changing the arrival sector" ) ) { CancelChangeArrivalSectorMode(); return; } // coop
+							if ( coop::ArrivalSectorRequest( sMapX, sMapY ) ) { CancelChangeArrivalSectorMode(); return( MAP_SCREEN ); } // coop: an order to the host
 
 							// move the landing zone over here
 							gsMercArriveSectorX = sMapX;
@@ -13377,6 +13376,8 @@ BOOLEAN CheckIfClickOnLastSectorInPath( INT16 sX, INT16 sY )
 		// helicopter route confirmed
 		if ( CALCULATE_STRATEGIC_INDEX( sX, sY ) == GetLastSectorOfHelicoptersPath( ) )
 		{
+			if ( coop::HeliRouteConfirm( ) ) { EndConfirmMapMoveMode( ); return( TRUE ); } // coop: a client's route goes to the host
+
 			// WANNE: This check was added in revision 4724, to prevent the loophole for helicopter hovering forever
 			// But is seems, it also causes the bug, that skyrider is stuck in the sector forever (bugzilla #562)
 			// So hopefully, skyrider does not stuck anymore ...
@@ -16309,6 +16310,7 @@ BOOLEAN RequestGiveSkyriderNewDestination( void )
 		gpHelicopterPreviousMercPath = CopyPaths( pVehicleList[ iHelicopterVehicleId ].pMercPath, gpHelicopterPreviousMercPath );
 
 		// affects Skyrider's dialogue
+		if ( !coop::ClientSkipsHostLogicAt( "FACT_SKYRIDER_USED_IN_MAPSCREEN" ) ) // coop: set with the route
 		SetFactTrue( FACT_SKYRIDER_USED_IN_MAPSCREEN );
 
 		return( TRUE );
