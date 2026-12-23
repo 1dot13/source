@@ -178,6 +178,7 @@ namespace coop
 		MilitiaMapStop();
 		LaptopStop();
 		WorldBoxStop();
+		AutoResolveStop();
 		SessionStop();
 	}
 
@@ -320,6 +321,7 @@ namespace coop
 		GroupsUpdate();
 		StratGroupsUpdate();
 		WorldBoxUpdate();		// after the strategic groups (a box's text follows their state)
+		AutoResolveUpdate();
 		AnimUpdate();
 		DesyncUpdate();
 		CombatUpdate();

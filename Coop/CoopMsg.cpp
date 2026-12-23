@@ -104,6 +104,7 @@ namespace coop
 			case COOP_MSG_MILITIA_PLOT:	return "MILITIA_PLOT";
 			case COOP_MSG_CMD_TRAVEL:	return "CMD_TRAVEL";
 			case COOP_MSG_SKYRIDER_LINE:	return "SKYRIDER_LINE";
+			case COOP_MSG_AUTORESOLVE:	return "AUTORESOLVE";
 			case COOP_MSG_CMD_MILITIA_TRAIN:	return "CMD_MILITIA_TRAIN";
 			case COOP_MSG_MERC_NEW:		return "MERC_NEW";
 			case COOP_MSG_CMD_HIRE:		return "CMD_HIRE";

@@ -615,6 +615,7 @@ namespace coop
 			case COOP_MSG_WORLD_BOX_CLOSE:
 			case COOP_MSG_MILITIA_PLOT:
 			case COOP_MSG_SKYRIDER_LINE:
+			case COOP_MSG_AUTORESOLVE:
 			case COOP_MSG_MAP_MESSAGE:
 			case COOP_MSG_STATE:
 			case COOP_MSG_ANIM:

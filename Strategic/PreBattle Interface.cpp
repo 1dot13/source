@@ -2736,6 +2736,7 @@ void HandlePreBattleInterfaceStates()
 	else if( gfAutomaticallyStartAutoResolve )
 	{
 		gfAutomaticallyStartAutoResolve = FALSE;
+		coop::PbiStartsItself(); // coop: nobody chose
 		ActivateAutomaticAutoResolveStart();
 	}
 }

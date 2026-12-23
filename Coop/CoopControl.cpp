@@ -2526,6 +2526,10 @@ namespace coop
 				SkyriderClientLine( msg );
 				break;
 
+			case COOP_MSG_AUTORESOLVE:		// at once: a screen of the moment, the host is on it
+				AutoResolveClientReceived( msg );
+				break;
+
 			case COOP_MSG_MILITIA_PLOT:		// at once: the group is waited for
 				MilitiaMapClientPlot( msg );
 				break;
