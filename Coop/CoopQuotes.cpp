@@ -176,6 +176,10 @@ namespace coop
 			if ( uiSpecialEventFlag == 0 && ( bUIHandlerID == DIALOGUE_CONTACTPAGE_UI || bUIHandlerID == DIALOGUE_SPECK_CONTACT_PAGE_UI ) )
 				return TRUE;
 
+			// Skyrider's answers to this player's clicks on the map (no strategic event runs here), and the host's SKYRIDER_LINE.
+			if ( uiSpecialEventFlag == 0 && bUIHandlerID == DIALOGUE_EXTERNAL_NPC_UI && ubCharacterNum == SKYRIDER && guiCurrentScreen == MAP_SCREEN )
+				return TRUE;
+
 			char zWhat[48];
 			_snprintf( zWhat, sizeof(zWhat), "profile %u quote %u", (UINT32)ubCharacterNum, (UINT32)usQuoteNum );
 			zWhat[ sizeof(zWhat) - 1 ] = '\0';
@@ -225,6 +229,11 @@ namespace coop
 				gQuotes.push_back( q );
 			}
 			return !HostAwayQuiet( pFunction, ubCharacterNum, uiData1 );	// sent, not queued here
+		}
+		if ( uiSpecialEventFlag == 0 && bUIHandlerID == DIALOGUE_EXTERNAL_NPC_UI && ubCharacterNum == SKYRIDER )
+		{
+			SkyriderHostLine( usQuoteNum );
+			return TRUE;
 		}
 		if ( bUIHandlerID != DIALOGUE_TACTICAL_UI || ( uiSpecialEventFlag != 0 && !fBattleQuote && !fItemQuote ) )
 		{

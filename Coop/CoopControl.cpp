@@ -2522,6 +2522,10 @@ namespace coop
 				break;
 			}
 
+			case COOP_MSG_SKYRIDER_LINE:	// at once: speech
+				SkyriderClientLine( msg );
+				break;
+
 			case COOP_MSG_MILITIA_PLOT:		// at once: the group is waited for
 				MilitiaMapClientPlot( msg );
 				break;

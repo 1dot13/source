@@ -1176,7 +1176,10 @@ namespace coop
 		if ( fLoaded )
 			TalkClientSyncLoaded();		// my panel closes; the host sends OPEN again
 		if ( fLoaded )
+		{
 			MilitiaMapClientSyncLoaded();
+			HeliMapSyncLoaded();
+		}
 		if ( fLoaded )
 			ShopClientSyncLoaded();
 		UINT64	uiHash = 0;

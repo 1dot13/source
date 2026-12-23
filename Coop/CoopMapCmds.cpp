@@ -28,7 +28,9 @@
 #include "GameSettings.h"
 #include "MessageBoxScreen.h"
 #include "Overhead.h"
+#include "PreBattle Interface.h"
 #include "Queen Command.h"
+#include "Quests.h"
 #include "screenids.h"
 #include "Soldier Control.h"
 #include "Soldier Profile.h"
@@ -74,6 +76,12 @@
 // Assignments: every line of the assignment menu is an order. The questions the engine asks around one (surgery before
 // doctoring, a facility's hourly cost, its unpaid debt) are asked at the client first; the answer sends the order.
 
+// Helicopter: the client draws on its own copy of the helicopter's path (gpHeldHeli keeps the host's meanwhile, for the
+// state too) and sends CMD_TRAVEL at the confirm. Who may: a player with a merc aboard; nobody aboard: any player. The
+// host drops what lies behind the helicopter from the route (it may have flown on while it was drawn). Skyrider answers a client's
+// clicks on its own screen; his lines about the flight go to every client on the map (SKYRIDER_LINE).
+// Arrival sector: CMD_TRAVEL too; the sector is mirrored with the helicopter's state.
+
 // Engine state without a header (Strategic/mapscreen.cpp, Map Screen Interface.cpp, Assignments.cpp).
 extern PathStPtr	gpCharacterPreviousMercPath[ CODE_MAXIMUM_NUMBER_OF_PLAYER_SLOTS ];
 extern CHAR16		gsCustomErrorString[ 128 ];
@@ -93,6 +101,7 @@ extern BOOLEAN		fShowAssignmentMenu;
 extern BOOLEAN		fShowPrisonerMenu;
 extern INT32		giAssignHighLine;
 extern BOOLEAN		fMapScreenBottomDirty;
+extern BOOLEAN		CheckConditionsForBattle( GROUP *pGroup );
 #ifdef JA2UB
 BOOLEAN	CanMercBeAllowedToLeaveTeam( SOLDIERTYPE *pSoldier );
 #endif
@@ -1233,6 +1242,346 @@ namespace coop
 			GetTravelTimeForGroup( (UINT8)SECTOR( iFrom % MAP_WORLD_X, iFrom / MAP_WORLD_X ), ubDir, ubGroup ) != (INT32)0xffffffff;
 	}
 
+	////////////////////////////////////////////////////////////////////////////////////////////////////////
+	// The arrival sector and the helicopter (see the head comment)
+
+	enum TravelOp { TRAVEL_ARRIVAL = 0, TRAVEL_HELI };	// sector x, y; the route it had, the new one (empty: cancel)
+
+	static BOOLEAN		gfHeliDrawing = FALSE;		// client: this player draws the helicopter's route
+	static PathStPtr	gpHeldHeli = NULL;			// client: its path on the host meanwhile
+	static NODES		gHeliHad;					// client: that path when the drawing began
+
+	struct path **HeliPathHeld()
+	{
+		return gfHeliDrawing ? &gpHeldHeli : NULL;
+	}
+
+	static BOOLEAN HeliExists()
+	{
+		return iHelicopterVehicleId >= 0 && pVehicleList != NULL && iHelicopterVehicleId < ubNumberOfVehicles && pVehicleList[ iHelicopterVehicleId ].fValid;
+	}
+
+	static std::vector<SOLDIERTYPE *> HeliPassengers()
+	{
+		std::vector<SOLDIERTYPE *> aboard;
+		for ( INT32 i = 0; i < gNewVehicle[ pVehicleList[ iHelicopterVehicleId ].ubVehicleType ].iNewSeatingCapacities; i++ )
+		{
+			if ( pVehicleList[ iHelicopterVehicleId ].pPassengers[i] != NULL )
+				aboard.push_back( pVehicleList[ iHelicopterVehicleId ].pPassengers[i] );
+		}
+		return aboard;
+	}
+
+	static void HeliDrawingOver()
+	{
+		if ( !gfHeliDrawing )
+			return;
+		gfHeliDrawing = FALSE;
+		if ( HeliExists() )
+		{
+			PathStPtr &pPath = pVehicleList[ iHelicopterVehicleId ].pMercPath;
+			pPath = ClearStrategicPathList( MoveToBeginningOfPathList( pPath ), -1 );
+			pPath = gpHeldHeli;
+			gpHeldHeli = NULL;
+		}
+		else
+			gpHeldHeli = ClearStrategicPathList( gpHeldHeli, -1 );
+		fMapPanelDirty = TRUE;
+		fTeamPanelDirty = TRUE;
+	}
+
+	// The drawing begins (RequestGiveSkyriderNewDestination: nothing is drawn yet in that frame) or ended without an order.
+	static void HeliDrawingUpdate()
+	{
+		if ( gfHeliDrawing && ( !fPlotForHelicopter || !IsClient() || !HeliExists() ) )
+			HeliDrawingOver();
+		else if ( !gfHeliDrawing && fPlotForHelicopter && IsClient() && On() && HeliExists() )
+		{
+			gpHeldHeli = CopyPaths( MoveToBeginningOfPathList( pVehicleList[ iHelicopterVehicleId ].pMercPath ), NULL );
+			gHeliHad = PathNodes( gpHeldHeli );
+			gfHeliDrawing = TRUE;
+			Log( "client: drawing the helicopter's route (had %s)", NodesText( gHeliHad ).c_str() );
+		}
+	}
+
+	void HeliMapSyncLoaded()
+	{
+		gfHeliDrawing = FALSE;
+		gpHeldHeli = ClearStrategicPathList( gpHeldHeli, -1 );
+		fPlotForHelicopter = FALSE;
+	}
+
+	static void SendHeliRoute( const NODES &had, const NODES &plotted )
+	{
+		CoopWriter msg( COOP_MSG_CMD_TRAVEL, NextSeq() );
+		msg.U16( 0xFFFF );
+		msg.U8( TRAVEL_HELI );
+		WriteNodes( msg, had );
+		WriteNodes( msg, plotted );
+		Submit( msg, COOP_MSG_CMD_TRAVEL, "helicopter, had " + NodesText( had ) + ", now " + NodesText( plotted ) );
+	}
+
+	BOOLEAN HeliRouteConfirm()
+	{
+		if ( !On() || gfHostRunning || !HeliExists() )
+			return FALSE;
+		if ( IsHost() )
+		{
+			std::vector<SOLDIERTYPE *> aboard = HeliPassengers();
+			if ( !ControlsAMember( LocalPlayerID(), aboard ) )
+			{
+				RestorePreviousPaths();
+				ShowStatus( "None of your mercs is in the helicopter: route not changed." );
+				return TRUE;
+			}
+			if ( !aboard.empty() )
+				NotifyRoute( LocalPlayerID(), aboard, SectorOf( (UINT16)GetLastSectorOfHelicoptersPath() ) );
+			return FALSE;
+		}
+		if ( !gfHeliDrawing )
+			return FALSE;
+		NODES plotted = PathNodes( pVehicleList[ iHelicopterVehicleId ].pMercPath );
+		if ( plotted == gHeliHad )
+			Log( "client: the helicopter's route is unchanged: not sent" );
+		else
+		{
+			SendHeliRoute( gHeliHad, plotted );
+			if ( !gGameSettings.fOptions[ TOPTION_SILENT_SKYRIDER ] )
+				SkyRiderTalk( CONFIRM_DESTINATION );
+		}
+		HeliDrawingOver();
+		return TRUE;
+	}
+
+	BOOLEAN HeliRouteCancel( INT32 iVehicle )
+	{
+		if ( !IsClient() || !On() || !gfHeliDrawing || iVehicle != iHelicopterVehicleId )
+			return FALSE;
+		if ( !gHeliHad.empty() )
+			SendHeliRoute( gHeliHad, NODES() );
+		HeliDrawingOver();
+		fPlotForHelicopter = FALSE;
+		return TRUE;
+	}
+
+	BOOLEAN ArrivalSectorRequest( INT16 sX, INT16 sY )
+	{
+		if ( !IsClient() || !On() )
+			return FALSE;
+		CoopWriter msg( COOP_MSG_CMD_TRAVEL, NextSeq() );
+		msg.U16( 0xFFFF );
+		msg.U8( TRAVEL_ARRIVAL );
+		msg.U8( (UINT8)sX );
+		msg.U8( (UINT8)sY );
+		Submit( msg, COOP_MSG_CMD_TRAVEL, "arrival sector " + SectorOf( (UINT16)CALCULATE_STRATEGIC_INDEX( sX, sY ) ) );
+		return TRUE;
+	}
+
+	// HandleMapUI's checks and change.
+	static BOOLEAN HostArrivalSector( UINT8 ubPlayer, CoopReader &msg, std::string &sText )
+	{
+		INT16 sX = msg.U8(), sY = msg.U8();
+		if ( !msg.OK() || sX < 1 || sX > 16 || sY < 1 || sY > 16 )
+		{
+			sText = "The host could not read the arrival sector.";
+			return FALSE;
+		}
+		std::string sSector = StrategicSectorText( sX, sY, 0 );
+		if ( gTacticalStatus.fDidGameJustStart || !IsTheCursorAllowedToHighLightThisSector( sX, sY ) ||
+			SectorInfo[ SECTOR( sX, sY ) ].ubTraversability[ THROUGH_STRATEGIC_MOVE ] == GROUNDBARRIER )
+		{
+			sText = "Mercs cannot arrive in " + sSector + ".";
+			return FALSE;
+		}
+		if ( StrategicMap[ CALCULATE_STRATEGIC_INDEX( sX, sY ) ].usAirType & AIRSPACE_ENEMY_ACTIVE )
+		{
+			sText = WideToUtf8( pBullseyeStrings[ 2 ] );
+			return FALSE;
+		}
+		gsMercArriveSectorX = sX;
+		gsMercArriveSectorY = sY;
+		UpdateAnyInTransitMercsWithGlobalArrivalSector();
+		fTeamPanelDirty = TRUE;
+		fMapPanelDirty = TRUE;
+		CHAR16 sSub[ 64 ], sString[ 128 ];
+		GetSectorIDString( sX, sY, 0, sSub, FALSE );
+		swprintf( sString, pBullseyeStrings[ 1 ], sSub );
+		sText = WideToUtf8( sString );
+		std::vector<UINT8> players = ClientPlayerIDs();
+		players.push_back( LocalPlayerID() );
+		for ( size_t i = 0; i < players.size(); i++ )
+		{
+			if ( players[i] != ubPlayer )
+				SendAlert( players[i], PlayerName( ubPlayer ) + ": " + sText );
+		}
+		return TRUE;
+	}
+
+	static BOOLEAN HostHeliRoute( UINT8 ubPlayer, const NODES &had, NODES plotted, std::string &sText )
+	{
+		if ( !HeliExists() || !CanHelicopterFly() )
+		{
+			sText = "The helicopter cannot fly now.";
+			return FALSE;
+		}
+		std::vector<SOLDIERTYPE *> aboard = HeliPassengers();
+		if ( !ControlsAMember( ubPlayer, aboard ) )
+		{
+			sText = "None of your mercs is in the helicopter (" + NamesOf( aboard ) + ").";
+			return FALSE;
+		}
+		if ( ubPlayer != LocalPlayerID() && fPlotForHelicopter )
+		{
+			sText = PlayerName( LocalPlayerID() ) + " is planning the helicopter's route now.";
+			return FALSE;
+		}
+		VEHICLETYPE	&heli = pVehicleList[ iHelicopterVehicleId ];
+		NODES		now = PathNodes( heli.pMercPath );
+		// It flies on while the client draws: the same goal is the same route.
+		if ( now.empty() != had.empty() || ( !now.empty() && now.back() != had.back() ) )
+		{
+			sText = "The helicopter's route changed meanwhile (now: " + NodesText( now ) + ").";
+			return FALSE;
+		}
+		UINT16 usHere = (UINT16)CALCULATE_STRATEGIC_INDEX( heli.sSectorX, heli.sSectorY );
+		for ( size_t i = 1; i < plotted.size() && plotted[0] != usHere; i++ )
+		{
+			if ( plotted[i] == usHere )
+			{
+				plotted.erase( plotted.begin(), plotted.begin() + i );
+				break;
+			}
+		}
+		if ( plotted.size() < 2 )
+		{
+			BOOLEAN fMine = fPlotForHelicopter;		// CancelPathForVehicle ends the player's drawing
+			CancelPathForVehicle( &heli, FALSE );
+			fPlotForHelicopter = fMine;
+			StopTimeCompression();
+			NotifyRoute( ubPlayer, aboard, "" );
+			sText = "The helicopter's route is cancelled.";
+			return TRUE;
+		}
+		if ( plotted[0] != usHere )
+		{
+			sText = "The helicopter is in " + SectorOf( usHere ) + " now: the route does not start there.";
+			return FALSE;
+		}
+		SetUpHelicopterForMovement();
+		// Each step as the path finder takes it for an air group (FindStratPath: GetTravelTimeForGroup); the goal as the click does.
+		for ( size_t i = 1; i < plotted.size(); i++ )
+		{
+			INT32 iFrom = plotted[ i - 1 ], iTo = plotted[i], iDelta = iTo - iFrom;
+			INT16 sX = (INT16)( iTo % MAP_WORLD_X ), sY = (INT16)( iTo / MAP_WORLD_X );
+			UINT8 ubDir = iDelta == -MAP_WORLD_X ? 0 : iDelta == 1 ? 1 : iDelta == MAP_WORLD_X ? 2 : iDelta == -1 ? 3 : 4;
+			if ( ubDir > 3 || sX < 1 || sX > MAP_WORLD_X - 2 || sY < 1 || sY > MAP_WORLD_X - 2 ||
+				GetTravelTimeForGroup( (UINT8)SECTOR( iFrom % MAP_WORLD_X, iFrom / MAP_WORLD_X ), ubDir, heli.ubMovementGroup ) == (INT32)0xffffffff ||
+				( i + 1 == plotted.size() && !IsTheCursorAllowedToHighLightThisSector( sX, sY ) ) )
+			{
+				sText = "The helicopter cannot fly from " + SectorOf( (UINT16)iFrom ) + " to " + SectorOf( (UINT16)iTo ) + ".";
+				return FALSE;
+			}
+		}
+		PathStPtr pHead = (PathStPtr)MemAlloc( sizeof( PathSt ) );
+		memset( pHead, 0, sizeof( PathSt ) );
+		pHead->fSpeed = NORMAL_MVT;
+		pHead->uiSectorId = plotted[0];
+		pHead->uiEta = GetWorldTotalMin();
+		for ( size_t i = 1; i < plotted.size(); i++ )
+			AddSectorToPathList( pHead, plotted[i] );
+		TakeOffHelicopter();
+		heli.pMercPath = ClearStrategicPathList( MoveToBeginningOfPathList( heli.pMercPath ), -1 );
+		heli.pMercPath = pHead;
+		RebuildWayPointsForGroupPath( heli.pMercPath, heli.ubMovementGroup );
+		SetFactTrue( FACT_SKYRIDER_USED_IN_MAPSCREEN );
+		StopTimeCompression();
+		NotifyRoute( ubPlayer, aboard, SectorOf( plotted.back() ) );
+		fMapPanelDirty = TRUE;
+		sText = "The helicopter flies " + NodesText( plotted ) + ".";
+		return TRUE;
+	}
+
+	BOOLEAN TravelHostRun( UINT8 ubPlayer, CoopReader &msg, std::string &sText )
+	{
+		msg.U16();
+		UINT8 ubOp = msg.U8();
+		if ( msg.OK() && ubOp == TRAVEL_ARRIVAL )
+			return HostArrivalSector( ubPlayer, msg, sText );
+		NODES had, plotted;
+		if ( msg.OK() && ubOp == TRAVEL_HELI && ReadNodes( msg, had ) && ReadNodes( msg, plotted ) )
+			return HostHeliRoute( ubPlayer, had, plotted, sText );
+		sText = "The host could not read the order.";
+		return FALSE;
+	}
+
+	// Skyrider's lines about the flight; not his answers to a click of the host's.
+	void SkyriderHostLine( UINT16 usQuote )
+	{
+		switch ( usQuote )
+		{
+			case ENEMIES_SPOTTED_EN_ROUTE_IN_FRIENDLY_SECTOR_A:
+			case ENEMIES_SPOTTED_EN_ROUTE_IN_FRIENDLY_SECTOR_B:
+			case ARRIVED_IN_NON_HOSTILE_SECTOR:
+			case ARRIVED_IN_HOSTILE_SECTOR:
+			case HELI_HOT_DROP:
+			case HOVERING_A_WHILE:
+			case RETURN_TO_BASE:
+			case HELI_TOOK_MINOR_DAMAGE:
+			case HELI_TOOK_MAJOR_DAMAGE:
+			case HELI_GOING_DOWN:
+				break;
+			default:
+				return;
+		}
+		CoopWriter msg( COOP_MSG_SKYRIDER_LINE, NextSeq() );
+		msg.U16( usQuote );
+		std::vector<UINT8> players = ClientPlayerIDs();
+		for ( size_t i = 0; i < players.size(); i++ )
+			SendToPlayer( players[i], msg );
+		Log( "host: SKYRIDER_LINE %u", usQuote );
+	}
+
+	void SkyriderClientLine( CoopReader &msg )
+	{
+		UINT16	usQuote = msg.U16();
+		BOOLEAN	fPlay = msg.OK() && guiCurrentScreen == MAP_SCREEN && fSkyRiderAvailable;
+		Log( "client: SKYRIDER_LINE %u%s", usQuote, fPlay ? "" : ": not on the map screen" );
+		if ( fPlay )
+			SkyRiderTalk( usQuote );
+	}
+
+	static void TravelAid( const std::string &sText )
+	{
+		int iX = 0, iY = 0;
+		if ( sscanf( sText.c_str(), "/heli %d %d", &iX, &iY ) == 2 && iX >= 1 && iX <= 16 && iY >= 1 && iY <= 16 )
+		{
+			if ( !IsHost() )
+				return ShowStatus( "/heli <x> <y>: host only." );
+			SetUpHelicopterForPlayer( (INT16)iX, (INT16)iY, gNewVehicle[ HELICOPTER ].NewPilot, HELICOPTER );
+			return ShowStatus( "/heli: vehicle %d, can fly: %d.", iHelicopterVehicleId, CanHelicopterFly() );
+		}
+		if ( sText == "/heli sky" )
+		{
+			if ( !IsHost() )
+				return ShowStatus( "/heli sky: host only." );
+			for ( int i = 0; i < NUMBER_OF_SAMS; i++ )
+				StrategicMap[ SECTOR_INFO_TO_STRATEGIC_INDEX( pSamList[i] ) ].fEnemyControlled = FALSE;
+			UpdateAirspaceControl();
+			Log( "host: /heli sky: %u SAM sites ours", (UINT32)NUMBER_OF_SAMS );
+			return ShowStatus( "/heli sky: the SAM sites are ours (test aid)." );
+		}
+		std::string sHeli = "none";
+		if ( HeliExists() )
+		{
+			VEHICLETYPE &heli = pVehicleList[ iHelicopterVehicleId ];
+			sHeli = SectorOf( (UINT16)CALCULATE_STRATEGIC_INDEX( heli.sSectorX, heli.sSectorY ) ) + ", in the air " + std::to_string( fHelicopterIsAirBorne ) +
+				", aboard " + NamesOf( HeliPassengers() ) + ", route " + NodesText( PathNodes( gfHeliDrawing ? gpHeldHeli : heli.pMercPath ) );
+		}
+		Log( "%s: /heli: %s; arrival sector %s", IsHost() ? "host" : "client", sHeli.c_str(),
+			SectorOf( (UINT16)CALCULATE_STRATEGIC_INDEX( gsMercArriveSectorX, gsMercArriveSectorY ) ).c_str() );
+		ShowStatus( "/heli: see the log." );
+	}
+
 	static BOOLEAN HostRoute( UINT8 ubPlayer, SOLDIERTYPE *pSoldier, CoopReader &msg, BOOLEAN fCancel, std::string &sText )
 	{
 		NODES had, plotted;
@@ -1260,8 +1609,8 @@ namespace coop
 		}
 		if ( pSoldier->bAssignment == VEHICLE && pSoldier->iVehicleId == iHelicopterVehicleId )
 		{
-			sText = "Helicopter routes are not in co-op yet.";
-			return FALSE;
+			// A passenger's route or cancel from the list: the helicopter's.
+			return HostHeliRoute( ubPlayer, had, fCancel ? NODES() : plotted, sText );
 		}
 		if ( pSoldier->bAssignment >= ON_DUTY && pSoldier->bAssignment != VEHICLE && !IsVehicleSoldier( pSoldier ) )
 		{
@@ -1640,6 +1989,7 @@ namespace coop
 
 	static BOOLEAN HostSquad( UINT8 ubPlayer, SOLDIERTYPE *pSoldier, CoopReader &msg, std::string &sText )
 	{
+		BOOLEAN fHeliDrop = FALSE;
 		INT8 bSquad = (INT8)msg.U8();
 		if ( !msg.OK() || bSquad < 0 || bSquad >= NUMBER_OF_SQUADS )
 		{
@@ -1653,8 +2003,8 @@ namespace coop
 		}
 		if ( pSoldier->bAssignment == VEHICLE && pSoldier->iVehicleId == iHelicopterVehicleId )
 		{
-			sText = "Leaving the helicopter is not possible for a client yet.";
-			return FALSE;
+			// SquadMenuBtnCallback: out into a hostile sector: everybody aboard, and the fight begins.
+			fHeliDrop = NumNonPlayerTeamMembersInSector( pSoldier->sSectorX, pSoldier->sSectorY, ENEMY_TEAM ) > 0;
 		}
 		INT8 bCan = CanCharacterSquad( pSoldier, bSquad );
 		if ( bCan == CHARACTER_CANT_JOIN_SQUAD_ALREADY_IN_IT )
@@ -1672,8 +2022,18 @@ namespace coop
 			sText = WideToUtf8( sString );
 			return FALSE;
 		}
-		// SquadMenuBtnCallback's change for the menu's merc (its helicopter branch is refused above).
+		// SquadMenuBtnCallback's change for the menu's merc.
 		pSoldier->bOldAssignment = pSoldier->bAssignment;
+		if ( fHeliDrop )
+		{
+			UINT8 ubGroup = MoveAllInHelicopterToFootMovementGroup( bSquad );
+			if ( gGameExternalOptions.ubSkyriderHotLZ == HOT_LZ_MAP_CENTER )
+				gfCantRetreatInPBI = TRUE;
+			CheckConditionsForBattle( GetGroup( ubGroup ) );
+			StopTimeCompression();
+			sText = "All leave the helicopter: there are enemies.";
+			return TRUE;
+		}
 		if ( pSoldier->bOldAssignment == VEHICLE )
 			TakeSoldierOutOfVehicle( pSoldier );
 		AddCharacterToSquad( pSoldier, bSquad );
@@ -1960,6 +2320,7 @@ namespace coop
 
 	void MapCmdsUpdate()
 	{
+		HeliDrawingUpdate();
 		if ( IsClient() && !gPlotHad.empty() && !Plotting() )
 			gPlotHad.clear();		// the plot ended without a confirm (abort)
 		if ( gusOldAssignMerc != 0xFFFF )
@@ -2040,6 +2401,10 @@ namespace coop
 
 	BOOLEAN MapCmdsChatCommand( const std::string &sText )
 	{
+		// Test aids "/heli <x> <y>" (host): Skyrider's helicopter, ready to fly, in that sector (the engine's own set-up);
+		// "/heli sky" (host): the SAM sites are ours; "/heli" (both): where it is, who is aboard, its route, the arrival sector.
+		if ( sText.compare( 0, 5, "/heli" ) == 0 )
+			return TravelAid( sText ), TRUE;
 		// Test aid "/merc <merc>" (both sides): what the strategic kinds hold of its assignment.
 		if ( sText.compare( 0, 6, "/merc " ) == 0 )
 		{
