@@ -3777,6 +3777,7 @@ BOOLEAN LoadStrategicAI(CHAR8** ppBuffer)
     LoadDataFromBuffer(gbPadding2, *ppBuffer, 3, "bPadding2");
     LoadDataFromBuffer(&gfExtraElites, *ppBuffer, 1, "gfExtraElites");
     LoadDataFromBuffer(&giGarrisonArraySize, *ppBuffer, 4, "giGarrisonArraySize");
+    const INT32 iGarrisonsInSave = max( 0, giGarrisonArraySize );	// giGarrisonArraySize may be raised below
     LoadDataFromBuffer(&giPatrolArraySize, *ppBuffer, 4, "giPatrolArraySize");
     LoadDataFromBuffer(&giReinforcementPool, *ppBuffer, 4, "giReinforcementPool");
     LoadDataFromBuffer(&giForcePercentage, *ppBuffer, 4, "giForcePercentage");
@@ -3886,7 +3887,9 @@ BOOLEAN LoadStrategicAI(CHAR8** ppBuffer)
 	}
 	gubGarrisonReinforcementsDenied = (UINT8*)MemAlloc(giGarrisonArraySize);
 	Assert(gubGarrisonReinforcementsDenied);
-	if (!LoadDataFromBuffer(gubGarrisonReinforcementsDenied, *ppBuffer, giGarrisonArraySize, "gubGarrisonReinforcementsDenied"))
+	memset( gubGarrisonReinforcementsDenied, 0, giGarrisonArraySize );
+	// The save holds as many entries as it had garrisons
+	if (!LoadDataFromBuffer(gubGarrisonReinforcementsDenied, *ppBuffer, min( iGarrisonsInSave, giGarrisonArraySize ), "gubGarrisonReinforcementsDenied"))
 	{
 		MemFree(gubGarrisonReinforcementsDenied);
 		return false;
