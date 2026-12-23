@@ -1327,6 +1327,12 @@ public:
 static void RenderStaticWorldRect(INT16 sLeft, INT16 sTop, INT16 sRight, INT16 sBottom, BOOLEAN fDynamicsToo, RenderBodyTypes& bodyTypes);
 static void RenderDynamicWorld(RenderBodyTypes& bodyTypes);
 
+static void RegisterTileBackground(const RECT& bounds, UINT32 flags)
+{
+	RegisterBackgroundRect(flags, NULL, (INT16)bounds.left, (INT16)bounds.top,
+		(INT16)bounds.right, __min((INT16)bounds.bottom, gsVIEWPORT_WINDOW_END_Y));
+}
+
 /* 
 MONSTERS BE HERE!
 */
@@ -1507,7 +1513,7 @@ static void RenderTiles(UINT32 uiFlags, INT32 iStartPointX_M, INT32 iStartPointY
 
 				fEndRenderRow = FALSE;
 				uiMapPosIndex = 0;
-
+				RECT coverRow = {};
 
 				if (bXOddFlag > 0)
 					iTempPosX_S += 20;
@@ -3129,17 +3135,20 @@ static void RenderTiles(UINT32 uiFlags, INT32 iStartPointX_M, INT32 iStartPointY
 								}
 								// background rect registration. Have to do this here, can't do it in the loop
 								// as we don't know what the last rendered layer is upfront
-								if (uiFlags & TILES_DIRTY)
+								if ((uiFlags & TILES_DIRTY) && !(uiLevelNodeFlags & LEVELNODE_LASTDYNAMIC))
 								{
-									if (!(uiLevelNodeFlags & LEVELNODE_LASTDYNAMIC))
+									// A full cover overlay can exhaust the background buffers. Its translucent
+									// tiles share the same saved background, so restore them by row and layer.
+									if (fUseTileElem && fPixelate && !fSaveZ &&
+										pNode->usIndex >= SPECIALTILE_COVER_1 && pNode->usIndex <= SPECIALTILE_COVER_5)
 									{
-										sXPos = (INT16)backRect.left;
-										sYPos = (INT16)backRect.top;
-										RegisterBackgroundRect(uiDirtyFlags, NULL, sXPos, sYPos, (INT16)backRect.right, (INT16)(__min((INT16)(backRect.bottom), gsVIEWPORT_WINDOW_END_Y)));
+										UnionRect(&coverRow, &coverRow, &backRect);
+									}
+									else
+									{
+										RegisterTileBackground(backRect, uiDirtyFlags);
 										if (fSaveZ)
-										{
-											RegisterBackgroundRect(uiDirtyFlags | BGND_FLAG_SAVE_Z, NULL, sXPos, sYPos, (INT16)backRect.right, (INT16)(__min((INT16)(backRect.bottom), gsVIEWPORT_WINDOW_END_Y)));
-										}
+											RegisterTileBackground(backRect, uiDirtyFlags | BGND_FLAG_SAVE_Z);
 									}
 								}
 								// unset save buffer once flag after all layers have been rendered          }
@@ -3213,6 +3222,8 @@ static void RenderTiles(UINT32 uiFlags, INT32 iStartPointX_M, INT32 iStartPointY
 
 				} while (!fEndRenderRow);
 
+				if (coverRow.left < coverRow.right)
+					RegisterTileBackground(coverRow, BGND_FLAG_SINGLE | BGND_FLAG_ANIMATED);
 			}
 
 		}
