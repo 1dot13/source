@@ -45,7 +45,7 @@ extern UINT32 guiLastTacticalRealTime;		// Strategic/Strategic Turns.cpp (no hea
 //   A player soldier the clients do not have yet (a recruited NPC or a vehicle taken over in tactical: the engine's
 //   ChangeSoldierTeam makes a new soldier) goes first: the host flushes the team's strategic kinds
 //   (StratGroupsFlushTeam: MERC_NEW, then squads, merc, vehicle entries), the client places a MERC_NEW soldier that
-//   is in its loaded sector (CoopLaptop.cpp). The old soldier's SOLDIER_GONE goes before (presence first in the scan;
+//   is in its loaded sector (CoopLaptop.cpp). The old soldier's SOLDIER_GONE goes before (HostCheckGone;
 //   other teams' vehicles are tracked like any soldier).
 // - VEHICLE_SEAT: a player merc's seat (vehicle, driver) changed, whatever the cause (tactical entry and
 //   exit, an assignment, strategic code): the host's check runs in the scan and before each ANIM of the merc
@@ -258,25 +258,37 @@ namespace coop
 		Log( "host: seq %u SOLDIER_GONE %u", uiSeq, usID );
 	}
 
-	// Coming and going of soldier usID; fSend: tell the clients.
-	static void HostCheckPresence( UINT16 usID, BOOLEAN fSend )
+	static BOOLEAN HostTracks( SOLDIERTYPE *pSoldier )
+	{
+		return pSoldier != NULL && pSoldier->bActive && pSoldier->bInSector && pSoldier->bTeam != OUR_TEAM;
+	}
+
+	// Every soldier that went; fSend: tell the clients. Always before a coming one: ChangeSoldierTeam removes the old
+	// soldier and makes the new one on the same tile, in another slot. A client that still has the old one there finds
+	// the tile taken and places the new one beside it.
+	static void HostCheckGone( BOOLEAN fSend )
+	{
+		for ( UINT16 i = 0; i < TOTAL_SOLDIERS; i++ )
+		{
+			if ( !gPresent[i] || ( HostTracks( MercPtrs[i] ) && gPresentUnique[i] == MercPtrs[i]->uiUniqueSoldierIdValue ) )
+				continue;
+			gPresent[i] = 0;
+			if ( fSend )
+				HostSendGone( i, gPresentUnique[i] );
+		}
+	}
+
+	// Soldier usID, if it came; fSend: tell the clients. After HostCheckGone.
+	static void HostCheckNew( UINT16 usID, BOOLEAN fSend )
 	{
 		SOLDIERTYPE	*pSoldier = MercPtrs[ usID ];
-		BOOLEAN		fTracked = pSoldier != NULL && pSoldier->bActive && pSoldier->bInSector && pSoldier->bTeam != OUR_TEAM;
 
-		if ( gPresent[ usID ] && ( !fTracked || gPresentUnique[ usID ] != pSoldier->uiUniqueSoldierIdValue ) )
-		{
-			if ( fSend )
-				HostSendGone( usID, gPresentUnique[ usID ] );
-			gPresent[ usID ] = 0;
-		}
-		if ( fTracked && !gPresent[ usID ] )
-		{
-			if ( fSend )
-				HostSendNew( pSoldier );
-			gPresent[ usID ] = 1;
-			gPresentUnique[ usID ] = pSoldier->uiUniqueSoldierIdValue;
-		}
+		if ( !HostTracks( pSoldier ) || gPresent[ usID ] )
+			return;
+		if ( fSend )
+			HostSendNew( pSoldier );
+		gPresent[ usID ] = 1;
+		gPresentUnique[ usID ] = pSoldier->uiUniqueSoldierIdValue;
 	}
 
 	// Host: the clients have this soldier: a player merc or vehicle (in the save they loaded), or another team's soldier
@@ -296,7 +308,9 @@ namespace coop
 		if ( HostSends() && gfShadowValid && gfWorldLoaded && gsShadowSectorX == gWorldSectorX && gsShadowSectorY == gWorldSectorY &&
 			gbShadowSectorZ == gbWorldSectorZ && pSoldier != NULL && pSoldier->ubID < TOTAL_SOLDIERS )
 		{
-			HostCheckPresence( pSoldier->ubID, TRUE );
+			if ( !SoldiersClientsHave( pSoldier ) )
+				HostCheckGone( TRUE );
+			HostCheckNew( pSoldier->ubID, TRUE );
 			HostCheckMerc( pSoldier->ubID, TRUE );		// a seat change before the merc's animations (VEHICLE_SEAT)
 		}
 	}
@@ -328,10 +342,10 @@ namespace coop
 		}
 		fSend = fSend && !fFirst;
 
-		// Every going and coming first, then the player soldiers: a soldier that changed team (ChangeSoldierTeam) leaves
-		// its old slot on the clients before it is placed in the new one, on the same tile.
+		// Every going first (HostCheckGone), then the coming ones, then the player soldiers.
+		HostCheckGone( fSend );
 		for ( UINT16 i = 0; i < TOTAL_SOLDIERS; i++ )
-			HostCheckPresence( i, fSend );
+			HostCheckNew( i, fSend );
 		for ( UINT16 i = 0; i < TOTAL_SOLDIERS; i++ )
 			HostCheckMerc( i, fSend );
 	}
