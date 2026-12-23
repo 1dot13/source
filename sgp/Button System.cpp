@@ -176,6 +176,29 @@ INT32 FindFreeButtonSlot(void)
 
 
 
+// Include each frame's signed offsets before comparing the unsigned extents.
+static void CalculateButtonImageSize(BUTTON_PICS& pictures)
+{
+	const INT32 frames[] = {
+		pictures.Grayed, pictures.OffNormal, pictures.OffHilite, pictures.OnNormal, pictures.OnHilite
+	};
+
+	pictures.MaxWidth = pictures.MaxHeight = 0;
+	for (INT32 index : frames)
+	{
+		if (index == BUTTON_NO_IMAGE)
+			continue;
+
+		const ETRLEObject& frame = pictures.vobj->pETRLEObject[index];
+		const UINT32 width = static_cast<UINT32>(frame.usWidth + frame.sOffsetX);
+		const UINT32 height = static_cast<UINT32>(frame.usHeight + frame.sOffsetY);
+		if (width > pictures.MaxWidth)
+			pictures.MaxWidth = width;
+		if (height > pictures.MaxHeight)
+			pictures.MaxHeight = height;
+	}
+}
+
 //=============================================================================
 //	LoadButtonImage
 //
@@ -185,8 +208,6 @@ INT32 LoadButtonImage(const STR8 filename, INT32 Grayed, INT32 OffNormal, INT32 
 {
 	VOBJECT_DESC	vo_desc;
 	UINT32				UseSlot;
-	ETRLEObject		*pTrav;
-	UINT32				MaxHeight,MaxWidth,ThisHeight,ThisWidth;
 	UINT32 MemBefore,MemAfter,MemUsed;
 
 	AssertMsg(filename!=BUTTON_NO_FILENAME, "Attempting to LoadButtonImage() with null filename." );
@@ -228,71 +249,7 @@ INT32 LoadButtonImage(const STR8 filename, INT32 Grayed, INT32 OffNormal, INT32 
 	ButtonPictures[UseSlot].OnHilite=OnHilite;
 	ButtonPictures[UseSlot].fFlags = GUI_BTN_NONE;
 
-	// Fit the button size to the largest image in the set
-	MaxWidth=MaxHeight=0;
-	if(Grayed != BUTTON_NO_IMAGE)
-	{
-		pTrav = &(ButtonPictures[UseSlot].vobj->pETRLEObject[Grayed]);
-		ThisHeight = (UINT32)(pTrav->usHeight+pTrav->sOffsetY);
-		ThisWidth = (UINT32)(pTrav->usWidth+pTrav->sOffsetX);
-
-		if(MaxWidth<ThisWidth)
-			MaxWidth=ThisWidth;
-		if(MaxHeight<ThisHeight)
-			MaxHeight=ThisHeight;
-	}
-
-	if(OffNormal != BUTTON_NO_IMAGE)
-	{
-		pTrav = &(ButtonPictures[UseSlot].vobj->pETRLEObject[OffNormal]);
-		ThisHeight = (UINT32)(pTrav->usHeight+pTrav->sOffsetY);
-		ThisWidth = (UINT32)(pTrav->usWidth+pTrav->sOffsetX);
-
-		if(MaxWidth<ThisWidth)
-			MaxWidth=ThisWidth;
-		if(MaxHeight<ThisHeight)
-			MaxHeight=ThisHeight;
-	}
-
-	if(OffHilite != BUTTON_NO_IMAGE)
-	{
-		pTrav = &(ButtonPictures[UseSlot].vobj->pETRLEObject[OffHilite]);
-		ThisHeight = (UINT32)(pTrav->usHeight+pTrav->sOffsetY);
-		ThisWidth = (UINT32)(pTrav->usWidth+pTrav->sOffsetX);
-
-		if(MaxWidth<ThisWidth)
-			MaxWidth=ThisWidth;
-		if(MaxHeight<ThisHeight)
-			MaxHeight=ThisHeight;
-	}
-
-	if(OnNormal != BUTTON_NO_IMAGE)
-	{
-		pTrav = &(ButtonPictures[UseSlot].vobj->pETRLEObject[OnNormal]);
-		ThisHeight = (UINT32)(pTrav->usHeight+pTrav->sOffsetY);
-		ThisWidth = (UINT32)(pTrav->usWidth+pTrav->sOffsetX);
-
-		if(MaxWidth<ThisWidth)
-			MaxWidth=ThisWidth;
-		if(MaxHeight<ThisHeight)
-			MaxHeight=ThisHeight;
-	}
-
-	if(OnHilite != BUTTON_NO_IMAGE)
-	{
-		pTrav = &(ButtonPictures[UseSlot].vobj->pETRLEObject[OnHilite]);
-		ThisHeight = (UINT32)(pTrav->usHeight+pTrav->sOffsetY);
-		ThisWidth = (UINT32)(pTrav->usWidth+pTrav->sOffsetX);
-
-		if(MaxWidth<ThisWidth)
-			MaxWidth=ThisWidth;
-		if(MaxHeight<ThisHeight)
-			MaxHeight=ThisHeight;
-	}
-
-	// Set the width and height for this image set
-	ButtonPictures[UseSlot].MaxHeight=MaxHeight;
-	ButtonPictures[UseSlot].MaxWidth=MaxWidth;
+	CalculateButtonImageSize(ButtonPictures[UseSlot]);
 
 	// return the image slot number
 	ButtonPicsLoaded++;
@@ -309,8 +266,6 @@ INT32 LoadButtonImage(const STR8 filename, INT32 Grayed, INT32 OffNormal, INT32 
 INT32 UseLoadedButtonImage(INT32 LoadedImg, INT32 Grayed, INT32 OffNormal, INT32 OffHilite, INT32 OnNormal, INT32 OnHilite)
 {
 	UINT32				UseSlot;
-	ETRLEObject		*pTrav;
-	UINT32				MaxHeight,MaxWidth,ThisHeight,ThisWidth;
 
 
 	// Is button image index given valid?
@@ -351,71 +306,7 @@ INT32 UseLoadedButtonImage(INT32 LoadedImg, INT32 Grayed, INT32 OffNormal, INT32
 	ButtonPictures[UseSlot].OnHilite=OnHilite;
 	ButtonPictures[UseSlot].fFlags = GUI_BTN_DUPLICATE_VOBJ;
 
-	// Fit the button size to the largest image in the set
-	MaxWidth=MaxHeight=0;
-	if(Grayed != BUTTON_NO_IMAGE)
-	{
-		pTrav = &(ButtonPictures[UseSlot].vobj->pETRLEObject[Grayed]);
-		ThisHeight = (UINT32)(pTrav->usHeight+pTrav->sOffsetY);
-		ThisWidth = (UINT32)(pTrav->usWidth+pTrav->sOffsetX);
-
-		if(MaxWidth<ThisWidth)
-			MaxWidth=ThisWidth;
-		if(MaxHeight<ThisHeight)
-			MaxHeight=ThisHeight;
-	}
-
-	if(OffNormal != BUTTON_NO_IMAGE)
-	{
-		pTrav = &(ButtonPictures[UseSlot].vobj->pETRLEObject[OffNormal]);
-		ThisHeight = (UINT32)(pTrav->usHeight+pTrav->sOffsetY);
-		ThisWidth = (UINT32)(pTrav->usWidth+pTrav->sOffsetX);
-
-		if(MaxWidth<ThisWidth)
-			MaxWidth=ThisWidth;
-		if(MaxHeight<ThisHeight)
-			MaxHeight=ThisHeight;
-	}
-
-	if(OffHilite != BUTTON_NO_IMAGE)
-	{
-		pTrav = &(ButtonPictures[UseSlot].vobj->pETRLEObject[OffHilite]);
-		ThisHeight = (UINT32)(pTrav->usHeight+pTrav->sOffsetY);
-		ThisWidth = (UINT32)(pTrav->usWidth+pTrav->sOffsetX);
-
-		if(MaxWidth<ThisWidth)
-			MaxWidth=ThisWidth;
-		if(MaxHeight<ThisHeight)
-			MaxHeight=ThisHeight;
-	}
-
-	if(OnNormal != BUTTON_NO_IMAGE)
-	{
-		pTrav = &(ButtonPictures[UseSlot].vobj->pETRLEObject[OnNormal]);
-		ThisHeight = (UINT32)(pTrav->usHeight+pTrav->sOffsetY);
-		ThisWidth = (UINT32)(pTrav->usWidth+pTrav->sOffsetX);
-
-		if(MaxWidth<ThisWidth)
-			MaxWidth=ThisWidth;
-		if(MaxHeight<ThisHeight)
-			MaxHeight=ThisHeight;
-	}
-
-	if(OnHilite != BUTTON_NO_IMAGE)
-	{
-		pTrav = &(ButtonPictures[UseSlot].vobj->pETRLEObject[OnHilite]);
-		ThisHeight = (UINT32)(pTrav->usHeight+pTrav->sOffsetY);
-		ThisWidth = (UINT32)(pTrav->usWidth+pTrav->sOffsetX);
-
-		if(MaxWidth<ThisWidth)
-			MaxWidth=ThisWidth;
-		if(MaxHeight<ThisHeight)
-			MaxHeight=ThisHeight;
-	}
-
-	// Set the width and height for this image set
-	ButtonPictures[UseSlot].MaxHeight=MaxHeight;
-	ButtonPictures[UseSlot].MaxWidth=MaxWidth;
+	CalculateButtonImageSize(ButtonPictures[UseSlot]);
 
 	// return the image slot number
 	ButtonPicsLoaded++;
@@ -438,8 +329,6 @@ INT32 UseLoadedButtonImage(INT32 LoadedImg, INT32 Grayed, INT32 OffNormal, INT32
 INT32 UseVObjAsButtonImage(HVOBJECT hVObject, INT32 Grayed, INT32 OffNormal, INT32 OffHilite, INT32 OnNormal, INT32 OnHilite)
 {
 	UINT32				UseSlot;
-	ETRLEObject		*pTrav;
-	UINT32				MaxHeight,MaxWidth,ThisHeight,ThisWidth;
 
 
 	// Is button image index given valid?
@@ -473,71 +362,7 @@ INT32 UseVObjAsButtonImage(HVOBJECT hVObject, INT32 Grayed, INT32 OffNormal, INT
 	ButtonPictures[UseSlot].OnHilite=OnHilite;
 	ButtonPictures[UseSlot].fFlags = GUI_BTN_EXTERNAL_VOBJ;
 
-	// Fit the button size to the largest image in the set
-	MaxWidth=MaxHeight=0;
-	if(Grayed != BUTTON_NO_IMAGE)
-	{
-		pTrav = &(ButtonPictures[UseSlot].vobj->pETRLEObject[Grayed]);
-		ThisHeight = (UINT32)(pTrav->usHeight+pTrav->sOffsetY);
-		ThisWidth = (UINT32)(pTrav->usWidth+pTrav->sOffsetX);
-
-		if(MaxWidth<ThisWidth)
-			MaxWidth=ThisWidth;
-		if(MaxHeight<ThisHeight)
-			MaxHeight=ThisHeight;
-	}
-
-	if(OffNormal != BUTTON_NO_IMAGE)
-	{
-		pTrav = &(ButtonPictures[UseSlot].vobj->pETRLEObject[OffNormal]);
-		ThisHeight = (UINT32)(pTrav->usHeight+pTrav->sOffsetY);
-		ThisWidth = (UINT32)(pTrav->usWidth+pTrav->sOffsetX);
-
-		if(MaxWidth<ThisWidth)
-			MaxWidth=ThisWidth;
-		if(MaxHeight<ThisHeight)
-			MaxHeight=ThisHeight;
-	}
-
-	if(OffHilite != BUTTON_NO_IMAGE)
-	{
-		pTrav = &(ButtonPictures[UseSlot].vobj->pETRLEObject[OffHilite]);
-		ThisHeight = (UINT32)(pTrav->usHeight+pTrav->sOffsetY);
-		ThisWidth = (UINT32)(pTrav->usWidth+pTrav->sOffsetX);
-
-		if(MaxWidth<ThisWidth)
-			MaxWidth=ThisWidth;
-		if(MaxHeight<ThisHeight)
-			MaxHeight=ThisHeight;
-	}
-
-	if(OnNormal != BUTTON_NO_IMAGE)
-	{
-		pTrav = &(ButtonPictures[UseSlot].vobj->pETRLEObject[OnNormal]);
-		ThisHeight = (UINT32)(pTrav->usHeight+pTrav->sOffsetY);
-		ThisWidth = (UINT32)(pTrav->usWidth+pTrav->sOffsetX);
-
-		if(MaxWidth<ThisWidth)
-			MaxWidth=ThisWidth;
-		if(MaxHeight<ThisHeight)
-			MaxHeight=ThisHeight;
-	}
-
-	if(OnHilite != BUTTON_NO_IMAGE)
-	{
-		pTrav = &(ButtonPictures[UseSlot].vobj->pETRLEObject[OnHilite]);
-		ThisHeight = (UINT32)(pTrav->usHeight+pTrav->sOffsetY);
-		ThisWidth = (UINT32)(pTrav->usWidth+pTrav->sOffsetX);
-
-		if(MaxWidth<ThisWidth)
-			MaxWidth=ThisWidth;
-		if(MaxHeight<ThisHeight)
-			MaxHeight=ThisHeight;
-	}
-
-	// Set the width and height for this image set
-	ButtonPictures[UseSlot].MaxHeight=MaxHeight;
-	ButtonPictures[UseSlot].MaxWidth=MaxWidth;
+	CalculateButtonImageSize(ButtonPictures[UseSlot]);
 
 	// return the image slot number
 	ButtonPicsLoaded++;
