@@ -105,6 +105,7 @@ Points of interest:
 #include "WCheck.h"
 #include "WordWrap.h"
 
+#include <algorithm>
 #include <array>
 #include <unordered_map>
 #include <unordered_set>
@@ -559,6 +560,7 @@ MOUSE_REGION suppliesHelpTextRegion;
 MOUSE_REGION suppliesIncomeHelpTextRegion;
 
 BOOLEAN redraw = FALSE;
+BOOLEAN stateChanged = FALSE; // coop: another player's order or the host's state, not yet on this page
 std::vector<RebelCommandAdminActions> adminActionChangeList;
 INT8 adminActionChangeIndex = 0;
 Info info;
@@ -635,6 +637,7 @@ void ClearAllHelpTextRegions()
 
 void DeployOrReactivateAdminTeam(INT16 regionId)
 {
+	if ( coop::ArcTeamRequest( regionId ) ) return; // coop
 	INT16 numAdminTeams = 0;
 	// ignore omerta when calculating admin team deployment costs
 	for (int a = FIRST_TOWN + 1; a < NUM_TOWNS; ++a)
@@ -843,6 +846,7 @@ void ImproveDirective(const RebelCommandDirectives directive)
 		{
 			const INT16 directive = REBEL_COMMAND_DROPDOWN.GetSelectedEntryKey();
 			const INT32 cost = rebelCommandSaveInfo.directives[directive].GetCostToImprove();
+			if ( coop::ArcImproveRequest( directive, cost ) ) return; // coop
 			rebelCommandSaveInfo.directives[directive].Improve();
 
 			AddTransactionToPlayersBook(REBEL_COMMAND_SPENDING, 0, GetWorldTotalMin(), -cost);
@@ -862,6 +866,7 @@ void PurchaseAdminAction(INT32 regionId, INT32 actionIndex)
 		return;
 	}
 
+	if ( coop::ArcActionRequest( regionId, actionIndex, cost ) ) return; // coop
 	rebelCommandSaveInfo.regions[regionId].actionLevels[actionIndex]++;
 
 	if (actionIndex == RCAA_SUPPLY_LINE)
@@ -960,7 +965,7 @@ void SetupAdminActionBox(const UINT8 actionIndex, const UINT16 descriptionText, 
 				const UINT8 regionIndex = (UINT8)MSYS_GetBtnUserData( btn, 0 );
 				const UINT8 actionIndex = (UINT8)MSYS_GetBtnUserData( btn, 1 );
 
-				if (reason & MSYS_CALLBACK_REASON_LBUTTON_UP)
+				if (reason & MSYS_CALLBACK_REASON_LBUTTON_UP && !coop::ArcActiveRequest( regionIndex, actionIndex )) // coop
 				{
 					if (btn->uiFlags & BUTTON_CLICKED_ON)
 					{
@@ -1002,6 +1007,7 @@ void SetupAdminActionBox(const UINT8 actionIndex, const UINT16 descriptionText, 
 						const INT32 buttonId = MSYS_GetRegionUserData( pRegion, 2 );
 						GUI_BUTTON* btn = ButtonList[buttonId];
 
+						if ( coop::ArcActiveRequest( regionIndex, actionIndex ) ) return; // coop
 						if (btn->uiFlags & BUTTON_CLICKED_ON)
 						{
 							// don't toggle on if we have a bad supply balance
@@ -1090,7 +1096,7 @@ void SetupAdminActionBox(const UINT8 actionIndex, const UINT16 descriptionText, 
 					CHAR16 text[200];
 					swprintf(text, szRebelCommandText[RCT_CONFIRM_CHANGE_ADMIN_ACTION_PROMPT], ADMIN_ACTION_CHANGE_COST);
 					DoLapTopMessageBox(MSG_BOX_LAPTOP_DEFAULT, text, LAPTOP_SCREEN, MSG_BOX_FLAG_YESNO, [](UINT8 exitValue) {
-						if (exitValue == MSG_BOX_RETURN_YES)
+						if (exitValue == MSG_BOX_RETURN_YES && !coop::ArcChangeRequest( iCurrentRegionId, adminActionChangeList[adminActionChangeIndex], ADMIN_ACTION_CHANGE_COST )) // coop
 						{
 							rebelCommandSaveInfo.regions[iCurrentRegionId].actionLevels[5] = 0;
 							rebelCommandSaveInfo.regions[iCurrentRegionId].actions[5] = static_cast<RebelCommandAdminActions>(adminActionChangeList[adminActionChangeIndex]);
@@ -1211,6 +1217,33 @@ void UpdateAdminActionChangeList(INT16 regionId)
 	}
 }
 
+// coop: see stateChanged. The page changes in its own frame only: a box over it still means what the page showed.
+void StateChanged()
+{
+	stateChanged = TRUE;
+	redraw = TRUE;
+}
+
+// coop
+static void ShowChangedState()
+{
+	if (!stateChanged)
+		return;
+
+	stateChanged = FALSE;
+	// the list still has the player's directive; its next close would write it back
+	REBEL_COMMAND_DROPDOWN.SetSelectedEntryKey(rebelCommandSaveInfo.iSelectedDirective);
+
+	for (int a = 0; a < REBEL_COMMAND_MAX_ACTIONS_PER_REGION; ++a)
+	{
+		if (std::find(adminActionChangeList.begin(), adminActionChangeList.end(), rebelCommandSaveInfo.regions[iCurrentRegionId].actions[a]) != adminActionChangeList.end())
+		{
+			UpdateAdminActionChangeList(iCurrentRegionId);
+			break;
+		}
+	}
+}
+
 BOOLEAN IsWebsiteAvailable()
 {
 	return gGameExternalOptions.fRebelCommandEnabled && gubQuest[QUEST_FOOD_ROUTE] == QUESTDONE;
@@ -1238,6 +1271,7 @@ BOOLEAN EnterWebsite()
 
 void ExitWebsite()
 {
+	ShowChangedState(); // coop
 	ClearAllButtons();
 	ClearAllHelpTextRegions();
 	REBEL_COMMAND_DROPDOWN.Destroy();
@@ -1303,6 +1337,7 @@ void HandleWebsite()
 
 void RenderWebsite()
 {
+	ShowChangedState(); // coop
 	REBEL_COMMAND_DROPDOWN.Destroy();
 
 	ClearAllButtons();
@@ -2586,6 +2621,7 @@ BOOLEAN SetupMissionAgentBox(UINT16 x, UINT16 y, INT8 index)
 	if (agentIndex[index] < static_cast<INT8>(mercs.size()))
 	{
 		const UINT8 townId = GetTownIdForSector(mercs[agentIndex[index]]->sSectorX, mercs[agentIndex[index]]->sSectorY);
+		CHAR16 coopText[200]; // coop
 		const UINT8 townLoyalty = GetRegionLoyalty(townId);
 		const INT32 endTime = mercs[agentIndex[index]]->iEndofContractTime;
 		const INT32 worldMin = GetWorldTotalMin();
@@ -2610,6 +2646,11 @@ BOOLEAN SetupMissionAgentBox(UINT16 x, UINT16 y, INT8 index)
 		{
 			canStartMission = FALSE;
 			swprintf(sText, szRebelCommandText[RCT_MISSION_CANT_START_CONTRACT_EXPIRING]);
+		}
+		else if ( coop::ArcAgentRefused( mercs[agentIndex[index]], coopText ) ) // coop: another player's merc, or in a fight
+		{
+			canStartMission = FALSE;
+			swprintf(sText, L"%s", coopText);
 		}
 	}
 	else if (agentIndex[index] == mercs.size() &&
@@ -2741,6 +2782,7 @@ void RenderMissionOverview()
 				std::vector<std::wstring> evt1Strings;
 				std::vector<std::wstring> evt2Strings;
 				std::vector<std::pair<UINT32,UINT32>> missions = GetAllStrategicEventsOfType(EVENT_REBELCOMMAND);
+				coop::ArcMissionEvents( missions ); // coop: a client has the host's
 				for (std::vector<std::pair<UINT32, UINT32>>::iterator it = missions.begin(); it != missions.end(); ++it)
 				{
 					const UINT32 eventTime = it->first;
@@ -2968,8 +3010,8 @@ void PrepareMission(INT8 index)
 			swprintf(text, szRebelCommandText[RCT_MISSION_POPUP_PART2_FEMALE], text, merc->zNickname, gRebelCommandSettings.iMissionPrepTime);
 	}
 
-	DoLapTopMessageBox(MSG_BOX_LAPTOP_DEFAULT, text, LAPTOP_SCREEN, MSG_BOX_FLAG_YESNO, [](UINT8 exitValue) {
-		if (exitValue == MSG_BOX_RETURN_YES)
+	coop::ArcMissionBox(MSG_BOX_LAPTOP_DEFAULT, text, LAPTOP_SCREEN, MSG_BOX_FLAG_YESNO, [](UINT8 exitValue) { // coop: no box for a client's order
+		if (exitValue == MSG_BOX_RETURN_YES && !coop::ArcMissionRequest( MissionHelpers::missionParam )) // coop
 		{
 			MissionFirstEvent evt;
 			DeserialiseMissionFirstEvent(MissionHelpers::missionParam, evt);
@@ -2987,6 +3029,7 @@ void PrepareMission(INT8 index)
 						pSoldier->bBleeding = 0;
 						SetTimeOfAssignmentChangeForMerc(pSoldier);
 						ChangeSoldiersAssignment(pSoldier, ASSIGNMENT_REBELCOMMAND);
+						coop::MercSentAway( pSoldier ); // coop: out of the loaded sector
 						break;
 					}
 				}
@@ -4407,6 +4450,7 @@ void UpgradeMilitiaStats()
 	DoLapTopMessageBox(MSG_BOX_LAPTOP_DEFAULT, text, LAPTOP_SCREEN, MSG_BOX_FLAG_YESNO, [](UINT8 exitValue) {
 		if (exitValue == MSG_BOX_RETURN_YES)
 		{
+			if ( coop::ArcMilitiaRequest() ) return; // coop
 			const INT32 cost = gRebelCommandSettings.iMilitiaUpgradeCosts[rebelCommandSaveInfo.iMilitiaStatsLevel++];
 
 			AddTransactionToPlayersBook(REBEL_COMMAND_SPENDING, 0, GetWorldTotalMin(), -cost);
@@ -5000,6 +5044,7 @@ void HandleStrategicEvent(const UINT32 eventParam)
 					pSoldier->bSectorZ -= REBEL_COMMAND_Z_OFFSET;
 					AssignmentDone(pSoldier, TRUE, FALSE);
 					AddCharacterToAnySquad(pSoldier);
+					coop::MercCameBack( pSoldier ); // coop
 					break;
 				}
 			}
@@ -5073,6 +5118,12 @@ template<> void DropDownTemplate<DROPDOWN_REBEL_COMMAND_DIRECTIVE>::SetRefresh()
 {
 	using namespace RebelCommand;
 	const INT16 newDirective = REBEL_COMMAND_DROPDOWN.GetSelectedEntryKey();
+	if ( coop::ArcDirectiveRequest( newDirective ) ) // coop: the list shows the host's until its answer
+	{
+		REBEL_COMMAND_DROPDOWN.SetSelectedEntryKey(rebelCommandSaveInfo.iSelectedDirective);
+		redraw = TRUE;
+		return;
+	}
 	rebelCommandSaveInfo.iSelectedDirective = newDirective;
 	iIncomingSuppliesPerDay = CalcIncomingSuppliesPerDay(static_cast<RebelCommandDirectives>(newDirective));
 

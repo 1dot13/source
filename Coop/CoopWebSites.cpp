@@ -40,7 +40,7 @@
 //     (where it writes its changes). A line that is in that state already keeps its progress.
 //   - Militia roster: a militia dismissed (WEB_MILITIA_FIRE: its id). Not from the loaded sector while a fight goes on there.
 //   - Campaign history and merc comparison only show; nothing to order.
-// Not here: the intel market and Rebel Command (closed on a client, laptop.cpp GoToWebPage).
+// The intel market and A.R.C. use the same order: CoopArc.cpp.
 // Chat aids: "/web" logs this side's state; "/webopts" switches the optional systems on here (test: on each side);
 //   "/who on|off", "/pmc <regulars> <veterans> <sector 0-255>", "/factory <sector> <type> <line> on|off",
 //   "/militiafire <id>" send the page's order; "/webgive" (host) makes an incident, a militia record, an opinion and a
@@ -81,7 +81,7 @@ namespace coop
 		return (INT32)( uiRegulars * GetMilitiaCostPMC( REGULAR_MILITIA ) + uiVeterans * GetMilitiaCostPMC( ELITE_MILITIA ) );
 	}
 
-	static void Send( UINT8 ubOp, UINT32 uiA, UINT32 uiB, UINT32 uiC, UINT32 uiD, const std::string &sWhat )
+	void WebSiteSend( UINT8 ubOp, UINT32 uiA, UINT32 uiB, UINT32 uiC, UINT32 uiD, const std::string &sWhat )
 	{
 		CoopWriter msg( COOP_MSG_CMD_WEBSITE, NextSeq() );
 		msg.U16( 0xFFFF );
@@ -100,25 +100,25 @@ namespace coop
 
 	static void SendWho( BOOLEAN fOn )
 	{
-		Send( WEB_WHO, fOn ? 1 : 0, 0, 0, 0, fOn ? "subscribe to the WHO" : "end the WHO subscription" );
+		WebSiteSend( WEB_WHO, fOn ? 1 : 0, 0, 0, 0, fOn ? "subscribe to the WHO" : "end the WHO subscription" );
 	}
 
 	static void SendPmc( UINT32 uiRegulars, UINT32 uiVeterans, UINT8 ubSector )
 	{
 		INT32 iPrice = PmcPrice( uiRegulars, uiVeterans );
-		Send( WEB_PMC, uiRegulars, uiVeterans, ubSector, (UINT32)iPrice, "PMC: " + std::to_string( uiRegulars ) + " regulars, " +
+		WebSiteSend( WEB_PMC, uiRegulars, uiVeterans, ubSector, (UINT32)iPrice, "PMC: " + std::to_string( uiRegulars ) + " regulars, " +
 			std::to_string( uiVeterans ) + " veterans to " + SectorText( ubSector ) + ", price shown $" + std::to_string( iPrice ) );
 	}
 
 	static void SendFactory( UINT32 uiSector, UINT32 uiFacility, UINT32 uiLine, BOOLEAN fOn )
 	{
-		Send( WEB_FACTORY, uiSector, uiFacility, uiLine, fOn ? 1 : 0, "factory " + std::to_string( uiFacility ) + " in " +
+		WebSiteSend( WEB_FACTORY, uiSector, uiFacility, uiLine, fOn ? 1 : 0, "factory " + std::to_string( uiFacility ) + " in " +
 			SectorText( (UINT8)uiSector ) + ", line " + std::to_string( uiLine ) + ( fOn ? " on" : " off" ) );
 	}
 
 	static void SendMilitiaFire( UINT32 uiMilitia )
 	{
-		Send( WEB_MILITIA_FIRE, uiMilitia, 0, 0, 0, "dismiss militia " + std::to_string( uiMilitia ) );
+		WebSiteSend( WEB_MILITIA_FIRE, uiMilitia, 0, 0, 0, "dismiss militia " + std::to_string( uiMilitia ) );
 	}
 
 	BOOLEAN WHOSubscribeRequest( BOOLEAN fSubscribe )
@@ -294,7 +294,12 @@ namespace coop
 			case WEB_PMC:			fDone = HostPmc( uiA, uiB, uiC, (INT32)uiD, sText ); break;
 			case WEB_FACTORY:		fDone = HostFactory( uiA, uiB, uiC, uiD != 0, sText ); break;
 			case WEB_MILITIA_FIRE:	fDone = HostMilitiaFire( uiA, sText ); break;
-			default:				sText = "Unknown order."; break;
+			default:
+			{
+				const UINT32 auiArgs[4] = { uiA, uiB, uiC, uiD };
+				fDone = ArcHostRun( ubPlayer, ubOp, auiArgs, sText );
+				break;
+			}
 		}
 		if ( !fDone )
 			return FALSE;
@@ -424,6 +429,8 @@ namespace coop
 	{
 		int a = 0, b = 0, c = 0;
 		char zOn[8] = "";
+		if ( ArcChatCommand( sText ) )
+			return TRUE;
 		if ( sText == "/web" )
 			return LogState(), TRUE;
 		if ( sText == "/webopts" )

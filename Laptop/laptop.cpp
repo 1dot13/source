@@ -4297,8 +4297,6 @@ void GoToWebPage(INT32 iPageId )
 	if( (gubQuest[ QUEST_FIX_LAPTOP ] != QUESTINPROGRESS) || (gGameUBOptions.LaptopQuestEnabled != TRUE) )
 {
 #endif
-	// coop: these pages change state a client neither mirrors nor sends
-	if ( ( iPageId == INTELMARKET_BOOKMARK || iPageId == REBELCOMMAND_BOOKMARK ) && coop::ClientNotYet( "This web site" ) ) return;
 	switch(iPageId)
 	{
 		case AIM_BOOKMARK:

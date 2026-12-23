@@ -49,6 +49,8 @@
 #include "laptop.h"
 #include "MilitiaIndividual.h"
 #include "PMC.h"
+#include "Intelmarket.h"
+#include "Rebel Command.h"
 
 // Strategic state groups.
 //
@@ -162,7 +164,9 @@ namespace coop
 		KIND_PMC,
 		KIND_MILITIA,		// individual militia records
 		KIND_MILPATH,		// the militia groups' routes (gMilitiaPath)
-		KIND_LAST = KIND_MILPATH,
+		KIND_ARC,			// A.R.C. (Rebel Command) and its missions
+		KIND_INTEL,			// the intel market's offers and what it bought
+		KIND_LAST = KIND_INTEL,
 	};
 	#define CAMPAIGN_TOTALS_KEY	0xFFFFFFFF	// campaign kind: the totals; the incidents have their index
 	#define MAX_RECORDS			100000		// sanity limit for incidents and militia records
@@ -348,7 +352,8 @@ namespace coop
 	// in the loaded sector, vehicle, previous sector). They agree with the squads and group kinds (AddCharacterToSquad
 	// sets the group id together with the group's player list, Tactical/Squads.cpp:303-305), which come first in each
 	// message (gKinds order).
-	static const UINT32 ORDER_FLAGS = SOLDIER_SNITCHING_OFF | SOLDIER_PREVENT_MISBEHAVIOUR_OFF | SOLDIER_INTERROGATE_ALL;
+	static const UINT32 ORDER_FLAGS = SOLDIER_SNITCHING_OFF | SOLDIER_PREVENT_MISBEHAVIOUR_OFF | SOLDIER_INTERROGATE_ALL |
+		SOLDIER_MERC_POW_LOCATIONKNOWN;
 	static void MercLeftLoadedSector( SOLDIERTYPE *p );
 	static BOOLEAN MercRead( const KEY &key, GROUP_FIELDS &f, std::vector<UINT8> &/*bytes*/ )
 	{
@@ -1624,7 +1629,13 @@ namespace coop
 		l.dMilitiaGunPool = BitsFloat( c.Next() );
 		l.dMilitiaArmourPool = BitsFloat( c.Next() );
 		l.dMilitiaMiscPool = BitsFloat( c.Next() );
-		l.dIntelPool = BitsFloat( c.Next() );
+		FLOAT dIntel = BitsFloat( c.Next() );
+		if ( l.dIntelPool != dIntel )		// both pages show it
+		{
+			l.dIntelPool = dIntel;
+			IntelmarketStateChanged();
+			RebelCommand::StateChanged();
+		}
 		for ( UINT32 i = 0; i < MAX_BOOKMARKS; i++ )
 			l.iBookMarkList[i] = c.Next();
 		l.usInventoryListLength[ BOBBY_RAY_NEW ] = (UINT16)c.Next();
@@ -2300,6 +2311,7 @@ namespace coop
 	{
 		memcpy( gubModderLuaData, pBytes, sizeof(gubModderLuaData) );
 		WebSitesPageRedraw( LAPTOP_MODE_FACILITY_PRODUCTION, LAPTOP_MODE_FACILITY_PRODUCTION );
+		IntelmarketStateChanged();		// the photos are script facts
 	}
 
 	// The PMC: its numbers, then the hired groups on their way.
@@ -2432,6 +2444,30 @@ namespace coop
 			gIndividualMilitiaVector.resize( key.first - 1, MILITIA() );
 	}
 
+	static BOOLEAN ArcRead( const KEY &/*key*/, GROUP_FIELDS &/*f*/, std::vector<UINT8> &bytes )
+	{
+		ArcStateRead( bytes );
+		return TRUE;
+	}
+
+	static void ArcWrite( const KEY &/*key*/, const GROUP_FIELDS &/*f*/, const UINT8 *pBytes, UINT32 uiLength )
+	{
+		ArcStateWrite( pBytes, uiLength );
+		fMapPanelDirty = TRUE;
+	}
+
+	static BOOLEAN IntelRead( const KEY &/*key*/, GROUP_FIELDS &/*f*/, std::vector<UINT8> &bytes )
+	{
+		IntelStateRead( bytes );
+		return TRUE;
+	}
+
+	static void IntelWrite( const KEY &/*key*/, const GROUP_FIELDS &/*f*/, const UINT8 *pBytes, UINT32 uiLength )
+	{
+		IntelStateWrite( pBytes, uiLength );
+		fMapPanelDirty = TRUE;
+	}
+
 	// Kinds in the order the host scans and sends them (and so the client applies them within a message): movement groups
 	// before squads (SquadMovementGroups names groups) before mercs (ubGroupID, assignment = squad) before paths.
 	// Removals go after every set of a scan (HostScan), so a group is gone only after nothing names it any more.
@@ -2464,6 +2500,9 @@ namespace coop
 		{ KIND_LUAFACTS, "luafacts", FALSE,	OneKey,		LuaFactsRead,	LuaFactsWrite,	NULL,		NULL,			FALSE },
 		{ KIND_PMC,		"pmc",		FALSE,	OneKey,		PmcRead,	PmcWrite,		NULL,			NULL,			FALSE,	FALSE,	TRUE },
 		{ KIND_MILITIA,	"militia",	FALSE,	MilitiaKeys,	MilitiaRead,	MilitiaWrite,	NULL,	MilitiaRemove,	TRUE,	FALSE,	TRUE },
+		// Sent after each sync: a client keeps the mission events and the offers apart from its save's.
+		{ KIND_ARC,		"arc",		FALSE,	OneKey,		ArcRead,	ArcWrite,		NULL,			NULL,			FALSE,	TRUE,	TRUE },
+		{ KIND_INTEL,	"intel",	FALSE,	OneKey,		IntelRead,	IntelWrite,		NULL,			NULL,			FALSE,	TRUE,	TRUE },
 	};
 	static const size_t NUM_KINDS = sizeof(gKinds) / sizeof(gKinds[0]);
 

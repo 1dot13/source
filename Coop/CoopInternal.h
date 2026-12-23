@@ -783,6 +783,15 @@ namespace coop
 	void		WebSitesPageRedraw( UINT32 uiFirstMode, UINT32 uiLastMode );	// this side shows one of these laptop pages: draw it again
 	void		WebSitesMilitiaRedraw();
 	BOOLEAN		WebSitesChatCommand( const std::string &sText );
+	void		WebSiteSend( UINT8 ubOp, UINT32 uiA, UINT32 uiB, UINT32 uiC, UINT32 uiD, const std::string &sWhat );	// CMD_WEBSITE
+	// CoopArc.cpp: the intel market and A.R.C. (CMD_WEBSITE's ops from WEB_ARC_FIRST on).
+	#define		WEB_ARC_FIRST		16
+	BOOLEAN		ArcHostRun( UINT8 ubPlayer, UINT8 ubOp, const UINT32 *puiArgs, std::string &sText );
+	BOOLEAN		ArcChatCommand( const std::string &sText );
+	void		ArcStateRead( std::vector<UINT8> &bytes );			// the strategic kinds arc and intel (CoopStratGroups.cpp)
+	void		ArcStateWrite( const UINT8 *pBytes, UINT32 uiLength );
+	void		IntelStateRead( std::vector<UINT8> &bytes );
+	void		IntelStateWrite( const UINT8 *pBytes, UINT32 uiLength );
 	BOOLEAN		SitesOnAimSite( UINT8 ubProfile );			// CoopLaptop.cpp: on the A.I.M. site's list
 	std::string	SitesAimCallRefusal( UINT8 ubProfile, BOOLEAN fMessage );	// CoopLaptop.cpp: "" when the call or message can happen
 	BOOLEAN		LaptopHostRun( UINT8 ubPlayer, CoopReader &msg, std::string &sText );	// host: on its map screen or laptop frame
