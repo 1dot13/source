@@ -6213,8 +6213,9 @@ BOOLEAN LoadSavedGame( int ubSavedGameID )
 	//Deletes all the Temp files in the Maps\Temp directory
 	InitTacticalSave( TRUE );
 
-	// ATE; Added to empry dialogue q
+	// Discarding the old world and its dialogue also discards the events that resume AI.
 	EmptyDialogueQueue( );
+	UnPauseAI( );
 
 	//Create the name of the file
 	CreateSavedGameFileNameFromNumber( ubSavedGameID, zSaveGameName );
