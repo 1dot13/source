@@ -72,6 +72,7 @@
 #include "GameInitOptionsScreen.h"
 #include "Facilities.h"
 #include "Coop.h" // coop
+#include "Intelmarket.h" // coop
 
 //forward declarations of common classes to eliminate includes
 extern int POP_UP_BOX_X;
@@ -6717,6 +6718,7 @@ void HandleSpyAssignments()
 		CalcIntelInfoOfferings();
 
 		LaptopSaveInfo.usMapIntelFlags = 0;
+		IntelmarketStateChanged(); // coop: the page may be open, time runs on under it
 	}
 
 	std::vector<UINT16> vector_uncoveredmercs;
@@ -7092,6 +7094,7 @@ void HandleMiniEventAssignments()
 				pSoldier->ubStrategicInsertionCode = INSERTION_CODE_CENTER;
 				AssignmentDone(pSoldier, TRUE, FALSE);
 				AddCharacterToAnySquad(pSoldier);
+				coop::MercCameBack( pSoldier ); // coop
 			}
 		}
 	}
@@ -8526,6 +8529,7 @@ void CalcIntelInfoOfferings()
 
 void GetIntelInfoOfferings( int aInfo[] )
 {
+	if ( coop::IntelHostOffers( aInfo ) ) return; // coop: a client shows the host's
 	for ( int i = 0; i < INTELINFO_MAXNUMBER; ++i )
 	{
 		if ( LaptopSaveInfo.sIntelInfoForThisHour[i] >= 0 && intelarray[LaptopSaveInfo.sIntelInfoForThisHour[i]] > -1 )

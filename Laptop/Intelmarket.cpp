@@ -29,6 +29,7 @@
 #include "Game Clock.h"
 #include "LuaInitNPCs.h"
 #include "Game Event Hook.h"
+#include "Coop.h" // coop
 
 #define		MERCOMP_FONT_COLOR								2
 #define		CAMPHIS_FONT_COLOR_RED							FONT_MCOLOR_RED
@@ -189,6 +190,13 @@ MOUSE_REGION	gIntelmarketbuyLinkRegion[INTELINFO_MAXNUMBER];
 BOOLEAN			gIntelmarketbuyLinkRegion_Exists[INTELINFO_MAXNUMBER];
 
 BOOLEAN fIntelRedraw = FALSE;
+static BOOLEAN fIntelStateChanged = FALSE; // coop
+
+// coop: the offers, the scans or the photos changed outside this page: its next frame shows them
+void IntelmarketStateChanged()
+{
+	fIntelStateChanged = TRUE;
+}
 
 template<>	void	DropDownTemplate<DROPDOWN_INTEL_BUY>::SetRefresh() { fIntelRedraw = TRUE; }
 
@@ -209,6 +217,7 @@ void BuyLinkRegionCallBack( MOUSE_REGION * pRegion, INT32 iReason )
 
 		if ( intelinfo > -1 && GetIntel() >= intelcost )
 		{
+			if ( fIntelStateChanged || coop::IntelInfoRequest( intelinfo, intelcost ) ) return; // coop: the host buys it
 			BuyIntelInfo( intelinfo );
 			AddIntel( -intelcost, TRUE );
 
@@ -242,6 +251,7 @@ void IntelBuyButtonCallback( GUI_BUTTON *btn, INT32 reason )
 
 			if ( GetIntel() >= intelcost )
 			{
+				if ( coop::IntelMapRequest( mapregion, btn->IDNum == gIntelBuyButton[1] ) ) return; // coop: the host buys it
 				AddIntel( -intelcost, TRUE );
 
 				LaptopSaveInfo.usMapIntelFlags |= 1 << mapregion;
@@ -256,7 +266,7 @@ void IntelBuyButtonCallback( GUI_BUTTON *btn, INT32 reason )
 	}
 }
 
-void EnterIntelmarket()
+static void IntelMapDropDown() // coop: its own function, called again when a scan was bought elsewhere
 {
 	std::vector<std::pair<INT16, STR16> > dropdownvector;
 
@@ -283,6 +293,12 @@ void EnterIntelmarket()
 	{
 		DropDownTemplate<DROPDOWN_INTEL_BUY>::getInstance().ClearEntries();
 	}
+}
+
+void EnterIntelmarket()
+{
+	IntelMapDropDown();
+	fIntelStateChanged = FALSE; // coop
 
 	InitDefaults_IM();
 	
@@ -321,6 +337,18 @@ void ExitIntelmarket()
 
 void HandleIntelmarket()
 {
+	if ( fIntelStateChanged ) // coop
+	{
+		fIntelStateChanged = FALSE;
+		INT16 region = DropDownTemplate<DROPDOWN_INTEL_BUY>::getInstance().GetSelectedEntryKey();
+		DropDownTemplate<DROPDOWN_INTEL_BUY>::getInstance().Destroy();
+		IntelMapDropDown();
+		DropDownTemplate<DROPDOWN_INTEL_BUY>::getInstance().SetSelectedEntryKey( region );
+		BuildIntelInfoArray();
+		GetIntelInfoOfferings( sIntelInfo );
+		fIntelRedraw = TRUE;
+	}
+
 	if ( fIntelRedraw )
 	{
 		RenderIntelmarket();
@@ -542,7 +570,7 @@ void IntelSellButtonCallback( GUI_BUTTON *btn, INT32 reason )
 			{
 				INT16 factid = gPhotoFactsTakenVector[gPhotoFactsCurrentTaken].first;
 
-				if ( factid >= 0 )
+				if ( factid >= 0 && !coop::IntelPhotoRequest( factid ) ) // coop: the host hands it in
 				{
 					LuaSetPhotoState( factid, PHOTOFACT_UPLOADED );
 
@@ -618,6 +646,12 @@ void ExitIntelmarket_Sell()
 
 void HandleIntelmarket_Sell()
 {
+	if ( fIntelStateChanged ) // coop
+	{
+		fIntelStateChanged = FALSE;
+		fIntelRedraw = TRUE;
+	}
+
 	if ( fIntelRedraw )
 	{
 		// fill dropdowns

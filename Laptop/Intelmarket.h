@@ -11,6 +11,7 @@ void EnterIntelmarket();
 void ExitIntelmarket();
 void HandleIntelmarket();
 void RenderIntelmarket();
+void IntelmarketStateChanged(); // coop
 
 void EnterIntelmarket_About();
 void ExitIntelmarket_About();

@@ -10,6 +10,7 @@ to call into.
 */
 
 #include "MiniEvents.h"
+#include "Coop.h" // coop
 
 #include "Assignments.h"
 #include "Campaign.h"
@@ -1346,6 +1347,7 @@ namespace MiniEventHelpers
 			merc->bBleeding = 0;
 			SetTimeOfAssignmentChangeForMerc(merc);
 			ChangeSoldiersAssignment(merc, ASSIGNMENT_MINIEVENT);
+			coop::MercSentAway( merc ); // coop: out of the loaded sector
 			
 			// see HandleMiniEventAssignments() in Assignments.cpp for returning merc to normal
 		});

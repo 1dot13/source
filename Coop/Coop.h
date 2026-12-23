@@ -7,6 +7,9 @@
 //
 // Settings: Coop.ini, section [Coop]; each key can be given on the command line too (-COOP_MODE=host).
 
+#include <utility>
+#include <vector>
+
 #include "types.h"
 
 struct SOLDIERTYPE;
@@ -809,6 +812,30 @@ namespace coop
 	BOOLEAN PMCHireRequest( UINT8 ubRegulars, UINT8 ubVeterans, UINT8 ubSector );
 	BOOLEAN FactoryRequest( UINT32 uiSector, UINT32 uiFacility, UINT32 uiLine, BOOLEAN fOn );
 	BOOLEAN MilitiaFireRequest( UINT32 uiMilitia );
+
+	// The intel market and A.R.C. (CoopArc.cpp): the same with their pages' changes. TRUE (client): return, the order went
+	// to the host (or was refused here with a line).
+	BOOLEAN IntelInfoRequest( INT32 iInfo, INT32 iCost );
+	BOOLEAN IntelMapRequest( INT16 sRegion, BOOLEAN fAdvanced );
+	BOOLEAN IntelPhotoRequest( INT16 sFact );
+	BOOLEAN IntelHostOffers( int *piOffers );		// client: the host's offers (INTELINFO_MAXNUMBER)
+	BOOLEAN ArcDirectiveRequest( INT32 iDirective );
+	BOOLEAN ArcImproveRequest( INT32 iDirective, INT32 iCost );
+	BOOLEAN ArcTeamRequest( INT16 sRegion );
+	BOOLEAN ArcActionRequest( INT32 iRegion, INT32 iIndex, INT32 iCost );
+	BOOLEAN ArcActiveRequest( UINT8 ubRegion, UINT8 ubIndex );		// the other state than now
+	BOOLEAN ArcChangeRequest( INT16 sRegion, INT32 iAction, INT32 iCost );
+	BOOLEAN ArcMilitiaRequest();
+	BOOLEAN ArcMissionRequest( UINT32 uiParam );		// PrepareMission's param; the host rolls the success again
+	// The page's agent: another player's merc, or one in a fight. TRUE: refused, sWhy (200 characters) says why.
+	BOOLEAN ArcAgentRefused( SOLDIERTYPE *pSoldier, CHAR16 *sWhy );
+	void ArcMissionEvents( std::vector< std::pair<UINT32, UINT32> > &missions );		// client: the host's EVENT_REBELCOMMAND
+	// PrepareMission's question. While the host runs an order: "yes" at once.
+	void ArcMissionBox( UINT8 ubStyle, const STR16 zString, UINT32 uiExitScreen, UINT8 ubFlags, void (*ReturnCallback)( UINT8 ) );
+	// Host in co-op: a merc goes away for some hours (a mission, a mini event) or is back. The loaded sector goes on
+	// under the other players, so it leaves the tactical world now, and is placed there again.
+	void MercSentAway( SOLDIERTYPE *pSoldier );
+	void MercCameBack( SOLDIERTYPE *pSoldier );
 
 	// IMP (CoopImp.cpp). From BtnIMPConfirmYes after its balance check, with the pages' finished
 	// values (ImpValuesFromPages) and the price the page charges (GetProfileCost). Client: CMD_IMP to the host (an order
