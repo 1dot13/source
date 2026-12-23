@@ -11439,6 +11439,7 @@ static int l_GetModderLUAFact(lua_State* L)
 
 static int l_SetModderLUAFact(lua_State* L)
 {
+	if ( coop::ClientSkipsHostLogicAt( "SetModderLUAFact" ) ) return 0; // coop: mirrored from the host
 	if (lua_gettop(L) >= 2)
 	{
 		UINT16 num = lua_tointeger(L, 1);

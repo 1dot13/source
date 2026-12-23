@@ -754,6 +754,12 @@ namespace coop
 	void		SitesClientResult( UINT16 usCmd, UINT16 usID, BOOLEAN fDone );
 	BOOLEAN		SitesChatCommand( const std::string &sText );
 	void		SitesStop();
+	// CoopWebSites.cpp: WHO, PMC, factories, militia roster.
+	BOOLEAN		WebSitesHostRun( UINT8 ubPlayer, CoopReader &msg, std::string &sText );
+	void		WebSitesClientResult( BOOLEAN fDone );
+	void		WebSitesPageRedraw( UINT32 uiFirstMode, UINT32 uiLastMode );	// this side shows one of these laptop pages: draw it again
+	void		WebSitesMilitiaRedraw();
+	BOOLEAN		WebSitesChatCommand( const std::string &sText );
 	BOOLEAN		SitesOnAimSite( UINT8 ubProfile );			// CoopLaptop.cpp: on the A.I.M. site's list
 	std::string	SitesAimCallRefusal( UINT8 ubProfile, BOOLEAN fMessage );	// CoopLaptop.cpp: "" when the call or message can happen
 	BOOLEAN		LaptopHostRun( UINT8 ubPlayer, CoopReader &msg, std::string &sText );	// host: on its map screen or laptop frame
