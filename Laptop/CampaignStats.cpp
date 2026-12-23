@@ -628,14 +628,15 @@ BOOLEAN Campaign_Stats::Load(CHAR8** ppBuffer)
 		if ( gfBufferLoadFailed || numBytesRead != SIZEOF_CAMPAIGN_STATS_POD )
 			return(FALSE);
 
+		const INT16 reportLimit = gGameExternalOptions.usReportsToLoad;
 		for ( UINT32 i = 0; i < usNumIncidents; ++i )
 		{
 			Incident_Stats incident;
 			if ( !incident.Load(ppBuffer) )
 				return(FALSE);
 
-			// if option is active, only read the last reports and forget the rest
-			if ( gGameExternalOptions.usReportsToLoad < 0 || i >= usNumIncidents - gGameExternalOptions.usReportsToLoad )
+			// Count from the end so a limit larger than the history keeps every report.
+			if ( reportLimit < 0 || usNumIncidents - i <= static_cast<UINT32>(reportLimit) )
 				mIncidentVector.push_back(incident);
 		}
 
