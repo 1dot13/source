@@ -543,6 +543,8 @@ namespace coop
 	////////////////////////////////////////////////////////////////////////////////////////////////////////
 	// Hooks: the pre-battle panel (Strategic/PreBattle Interface.cpp)
 
+	#define AUTORESOLVE_ITSELF	"autoresolve, by itself"		// WORLD_BOX_CLOSE's choice: only militia, nobody chose
+
 	static std::string EncounterText()
 	{
 		if ( !gfPersistantPBI )
@@ -604,12 +606,21 @@ namespace coop
 		gusPbi = HostOpen( box, "pre-battle panel" );
 	}
 
+	static BOOLEAN	gfPbiItself = FALSE;
+
+	void PbiStartsItself()
+	{
+		gfPbiItself = TRUE;
+	}
+
 	void PbiChoice( UINT8 ubChoice )
 	{
+		BOOLEAN fItself = gfPbiItself;
+		gfPbiItself = FALSE;
 		if ( !IsHost() || gusPbi == 0 )
 			return;
 		const char *pNames[3] = { "autoresolve", "go to the sector", "retreat" };
-		HostClose( gusPbi, ubChoice, ubChoice < 3 ? pNames[ ubChoice ] : "?" );
+		HostClose( gusPbi, ubChoice, ubChoice == 0 && fItself ? AUTORESOLVE_ITSELF : ubChoice < 3 ? pNames[ ubChoice ] : "?" );
 		gusPbi = 0;
 	}
 
@@ -624,8 +635,6 @@ namespace coop
 	// Client: the host's panel shown as the engine's own: the host's
 	// codes and sector, InitPreBattleInterface without its state changes, the three buttons greyed. It closes with the
 	// host's choice (WORLD_BOX_CLOSE). A client in tactical goes to the map screen first, as single player does.
-	static std::string ClientCannotShow();
-
 	BOOLEAN PbiDisplayOnly()
 	{
 		return gfPbiDisplay;
@@ -661,7 +670,7 @@ namespace coop
 		if ( gusPbiShown == box.usID )
 			return;
 		StrategicPulledIn( "a pre-battle panel" );		// a battle start takes everyone in
-		std::string sWhy = ClientCannotShow();
+		std::string sWhy = WorldBoxCannotShow();
 		if ( !sWhy.empty() )
 			return ClientPbiWait( box, sWhy );
 		if ( guiCurrentScreen == GAME_SCREEN )
@@ -1060,7 +1069,9 @@ namespace coop
 				gfRelease = TRUE;
 				gsReleaseWhy = "the host closed it: " + sChoice;
 			}
-			if ( ubExit != 0xFF )
+			if ( sChoice == AUTORESOLVE_ITSELF )
+				ShowStatus( "Only militia fights: autoresolve." );
+			else if ( ubExit != 0xFF )
 				ShowStatus( "%s: %s.", ubDecider == LocalPlayerID() ? "Your answer" : ( PlayerName( ubDecider ) + " chose" ).c_str(),
 					sChoice.c_str() );
 			return;
@@ -1073,7 +1084,7 @@ namespace coop
 		Log( "client: seq %u world box %u closed by the host: %s (exit %u; not open here)", msg.Seq(), usID, sChoice.c_str(), ubExit );
 	}
 
-	static std::string ClientCannotShow()
+	std::string WorldBoxCannotShow()
 	{
 		if ( SyncClientBusy() || SyncClientLoadPending() )
 			return "a sync is under way";
@@ -1106,7 +1117,7 @@ namespace coop
 			return;
 
 		// The update box: the engine's own, on the map screen, when none is up here.
-		if ( !gUpdates.empty() && !fShowUpdateBox && guiCurrentScreen == MAP_SCREEN && ClientCannotShow().empty() )
+		if ( !gUpdates.empty() && !fShowUpdateBox && guiCurrentScreen == MAP_SCREEN && WorldBoxCannotShow().empty() )
 		{
 			const OPEN_BOX &box = gUpdates.front();
 			std::string sMercs;
@@ -1136,7 +1147,7 @@ namespace coop
 		if ( pRenewal != NULL && gusMenuOpened != pRenewal->usID &&
 			std::find( gAnswered.begin(), gAnswered.end(), pRenewal->usID ) == gAnswered.end() )
 		{
-			std::string sWhy = guiCurrentScreen != MAP_SCREEN ? "not on the map screen" : ClientCannotShow();
+			std::string sWhy = guiCurrentScreen != MAP_SCREEN ? "not on the map screen" : WorldBoxCannotShow();
 			SOLDIERTYPE *pSoldier = BoxMerc( *pRenewal, 0 );
 			if ( sWhy.empty() && pSoldier == NULL )
 				sWhy = "its merc is not here";
@@ -1183,7 +1194,7 @@ namespace coop
 			ClientShowPbi( box );		// the engine's panel, not a text box
 			return;
 		}
-		std::string sWhy = ClientCannotShow();
+		std::string sWhy = WorldBoxCannotShow();
 		if ( !sWhy.empty() )
 		{
 			if ( gusWaitLogged != box.usID )

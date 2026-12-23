@@ -7,6 +7,7 @@
 //
 // Settings: Coop.ini, section [Coop]; each key can be given on the command line too (-COOP_MODE=host).
 
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -864,6 +865,28 @@ namespace coop
 	void PbiOpened();
 	void PbiChoice( UINT8 ubChoice );
 	void PbiClosed();
+	void PbiStartsItself();			// host: only militia fights, the engine presses "autoresolve"
+
+	// CoopAutoResolve.cpp: the host's autoresolve shown on the clients. The engine's side of it: the end of Strategic/Auto Resolve.cpp.
+	struct AR_CELL
+	{
+		UINT32			uiFlags;		// the engine's CELL_ flags of the kind and of a retreat
+		UINT8			ubHit;
+		UINT16			usFace;
+		UINT8			ubProfile, ubTeam;
+		INT8			bLife, bLifeMax, bBleeding, bBreathMax, bMorale;
+		std::wstring	sName;
+	};
+	struct AR_VIEW
+	{
+		UINT8					ubSectorX, ubSectorY, ubCode;
+		UINT16					usCount[3], usAlive[3];		// mercs, militia, enemies
+		UINT8					ubStatus, ubSurrender, ubSpeed;
+		UINT32					uiElapsed;
+		std::vector<AR_CELL>	cells;		// mercs, then militia, then enemies
+	};
+	void AutoResolveOpened();		// host: the window is made
+	void AutoResolveSound( UINT32 usNum, const char *pFile, UINT32 uiRate, UINT32 uiVolume, UINT32 uiLoops, UINT32 uiPan );	// host: a sound of the fight
 	// From ContractMenuBtnCallback (Assignments.cpp), first: the renewal menu of a merc whose owner is a client 
 	// (the owner decides). Client: its click on the menu co-op opened goes to the host (TRUE). Host: its own
 	// player's click on that menu is refused (TRUE). FALSE: the engine goes on.

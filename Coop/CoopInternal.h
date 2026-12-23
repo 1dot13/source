@@ -812,6 +812,11 @@ namespace coop
 	void		WorldBoxUpdate();
 	void		WorldBoxStop();
 	void		WorldBoxClientReceived( CoopReader &msg );		// client: WORLD_BOX, WORLD_BOX_CLOSE (on arrival)
+	std::string	WorldBoxCannotShow();								// client: why no box or panel can open here now; empty: it can
+	// CoopAutoResolve.cpp
+	void		AutoResolveUpdate();
+	void		AutoResolveStop();
+	void		AutoResolveClientReceived( CoopReader &msg );	// client: AUTORESOLVE (on arrival)
 	BOOLEAN		WorldBoxClientApply( CoopReader &msg );			// client: MAP_MESSAGE; FALSE: not one
 	void		WorldBoxScreenMsg( UINT16 usColor, UINT8 ubPriority, const CHAR16 *pText );	// host: a line, maybe the world's
 	void		WorldBoxContractChoice( SOLDIERTYPE *pSoldier, const char *pChoice );	// host: the renewal menu's answer

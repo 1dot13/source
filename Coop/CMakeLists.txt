@@ -56,6 +56,7 @@ set(CoopSrc
 "${CMAKE_CURRENT_SOURCE_DIR}/CoopWorld.cpp"
 "${CMAKE_CURRENT_SOURCE_DIR}/CoopWorldAids.cpp"
 "${CMAKE_CURRENT_SOURCE_DIR}/CoopWorldBox.cpp"
+"${CMAKE_CURRENT_SOURCE_DIR}/CoopAutoResolve.cpp"
 "${CMAKE_CURRENT_SOURCE_DIR}/CoopTrapBox.cpp"
 "${CMAKE_CURRENT_SOURCE_DIR}/CoopBox.cpp"
 PARENT_SCOPE)
