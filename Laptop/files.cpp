@@ -479,6 +479,8 @@ void GameInitFiles( )
 	}
 
 	ClearFilesList( );
+	iHighLightFileLine = -1;
+	giFilesPage = 0;
 
 	// add background check by RIS
 	AddFilesToPlayersLog( ENRICO_BACKGROUND, 0,255, NULL, NULL );
@@ -1107,9 +1109,18 @@ BOOLEAN DisplayFormattedText( void )
 	fWaitAFrame = FALSE;
 
 	// get the file that was highlighted
-	for ( INT32 i = 0; i < iHighLightFileLine; i++ )
+	for ( INT32 i = 0; pFilesList && i < iHighLightFileLine; ++i )
 	{
 		pFilesList = pFilesList->Next;
+	}
+
+	// Another campaign can have fewer files than the previous one.
+	if ( !pFilesList || iHighLightFileLine < 0 )
+	{
+		iHighLightFileLine = -1;
+		giFilesPage = 0;
+		HandleFileViewerButtonStates( );
+		return FALSE;
 	}
 
 	// set file as read
