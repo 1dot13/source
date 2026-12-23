@@ -446,12 +446,12 @@ BOOLEAN DrawMercsFaceToScreen(UINT8 ubMercID, UINT16 usPosX, UINT16 usPosY, UINT
 	//if( IsMercDead( AimMercArray[ubMercID] ) )
 	if( IsMercDead( gAimAvailability[AimMercArray[ubMercID + START_MERC]].ProfilId ) )
 	{
-		//get the face object
-		GetVideoObject(&hFaceHandle, guiAimFiFace[ubMercID]);
-
-		//if the merc is dead
-		//shade the face red, (to signif that he is dead)
-		hFaceHandle->pShades[ 0 ]		= Create16BPPPaletteShaded( hFaceHandle->pPaletteEntry, DEAD_MERC_COLOR_RED, DEAD_MERC_COLOR_GREEN, DEAD_MERC_COLOR_BLUE, TRUE );
+		// Hovering redraws this portrait. Its video object owns the shade.
+		if ( !hFaceHandle->pShades[0] )
+		{
+			hFaceHandle->pShades[0] = Create16BPPPaletteShaded( hFaceHandle->pPaletteEntry,
+				DEAD_MERC_COLOR_RED, DEAD_MERC_COLOR_GREEN, DEAD_MERC_COLOR_BLUE, TRUE );
+		}
 
 		//set the red pallete to the face
 		SetObjectHandleShade( guiAimFiFace[ubMercID], 0 );
