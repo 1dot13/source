@@ -197,7 +197,8 @@ namespace MiniEventHelpers
 			if (merc->ubProfile != profileId)
 				return;
 
-			int firstAvailableIndex = sizeof(gMercProfiles[merc->ubProfile].bSkillTraits) / sizeof(gMercProfiles[merc->ubProfile].bSkillTraits[0]);
+			const int numSkillSlots = sizeof(gMercProfiles[merc->ubProfile].bSkillTraits) / sizeof(gMercProfiles[merc->ubProfile].bSkillTraits[0]);
+			int firstAvailableIndex = numSkillSlots;
 			int skillCount = 0;
 			INT8* skillTraits = gMercProfiles[merc->ubProfile].bSkillTraits;
 
@@ -210,8 +211,12 @@ namespace MiniEventHelpers
 					skillCount++;
 			}
 
-			if (skillCount == 0 || (IsMajorSkill(skillId) && skillCount < 2))
+			if (firstAvailableIndex < numSkillSlots && (skillCount == 0 || (IsMajorSkill(skillId) && skillCount < 2)))
+			{
 				*(skillTraits + firstAvailableIndex) = skillId;
+				// the soldier has his own copy, made when he was hired
+				merc->stats.ubSkillTraits[firstAvailableIndex] = skillId;
+			}
 		});
 
 
