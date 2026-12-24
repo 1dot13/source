@@ -2028,8 +2028,8 @@ void AddPossiblePendingEnemiesToBattle()
 		}
 		else
 		{
-			// The group has no movement orders.  Where did it come from?
-			Assert(0);
+			// The group has no movement orders, so any edge will do
+			ubInsertionCode = INSERTION_CODE_NORTH + Random( 4 );
 		}
 		
 		if ( pGroup->pEnemyGroup->ubElitesInBattle < pGroup->pEnemyGroup->ubNumElites )
