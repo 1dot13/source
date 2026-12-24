@@ -4464,7 +4464,7 @@ void ApplySoldierBounty(const SOLDIERTYPE* pSoldier)
 	FLOAT floatModifier = 0.f;
 	int floatModifierSkill = 0;
 	UINT16 extraBits = 0;
-	MissionHelpers::GetMissionInfo(RCAM_SOLDIER_BOUNTIES_KINGPIN, &gMercProfiles[evt.mercProfileId], durationBonus, floatModifier, intModifier, durationBonusSkill, floatModifierSkill, intModifierSkill, extraBits);
+	MissionHelpers::GetMissionInfo(RCAM_SOLDIER_BOUNTIES_KINGPIN, evt.sentGenericRebelAgent ? nullptr : &gMercProfiles[evt.mercProfileId], durationBonus, floatModifier, intModifier, durationBonusSkill, floatModifierSkill, intModifierSkill, extraBits);
 
 	const INT32 payoutLimit = max(gRebelCommandSettings.iSoldierBountiesKingpinPayout_Limit, intModifier);
 	// clamp payout like this in case the player maxes out payouts in config and we have to deal with a uint overflow
@@ -4691,7 +4691,7 @@ FLOAT GetASDIncomeModifier()
 
 	if (evt.isSecondEvent)
 	{
-		const MERCPROFILESTRUCT* merc = &gMercProfiles[evt.mercProfileId];
+		const MERCPROFILESTRUCT* merc = evt.sentGenericRebelAgent ? nullptr : &gMercProfiles[evt.mercProfileId];
 		UINT32 durationBonus;
 		FLOAT floatModifier;
 		INT16 intModifier;
@@ -4880,7 +4880,8 @@ void HandleStrategicEvent(const UINT32 eventParam)
 			const RebelCommandAgentMissions mission = static_cast<RebelCommandAgentMissions>(evt1.missionId);
 			const MERCPROFILESTRUCT merc = gMercProfiles[evt1.mercProfileId];
 
-			if (!foundMerc)
+			// the generic agent has no profile to look for
+			if (!foundMerc && !evt1.sentGenericRebelAgent)
 				goto MissionFailed_MercNoLongerOnTeam;
 
 			// what mission did we do? apply bonuses here, and don't forget to check them later when checking to see if a mission bonus should be applied
@@ -4891,7 +4892,7 @@ void HandleStrategicEvent(const UINT32 eventParam)
 			FLOAT floatModifier = 0.f;
 			int floatModifierSkill = 0;
 			UINT16 extraBits = 0;
-			MissionHelpers::GetMissionInfo(mission, &merc, durationBonus, floatModifier, intModifier, durationBonusSkill, floatModifierSkill, intModifierSkill, extraBits);
+			MissionHelpers::GetMissionInfo(mission, evt1.sentGenericRebelAgent ? nullptr : &merc, durationBonus, floatModifier, intModifier, durationBonusSkill, floatModifierSkill, intModifierSkill, extraBits);
 
 			BOOLEAN validMission = FALSE;
 			switch (mission)
