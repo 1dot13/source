@@ -362,17 +362,18 @@ function GetRandomMerc(mercList)
 	return selectedName, selectedProfileId
 end
 
+-- returns { { Name, Id }, { Name, Id } }, or an empty table if there are fewer than two mercs
 function Get2RandomMercs(mercList)
 	local count = 0
 	for k, v in pairs(mercList) do
 		count = count + 1
 	end
 
-	if count <= 2 then
-		return mercList
-	end
-
 	local ret = {}
+
+	if count < 2 then
+		return ret
+	end
 
 	local r1 = math.random(1, count)
 	local r2 = math.random(1, count-1)
@@ -619,6 +620,11 @@ Events =
 	{
 		INIT = function(mercList)
 			mercs = Get2RandomMercs(mercList)
+
+			-- the player picks one of two mercs
+			if #mercs < 2 then
+				return Events[math.random(#Events)].INIT(mercList)
+			end
 
 			return {
 				BodyText = string.format("You receive a message from one of Miguel's rebel runners, asking to borrow one of your mercs for a few hours. The runner hasn't been entrusted with all of the details, but she is certain that the job won't involve any shooting. Probably. She also says Miguel won't take no for an answer, but he will compensate you for their time."),
@@ -1678,7 +1684,7 @@ HiddenEvents =
 			mercsInTown = GetMercsInTown(mercList)
 			count = 0
 
-			for k,v in pairs(mercList) do
+			for k,v in pairs(mercsInTown) do
 				count = count + 1
 			end
 
