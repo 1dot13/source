@@ -1452,10 +1452,12 @@ UINT8 NPCConsiderReceivingItemFromMerc( UINT8 ubNPC, UINT8 ubMerc, OBJECTTYPE * 
 									if ( ubNPC == VINCE )
 									{
 										(*ppResultQuoteInfo) = &pNPCQuoteInfoArray[ 8 ];
+										(*pubQuoteNum)       = 8;
 									}
 									else
 									{
 										(*ppResultQuoteInfo) = &pNPCQuoteInfoArray[ 7 ];
+										(*pubQuoteNum)       = 7;
 									}
 									return( (*ppResultQuoteInfo)->ubOpinionRequired );
 								}
