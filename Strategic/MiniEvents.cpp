@@ -1497,7 +1497,6 @@ void CheckMiniEvents(UINT32 nextEventId)
 	if ((gTacticalStatus.uiFlags & INCOMBAT) || gTacticalStatus.fEnemyInSector)
 		return;
 
-	StopTimeCompression();
 	MiniEventsLua(nextEventId);
 }
 
@@ -1531,6 +1530,8 @@ void MiniEventsLua(UINT32 eventId)
 
 	if (eventId > 0)
 	{
+		StopTimeCompression();
+
 		LuaFunction f = LuaFunction(gLS, "BeginSpecificEvent");
 		// first param: the event to trigger
 		f.Param<int>(eventId);
@@ -1553,6 +1554,15 @@ void MiniEventsLua(UINT32 eventId)
 	}
 	else
 	{
+		// random events only happen to mercs who are not away on another one. try again later if there are none
+		if (std::none_of(gAllMercs.begin(), gAllMercs.end(), [](const SOLDIERTYPE* merc) { return merc->ubHoursRemainingOnMiniEvent == 0 && !AM_A_ROBOT(merc); }))
+		{
+			QueueNextMiniEvent(0, 0);
+			return;
+		}
+
+		StopTimeCompression();
+
 		LuaFunction f = LuaFunction(gLS, "BeginRandomEvent");
 		// first param: a table containing basic info about all of the player's mercs ({ nickname = profileid })
 		f.TableOpen();
