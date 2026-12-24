@@ -605,7 +605,7 @@ void ForecastDayEvents( )
 			}
 
 			// snow
-			if ( gGameExternalOptions.gfAllowSnow && Chance( gGameExternalOptions.gusSnowChancePerDay ) )
+			if ( gGameExternalOptions.gfAllowSnow )
 			{
 				for ( int i = 0; i < gGameExternalOptions.gusWeatherPerDaySnow; ++i )
 				{
