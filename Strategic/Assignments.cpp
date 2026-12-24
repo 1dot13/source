@@ -22017,10 +22017,10 @@ void HandleShadingOfLinesForFacilityAssignmentMenu( void )
 				// Test to see whether there are any.
 				for ( INT32 iCounterB = 0; iCounterB < ubNumberOfVehicles; ++iCounterB )
 				{
-					if ( pVehicleList[iCounterB].fValid == TRUE )
+					// only these have a line in the menu
+					if ( pVehicleList[iCounterB].fValid == TRUE && IsThisVehicleAccessibleToSoldier( pSoldier, iCounterB ) )
 					{
-						if ( IsThisVehicleAccessibleToSoldier( pSoldier, iCounterB ) &&
-							CanCharacterFacility( pSoldier, ubFacilityType, iCounter ) )
+						if ( CanCharacterFacility( pSoldier, ubFacilityType, iCounter ) )
 						{
 							UnShadeStringInBox( ghFacilityAssignmentBox, iNumLine );
 							UnSecondaryShadeStringInBox( ghFacilityAssignmentBox, iNumLine );
