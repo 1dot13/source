@@ -196,7 +196,7 @@ BOOLEAN ReadInMercOpinions(STR fileName)
 
 
 	memset(&pData,0,sizeof(pData));
-	pData.maxArraySize = MAXITEMS;
+	pData.maxArraySize = NUM_PROFILES;
 	pData.curIndex = -1;
 
 	XML_SetUserData(parser, &pData);
