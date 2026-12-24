@@ -767,7 +767,7 @@ Events =
 						end
 					else
 						if result then
-							CResolveEvent(string.format("[生存者][无事发生] %s 凭借丰富的野外生存经验以最快的速度带领你们回到了熟悉的老路。", name))
+							CResolveEvent(string.format("[生存者][无事发生] %s 凭借丰富的野外生存经验以最快的速度带领你们回到了熟悉的老路。", skillName))
 						else
 							for k,v in pairs(mercsOnFoot) do
 								CAdjustBreathMax(v, -20)
@@ -800,7 +800,7 @@ Events =
 			fighters = Get2RandomMercs(mercs)
 
 			for i=1,2 do
-				result, _, __ = CCheckForSkill(fighters[1].Id, SKILLS.HAND_TO_HAND)
+				result, _, __ = CCheckForSkill(SKILLS.HAND_TO_HAND, fighters[i].Id)
 
 				if result then
 					fighters[i].CombatStrength = 25
@@ -811,13 +811,13 @@ Events =
 				result, _ = CGetHealth(fighters[i].Id)
 				fighters[i].CombatStrength = fighters[i].CombatStrength + result
 
-				result = CGetStat(STATS.STRENGTH, sector.X, sector.Y, sector.Z, fighters[i].Id)
+				result = CGetStat(STATS.STRENGTH, fighters[i].Id)
 				fighters[i].CombatStrength = fighters[i].CombatStrength + result
 
-				result = CGetStat(STATS.DEXTERITY, sector.X, sector.Y, sector.Z, fighters[i].Id)
+				result = CGetStat(STATS.DEXTERITY, fighters[i].Id)
 				fighters[i].CombatStrength = fighters[i].CombatStrength + result
 
-				result = CGetStat(STATS.AGILITY, sector.X, sector.Y, sector.Z, fighters[i].Id)
+				result = CGetStat(STATS.AGILITY, fighters[i].Id)
 				fighters[i].CombatStrength = fighters[i].CombatStrength + result
 
 				fighters[i].CombatStrength = fighters[i].CombatStrength + math.random(0,10) 
@@ -833,7 +833,7 @@ Events =
 						CApplyDamage(fighters[2].Id, math.random(10,20))
 						CResolveEvent(string.format("[ %s , %s : -生命] 这是一场激烈的混战，双方都发泄了心中压抑的不满，最终两人都挂了点彩，冷静下来了。", fighters[1].Name, fighters[2].Name))
 					else
-						CAddMoneyToPlayerAccount(-5000)
+						CAddMoneyToPlayerAccount(-5000, true)
 						winnerIndex = 1
 						loserIndex = 2
 						if fighters[1].CombatStrength < fighters[2].CombatStrength then
@@ -2353,10 +2353,10 @@ HiddenEvents =
 
 
 						-- learn a new skill. or if they already have athletics+bodybuilding+stealthy (!) then just do the same as the first option
-						if #pool >= 1 then
-							index = math.random(#pool)
-							learned = pool[index].SkillName
-							CAddSkill(selectedProfileId, pool[index].SkillId)
+						if #finalPool >= 1 then
+							index = math.random(#finalPool)
+							learned = finalPool[index].SkillName
+							CAddSkill(selectedProfileId, finalPool[index].SkillId)
 							CResolveEvent(string.format("[%s: 获得 %s 技能][+情报] 整整一周 %s 废寝忘食全身心的投入训练，他专心研究一种武器，已经对它们了如指掌。现在 %s 将伺机寻找逃跑的机会，并把所见所闻做成报告一并带回。", selectedName, learned, selectedName))
 						else
 							CAdjustStat(selectedProfileId, STATS.AGILITY, 2)

@@ -767,7 +767,7 @@ Events =
 						end
 					else
 						if result then
-							CResolveEvent(string.format("[SURVIVAL][No effect] %s is able to lead the team back the way they came with minimal time wasted.", name))
+							CResolveEvent(string.format("[SURVIVAL][No effect] %s is able to lead the team back the way they came with minimal time wasted.", skillName))
 						else
 							for k,v in pairs(mercsOnFoot) do
 								CAdjustBreathMax(v, -20)
@@ -800,7 +800,7 @@ Events =
 			fighters = Get2RandomMercs(mercs)
 
 			for i=1,2 do
-				result, _, __ = CCheckForSkill(fighters[1].Id, SKILLS.HAND_TO_HAND)
+				result, _, __ = CCheckForSkill(SKILLS.HAND_TO_HAND, fighters[i].Id)
 
 				if result then
 					fighters[i].CombatStrength = 25
@@ -811,13 +811,13 @@ Events =
 				result, _ = CGetHealth(fighters[i].Id)
 				fighters[i].CombatStrength = fighters[i].CombatStrength + result
 
-				result = CGetStat(STATS.STRENGTH, sector.X, sector.Y, sector.Z, fighters[i].Id)
+				result = CGetStat(STATS.STRENGTH, fighters[i].Id)
 				fighters[i].CombatStrength = fighters[i].CombatStrength + result
 
-				result = CGetStat(STATS.DEXTERITY, sector.X, sector.Y, sector.Z, fighters[i].Id)
+				result = CGetStat(STATS.DEXTERITY, fighters[i].Id)
 				fighters[i].CombatStrength = fighters[i].CombatStrength + result
 
-				result = CGetStat(STATS.AGILITY, sector.X, sector.Y, sector.Z, fighters[i].Id)
+				result = CGetStat(STATS.AGILITY, fighters[i].Id)
 				fighters[i].CombatStrength = fighters[i].CombatStrength + result
 
 				fighters[i].CombatStrength = fighters[i].CombatStrength + math.random(0,10) 
@@ -833,7 +833,7 @@ Events =
 						CApplyDamage(fighters[2].Id, math.random(10,20))
 						CResolveEvent(string.format("[%s, %s: -HP] It's a spectacular scuffle, and it gives both of them the chance to blow off some steam. In the end, they're both a little bloodied, but more importantly a lot calmer.", fighters[1].Name, fighters[2].Name))
 					else
-						CAddMoneyToPlayerAccount(-5000)
+						CAddMoneyToPlayerAccount(-5000, true)
 						winnerIndex = 1
 						loserIndex = 2
 						if fighters[1].CombatStrength < fighters[2].CombatStrength then
@@ -2353,10 +2353,10 @@ HiddenEvents =
 
 
 						-- learn a new skill. or if they already have athletics+bodybuilding+stealthy (!) then just do the same as the first option
-						if #pool >= 1 then
-							index = math.random(#pool)
-							learned = pool[index].SkillName
-							CAddSkill(selectedProfileId, pool[index].SkillId)
+						if #finalPool >= 1 then
+							index = math.random(#finalPool)
+							learned = finalPool[index].SkillName
+							CAddSkill(selectedProfileId, finalPool[index].SkillId)
 							CResolveEvent(string.format("[%s: learned %s skill][+Intel] A week of dedicated training is just enough to improve oneself for the better, and %s is no exception to this. They spent the entire week to specialise in a single weapon family and are now more than familiar with their ins and outs. All that's left is slipping out of training camp and reporting back in.", selectedName, learned, selectedName))
 						else
 							CAdjustStat(selectedProfileId, STATS.AGILITY, 2)
