@@ -3440,12 +3440,11 @@ INT32 GetSectorMvtTimeForGroup( UINT8 ubSector, UINT8 ubDirection, GROUP *pGroup
 	UINT8 ubTraverseType;
 	UINT8 ubTraverseMod;
 
+	// kept between calls for the group on foot whose path is being plotted
 	// see if we have any survivalist here
 	static float fSurvivalistHere = 0;
-	// background bonuses
+	// background bonus
 	static INT8 stravelbackground_foot = 20;
-	static INT8 stravelbackground_car = -20;
-	static INT8 stravelbackground_air = -20;
 
 	// THIS FUNCTION WAS WRITTEN TO HANDLE MOVEMENT TYPES WHERE MORE THAN ONE TRANSPORTAION TYPE IS AVAILABLE.
 		
@@ -3507,8 +3506,6 @@ INT32 GetSectorMvtTimeForGroup( UINT8 ubSector, UINT8 ubDirection, GROUP *pGroup
 				iHighestEncumbrance = 0;
 				fSurvivalistHere = 0;
 				stravelbackground_foot = 20;
-				stravelbackground_car = -20;
-				stravelbackground_air = -20;
 
 				while ( curr )
 				{
@@ -3537,11 +3534,7 @@ INT32 GetSectorMvtTimeForGroup( UINT8 ubSector, UINT8 ubDirection, GROUP *pGroup
 						// Flugente: backgrounds
 						// silversurfer: Why the different calculations and defaults?
 						// Well, a slow soldier on foot can slow the whole team down, but one fast soldier won't make the whole team quicker. He is no survivalist after all.
-						// A good driver on the other hand will drive faster and since the team is on the same vehicle, they all will be faster.
-						// A merc with flight experience can pose as co-pilot and provide some assistance to the pilot, so again the whole team profits.
 						stravelbackground_foot = min( stravelbackground_foot, pSoldier->GetBackgroundValue( BG_TRAVEL_FOOT ) );
-						stravelbackground_car = max( stravelbackground_car, pSoldier->GetBackgroundValue( BG_TRAVEL_CAR ) );
-						stravelbackground_air = max( stravelbackground_air, pSoldier->GetBackgroundValue( BG_TRAVEL_AIR ) );
 					}
 
 					curr = curr->next;
@@ -3620,12 +3613,37 @@ INT32 GetSectorMvtTimeForGroup( UINT8 ubSector, UINT8 ubDirection, GROUP *pGroup
 	// SANDRO - STOMP traits - ranger reduces time needed for travelling around
 	if ( pGroup->usGroupTeam == OUR_TEAM && gGameOptions.fNewTraitSystem )
 	{
+		float fSurvivalists = fSurvivalistHere;
+		INT16 sVehicleBackground = 0;
+
+		if ( !fFoot )
+		{
+			// only those aboard count for a vehicle
+			const UINT16 usBackground = fAir ? BG_TRAVEL_AIR : BG_TRAVEL_CAR;
+			BOOLEAN fSomeoneAboard = FALSE;
+
+			fSurvivalists = 0;
+			for ( curr = pGroup->pPlayerList; curr; curr = curr->next )
+			{
+				pSoldier = curr->pSoldier;
+				if ( pSoldier->flags.uiStatusFlags & SOLDIER_VEHICLE )
+					continue;
+
+				fSurvivalists += NUM_SKILL_TRAITS( pSoldier, SURVIVAL_NT );
+
+				// A good driver will drive faster and since the team is on the same vehicle, they all will be faster.
+				// A merc with flight experience can pose as co-pilot and provide some assistance to the pilot, so again the whole team profits.
+				const INT16 sBackground = pSoldier->GetBackgroundValue( usBackground );
+				sVehicleBackground = fSomeoneAboard ? max( sVehicleBackground, sBackground ) : sBackground;
+				fSomeoneAboard = TRUE;
+			}
+		}
+
 		// yes, we have...
-		if ( (fSurvivalistHere && !fAir) || (stravelbackground_foot && fFoot) || (stravelbackground_car && (fCar || fTruck || fTracked)) || (stravelbackground_air && fAir) )
+		if ( (fSurvivalists && !fAir) || (stravelbackground_foot && fFoot) || sVehicleBackground )
 		{
 			// no more than certain number of simultaneous bonuses with diminishing returns
-			// fSurvivalistHere is kept between calls and must stay the plain count
-			const float fSurvivalistBonus = (min(gSkillTraitValues.ubSVMaxBonusesToTravelSpeed, fSurvivalistHere) * 2.5) / (1.0 + min(gSkillTraitValues.ubSVMaxBonusesToTravelSpeed, fSurvivalistHere) * 1.5);
+			const float fSurvivalistBonus = (min(gSkillTraitValues.ubSVMaxBonusesToTravelSpeed, fSurvivalists) * 2.5) / (1.0 + min(gSkillTraitValues.ubSVMaxBonusesToTravelSpeed, fSurvivalists) * 1.5);
 
 			// on foot, the bonus should be higher
 			if( fFoot )
@@ -3645,14 +3663,14 @@ INT32 GetSectorMvtTimeForGroup( UINT8 ubSector, UINT8 ubDirection, GROUP *pGroup
 //				iBestTraverseTime = max( 10, (iBestTraverseTime * (100 - (fSurvivalistHere * gSkillTraitValues.ubSVGroupTimeSpentForTravellingVehicle)) / 100) );
 
 				// yes, this background allows us to fly faster :-)
-				iBestTraverseTime = max( 9,  (iBestTraverseTime * (100 - stravelbackground_air) / 100));
+				iBestTraverseTime = max( 9,  (iBestTraverseTime * (100 - sVehicleBackground) / 100));
 			}
 			else
 			{
 				// however, we cannot be quicker than the helicopter
 				iBestTraverseTime = max( 10, (iBestTraverseTime * (100 - (fSurvivalistBonus * gSkillTraitValues.ubSVGroupTimeSpentForTravellingVehicle)) / 100) );
 
-				iBestTraverseTime = max( 10, (iBestTraverseTime * (100 - stravelbackground_car) / 100));
+				iBestTraverseTime = max( 10, (iBestTraverseTime * (100 - sVehicleBackground) / 100));
 			}
 		}
 	}
