@@ -3044,8 +3044,8 @@ void ApplyEnemyPenalties(SOLDIERTYPE* pSoldier)
 		pSoldier->stats.bMechanical = static_cast<INT8>(max(25, pSoldier->stats.bMechanical));
 		pSoldier->stats.bExplosive = static_cast<INT8>(max(25, pSoldier->stats.bExplosive));
 		pSoldier->stats.bMedical = static_cast<INT8>(max(25, pSoldier->stats.bMedical));
-		pSoldier->bBreath = static_cast<INT8>(max(25, info.adminActions[RCAA_SUPPLY_DISRUPTION].fValue1 * level));
-		pSoldier->bBreathMax = static_cast<INT8>(max(25, info.adminActions[RCAA_SUPPLY_DISRUPTION].fValue1 * level));
+		pSoldier->bBreath = static_cast<INT8>(max(25, pSoldier->bBreath));
+		pSoldier->bBreathMax = static_cast<INT8>(max(25, pSoldier->bBreathMax));
 	};
 
 	// need to get dist between soldier and town.
