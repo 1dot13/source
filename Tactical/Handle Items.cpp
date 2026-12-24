@@ -4929,6 +4929,18 @@ void SoldierGiveItemFromAnimation( SOLDIERTYPE *pSoldier )
 
 			if ( NPCHasUnusedRecordWithGivenApproach( pTSoldier->ubProfile, APPROACH_BUYSELL ) )
 			{
+				// The dealer does not take the item here; hand it back unless it is still in its slot
+				if ( bInvPos == NO_SLOT )
+				{
+					if ( !AutoPlaceObject( pSoldier, &gTempObject, FALSE ) )
+					{
+						AddItemToPool( pSoldier->sGridNo, &gTempObject, 1, pSoldier->pathing.bLevel, 0, -1 );
+						ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, TacticalStr[ ITEM_HAS_BEEN_PLACED_ON_GROUND_STR ], ShortItemNames[ usItemNum ] );
+					}
+
+					DirtyMercPanelInterface( pSoldier, DIRTYLEVEL2 );
+				}
+
 				TriggerNPCWithGivenApproach( pTSoldier->ubProfile, APPROACH_BUYSELL, TRUE );
 				return;
 			}
