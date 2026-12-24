@@ -280,6 +280,35 @@ void InitNewOverheadDB( UINT8 ubTilesetID )
 }
 
 
+// Shade tables of the map color variants: one per small tile picture, used for all its shade levels.
+// The pictures are marked VOBJECT_FLAG_SHADETABLE_SHARED, so DeleteVideoObject leaves them to us.
+static UINT16*	gpSmTileVariantShade[ NUMBEROFTILETYPES ];
+
+static void FreeSmTileVariantShades( )
+{
+	for ( UINT32 uiLoop = 0; uiLoop < NUMBEROFTILETYPES; ++uiLoop )
+	{
+		if ( gpSmTileVariantShade[ uiLoop ] )
+		{
+			MemFree( gpSmTileVariantShade[ uiLoop ] );
+			gpSmTileVariantShade[ uiLoop ] = NULL;
+		}
+	}
+}
+
+static void SetSmTileVariantShades( UINT32 uiRed, UINT32 uiGreen, UINT32 uiBlue, BOOLEAN fMono )
+{
+	for ( UINT32 uiLoop = 0; uiLoop < (UINT32)giNumberOfTileTypes; ++uiLoop )
+	{
+		gpSmTileVariantShade[ uiLoop ] = Create16BPPPaletteShaded( gSmTileSurf[ uiLoop ].vo->pPaletteEntry, uiRed, uiGreen, uiBlue, fMono );
+
+		for ( UINT32 uiLoop2 = 0; uiLoop2 < HVOBJECT_SHADE_TABLES; ++uiLoop2 )
+		{
+			gSmTileSurf[ uiLoop ].vo->pShades[ uiLoop2 ] = gpSmTileVariantShade[ uiLoop ];
+		}
+	}
+}
+
 void DeleteOverheadDB( )
 {
 	INT32 cnt;
@@ -289,6 +318,7 @@ void DeleteOverheadDB( )
 		DeleteVideoObject( gSmTileSurf[ cnt ].vo );
 	}
 
+	FreeSmTileVariantShades();
 }
 
 
@@ -2452,6 +2482,7 @@ void CopyOverheadDBShadetablesFromTileset( )
 	UINT32					uiLoop, uiLoop2;
 	PTILE_IMAGERY	pTileSurf;
 
+	FreeSmTileVariantShades();
 
 	// Loop through tileset
 	for (uiLoop = 0; uiLoop < (UINT32)giNumberOfTileTypes; uiLoop++)
@@ -2474,31 +2505,13 @@ void CopyOverheadDBShadetablesFromTileset( )
 			case 0:
 				break;
 			case 1:
-				for (uiLoop = 0; uiLoop < (UINT32)giNumberOfTileTypes; uiLoop++)
-				{
-					for (uiLoop2 = 0; uiLoop2 < HVOBJECT_SHADE_TABLES; uiLoop2++)
-					{
-						gSmTileSurf[uiLoop].vo->pShades[uiLoop2] = Create16BPPPaletteShaded(gSmTileSurf[uiLoop].vo->pPaletteEntry, 352, 352, 352, TRUE);
-					}
-				}
+				SetSmTileVariantShades( 352, 352, 352, TRUE );
 				break;
 			case 2:
-				for (uiLoop = 0; uiLoop < (UINT32)giNumberOfTileTypes; uiLoop++)
-				{
-					for (uiLoop2 = 0; uiLoop2 < HVOBJECT_SHADE_TABLES; uiLoop2++)
-					{
-						gSmTileSurf[uiLoop].vo->pShades[uiLoop2] = Create16BPPPaletteShaded(gSmTileSurf[uiLoop].vo->pPaletteEntry, 160, 255, 160, TRUE);
-					}
-				}
+				SetSmTileVariantShades( 160, 255, 160, TRUE );
 				break;
 			case 3:
-				for (uiLoop = 0; uiLoop < (UINT32)giNumberOfTileTypes; uiLoop++)
-				{
-					for (uiLoop2 = 0; uiLoop2 < HVOBJECT_SHADE_TABLES; uiLoop2++)
-					{
-						gSmTileSurf[uiLoop].vo->pShades[uiLoop2] = Create16BPPPaletteShaded(gSmTileSurf[uiLoop].vo->pPaletteEntry, 100, 100, 100, FALSE);
-					}
-				}
+				SetSmTileVariantShades( 100, 100, 100, FALSE );
 				break;
 		}
 	}
@@ -2509,22 +2522,10 @@ void CopyOverheadDBShadetablesFromTileset( )
 			case 0:
 				break;
 			case 1:
-				for (uiLoop = 0; uiLoop < (UINT32)giNumberOfTileTypes; uiLoop++)
-				{
-					for (uiLoop2 = 0; uiLoop2 < HVOBJECT_SHADE_TABLES; uiLoop2++)
-					{
-						gSmTileSurf[uiLoop].vo->pShades[uiLoop2] = Create16BPPPaletteShaded(gSmTileSurf[uiLoop].vo->pPaletteEntry, 352, 352, 352, TRUE);
-					}
-				}
+				SetSmTileVariantShades( 352, 352, 352, TRUE );
 				break;
 			case 2:
-				for (uiLoop = 0; uiLoop < (UINT32)giNumberOfTileTypes; uiLoop++)
-				{
-					for (uiLoop2 = 0; uiLoop2 < HVOBJECT_SHADE_TABLES; uiLoop2++)
-					{
-						gSmTileSurf[uiLoop].vo->pShades[uiLoop2] = Create16BPPPaletteShaded(gSmTileSurf[uiLoop].vo->pPaletteEntry, 160, 255, 160, TRUE);
-					}
-				}
+				SetSmTileVariantShades( 160, 255, 160, TRUE );
 				break;
 		}
 	}
