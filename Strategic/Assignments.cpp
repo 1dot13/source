@@ -102,10 +102,8 @@ enum{
 };
 
 enum{
-	REPAIR_MENU_VEHICLE1 = 0,
-	REPAIR_MENU_VEHICLE2,
-	REPAIR_MENU_VEHICLE3,
-	REPAIR_MENU_SAM_SITE,
+	REPAIR_MENU_VEHICLE1 = 0,		// vehicles are stored by their place in the vehicle list
+	REPAIR_MENU_SAM_SITE = 256,		// so this has to lie above any of them
 	REPAIR_MENU_ROBOT,
 	REPAIR_MENU_ITEMS,
 	REPAIR_MENU_CANCEL,
@@ -10278,7 +10276,7 @@ void RepairMenuBtnCallback( MOUSE_REGION * pRegion, INT32 iReason )
 
 	if ( pSoldier && pSoldier->bActive && ( iReason & MSYS_CALLBACK_REASON_LBUTTON_UP ) )
 	{
-		if( ( iRepairWhat >= REPAIR_MENU_VEHICLE1 ) && ( iRepairWhat <= REPAIR_MENU_VEHICLE3 ) )
+		if( ( iRepairWhat >= REPAIR_MENU_VEHICLE1 ) && ( iRepairWhat < REPAIR_MENU_SAM_SITE ) )
 		{
 			// repair VEHICLE
 
