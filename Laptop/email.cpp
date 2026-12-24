@@ -3424,9 +3424,7 @@ BOOLEAN HandleMailSpecialMessages( UINT16 usMessageId, INT32 *iResults, EmailPtr
 				{
 					if( pBody[ i ] == L'\n' )
 					{
-						// a truly empty record latches PreProcessEmail's fOnLastPageFlag (its
-						// "end of message" marker for EDT files), which deadens the next-page
-						// arrow on every page; render spacer lines as a single space instead
+						// render spacer lines as a single space
 						if( uiLineLen == 0 )
 						{
 							zLine[ 0 ] = L' ';
@@ -5842,12 +5840,6 @@ void PreProcessEmail( EmailPtr pMail )
 			{
 				// copy over string
 				wcscpy( pString, pTempRecord->pRecord );
-
-				if( pString[ 0 ] == 0 )
-				{
-					// on last page
-					fOnLastPageFlag = TRUE;
-				}
 
 				if( ( iYPositionOnPage + IanWrappedStringHeight(0, 0, MESSAGE_WIDTH, MESSAGE_GAP,
 																	MESSAGE_FONT, 0, pTempRecord->pRecord,
