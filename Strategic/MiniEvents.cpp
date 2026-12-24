@@ -542,7 +542,7 @@ namespace MiniEventHelpers
 
 		for (int index = 0; index < ubNumberOfVehicles; ++index)
 		{
-			if (pVehicleList[index].fValid == TRUE)
+			if (index == vehicleId && pVehicleList[index].fValid == TRUE)
 			{
 				SOLDIERTYPE* vehicle = GetSoldierStructureForVehicle(index);
 
@@ -591,7 +591,7 @@ namespace MiniEventHelpers
 
 		for (int index = 0; index < ubNumberOfVehicles; ++index)
 		{
-			if (pVehicleList[index].fValid == TRUE)
+			if (index == vehicleId && pVehicleList[index].fValid == TRUE)
 			{
 				SOLDIERTYPE* vehicle = GetSoldierStructureForVehicle(index);
 
