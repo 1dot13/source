@@ -4893,7 +4893,7 @@ void SoldierGiveItemFromAnimation( SOLDIERTYPE *pSoldier )
 	{
 		if ( pSoldier->ubID == gpItemPointerSoldier->ubID )
 		{
-			if ( bInvPos == gbItemPointerSrcSlot && usItemNum == gpItemPointer->usItem	)
+			if ( bInvPos != NO_SLOT && bInvPos == gbItemPointerSrcSlot && usItemNum == gpItemPointer->usItem	)
 			{
 				// Remove!!!
 				EndItemPointer( );
