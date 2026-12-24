@@ -6850,7 +6850,7 @@ void TellPlayerAboutNoise( SOLDIERTYPE *pSoldier, SoldierID ubNoiseMaker, INT32 
 	//show a locator for very loud noises if we have an extended ear
 	if(ubVolumeIndex >= 2)
 	{
-		if ( FindHearingAid(pSoldier) )
+		if ( FindHearingAid(pSoldier) != NO_SLOT )
 			BeginMultiPurposeLocator(sGridNo, bLevel, (INT8)((gTacticalStatus.uiFlags & TURNBASED) && ( gTacticalStatus.uiFlags & INCOMBAT )));
 	}
 
