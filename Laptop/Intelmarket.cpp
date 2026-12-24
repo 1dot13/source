@@ -306,7 +306,7 @@ void ExitIntelmarket()
 		gIntelmarketbuyLinkRegion_Exists[i] = FALSE;
 	}
 
-	for ( int i = 0; i < 3; ++i )
+	for ( int i = 0; i < 2; ++i )
 	{
 		if ( gIntelBuyButtonCreated[i] )
 		{
@@ -347,7 +347,7 @@ void RenderIntelmarket()
 		gIntelmarketbuyLinkRegion_Exists[i] = FALSE;
 	}
 
-	for ( int i = 0; i < 3; ++i )
+	for ( int i = 0; i < 2; ++i )
 	{
 		if ( gIntelBuyButtonCreated[i] )
 		{
