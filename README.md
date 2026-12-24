@@ -81,6 +81,24 @@ Every `.exe` comes with a `.pdb` file of the same name. The game itself does not
 
 For more information and reports, visit [Bug reports at Bear's Pit Forum](http://thepit.ja-galaxy-forum.com/index.php?t=thread&frm_id=216&) or join the [Bear's Pit Discord](https://discord.gg/GqrVZUM "Bear's Pit Discord")
 
+#### Troubleshooting startup under Wine
+
+For the all-in-one release, start in the game folder containing `ja2.exe`,
+`Ja2.ini` and the original game's `Data` folder. If you use a launcher,
+check its logs or use its Wine shell if available. A separate terminal may
+use a different Wine version or prefix (the folder holding Wine's settings).
+
+If the `wine` command is available, run this from the game folder to save
+terminal output. Each run replaces `ja2-wine.log`.
+
+```sh
+wine ./ja2.exe >ja2-wine.log 2>&1
+```
+
+On first launch the game may set a DirectDraw override for this executable
+and restart itself. If startup fails, include the last message you saw,
+the build from `JA2_113-Version.txt`, your OS, Wine version and launcher.
+Share the relevant lines from the log after removing personal paths.
 
 ### Participation 
 
