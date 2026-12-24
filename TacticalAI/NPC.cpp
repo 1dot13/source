@@ -1543,7 +1543,7 @@ BOOLEAN HandleNPCBeingGivenMoneyByPlayer( UINT8 ubNPC, UINT32 uiMoneyAmount, UIN
 
 					if ( giHospitalRefund > 0 )
 					{
-						giHospitalRefund = __max( 0, giHospitalRefund - iCost + uiMoneyAmount );
+						giHospitalRefund = __max( 0, giHospitalRefund - iCost + (INT32)uiMoneyAmount );
 					}
 					giHospitalTempBalance = 0;
 				}
