@@ -7275,16 +7275,13 @@ static int l_CheckSoldierubProfile(lua_State* L)
 {
 	if (lua_gettop(L))
 	{
-		INT8 bGroup;
 		SOLDIERTYPE* pSoldier = NULL;
 		UINT8 UID = lua_tointeger(L, 1);
 
 		pSoldier = FindSoldierByProfileID(UID, FALSE);
 		if (pSoldier)
 		{
-			bGroup = pSoldier->ubProfile;
-
-			lua_pushinteger(L, bGroup);
+			lua_pushinteger(L, pSoldier->ubProfile);
 		}
 	}
 
