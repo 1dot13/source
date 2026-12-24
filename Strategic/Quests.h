@@ -693,6 +693,10 @@ enum Facts
 extern UINT8 gubQuest[MAX_QUESTS];
 extern UINT8 gubFact[NUM_FACTS];
 
+// QuestDescText names the first 30 quests only
+#define NUM_QUEST_NAMES		30
+STR16 QuestName( UINT8 ubQuest );
+
 void SetFactTrue( UINT16 usFact );
 void SetFactFalse( UINT16 usFact );
 BOOLEAN CheckFact( UINT16 usFact, UINT8 ubProfileID );

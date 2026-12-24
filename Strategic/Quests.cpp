@@ -66,6 +66,15 @@ extern void GiveQuestRewardPoint( INT16 sQuestSectorX, INT16 sQuestsSectorY, INT
 
 extern void DebugQuestInfo(STR szOutput);
 
+extern STR16 *QuestDescText;
+
+STR16 QuestName( UINT8 ubQuest )
+{
+	static CHAR16 zNoName[] = L"";
+
+	return ( ubQuest < NUM_QUEST_NAMES ) ? QuestDescText[ ubQuest ] : zNoName;
+}
+
 void SetFactTrue( UINT16 usFact )
 {
 	// This function is here just for control flow purposes (debug breakpoints)
