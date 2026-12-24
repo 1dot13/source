@@ -8050,6 +8050,37 @@ void RenderItemDescriptionBox( )
 	}
 }
 
+// Some vest layouts place the attachment slots over the pocket contents.
+// Move only the read-only preview, and only if the upper area is clear.
+static void FitVestPocketPreview( INV_REGIONS (&pockets)[12], INT16 offset )
+{
+	const auto& first = pockets[0];
+	const auto& last = pockets[11];
+	const RECT preview = { first.sX - 7, first.sY - 1, last.sX + last.sWidth, last.sY + last.sHeight };
+	RECT upper = preview;
+	OffsetRect( &upper, 0, -offset );
+
+	bool covered = false;
+	for ( const auto& slot : gItemDescAttachmentsXY )
+	{
+		if ( !slot.sWidth || !slot.sHeight )
+			continue;
+
+		const int x = gsInvDescX + slot.sX;
+		const int y = gsInvDescY + slot.sY;
+		const RECT frame = { x - 6, y - 1, x + slot.sWidth, y + slot.sHeight };
+		RECT overlap;
+		if ( IntersectRect( &overlap, &frame, &upper ) )
+			return;
+		if ( IntersectRect( &overlap, &frame, &preview ) )
+			covered = true;
+	}
+
+	if ( covered )
+		for ( auto& pocket : pockets )
+			pocket.sY -= offset;
+}
+
 // CHRISL: New function to display items stored in an LBENODE
 void RenderLBENODEItems( OBJECTTYPE *pObj, int subObject )
 {
@@ -8142,6 +8173,8 @@ void RenderLBENODEItems( OBJECTTYPE *pObj, int subObject )
 			InitInvData(LBEInvPocketXY[9], FALSE, INV_BAR_DX, INV_BAR_DY, SM_INV_SLOT_WIDTH, SM_INV_SLOT_HEIGHT, usX + gLBEStats[21].sX, usY + gLBEStats[21].sY);
 			InitInvData(LBEInvPocketXY[10], 2, INV_BAR_DX, INV_BAR_DY, VEST_INV_SLOT_WIDTH, VEST_INV_SLOT_HEIGHT, usX + gLBEStats[22].sX, usY + gLBEStats[22].sY);
 			InitInvData(LBEInvPocketXY[11], 2, INV_BAR_DX, INV_BAR_DY, VEST_INV_SLOT_WIDTH, VEST_INV_SLOT_HEIGHT, usX + gLBEStats[23].sX, usY + gLBEStats[23].sY);
+			if ( guiCurrentItemDescriptionScreen == MAP_SCREEN && UseNASDesc( pObj ) )
+				FitVestPocketPreview( LBEInvPocketXY, sNASYCorrection( pObj ) );
 			break;
 		case COMBAT_PACK:
 			GetLBESlots(CPACKPOCKPOS, pocketKey);

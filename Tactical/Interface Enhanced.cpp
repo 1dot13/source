@@ -684,7 +684,7 @@ void SetupItemDescAttachmentsXY(UINT8 ID, INT16 sX, INT16 sY, INT16 sHeight, INT
 void InitDescStatCoords(OBJECTTYPE *pObject)
 {	
 	std::vector<UINT16>	usAttachmentSlotIndexVector = GetItemSlots(pObject);
-	memset(gItemDescAttachmentsXY, 0, MAX_ATTACHMENTS);
+	memset(gItemDescAttachmentsXY, 0, MAX_ATTACHMENTS * sizeof(INV_ATTACHXY));
 	if( guiCurrentScreen == MAP_SCREEN )
 	{	
 		//WarmSteel - If we're using the new attachment system and the item in question does not have an empty attachment list.
