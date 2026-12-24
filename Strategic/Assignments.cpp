@@ -20377,7 +20377,7 @@ BOOLEAN DisplayFacilityAssignmentMenu( SOLDIERTYPE *pSoldier, UINT8 ubFacilityTy
 	INT32 iCounterB = 0;
 	INT32 hStringHandle=0;
 	CHAR16 sTempString[128];
-	BOOLEAN fFoundVehicle;
+	BOOLEAN fFoundVehicle = FALSE;
 
 	// first, clear pop up box
 	RemoveBox(ghFacilityAssignmentBox);
@@ -20413,7 +20413,7 @@ BOOLEAN DisplayFacilityAssignmentMenu( SOLDIERTYPE *pSoldier, UINT8 ubFacilityTy
 				if (fFoundVehicle == FALSE)
 				{
 					// Create line that says "Repair Vehicle", and will be shaded.
-					swprintf( sTempString, gzFacilityAssignmentStrings[ FAC_REPAIR_VEHICLE ], L"Vehicle" );
+					swprintf( sTempString, gzFacilityAssignmentStrings[ FAC_REPAIR_VEHICLE ], pAssignmentStrings[ VEHICLE ] );
 					AddMonoString((UINT32 *)&hStringHandle, sTempString );
 				}
 			}
@@ -21583,11 +21583,16 @@ void CreateDestroyMouseRegionsForFacilityAssignmentMenu( void )
 							}
 						}
 					}
-					/*if (!fFoundVehicle)
+					if (!fFoundVehicle)
 					{
-						// WANNE: This is a fix by Headrock
-						//uiMenuLine++; // Skip this line, it'll always be shaded anyway.
-					}*/
+						// the shaded "Repair Vehicle" line; CanCharacterFacilityWithErrorReport refuses the click
+						MSYS_DefineRegion( &gFacilityAssignmentMenuRegion[ uiMenuLine ],	( INT16 )( iBoxXPosition ), ( INT16 )( iBoxYPosition + GetTopMarginSize( ghAssignmentBox ) + ( iFontHeight ) * uiMenuLine ), ( INT16 )( iBoxXPosition + iBoxWidth ), ( INT16 )( iBoxYPosition + GetTopMarginSize( ghAssignmentBox ) + ( iFontHeight ) * ( uiMenuLine + 1 ) ), MSYS_PRIORITY_HIGHEST - 2 ,
+							MSYS_NO_CURSOR, FacilityAssignmentMenuMvtCallBack, FacilityAssignmentMenuBtnCallback );
+						MSYS_SetRegionUserData( &gFacilityAssignmentMenuRegion[ uiMenuLine ], 0, uiMenuLine );
+						MSYS_SetRegionUserData( &gFacilityAssignmentMenuRegion[ uiMenuLine ], 1, iCounter );
+						MSYS_SetRegionUserData( &gFacilityAssignmentMenuRegion[ uiMenuLine ], 2, -1 );
+						++uiMenuLine;
+					}
 				}
 				else if ( iCounter == FAC_REPAIR_ROBOT )
 				{
