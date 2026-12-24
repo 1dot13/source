@@ -914,7 +914,7 @@ namespace MiniEventHelpers
 		INT16 sectorX = 0;
 		INT16 sectorY = 0;
 		INT8 sectorZ = 0;
-		INT8 profileId = 0;
+		UINT8 profileId = 0;
 		bool globalSearch = true;
 		bool searchAllMercs = true;
 
