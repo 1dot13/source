@@ -4467,6 +4467,10 @@ void ApplySoldierBounty(const SOLDIERTYPE* pSoldier)
 	UINT16 extraBits = 0;
 	MissionHelpers::GetMissionInfo(RCAM_SOLDIER_BOUNTIES_KINGPIN, evt.sentGenericRebelAgent ? nullptr : &gMercProfiles[evt.mercProfileId], durationBonus, floatModifier, intModifier, durationBonusSkill, floatModifierSkill, intModifierSkill, extraBits);
 
+	// the agent's payout bonus
+	if (floatModifier > 1.f)
+		payout = static_cast<UINT16>(min(65535.f, payout * floatModifier));
+
 	const INT32 payoutLimit = max(gRebelCommandSettings.iSoldierBountiesKingpinPayout_Limit, intModifier);
 	// clamp payout like this in case the player maxes out payouts in config and we have to deal with a uint overflow
 	if (payoutLimit - payout < rebelCommandSaveInfo.cachedBountyPayout)
@@ -4702,7 +4706,8 @@ FLOAT GetASDIncomeModifier()
 		UINT16 extraBits;
 		MissionHelpers::GetMissionInfo(RCAM_DISRUPT_ASD, merc, durationBonus, floatModifier, intModifier, durSkill, floatSkill, intSkill, extraBits);
 
-		return 1.f - floatModifier;
+		// without a matching trait the mission still has its base effect, as its page says
+		return 1.f - max(floatModifier, gRebelCommandSettings.fDisruptAsdIncomeReductionModifier);
 	}
 
 	return 1.f;
