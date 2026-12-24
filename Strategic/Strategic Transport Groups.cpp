@@ -362,7 +362,7 @@ void ProcessTransportGroupReachedDestination(GROUP* pGroup)
 	const UINT8 difficulty = gGameOptions.ubDifficultyLevel;
 
 	// just arrived, let's go home
-	if (pGroup->ubSectorX != gModSettings.ubSAISpawnSectorX && pGroup->ubSectorY != gModSettings.ubSAISpawnSectorY)
+	if (pGroup->ubSectorX != gModSettings.ubSAISpawnSectorX || pGroup->ubSectorY != gModSettings.ubSAISpawnSectorY)
 	{
 		pGroup->ubSectorIDOfLastReassignment = (UINT8)SECTOR( pGroup->ubSectorX, pGroup->ubSectorY );
 
