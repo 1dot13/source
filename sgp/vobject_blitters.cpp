@@ -195,6 +195,23 @@ BOOLEAN Blt32BPPTo16BPPTrans(UINT16 *pDest, UINT32 uiDestPitch, UINT32 *pSrc, UI
 	return ( TRUE );
 }
 
+// The right and bottom edges of clipregion are exclusive, as in the 8-bit blitters
+BOOLEAN Blt32BPPTo16BPPTransClip(UINT16 *pDest, UINT32 uiDestPitch, UINT32 *pSrc, UINT32 uiSrcPitch, INT32 iDestXPos, INT32 iDestYPos, INT32 iSrcXPos, INT32 iSrcYPos, UINT32 uiWidth, UINT32 uiHeight, SGPRect *clipregion)
+{
+	Assert(clipregion!=NULL);
+
+	const INT32 iLeft	= __max( iDestXPos, clipregion->iLeft );
+	const INT32 iTop	= __max( iDestYPos, clipregion->iTop );
+	const INT32 iRight	= __min( iDestXPos + (INT32)uiWidth, clipregion->iRight );
+	const INT32 iBottom	= __min( iDestYPos + (INT32)uiHeight, clipregion->iBottom );
+
+	if ( iLeft >= iRight || iTop >= iBottom )
+		return ( FALSE );
+
+	return Blt32BPPTo16BPPTrans( pDest, uiDestPitch, pSrc, uiSrcPitch, iLeft, iTop,
+		iSrcXPos + iLeft - iDestXPos, iSrcYPos + iTop - iDestYPos, iRight - iLeft, iBottom - iTop );
+}
+
 BOOLEAN Blt32BPPTo16BPPTransShadow(UINT16 *pDst, UINT32 uiDstPitch, UINT32 *pSrc, UINT32 uiSrcPitch, INT32 iDstXPos, INT32 iDstYPos, INT32 iSrcXPos, INT32 iSrcYPos, UINT32 uiWidth, UINT32 uiHeight)
 {
 	UINT32 *pSrcPtr;
