@@ -2915,7 +2915,8 @@ void PrepareMission(INT8 index)
 		missionTitle = RCAMT_SEND_SUPPLIES_TO_TOWN_TITLE;
 		missionSuccessChance = gRebelCommandSettings.iSendSuppliesToTownSuccessChance;
 		missionDuration = gRebelCommandSettings.iSendSuppliesToTownDuration + SendSuppliesToTownDurationBonus(merc);
-		extraBits = SECTOR(merc->sSectorX, merc->sSectorY);
+		// the town, which fits the event's 6 bits; a sector does not
+		extraBits = GetTownIdForSector(mercs[agentIndex[index]]->sSectorX, mercs[agentIndex[index]]->sSectorY);
 	}
 	break;
 
@@ -4893,6 +4894,10 @@ void HandleStrategicEvent(const UINT32 eventParam)
 			int floatModifierSkill = 0;
 			UINT16 extraBits = 0;
 			MissionHelpers::GetMissionInfo(mission, evt1.sentGenericRebelAgent ? nullptr : &merc, durationBonus, floatModifier, intModifier, durationBonusSkill, floatModifierSkill, intModifierSkill, extraBits);
+
+			// this mission's extra bits are its town, set when it was started
+			if (mission == RCAM_SEND_SUPPLIES_TO_TOWN)
+				extraBits = evt1.extraBits;
 
 			BOOLEAN validMission = FALSE;
 			switch (mission)
