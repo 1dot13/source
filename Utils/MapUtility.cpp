@@ -29,6 +29,7 @@
 
 extern BOOLEAN fEditModeFirstTime;
 extern BOOLEAN gfOverheadMapDirty;
+extern BOOLEAN gfSmTileLoaded;
 UINT16 iOffsetHorizontal;
 UINT16 iOffsetVertical;
 extern FDLG_LIST* FileList;
@@ -188,7 +189,9 @@ UINT32 MapUtilScreenHandle(void)
 	iOffsetHorizontal = iOffsetVertical = 0;
 	MapUtilScreenInit();//dnl ch79 291113
 	//ColorFillVideoSurfaceArea(guiBigMap, 0, 0, (INT16)(640 * WORLD_COLS / OLD_WORLD_COLS), (INT16)(320 * WORLD_ROWS / OLD_WORLD_ROWS), Get16BPPColor(FROMRGB(0, 0, 0)));
+	TrashOverheadMap();
 	InitNewOverheadDB((UINT8)giCurrentTilesetID);
+	gfSmTileLoaded = TRUE;// or the TrashOverheadMap() below frees nothing
 	gfOverheadMapDirty = TRUE;
 	//Buggler: interim code for radar map sti creation <= 360x360 based on DBrot bigger overview code
 	RenderOverheadMap(0, (WORLD_COLS/2), iOffsetHorizontal, iOffsetVertical, iOffsetHorizontal + (640 * WORLD_COLS / OLD_WORLD_COLS), iOffsetVertical + (320 * WORLD_ROWS / OLD_WORLD_ROWS), guiBigMap);//dnl ch82 090114
