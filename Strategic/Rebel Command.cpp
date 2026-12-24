@@ -2101,7 +2101,7 @@ void RenderRegionalOverview()
 		// reactivate team button (when retaking a lost town)
 		usPosX = WEBSITE_LEFT + 100;
 		usPosY = WEBSITE_TOP + 150;
-		swprintf(sText, szRebelCommandText[RCT_REACTIVATE_ADMIN_TEAM], adminReactivateCost / 2);
+		swprintf(sText, szRebelCommandText[RCT_REACTIVATE_ADMIN_TEAM], adminReactivateCost);
 		btnId = CreateTextButton(sText, FONT10ARIAL, FONT_MCOLOR_LTYELLOW, FONT_BLACK, BUTTON_USE_DEFAULT, usPosX, usPosY, 300, 100, BUTTON_TOGGLE, MSYS_PRIORITY_HIGH, DEFAULT_MOVE_CALLBACK, [](GUI_BUTTON* btn, INT32 reason)
 			{
 				ButtonHelper(btn, reason, [btn]() { DeployOrReactivateAdminTeam(MSYS_GetBtnUserData(btn, 0)); });
@@ -3324,7 +3324,7 @@ FLOAT GetHarriersSpeedPenalty(UINT8 sector)
 	std::vector<std::tuple<INT16, INT16, INT16>> townSectors;
 	for (INT16 x = MINIMUM_VALID_X_COORDINATE; x <= MAXIMUM_VALID_X_COORDINATE; ++x)
 	{
-		for (INT16 y = MINIMUM_VALID_Y_COORDINATE; y < MAXIMUM_VALID_Y_COORDINATE; ++y)
+		for (INT16 y = MINIMUM_VALID_Y_COORDINATE; y <= MAXIMUM_VALID_Y_COORDINATE; ++y)
 		{
 			const UINT8 townId = GetTownIdForSector(x, y);
 			// not a town
@@ -3426,7 +3426,7 @@ void HandleScouting()
 	std::vector<std::tuple<INT16, INT16, INT16>> townSectors;
 	for (INT16 x = MINIMUM_VALID_X_COORDINATE; x <= MAXIMUM_VALID_X_COORDINATE; ++x)
 	{
-		for (INT16 y = MINIMUM_VALID_Y_COORDINATE; y < MAXIMUM_VALID_Y_COORDINATE; ++y)
+		for (INT16 y = MINIMUM_VALID_Y_COORDINATE; y <= MAXIMUM_VALID_Y_COORDINATE; ++y)
 		{
 			const UINT8 townId = GetTownIdForSector(x, y);
 			// not a town
@@ -3490,7 +3490,7 @@ FLOAT GetPathfindersSpeedBonus(UINT8 sector)
 	std::vector<std::tuple<INT16, INT16, INT16>> townSectors;
 	for (INT16 x = MINIMUM_VALID_X_COORDINATE; x <= MAXIMUM_VALID_X_COORDINATE; ++x)
 	{
-		for (INT16 y = MINIMUM_VALID_Y_COORDINATE; y < MAXIMUM_VALID_Y_COORDINATE; ++y)
+		for (INT16 y = MINIMUM_VALID_Y_COORDINATE; y <= MAXIMUM_VALID_Y_COORDINATE; ++y)
 		{
 			const UINT8 townId = GetTownIdForSector(x, y);
 			// not a town
@@ -3790,7 +3790,7 @@ void DailyUpdate()
 		// clunky... get town coolness. just get the top/left most sector
 		for (int x = MINIMUM_VALID_X_COORDINATE ; x <= MAXIMUM_VALID_X_COORDINATE ; ++x)
 		{
-			for(int y = MINIMUM_VALID_Y_COORDINATE ; y < MAXIMUM_VALID_Y_COORDINATE ; ++y)
+			for(int y = MINIMUM_VALID_Y_COORDINATE ; y <= MAXIMUM_VALID_Y_COORDINATE ; ++y)
 			{
 				if (GetTownIdForSector(x, y) == a)
 				{
