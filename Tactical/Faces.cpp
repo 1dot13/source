@@ -1626,6 +1626,18 @@ void HandleRenderFaceAdjustments( FACETYPE *pFace, BOOLEAN fDisplayBuffer, BOOLE
 		UINT8 faceProfileId = gMercProfiles[pSoldier->ubProfile].ubFaceIndex;
 		BOOLEAN isIMP = gMercProfiles[pSoldier->ubProfile].Type == PROFILETYPE_IMP;
 
+		// closed eyes go under the face gear
+		if ( pSoldier->stats.bLife < CONSCIOUSNESS || pSoldier->flags.fDeadPanel || pSoldier->flags.fMercAsleep == TRUE )
+		{
+			BltVideoObjectFromIndex( uiRenderBuffer, pFace->uiVideoObject, 1, usEyesX, usEyesY, VO_BLT_SRCTRANSPARENCY, NULL );
+		}
+
+		// Flugente: frozen soldiers are, well, frozen
+		if ( pSoldier->usSkillCooldown[SOLDIER_COOLDOWN_CRYO] )
+		{
+			BltVideoObjectFromIndex( uiRenderBuffer, pFace->uiVideoObject, 2, usEyesX, usEyesY, VO_BLT_SRCTRANSPARENCY, NULL );
+		}
+
 		if (gGameSettings.fOptions[TOPTION_SHOW_TACTICAL_FACE_GEAR] && pSoldier->stats.bLife > 0 && !(pFace->uiFlags & FACE_BIGFACE))
 		{
 			if (pSoldier->inv[HELMETPOS].usItem > 0)
@@ -1809,25 +1821,12 @@ void HandleRenderFaceAdjustments( FACETYPE *pFace, BOOLEAN fDisplayBuffer, BOOLE
 
 		if ( (pSoldier->stats.bLife < CONSCIOUSNESS || pSoldier->flags.fDeadPanel ) )
 		{
-			// Blit Closed eyes here!
-			BltVideoObjectFromIndex( uiRenderBuffer, pFace->uiVideoObject, 1, usEyesX, usEyesY, VO_BLT_SRCTRANSPARENCY, NULL );
-
 			// Blit hatch!
 			BltVideoObjectFromIndex( uiRenderBuffer, guiHATCH, 0, sFaceX, sFaceY, VO_BLT_SRCTRANSPARENCY, NULL );
 		}
 
-		if( pSoldier->flags.fMercAsleep == TRUE )
-		{
-			// blit eyes closed
-			BltVideoObjectFromIndex( uiRenderBuffer, pFace->uiVideoObject, 1, usEyesX, usEyesY, VO_BLT_SRCTRANSPARENCY, NULL );
-		}
-
-		// Flugente: frozen soldiers are, well, frozen
 		if ( pSoldier->usSkillCooldown[SOLDIER_COOLDOWN_CRYO] )
 		{
-			// Blit Closed eyes here!
-			BltVideoObjectFromIndex( uiRenderBuffer, pFace->uiVideoObject, 2, usEyesX, usEyesY, VO_BLT_SRCTRANSPARENCY, NULL );
-
 			// Blit hatch!
 			BltVideoObjectFromIndex( uiRenderBuffer, guiHATCH, 0, sFaceX, sFaceY, VO_BLT_SRCTRANSPARENCY, NULL );
 		}
