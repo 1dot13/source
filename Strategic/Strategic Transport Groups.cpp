@@ -66,6 +66,10 @@ BOOLEAN DeployTransportGroup()
 	if (giReinforcementPool <= 0)
 		return FALSE;
 
+	// as for reinforcements: nothing spawns in the spawn sector once the player holds it
+	if (!StrategicMap[CALCULATE_STRATEGIC_INDEX(gModSettings.ubSAISpawnSectorX, gModSettings.ubSAISpawnSectorY)].fEnemyControlled)
+		return FALSE;
+
 	const UINT8 difficulty = gGameOptions.ubDifficultyLevel;
 
 	// is there a mine here?
@@ -153,6 +157,9 @@ BOOLEAN DeployTransportGroup()
 
 BOOLEAN ForceDeployTransportGroup(UINT8 sectorId)
 {
+	if (!StrategicMap[CALCULATE_STRATEGIC_INDEX(gModSettings.ubSAISpawnSectorX, gModSettings.ubSAISpawnSectorY)].fEnemyControlled)
+		return FALSE;
+
 	UINT16 admins, troops, elites, robots, jeeps, tanks;
 	const INT8 recentLossCount = min(5, GetAllStrategicEventsOfType(EVENT_TRANSPORT_GROUP_DEFEATED).size());
 	const UINT8 progress = min(125, HighestPlayerProgressPercentage() + recentLossCount * 5);
