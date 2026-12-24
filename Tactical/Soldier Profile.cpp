@@ -2370,6 +2370,7 @@ SOLDIERTYPE* SwapToProfile( SOLDIERTYPE * pSoldier, UINT8 ubDestProfile )
 	pNewProfile->bExpLevelDelta = gMercProfiles[ubSrcProfile].bExpLevelDelta;
 
 	pNewProfile->bLife = gMercProfiles[ubSrcProfile].bLife;
+	pNewProfile->bLifeMax = gMercProfiles[ubSrcProfile].bLifeMax;
 	pNewProfile->bAgility = gMercProfiles[ubSrcProfile].bAgility;
 	pNewProfile->bDexterity = gMercProfiles[ubSrcProfile].bDexterity;
 	pNewProfile->bStrength = gMercProfiles[ubSrcProfile].bStrength;
