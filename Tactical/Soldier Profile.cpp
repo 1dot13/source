@@ -2393,17 +2393,18 @@ SOLDIERTYPE* SwapToProfile( SOLDIERTYPE * pSoldier, UINT8 ubDestProfile )
 	// replace profile in group
 	ReplaceSoldierProfileInPlayerGroup( pSoldier->ubGroupID, ubSrcProfile, ubDestProfile );
 
-	pSoldier->stats.bStrength =			pNewProfile->bStrength + pNewProfile->bStrengthDelta;
-	pSoldier->stats.bDexterity =		pNewProfile->bDexterity + pNewProfile->bDexterityDelta;
-	pSoldier->stats.bAgility =			pNewProfile->bAgility + pNewProfile->bAgilityDelta;
-	pSoldier->stats.bWisdom =			pNewProfile->bWisdom + pNewProfile->bWisdomDelta;
-	pSoldier->stats.bExpLevel =			pNewProfile->bExpLevel + pNewProfile->bExpLevelDelta;
-	pSoldier->stats.bLeadership =		pNewProfile->bLeadership + pNewProfile->bLeadershipDelta;
+	// the profile's stats already hold what was gained, the deltas only record it
+	pSoldier->stats.bStrength =			pNewProfile->bStrength;
+	pSoldier->stats.bDexterity =		pNewProfile->bDexterity;
+	pSoldier->stats.bAgility =			pNewProfile->bAgility;
+	pSoldier->stats.bWisdom =			pNewProfile->bWisdom;
+	pSoldier->stats.bExpLevel =			pNewProfile->bExpLevel;
+	pSoldier->stats.bLeadership =		pNewProfile->bLeadership;
 
-	pSoldier->stats.bMarksmanship =		pNewProfile->bMarksmanship + pNewProfile->bMarksmanshipDelta;
-	pSoldier->stats.bMechanical =		pNewProfile->bMechanical + pNewProfile->bMechanicDelta;
-	pSoldier->stats.bMedical =			pNewProfile->bMedical + pNewProfile->bMedicalDelta;
-	pSoldier->stats.bExplosive =		pNewProfile->bExplosive + pNewProfile->bExplosivesDelta;
+	pSoldier->stats.bMarksmanship =		pNewProfile->bMarksmanship;
+	pSoldier->stats.bMechanical =		pNewProfile->bMechanical;
+	pSoldier->stats.bMedical =			pNewProfile->bMedical;
+	pSoldier->stats.bExplosive =		pNewProfile->bExplosive;
 	
 	if ( pSoldier->ubProfile == LARRY_DRUNK )
 	{
