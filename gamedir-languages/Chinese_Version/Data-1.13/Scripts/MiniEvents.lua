@@ -2376,7 +2376,7 @@ HiddenEvents =
 							index = math.random(#finalPool)
 							learned = finalPool[index].SkillName
 							CAddSkill(selectedProfileId, finalPool[index].SkillId)
-							CResolveEvent(string.format("[%s: 获得 %s 技能][+情报] 整整一周 %s 废寝忘食全身心的投入训练，他专心研究一种武器，已经对它们了如指掌。现在 %s 将伺机寻找逃跑的机会，并把所见所闻做成报告一并带回。", selectedName, learned, selectedName))
+							CResolveEvent(string.format("[%s: 获得 %s 技能][+情报] 整整一周 %s 废寝忘食全身心的投入训练，他专心研究一种武器，已经对它们了如指掌。现在 %s 将伺机寻找逃跑的机会，并把所见所闻做成报告一并带回。", selectedName, learned, selectedName, selectedName))
 						else
 							CAdjustStat(selectedProfileId, STATS.AGILITY, 2)
 							CAdjustStat(selectedProfileId, STATS.DEXTERITY, 6)
