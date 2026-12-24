@@ -406,7 +406,7 @@ ModSpecificFacts =
 
 FactorySpecialValues =
 {
-	FACTORY_PROGRESS_DRASSEN_TSHIRTFACTORY_UPGRADE = 6,
+	FACTORY_PROGRESS_DRASSEN_TSHIRTFACTORY_UPGRADE = 7,		-- position of the upgrade in FacilityTypes.xml, counted from 0
 }
 
 -- sSectorX, sSectorY and bSectorZ indicate the sector coordinates
