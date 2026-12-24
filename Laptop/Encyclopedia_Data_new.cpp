@@ -840,7 +840,7 @@ BOOLEAN CreateData( INT16 newID )
 	case ENC_QUESTS :
 		// set name
 		CHAR16 questStartedString[160],questCompletedString[160];
-		wcscpy_s( gstEncyclopediaDataEntry.sName, sizeof(gstEncyclopediaDataEntry.sName)/sizeof(CHAR16), QuestDescText[ newID ] );
+		wcscpy_s( gstEncyclopediaDataEntry.sName, sizeof(gstEncyclopediaDataEntry.sName)/sizeof(CHAR16), QuestName( (UINT8)newID ) );
 		// set description
 		GetQuestStartedString( (UINT8)newID, questStartedString );
 		wcscpy_s( gstEncyclopediaDataEntry.sDescr, sizeof(gstEncyclopediaDataEntry.sDescr)/sizeof(CHAR16), questStartedString );
