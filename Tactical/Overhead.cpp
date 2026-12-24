@@ -4408,7 +4408,9 @@ void MakeCivHostile(SOLDIERTYPE *pSoldier)
 		// Flugente: turncoats
 		if ( pSoldier->bTeam == ENEMY_TEAM )
 		{
-			// change to enemy team
+			// ChangeSoldierTeam checks sight for the new militia ID. Remove the
+			// old ID while observers still count this soldier as an enemy.
+			RemoveManFromOppLists( pSoldier );
 			SetSoldierNonNeutral( pSoldier );
 			pSoldier->bSide = bNewSide;
 
@@ -4440,18 +4442,6 @@ void MakeCivHostile(SOLDIERTYPE *pSoldier)
 			}
 
 			StrategicAddMilitiaToSector( pSoldier->sSectorX, pSoldier->sSectorY, pSoldier->ubSoldierClass - 4, 1 );
-
-			// rehandle sight for everybody
-			SOLDIERTYPE*		pTeamSoldier;
-            SoldierID iLoop = gTacticalStatus.Team[OUR_TEAM].bFirstID;
-			for ( ; iLoop <= gTacticalStatus.Team[CIV_TEAM].bLastID; ++iLoop )
-			{
-                pTeamSoldier = iLoop;
-				if ( pTeamSoldier->bActive && pTeamSoldier->bInSector && pTeamSoldier->stats.bLife > 0 )
-				{
-					RecalculateOppCntsDueToNoLongerNeutral( pTeamSoldier );
-				}
-			}
 		}
 
 		pSoldier->bSide = bNewSide;
