@@ -1530,8 +1530,11 @@ BOOLEAN HandleNPCBeingGivenMoneyByPlayer( UINT8 ubNPC, UINT32 uiMoneyAmount, UIN
 
 				iCost = (INT32) CalcMedicalCost( ubNPC );
 
+				// everything paid towards this bill, earlier parts included
+				const INT32 iPaid = (INT32)uiMoneyAmount + giHospitalTempBalance;
+
 				// check amount of money
-				if ( (INT32)uiMoneyAmount + giHospitalTempBalance + giHospitalRefund >= iCost )
+				if ( iPaid + giHospitalRefund >= iCost )
 				{
 					// enough cash, check how much help is needed
 					if( CheckFact( FACT_WOUNDED_MERCS_NEARBY , ubNPC) )
@@ -1545,7 +1548,7 @@ BOOLEAN HandleNPCBeingGivenMoneyByPlayer( UINT8 ubNPC, UINT32 uiMoneyAmount, UIN
 
 					if ( giHospitalRefund > 0 )
 					{
-						giHospitalRefund = __max( 0, giHospitalRefund - iCost + (INT32)uiMoneyAmount );
+						giHospitalRefund = __max( 0, giHospitalRefund - iCost + iPaid );
 					}
 					giHospitalTempBalance = 0;
 				}
@@ -1553,7 +1556,7 @@ BOOLEAN HandleNPCBeingGivenMoneyByPlayer( UINT8 ubNPC, UINT32 uiMoneyAmount, UIN
 				{
 					CHAR16		sTempString[ 100 ];
 
-					swprintf( sTempString, L"%s", FormatMoney(iCost - uiMoneyAmount - giHospitalTempBalance).data());
+					swprintf( sTempString, L"%s", FormatMoney(iCost - iPaid - giHospitalRefund).data());
 
 					// not enough cash
 					ScreenMsg( FONT_MCOLOR_LTYELLOW,
@@ -1562,7 +1565,7 @@ BOOLEAN HandleNPCBeingGivenMoneyByPlayer( UINT8 ubNPC, UINT32 uiMoneyAmount, UIN
 						gMercProfiles[ ubNPC ].zNickname,
 						sTempString );
 					*pQuoteValue = 27;
-					giHospitalTempBalance += uiMoneyAmount;
+					giHospitalTempBalance = iPaid;
 				}
 			}
 			break;
