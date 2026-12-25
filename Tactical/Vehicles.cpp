@@ -379,6 +379,20 @@ BOOLEAN RemoveVehicleFromList( INT32 iId )
 	return( TRUE );
 }
 
+// Enemy vehicles use the first nine entries of the list; an entry a lost vehicle left behind counts as free
+UINT8 NumFreeEnemyVehiclePlaces( void )
+{
+	UINT8 ubFree = 0;
+
+	for( INT32 iCounter = 0; iCounter < 9; ++iCounter )
+	{
+		if( iCounter >= ubNumberOfVehicles || !pVehicleList[ iCounter ].fValid )
+			++ubFree;
+	}
+
+	return( ubFree );
+}
+
 void ClearOutVehicleList( void )
 {
 	INT32	iCounter;

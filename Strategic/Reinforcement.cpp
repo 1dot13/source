@@ -10,6 +10,7 @@
 	#include "GameSettings.h"
 	#include "Soldier Init List.h"
 	#include "Inventory Choosing.h"
+	#include "Vehicles.h"
 
 #include "GameInitOptionsScreen.h"
 
@@ -299,10 +300,12 @@ UINT8 DoReinforcementAsPendingNonPlayer( INT16 sMapX, INT16 sMapY, UINT8 usTeam 
 		INT16 sOtherX = SECTORX( pusMoveDir[ubIndex][0] );
 		INT16 sOtherY = SECTORY( pusMoveDir[ubIndex][0] );
 
-		if ( usTeam == ENEMY_TEAM && NumNonPlayerTeamMembersInSector( sOtherX, sOtherY, usTeam ) > gubReinforcementMinEnemyStaticGroupSize )
-		{
-			pSector = &SectorInfo[ pusMoveDir[ ubIndex ][ 0 ] ];
+		pSector = &SectorInfo[ pusMoveDir[ ubIndex ][ 0 ] ];
 
+		// a garrison with nothing but vehicles left sends none while there is no room for them
+		if ( usTeam == ENEMY_TEAM && NumNonPlayerTeamMembersInSector( sOtherX, sOtherY, usTeam ) > gubReinforcementMinEnemyStaticGroupSize
+			&& ( pSector->ubNumRobots || pSector->ubNumElites || pSector->ubNumTroops || pSector->ubNumAdmins || NumFreeEnemyVehiclePlaces() ) )
+		{
 			if( pSector->ubNumRobots )
 			{
 				(pThisSector->ubNumRobots)++;
