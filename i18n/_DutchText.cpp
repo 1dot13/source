@@ -6451,6 +6451,8 @@ STR16			zSaveLoadText[] =
 
 	L"The squad size from the savegame is not supported by the current screen resolution. Please increase the screen resolution and try again.",
 	L"Bobby Ray Quantity",// TODO.Translate
+	L"Dit opgeslagen spel verwijderen?",
+	L"Dit opgeslagen spel kon niet worden verwijderd.",
 };
 
 
