@@ -2915,8 +2915,6 @@ void PrepareMission(INT8 index)
 		missionTitle = RCAMT_SEND_SUPPLIES_TO_TOWN_TITLE;
 		missionSuccessChance = gRebelCommandSettings.iSendSuppliesToTownSuccessChance;
 		missionDuration = gRebelCommandSettings.iSendSuppliesToTownDuration + SendSuppliesToTownDurationBonus(merc);
-		// the town, which fits the event's 6 bits; a sector does not
-		extraBits = GetTownIdForSector(mercs[agentIndex[index]]->sSectorX, mercs[agentIndex[index]]->sSectorY);
 	}
 	break;
 
@@ -4870,6 +4868,7 @@ void HandleStrategicEvent(const UINT32 eventParam)
 
 		// make sure the merc's still on our team
 		BOOLEAN foundMerc = FALSE;
+		UINT8 agentTownId = BLANK_SECTOR;
 		for ( SoldierID i = gTacticalStatus.Team[OUR_TEAM].bFirstID; i <= gTacticalStatus.Team[OUR_TEAM].bLastID; ++i)
 		{
 			const SOLDIERTYPE* pSoldier = i;
@@ -4877,6 +4876,7 @@ void HandleStrategicEvent(const UINT32 eventParam)
 			if (pSoldier->ubProfile == evt1.mercProfileId && pSoldier->bActive)
 			{
 				foundMerc = TRUE;
+				agentTownId = GetTownIdForSector(pSoldier->sSectorX, pSoldier->sSectorY);
 				break;
 			}
 		}
@@ -4900,9 +4900,9 @@ void HandleStrategicEvent(const UINT32 eventParam)
 			UINT16 extraBits = 0;
 			MissionHelpers::GetMissionInfo(mission, evt1.sentGenericRebelAgent ? nullptr : &merc, durationBonus, floatModifier, intModifier, durationBonusSkill, floatModifierSkill, intModifierSkill, extraBits);
 
-			// this mission's extra bits are its town, set when it was started
+			// the supplies go to the agent's town; the event's own bits hold a cut-off sector in older saves
 			if (mission == RCAM_SEND_SUPPLIES_TO_TOWN)
-				extraBits = evt1.extraBits;
+				extraBits = agentTownId;
 
 			BOOLEAN validMission = FALSE;
 			switch (mission)
