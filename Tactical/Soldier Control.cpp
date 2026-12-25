@@ -10694,7 +10694,7 @@ extern BOOLEAN IsMercSayingDialogue( UINT8 ubProfileID );
 
 // Flugente: store how many sounds we've found for each npc type
 #define BATTLESOUND_NPC_TYPES		3
-#define BATTLESOUND_NPC_SOUNDSETS	8
+#define BATTLESOUND_NPC_SOUNDSETS	12	// men 0-5, women 6-11
 UINT32 numBattleSounds_Npc[BATTLESOUND_NPC_TYPES][BATTLESOUND_NPC_SOUNDSETS][NUM_MERC_BATTLE_SOUNDS];
 bool BattleSoundSearchDone_Npc[BATTLESOUND_NPC_TYPES][BATTLESOUND_NPC_SOUNDSETS][NUM_MERC_BATTLE_SOUNDS];
 
