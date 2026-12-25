@@ -210,6 +210,39 @@ TraitSelection::Setup( UINT32 aVal )
 
 
 /////////////////////////////// Skill Selection ////////////////////////////////////////////
+// Use the same target rules for the Drag option and its submenu.
+struct DragTargets
+{
+	std::vector<SoldierID> people;
+	std::vector<INT16> corpses;
+	std::vector<int> directions;
+
+	bool empty() const { return people.empty() && corpses.empty() && directions.empty(); }
+};
+
+static DragTargets GetDragTargets(SOLDIERTYPE* pSoldier)
+{
+	DragTargets targets;
+	for (SoldierID id = gTacticalStatus.Team[OUR_TEAM].bFirstID; id <= gTacticalStatus.Team[CIV_TEAM].bLastID; ++id)
+	{
+		if (id != pSoldier->ubID && pSoldier->CanDragPerson(id))
+			targets.people.push_back(id);
+	}
+
+	for (INT16 id : GetCorpseIDsNearGridNo(pSoldier->sGridNo, pSoldier->pathing.bLevel, 1))
+	{
+		if (pSoldier->CanDragCorpse(id))
+			targets.corpses.push_back(id);
+	}
+
+	for (int direction = 0; direction < NUM_WORLD_DIRECTIONS; ++direction)
+	{
+		if (pSoldier->CanDragStructure(NewGridNo(pSoldier->sGridNo, DirectionInc(direction))))
+			targets.directions.push_back(direction);
+	}
+	return targets;
+}
+
 void
 SkillSelection::Setup( UINT32 aVal )
 {
@@ -313,7 +346,8 @@ SkillSelection::Setup( UINT32 aVal )
 						pOption = new POPUP_OPTION( std::wstring( pStr ), new popupCallbackFunction<void, UINT32>( &Wrapper_Function_SkillSelection, uiCounter ) );
 
 					// if we cannot perform this skill, grey it out
-					if ( !(pSoldier->CanUseSkill( uiCounter, TRUE, sTraitsMenuTargetGridNo )) )
+					if ( !pSoldier->CanUseSkill( uiCounter, TRUE, sTraitsMenuTargetGridNo ) ||
+						(uiCounter == SKILLS_DRAG && GetDragTargets(pSoldier).empty()) )
 					{
 						// Set this option off.
 						pOption->setAvail(new popupCallbackFunction<bool,void*>( &Popup_OptionOff, NULL ));
@@ -863,37 +897,29 @@ DragSelection::Setup( UINT32 aVal )
 
 		CHAR16 pStr[300];
 
-		// pretty simple: we find every soldier in a radius around the target position and add him to the list
-		// loop through all soldiers around
-		for ( SoldierID cnt = gTacticalStatus.Team[OUR_TEAM].bFirstID; cnt <= gTacticalStatus.Team[CIV_TEAM].bLastID; ++cnt )
+		const DragTargets targets = GetDragTargets(pSoldier);
+		for (SoldierID id : targets.people)
 		{
-			if ( cnt != pSoldier->ubID && pSoldier->CanDragPerson(cnt) )
-			{
-				swprintf( pStr, L"%s", cnt->GetName( ) );
-
-				pOption = new POPUP_OPTION( std::wstring( pStr ), new popupCallbackFunction<void, UINT32>( &Wrapper_Function_DragSelection, cnt ) );
-				
-				GetPopup( )->addOption( *pOption );
-			}
+			swprintf( pStr, L"%s", id->GetName( ) );
+			pOption = new POPUP_OPTION( std::wstring( pStr ), new popupCallbackFunction<void, UINT32>( &Wrapper_Function_DragSelection, id ) );
+			GetPopup( )->addOption( *pOption );
 		}
 
 		// corpses
-		std::vector<INT16> corpseids = GetCorpseIDsNearGridNo( pSoldier->sGridNo, pSoldier->pathing.bLevel, 1 );
-
-		for ( std::vector<INT16>::iterator it = corpseids.begin(); it != corpseids.end(); ++it )
+		for (INT16 id : targets.corpses)
 		{
-			ROTTING_CORPSE* pCorpse = GetRottingCorpse( (*it) );
+			ROTTING_CORPSE* pCorpse = GetRottingCorpse( id );
 
 			swprintf( pStr, pSkillMenuStrings[SKILLMENU_CORPSES], pCorpse->name );
 
 			// we have to use an offset of NOBODY in order to differentiate between person and corpse
-			pOption = new POPUP_OPTION( std::wstring( pStr ), new popupCallbackFunction<void, UINT32>( &Wrapper_Function_DragSelection, (*it) + NOBODY ) );
+			pOption = new POPUP_OPTION( std::wstring( pStr ), new popupCallbackFunction<void, UINT32>( &Wrapper_Function_DragSelection, id + NOBODY ) );
 			
 			GetPopup( )->addOption( *pOption );
 		}
 
 		// gridno
-		for ( int ubDirection = 0; ubDirection < NUM_WORLD_DIRECTIONS; ++ubDirection )
+		for (int ubDirection : targets.directions)
 		{
 			INT32 sTempGridNo = NewGridNo( pSoldier->sGridNo, DirectionInc( ubDirection ) );
 
@@ -901,8 +927,7 @@ DragSelection::Setup( UINT32 aVal )
 			UINT16 structurenumber;
 			UINT8 hitpoints;
 			UINT8 decalflag;
-			if ( pSoldier->CanDragStructure( sTempGridNo )
-				&& IsDragStructurePresent( sTempGridNo, pSoldier->pathing.bLevel, tiletype, structurenumber, hitpoints, decalflag ) )
+			if ( IsDragStructurePresent( sTempGridNo, pSoldier->pathing.bLevel, tiletype, structurenumber, hitpoints, decalflag ) )
 			{
 				int xmlentry;
 				GetDragStructureXmlEntry( tiletype, structurenumber, xmlentry );
