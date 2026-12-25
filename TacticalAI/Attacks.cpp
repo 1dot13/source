@@ -1,4 +1,6 @@
 #include "ai.h"
+#include <algorithm>
+#include <iterator>
 #include "Weapons.h"
 #include "opplist.h"
 #include "AIInternals.h"
@@ -2867,16 +2869,32 @@ void CheckIfTossPossible(SOLDIERTYPE *pSoldier, ATTACKTYPE *pBestThrow)
 	pSoldier->bWeaponMode = WM_NORMAL;//dnl ch63 240813
 }
 
+struct SpreadTargetCheck
+{
+	INT8 directionOffset;
+	INT8 targetIndex;
+};
+
+static const auto& SpreadTargetChecks(INT8 direction)
+{
+	// Slot 2 holds the original target. The last two checks (front and back)
+	// are fallbacks when neither side has yielded a second target.
+	static constexpr SpreadTargetCheck straight[NUM_WORLD_DIRECTIONS] = {
+		{5, 1}, {6, 1}, {7, 1}, {3, 3}, {2, 3}, {1, 3}, {4, 1}, {0, 3}
+	};
+	static constexpr SpreadTargetCheck diagonal[NUM_WORLD_DIRECTIONS] = {
+		{6, 0}, {5, 1}, {7, 1}, {3, 3}, {1, 3}, {2, 4}, {4, 1}, {0, 3}
+	};
+	return direction % 2 ? diagonal : straight;
+}
+
 INT8 CountAdjacentSpreadTargets( SOLDIERTYPE * pSoldier, INT16 sFirstTarget, INT8 bTargetLevel )
 {
 	// return the number of people next to this guy for burst-spread purposes
 
-	INT8	bDirLoop, bDir, bCheckDir, bTargetIndex, bTargets;
+	INT8 bTargets;
 	INT16	sTarget;
 	SOLDIERTYPE * pTarget, * pTargets[5] = {NULL};
-
-	bTargetIndex = -1;
-	bCheckDir = -1;
 
 	pTargets[2] = SimpleFindSoldier( sFirstTarget, bTargetLevel );
 	if (pTargets[2] == NULL)
@@ -2885,93 +2903,14 @@ INT8 CountAdjacentSpreadTargets( SOLDIERTYPE * pSoldier, INT16 sFirstTarget, INT
 	}
 	bTargets = 1;
 
-	bDir = (INT8) GetDirectionToGridNoFromGridNo( pSoldier->sGridNo, sFirstTarget );
+	const INT8 bDir = (INT8) GetDirectionToGridNoFromGridNo( pSoldier->sGridNo, sFirstTarget );
 
-	for ( bDirLoop = 0; bDirLoop < NUM_WORLD_DIRECTIONS; ++bDirLoop )
+	const auto& checks = SpreadTargetChecks(bDir);
+	for (INT8 bDirLoop = 0; bDirLoop < NUM_WORLD_DIRECTIONS; ++bDirLoop)
 	{
-		if (bDir % 2)
-		{
-			// odd direction = diagonal direction
-			switch( bDirLoop )
-			{
-			case 0:
-				bCheckDir = (bDir + 6) % NUM_WORLD_DIRECTIONS;
-				bTargetIndex = 0;
-				break;
-			case 1:
-				bCheckDir = (bDir + 5) % NUM_WORLD_DIRECTIONS;
-				bTargetIndex = 1;
-				break;
-			case 2:
-				bCheckDir = (bDir + 7) % NUM_WORLD_DIRECTIONS;
-				bTargetIndex = 1;
-				break;
-			case 3:
-				bCheckDir = (bDir + 3) % NUM_WORLD_DIRECTIONS;
-				bTargetIndex = 3;
-				break;
-			case 4:
-				bCheckDir = (bDir + 1) % NUM_WORLD_DIRECTIONS;
-				bTargetIndex = 3;
-				break;
-			case 5:
-				bCheckDir = (bDir + 2) % NUM_WORLD_DIRECTIONS;
-				bTargetIndex = 4;
-				break;
-			case 6:
-				// check in front
-				bCheckDir = (bDir + 4) % NUM_WORLD_DIRECTIONS;
-				bTargetIndex = 1;
-				break;
-			case 7:
-				// check behind
-				bCheckDir = (bDir) % NUM_WORLD_DIRECTIONS;
-				bTargetIndex = 3;
-				break;
-			}
-		}
-		else
-		{
-			// even = straight
-			switch( bDirLoop )
-			{
-			case 0:
-				bCheckDir = (bDir + 5) % NUM_WORLD_DIRECTIONS;
-				bTargetIndex = 1;
-				break;
-			case 1:
-				bCheckDir = (bDir + 6) % NUM_WORLD_DIRECTIONS;
-				bTargetIndex = 1;
-				break;
-			case 2:
-				bCheckDir = (bDir + 7) % NUM_WORLD_DIRECTIONS;
-				bTargetIndex = 1;
-				break;
-			case 3:
-				bCheckDir = (bDir + 3) % NUM_WORLD_DIRECTIONS;
-				bTargetIndex = 3;
-				break;
-			case 4:
-				bCheckDir = (bDir + 2) % NUM_WORLD_DIRECTIONS;
-				bTargetIndex = 3;
-				break;
-			case 5:
-				bCheckDir = (bDir + 1) % NUM_WORLD_DIRECTIONS;
-				bTargetIndex = 3;
-				break;
-			case 6:
-				// check in front
-				bCheckDir = (bDir + 4) % NUM_WORLD_DIRECTIONS;
-				bTargetIndex = 1;
-				break;
-			case 7:
-				// check behind
-				bCheckDir = (bDir) % NUM_WORLD_DIRECTIONS;
-				bTargetIndex = 3;
-				break;
-
-			}
-		}
+		const auto& check = checks[bDirLoop];
+		const INT8 bTargetIndex = check.targetIndex;
+		const INT8 bCheckDir = (bDir + check.directionOffset) % NUM_WORLD_DIRECTIONS;
 		if (bDirLoop == 6 && bTargets > 1)
 		{
 			// we're done!	otherwise we continue and try to find people in front/behind
@@ -2998,13 +2937,10 @@ INT8 CountAdjacentSpreadTargets( SOLDIERTYPE * pSoldier, INT16 sFirstTarget, INT
 
 INT16 CalcSpreadBurst( SOLDIERTYPE * pSoldier, INT16 sFirstTarget, INT8 bTargetLevel )
 {
-	INT8	bDirLoop, bDir, bCheckDir, bTargetIndex = 0, bLoop, bTargets;
+	INT8 bTargets;
 	INT16	sTarget;
 	SOLDIERTYPE * pTarget, * pTargets[5] = {NULL};
 	INT8 bAdjacents, bOtherAdjacents;
-
-
-	bCheckDir = -1;
 
 	pTargets[2] = SimpleFindSoldier( sFirstTarget, bTargetLevel );
 	if (pTargets[2] == NULL)
@@ -3014,93 +2950,14 @@ INT16 CalcSpreadBurst( SOLDIERTYPE * pSoldier, INT16 sFirstTarget, INT8 bTargetL
 	bTargets = 1;
 	bAdjacents = CountAdjacentSpreadTargets( pSoldier, sFirstTarget, bTargetLevel );
 
-	bDir = (INT8) GetDirectionToGridNoFromGridNo( pSoldier->sGridNo, sFirstTarget );
+	const INT8 bDir = (INT8) GetDirectionToGridNoFromGridNo( pSoldier->sGridNo, sFirstTarget );
 
-	for ( bDirLoop = 0; bDirLoop < NUM_WORLD_DIRECTIONS; ++bDirLoop )
+	const auto& checks = SpreadTargetChecks(bDir);
+	for (INT8 bDirLoop = 0; bDirLoop < NUM_WORLD_DIRECTIONS; ++bDirLoop)
 	{
-		if (bDir % 2)
-		{
-			// odd direction = diagonal direction
-			switch( bDirLoop )
-			{
-			case 0:
-				bCheckDir = (bDir + 6) % NUM_WORLD_DIRECTIONS;
-				bTargetIndex = 0;
-				break;
-			case 1:
-				bCheckDir = (bDir + 5) % NUM_WORLD_DIRECTIONS;
-				bTargetIndex = 1;
-				break;
-			case 2:
-				bCheckDir = (bDir + 7) % NUM_WORLD_DIRECTIONS;
-				bTargetIndex = 1;
-				break;
-			case 3:
-				bCheckDir = (bDir + 3) % NUM_WORLD_DIRECTIONS;
-				bTargetIndex = 3;
-				break;
-			case 4:
-				bCheckDir = (bDir + 1) % NUM_WORLD_DIRECTIONS;
-				bTargetIndex = 3;
-				break;
-			case 5:
-				bCheckDir = (bDir + 2) % NUM_WORLD_DIRECTIONS;
-				bTargetIndex = 4;
-				break;
-			case 6:
-				// check in front
-				bCheckDir = (bDir + 4) % NUM_WORLD_DIRECTIONS;
-				bTargetIndex = 1;
-				break;
-			case 7:
-				// check behind
-				bCheckDir = (bDir) % NUM_WORLD_DIRECTIONS;
-				bTargetIndex = 3;
-				break;
-			}
-		}
-		else
-		{
-			// even = straight
-			switch( bDirLoop )
-			{
-			case 0:
-				bCheckDir = (bDir + 5) % NUM_WORLD_DIRECTIONS;
-				bTargetIndex = 1;
-				break;
-			case 1:
-				bCheckDir = (bDir + 6) % NUM_WORLD_DIRECTIONS;
-				bTargetIndex = 1;
-				break;
-			case 2:
-				bCheckDir = (bDir + 7) % NUM_WORLD_DIRECTIONS;
-				bTargetIndex = 1;
-				break;
-			case 3:
-				bCheckDir = (bDir + 3) % NUM_WORLD_DIRECTIONS;
-				bTargetIndex = 3;
-				break;
-			case 4:
-				bCheckDir = (bDir + 2) % NUM_WORLD_DIRECTIONS;
-				bTargetIndex = 3;
-				break;
-			case 5:
-				bCheckDir = (bDir + 1) % NUM_WORLD_DIRECTIONS;
-				bTargetIndex = 3;
-				break;
-			case 6:
-				// check in front
-				bCheckDir = (bDir + 4) % NUM_WORLD_DIRECTIONS;
-				bTargetIndex = 1;
-				break;
-			case 7:
-				// check behind
-				bCheckDir = (bDir) % NUM_WORLD_DIRECTIONS;
-				bTargetIndex = 3;
-				break;
-
-			}
-		}
+		const auto& check = checks[bDirLoop];
+		const INT8 bTargetIndex = check.targetIndex;
+		const INT8 bCheckDir = (bDir + check.directionOffset) % NUM_WORLD_DIRECTIONS;
 		if (bDirLoop == 6 && bTargets > 1)
 		{
 			// we're done!	otherwise we continue and try to find people in front/behind
@@ -3127,40 +2984,12 @@ INT16 CalcSpreadBurst( SOLDIERTYPE * pSoldier, INT16 sFirstTarget, INT8 bTargetL
 
 	if (bTargets > 1)
 	{
-		// Move all the locations down in the array if necessary
-		// Check the 4th position
-		if (pTargets[3] == NULL && pTargets[4] != NULL)
-		{
-			pTargets[3] = pTargets[4];
-			pTargets[4] = NULL;
-		}
-		// Check the first two positions; we know the 3rd value is set because
-		// it's our initial target
-		if (pTargets[1] == NULL)
-		{
-			pTargets[1] = pTargets[2];
-			pTargets[2] = pTargets[3];
-			pTargets[3] = pTargets[4];
-			pTargets[4] = NULL;
-		}
-		if (pTargets[0] == NULL)
-		{
-			pTargets[0] = pTargets[1];
-			pTargets[1] = pTargets[2];
-			pTargets[2] = pTargets[3];
-			pTargets[3] = pTargets[4];
-			pTargets[4] = NULL;
-		}
-		// now 50% chance to reorganize to fire in reverse order
+		// Pack occupied slots in firing order, then optionally fire in reverse.
+		auto end = std::remove(std::begin(pTargets), std::end(pTargets), nullptr);
+		std::fill(end, std::end(pTargets), nullptr);
 		if (Random( 2 ))
-		{
-			for( bLoop = 0; bLoop < bTargets / 2; bLoop++)
-			{
-				pTarget = pTargets[bLoop];
-				pTargets[bLoop] = pTargets[bTargets - 1 - bLoop];
-				pTargets[bTargets - 1 - bLoop] = pTarget;
-			}
-		}
+			std::reverse(std::begin(pTargets), end);
+
 		AIPickBurstLocations( pSoldier, bTargets, pTargets );
 		pSoldier->flags.fDoSpread = TRUE;
 	}
