@@ -6719,6 +6719,30 @@ INT32 PickPocket(SOLDIERTYPE *pSoldier, UINT8 ppStart, UINT8 ppStop, UINT16 usIt
 	}
 }
 
+static UINT8 TopOffMagazines(SOLDIERTYPE* pSoldier, UINT16 item, UINT16 capacity, UINT16& rounds, UINT8 limit)
+{
+	UINT8 filled = 0;
+	for (int slot = BIGPOCKSTART; slot < SMALLPOCKFINAL && rounds && filled < limit; ++slot)
+	{
+		OBJECTTYPE& stack = pSoldier->inv[slot];
+		if (stack.usItem != item)
+			continue;
+
+		for (int i = 0; i < stack.ubNumberOfObjects && rounds && filled < limit; ++i)
+		{
+			UINT16& shots = stack[i]->data.ubShotsLeft;
+			if (shots >= capacity)
+				continue;
+
+			const UINT16 transfer = min(rounds, (UINT16)(capacity - shots));
+			shots += transfer;
+			rounds -= transfer;
+			++filled;
+		}
+	}
+	return filled;
+}
+
 BOOLEAN PlaceObject( SOLDIERTYPE * pSoldier, INT8 bPos, OBJECTTYPE * pObj, BOOLEAN fNewItem )
 {
 	if (PlaceObject(pSoldier, bPos, pObj) == TRUE) {
@@ -6947,7 +6971,17 @@ BOOLEAN PlaceObject( SOLDIERTYPE * pSoldier, INT8 bPos, OBJECTTYPE * pObj )
 								if ( newItem == NOTHING )
 									return FALSE;
 
-								// Create up to five clips using the selected magazine's capacity.
+								// Count topped-off magazines towards the same five-clip limit.
+								const UINT8 clipLimit = 5;
+								const UINT8 filled = TopOffMagazines(pSoldier, (UINT16)newItem, magSize, (*pObj)[0]->data.ubShotsLeft, clipLimit);
+								if (filled && !(*pObj)[0]->data.ubShotsLeft)
+								{
+									pObj->RemoveObjectsFromStack(1);
+									return TRUE;
+								}
+								if (filled == clipLimit)
+									return TRUE;
+
 								OBJECTTYPE	tempClip;
 								OBJECTTYPE	tempStack;
 								bool		clipCreated = false;
@@ -6956,7 +6990,7 @@ BOOLEAN PlaceObject( SOLDIERTYPE * pSoldier, INT8 bPos, OBJECTTYPE * pObj )
 								UINT8		bLoop;
 								tempStack.initialize();
 								UINT16 ubShotsLeft = (*pObj)[0]->data.ubShotsLeft;
-								for(UINT8 clip = 0; clip < 5 && ubShotsLeft; ++clip)
+								for(UINT8 clip = filled; clip < clipLimit && ubShotsLeft; ++clip)
 								{
 									const UINT16 shots = min(magSize, ubShotsLeft);
 									if(CreateAmmo(newItem, &tempClip, shots))
