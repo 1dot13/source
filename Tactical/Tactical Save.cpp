@@ -7,6 +7,7 @@
 	#include "Tactical Save.h"
 	#include <stdio.h>
 	#include "Campaign Types.h"
+	#include "Creature Spreading.h"
 	#include "SaveLoadGame.h"
 	#include "worlddef.h"
 	#include "Rotting Corpses.h"
@@ -1268,6 +1269,20 @@ void HandleAllReachAbleItemsInTheSector( INT16 sSectorX, INT16 sSectorY, INT8 bS
 }
 
 
+static bool SharesMapInventory(INT16 x, INT16 y, INT8 z)
+{
+	if (z <= 0)
+		return false;
+
+	for (UINT8 i = 1; i <= NUMBER_OF_INFECTIBLE_SITES; ++i)
+	{
+		const CREATUREPLACEMENT& site = gCreaturePlacements[i];
+		if (site.fSharedInventory && site.sAltMapX == x && site.sAltMapY == y && site.ubAltMapZ == z)
+			return true;
+	}
+	return false;
+}
+
 BOOLEAN LoadCurrentSectorsInformationFromTempItemsFile()
 {
 	BOOLEAN fUsedTempFile = FALSE;
@@ -1308,12 +1323,29 @@ BOOLEAN LoadCurrentSectorsInformationFromTempItemsFile()
 			return( FALSE );
 	}
 
-	//We no longer use item temp files during gameplay, so check for the sector in gAllWorldItems
+	// An empty inventory is pruned. Remember which map supplied its items, since
+	// a mine can switch to an alternate map after the first visit.
+	const bool alternate = GetSectorFlagStatus(gWorldSectorX, gWorldSectorY, gbWorldSectorZ, SF_USE_ALTERNATE_MAP);
+	const UINT32 mapItemsFlag = alternate ? SF_ALTERNATE_MAP_ITEMS_LOADED : SF_BASE_MAP_ITEMS_LOADED;
 	if (SectorIsInWorldItems(gWorldSectorX, gWorldSectorY, gbWorldSectorZ))
 	{
 		if (!LoadAndAddWorldItemsFromTempFile(gWorldSectorX, gWorldSectorY, gbWorldSectorZ))
 			return(FALSE);
+	}
+	else if (!(gTacticalStatus.uiFlags & LOADING_SAVED_GAME))
+	{
+		const bool shared = SharesMapInventory(gWorldSectorX, gWorldSectorY, gbWorldSectorZ);
+		const UINT32 bothMaps = SF_BASE_MAP_ITEMS_LOADED | SF_ALTERNATE_MAP_ITEMS_LOADED;
+		const bool visited = GetSectorFlagStatus(gWorldSectorX, gWorldSectorY, gbWorldSectorZ, shared ? bothMaps : mapItemsFlag);
 
+		// Older saves have no variant flags. A normal visit saves revealed tiles,
+		// whereas a meanwhile scene alone can set SF_ALREADY_LOADED.
+		const bool legacyVisit = (shared || !alternate) &&
+			!GetSectorFlagStatus(gWorldSectorX, gWorldSectorY, gbWorldSectorZ, bothMaps) &&
+			GetSectorFlagStatus(gWorldSectorX, gWorldSectorY, gbWorldSectorZ, SF_ALREADY_LOADED) &&
+			GetSectorFlagStatus(gWorldSectorX, gWorldSectorY, gbWorldSectorZ, SF_REVEALED_STATUS_TEMP_FILE_EXISTS);
+		if (visited || legacyVisit)
+			TrashWorldItems();
 	}
 
 	//If there is a rotting corpse temp file, load the data from the temp file
@@ -1415,6 +1447,9 @@ BOOLEAN LoadCurrentSectorsInformationFromTempItemsFile()
 
 
 	StripEnemyDetailedPlacementsIfSectorWasPlayerLiberated();
+
+	if (!(gTacticalStatus.uiFlags & LOADING_SAVED_GAME))
+		SetSectorFlag(gWorldSectorX, gWorldSectorY, gbWorldSectorZ, mapItemsFlag);
 
 	return( TRUE );
 }

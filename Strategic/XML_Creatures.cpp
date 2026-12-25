@@ -43,6 +43,7 @@ typedef enum
 	CREATURE_ELEMENT_ALTERNATEMAP,
 	CREATURE_ELEMENT_ALTERNATEMAP_SECTOR,
 	CREATURE_ELEMENT_ALTERNATEMAP_Z,
+	CREATURE_ELEMENT_ALTERNATEMAP_SHAREDINVENTORY,
 	CREATURE_ELEMENT_WARPTO,
 	CREATURE_ELEMENT_WARPTO_SECTOR,
 	CREATURE_ELEMENT_WARPTO_Z,
@@ -160,6 +161,7 @@ creatureplacementStartElementHandle(void *userData, const XML_Char *name, const 
 				gCreaturePlacements[x].sAltMapX				= 0;
 				gCreaturePlacements[x].sAltMapY				= 0;
 				gCreaturePlacements[x].ubAltMapZ			= 0;
+				gCreaturePlacements[x].fSharedInventory		= FALSE;
 				gCreaturePlacements[x].sQueenX				= 0;
 				gCreaturePlacements[x].sQueenY				= 0;
 				gCreaturePlacements[x].ubQueenZ				= 0;
@@ -182,6 +184,7 @@ creatureplacementStartElementHandle(void *userData, const XML_Char *name, const 
 		}
 		else if(strcmp(name, "PLACEMENT") == 0 && pData->curElement == CREATURE_ELEMENT_PLACEMENTLIST)
 		{
+			pData->curPlacementInfo.fSharedInventory = FALSE;
 			pData->curElement = CREATURE_ELEMENT_PLACEMENT;
 			pData->maxReadDepth++; //we are not skipping this element
 		}
@@ -219,6 +222,11 @@ creatureplacementStartElementHandle(void *userData, const XML_Char *name, const 
 		{
 			pData->curElement = CREATURE_ELEMENT_ALTERNATEMAP_Z;
 			pData->maxReadDepth++; //we are not skipping this element
+		}
+		else if(strcmp(name, "SharedInventory") == 0 && pData->curElement == CREATURE_ELEMENT_ALTERNATEMAP)
+		{
+			pData->curElement = CREATURE_ELEMENT_ALTERNATEMAP_SHAREDINVENTORY;
+			pData->maxReadDepth++;
 		}
 		else if(strcmp(name, "WARPTOSECTOR") == 0 && pData->curElement == CREATURE_ELEMENT_PLACEMENT)
 		{
@@ -404,6 +412,7 @@ creatureplacementEndElementHandle(void *userData, const XML_Char *name)
 				gCreaturePlacements[pData->curIndex].sAltMapX = pData->curPlacementInfo.sAltMapX;
 				gCreaturePlacements[pData->curIndex].sAltMapY = pData->curPlacementInfo.sAltMapY;
 				gCreaturePlacements[pData->curIndex].ubAltMapZ = pData->curPlacementInfo.ubAltMapZ;
+				gCreaturePlacements[pData->curIndex].fSharedInventory = pData->curPlacementInfo.fSharedInventory;
 				gCreaturePlacements[pData->curIndex].sQueenX = pData->curPlacementInfo.sQueenX;
 				gCreaturePlacements[pData->curIndex].sQueenY = pData->curPlacementInfo.sQueenY;
 				gCreaturePlacements[pData->curIndex].ubQueenZ = pData->curPlacementInfo.ubQueenZ;
@@ -493,6 +502,11 @@ creatureplacementEndElementHandle(void *userData, const XML_Char *name)
 			pData->curElement = CREATURE_ELEMENT_ALTERNATEMAP;
 
 			pData->curPlacementInfo.ubAltMapZ = (UINT8) atol(pData->szCharData);
+		}
+		else if(strcmp(name, "SharedInventory") == 0 && pData->curElement == CREATURE_ELEMENT_ALTERNATEMAP_SHAREDINVENTORY)
+		{
+			pData->curElement = CREATURE_ELEMENT_ALTERNATEMAP;
+			pData->curPlacementInfo.fSharedInventory = (strcmp(pData->szCharData, "1") == 0);
 		}
 		else if(strcmp(name, "WARPTOSECTOR") == 0 && pData->curElement == CREATURE_ELEMENT_WARPTO)
 		{

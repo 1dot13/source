@@ -91,6 +91,7 @@ typedef struct CREATUREPLACEMENT
 	INT32 iAttackSourceGridNo;
 	INT16 sAltMapX, sAltMapY;
 	UINT8 ubAltMapZ;
+	BOOLEAN fSharedInventory;
 	INT16 sWarpToX, sWarpToY;
 	UINT8 ubWarpToZ;
 	INT32 iWarpToGridNo;

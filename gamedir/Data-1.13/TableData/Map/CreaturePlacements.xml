@@ -10,6 +10,8 @@ Placement
 					Its associated B1 underground sector MUST be defined as a habitat/queen sector.
 	
 	ALTERNATEMAP		- sector using alternate map when creature quest is initiated.
+	SharedInventory	- set to 1 if both maps share all loot. Clearing either map leaves both empty.
+					Omit or set to 0 if the other map should supply its own items on first entry.
 	
 	WARPTOSECTOR	- warp destination on tactical screen exit after creature quest completion.
 					Works only when in habitat/queen sector and SectorZ >= 2.
@@ -54,6 +56,7 @@ Non-linked sites can only be initialized at ' PopulateSectors' in initundergroun
 			<ALTERNATEMAP>
 				<SectorGrid>E13</SectorGrid>
 				<SectorZ>1</SectorZ>
+				<SharedInventory>1</SharedInventory>
 			</ALTERNATEMAP>
 			<WARPTOSECTOR>
 				<SectorGrid>D13</SectorGrid>
@@ -107,6 +110,7 @@ Non-linked sites can only be initialized at ' PopulateSectors' in initundergroun
 			<ALTERNATEMAP>
 				<SectorGrid>J14</SectorGrid>
 				<SectorZ>1</SectorZ>
+				<SharedInventory>1</SharedInventory>
 			</ALTERNATEMAP>
 			<WARPTOSECTOR>
 				<SectorGrid>I14</SectorGrid>
@@ -155,6 +159,7 @@ Non-linked sites can only be initialized at ' PopulateSectors' in initundergroun
 			<ALTERNATEMAP>
 				<SectorGrid>H9</SectorGrid>
 				<SectorZ>1</SectorZ>
+				<SharedInventory>1</SharedInventory>
 			</ALTERNATEMAP>
 			<WARPTOSECTOR>
 				<SectorGrid>H8</SectorGrid>
@@ -208,6 +213,7 @@ Non-linked sites can only be initialized at ' PopulateSectors' in initundergroun
 			<ALTERNATEMAP>
 				<SectorGrid>H4</SectorGrid>
 				<SectorZ>2</SectorZ>
+				<SharedInventory>1</SharedInventory>
 			</ALTERNATEMAP>
 			<WARPTOSECTOR>
 				<SectorGrid>H3</SectorGrid>
