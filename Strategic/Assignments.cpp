@@ -10455,6 +10455,9 @@ BOOLEAN MakeSureToolKitIsInHand( SOLDIERTYPE *pSoldier )
 	if ( bToolkitPocket == NO_SLOT )
 		return FALSE;
 	
+	if ( (pSoldier->flags.uiStatusFlags & SOLDIER_PC) && ItemIsTwoHanded( pSoldier->inv[bToolkitPocket].usItem ) )
+		return TryEquipItemInHand( pSoldier, bToolkitPocket, TRUE );
+
 	// HEADROCK HAM B2.8: These new conditions will create a bias for swapping an item out of our hand. 
 				
 	//If the second hand is free, the item will go to the SECONDHANDPOS while the toolkit goes into the HANDPOS
@@ -10501,30 +10504,9 @@ BOOLEAN MakeSureMedKitIsInHand( SOLDIERTYPE *pSoldier , bool bAllow1stAidKit)
 			}
 			else if (ItemIsTwoHanded(pSoldier->inv[bPocket].usItem))
 			{
-				if (!CanItemFitInPosition(pSoldier, &pSoldier->inv[bPocket], HANDPOS, FALSE))
-					continue;
-
-				// Check which hand can use the kit's pocket before moving either item.
-				const bool stowOffHand = bPocket != SECONDHANDPOS && pSoldier->inv[SECONDHANDPOS].exists();
-				if (pSoldier->inv[HANDPOS].exists() && (bPocket == SECONDHANDPOS ||
-					!CanItemFitInPosition(pSoldier, &pSoldier->inv[HANDPOS], bPocket, FALSE)))
-				{
-					if (stowOffHand && !CanItemFitInPosition(pSoldier, &pSoldier->inv[SECONDHANDPOS], bPocket, FALSE))
-						continue;
-					if (!PlaceInAnyPocket(pSoldier, &pSoldier->inv[HANDPOS], false, bPocket))
-						continue;
-				}
-
-				if (stowOffHand)
-				{
-					if (!pSoldier->inv[HANDPOS].exists() && CanItemFitInPosition(pSoldier, &pSoldier->inv[SECONDHANDPOS], bPocket, FALSE))
-						SwapObjs(pSoldier, HANDPOS, SECONDHANDPOS, TRUE);
-					else if (!PlaceInAnyPocket(pSoldier, &pSoldier->inv[SECONDHANDPOS], false, bPocket))
-						continue;
-				}
-
-				SwapObjs(pSoldier, HANDPOS, bPocket, TRUE);
-				return(TRUE);
+				if (TryEquipItemInHand(pSoldier, bPocket, TRUE))
+					return TRUE;
+				continue;
 			}
 			//nothing in main hand
 			else if (!pSoldier->inv[HANDPOS].exists())
@@ -10592,6 +10574,13 @@ BOOLEAN MakeSureMedKitIsInHand( SOLDIERTYPE *pSoldier , bool bAllow1stAidKit)
 	{
 		if (ItemIsFirstAidKit(pSoldier->inv[ bPocket ].usItem))
 		{
+			if ((pSoldier->flags.uiStatusFlags & SOLDIER_PC) && ItemIsTwoHanded(pSoldier->inv[bPocket].usItem))
+			{
+				if (TryEquipItemInHand(pSoldier, bPocket, TRUE))
+					return TRUE;
+				continue;
+			}
+
 			// CHRISL: This needs to start with the first "non-big" pocket.
 			if( (ItemIsTwoHanded(pSoldier->inv[HANDPOS].usItem) && (bPocket >= SMALLPOCKSTART)))
 			{

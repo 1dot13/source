@@ -6190,24 +6190,8 @@ void HandleTeamServices( UINT8 ubTeamNum )
                         // WHETHER OR NOT recipient is all bandaged, check if we've used them up!
                         if ( usKitPts <= 0)  // no more bandages
                         {
-                            if ( fDone )
-                            {
-                                // don't swap if we're done
-                                bSlot = NO_SLOT;
-                            }
-                            else
-                            {
-                                bSlot = FindFirstAidKit ( pTeamSoldier );
-                                if ( bSlot == NO_SLOT )
-                                {
-                                    bSlot = FindMedKit( pTeamSoldier );
-                                }
-                            }
-                            if ( bSlot != NO_SLOT )
-                            {
-                                SwapObjs( pTeamSoldier, HANDPOS, bSlot, TRUE );
-                            }
-                            else
+                            bSlot = fDone ? NO_SLOT : FindBandageKit( pTeamSoldier );
+                            if ( !EquipBandageKit( pTeamSoldier, bSlot, TRUE, true ) )
                             {
                                 ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, TacticalStr[ MERC_IS_OUT_OF_BANDAGES_STR ], pTeamSoldier->GetName() );
                                 pTeamSoldier->GivingSoldierCancelServices( );
@@ -6274,33 +6258,9 @@ void HandlePlayerServices( SOLDIERTYPE *pTeamSoldier )
                     // WHETHER OR NOT recipient is all bandaged, check if we've used them up!
                     if ( usKitPts <= 0)  // no more bandages
                     {
-                        if ( fDone )
-                        {
-                            // don't swap if we're done
-                            bSlot = NO_SLOT;
-                        }
-                        else
-                        {
-                            // SANDRO - on surgery, only search for medic bags
-                            if (pTeamSoldier->fDoingSurgery)
-                            {
-                                bSlot = FindMedKit ( pTeamSoldier );
-                            }
-                            else
-                            {
-                                bSlot = FindFirstAidKit ( pTeamSoldier);
-                                if ( bSlot == NO_SLOT )
-                                {
-                                    bSlot = FindMedKit ( pTeamSoldier );
-                                }
-                            }
-                        }
-
-                        if ( bSlot != NO_SLOT )
-                        {
-                            SwapObjs( pTeamSoldier, HANDPOS, bSlot, FALSE ); // SANDRO - changed to FALSE, so we can continue in the service (???)
-                        }
-                        else
+                        bSlot = fDone ? NO_SLOT : FindBandageKit( pTeamSoldier, pTeamSoldier->fDoingSurgery != FALSE );
+                        // Keep the current aid animation when replacing an exhausted kit.
+                        if ( !EquipBandageKit( pTeamSoldier, bSlot, FALSE, true ) )
                         {
                             ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, TacticalStr[ MERC_IS_OUT_OF_BANDAGES_STR ], pTeamSoldier->GetName() );
                             pTeamSoldier->GivingSoldierCancelServices( );

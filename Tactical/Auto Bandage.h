@@ -5,6 +5,7 @@
 
 void AutoBandage( BOOLEAN fStart );
 void BeginAutoBandage( );
+BOOLEAN EquipBandageKit( SOLDIERTYPE *pSoldier, INT8 slot, BOOLEAN fPermanent, bool replacement = false );
 
 BOOLEAN HandleAutoBandage( );
 
