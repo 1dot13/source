@@ -1090,6 +1090,18 @@ void GetSaveLoadScreenUserInput()
 
 	while (DequeueSpecificEvent(&Event, KEY_DOWN|KEY_UP|KEY_REPEAT))
 	{
+		// A message box closes on ENTER down and this screen acts on ENTER up: only count an ENTER pressed here
+		static BOOLEAN fEnterPressedHere = FALSE;
+		if ( Event.usParam == ENTER && Event.usEvent == KEY_DOWN )
+			fEnterPressedHere = TRUE;
+		if ( Event.usParam == ENTER && Event.usEvent == KEY_UP )
+		{
+			const BOOLEAN fPressedHere = fEnterPressedHere;
+			fEnterPressedHere = FALSE;
+			if ( !fPressedHere || gfStartedFadingOut )
+				continue;
+		}
+
 		if( !HandleTextInput( &Event ) && Event.usEvent == KEY_DOWN )
 		{
 			switch( Event.usParam )
