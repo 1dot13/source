@@ -186,10 +186,6 @@
 	</INCOMPATIBLEATTACHMENT><!-- Remote Detonator -->
 	<INCOMPATIBLEATTACHMENT>
 		<itemIndex>223</itemIndex>
-		<incompatibleattachmentIndex>1526</incompatibleattachmentIndex>
-	</INCOMPATIBLEATTACHMENT><!-- Remote Defuse -->
-	<INCOMPATIBLEATTACHMENT>
-		<itemIndex>223</itemIndex>
 		<incompatibleattachmentIndex>1527</incompatibleattachmentIndex>
 	</INCOMPATIBLEATTACHMENT><!-- Remote Combo -->
 	<INCOMPATIBLEATTACHMENT>
@@ -1666,10 +1662,6 @@
 	</INCOMPATIBLEATTACHMENT><!-- Talon Grenade Launcher -->
 	<INCOMPATIBLEATTACHMENT>
 		<itemIndex>1526</itemIndex><!-- *** REMOTE DEFUSE *** -->
-		<incompatibleattachmentIndex>223</incompatibleattachmentIndex>
-	</INCOMPATIBLEATTACHMENT><!-- Detonator -->
-	<INCOMPATIBLEATTACHMENT>
-		<itemIndex>1526</itemIndex>
 		<incompatibleattachmentIndex>1527</incompatibleattachmentIndex>
 	</INCOMPATIBLEATTACHMENT><!-- Remote Combo -->
 	<INCOMPATIBLEATTACHMENT>
