@@ -21758,6 +21758,12 @@ void FacilityAssignmentMenuBtnCallback ( MOUSE_REGION * pRegion, INT32 iReason )
 				return;
 			}
 
+			// No message. The line is greyed out.
+			if ( ubAssignmentType == FAC_REPAIR_VEHICLE && !CanCharacterRepairVehicle( pSoldier, ubVehicleID ) )
+			{
+				return;
+			}
+
 			// Check for standing debt for Facility Operation. May trigger an on-screen prompt or error message.
 			if ( gFacilityTypes[ ubFacilityType ].AssignmentData[ ubAssignmentType ].sCostPerHour > 0 && // Facility costs money to operate
 				!IsOutstandingFacilityDebtWithErrorReport() ) // There's an outstanding debt for facilities
@@ -22025,7 +22031,8 @@ void HandleShadingOfLinesForFacilityAssignmentMenu( void )
 					// only these have a line in the menu
 					if ( pVehicleList[iCounterB].fValid == TRUE && IsThisVehicleAccessibleToSoldier( pSoldier, iCounterB ) )
 					{
-						if ( CanCharacterFacility( pSoldier, ubFacilityType, iCounter ) )
+						// the facility check is satisfied by any damaged vehicle, so ask for this one too
+						if ( CanCharacterFacility( pSoldier, ubFacilityType, iCounter ) && CanCharacterRepairVehicle( pSoldier, iCounterB ) )
 						{
 							UnShadeStringInBox( ghFacilityAssignmentBox, iNumLine );
 							UnSecondaryShadeStringInBox( ghFacilityAssignmentBox, iNumLine );
