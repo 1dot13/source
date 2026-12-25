@@ -6446,6 +6446,8 @@ STR16			zSaveLoadText[] =
 
 	L"当前分辨率不支持存档文件的小队人数，请增加分辨率再试。", //L"The squad size from the savegame is not supported by the current screen resolution. Please increase the screen resolution and try again.",
 	L"Bobby Ray 供货量",
+	L"当前启用的模组或其加载顺序与存档不一致。仍要读取存档吗？",
+	L"游戏版本或存档版本已更改，启用的模组或其加载顺序也与存档不一致。仍要读取存档吗？",
 };
 
 

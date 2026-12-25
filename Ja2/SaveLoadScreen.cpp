@@ -255,7 +255,7 @@ BOOLEAN		DisplaySaveGameList();
 void		InitSaveLoadScreenTextInputBoxes();
 void		DestroySaveLoadTextInputBoxes();
 void		SetSelection( UINT8 ubNewSelection );
-UINT8		CompareSaveGameVersion( INT32 bSaveGameID );
+UINT8		CompareSaveGameVersion( const SAVED_GAME_HEADER& SaveGameHeader );
 void		LoadSavedGameWarningMessageBoxCallBack( UINT8 bExitValue );
 void		LoadSavedGameDeleteAllSaveGameMessageBoxCallBack( UINT8 bExitValue );
 void		DeleteAllSaveGameFile( );
@@ -513,6 +513,32 @@ void InitMSysButtons(BOOLEAN delRegion)
 	}	
 }
 
+static void CheckLoadGameUponEntry()
+{
+	if (!gfLoadGameUponEntry)
+		return;
+
+	const int slot = gGameSettings.bLastSavedGameSlot;
+	SAVED_GAME_HEADER header{};
+	if (slot < VAL_SLOT_START || slot >= NUM_SAVE_GAMES || slot >= VAL_SLOT_START + NUM_SLOT ||
+		!gbSaveGameArray[slot] || !LoadSavedGameHeader(slot - VAL_SLOT_START, &header))
+	{
+		gfLoadGameUponEntry = FALSE;
+		return;
+	}
+
+	gbSelectedSaveLocation = slot - VAL_SLOT_START;
+	if (SaveGameModsDiffer(header))
+	{
+		// Let the load screen finish opening before showing the usual confirmation.
+		gfLoadGameUponEntry = FALSE;
+		gubSaveGameNextPass = 1;
+		return;
+	}
+
+	ConfirmLoadSavedGameMessageBoxCallBack(MSG_BOX_RETURN_YES);
+}
+
 BOOLEAN	NewEnterSaveLoadScreen()
 {
 	VOBJECT_DESC	VObjectDesc;
@@ -534,22 +560,7 @@ BOOLEAN	NewEnterSaveLoadScreen()
 	//Clear out all the saved background rects
 	EmptyBackgroundRects( );
 
-	//if the user has asked to load the selected save
-	if( gfLoadGameUponEntry )
-	{
-		//make sure the save is valid
-		if( gGameSettings.bLastSavedGameSlot != -1 && gbSaveGameArray[ gGameSettings.bLastSavedGameSlot ] )
-		{
-			gbSelectedSaveLocation = gGameSettings.bLastSavedGameSlot;
-
-			//load the saved game
-			ConfirmLoadSavedGameMessageBoxCallBack( MSG_BOX_RETURN_YES );
-		}
-		else
-		{ //else the save isnt valid, so dont load it
-			gfLoadGameUponEntry = FALSE;
-		}
-	}
+	CheckLoadGameUponEntry();
 
 	if (PAGE_SLOT == 0 || PAGE_SLOT < 0 )
 	DisableButton( guiPrevButton );
@@ -675,22 +686,7 @@ BOOLEAN	EnterSaveLoadScreen()
 	//Clear out all the saved background rects
 	EmptyBackgroundRects( );
 
-	//if the user has asked to load the selected save
-	if( gfLoadGameUponEntry )
-	{
-		//make sure the save is valid
-		if( gGameSettings.bLastSavedGameSlot != -1 && gbSaveGameArray[ gGameSettings.bLastSavedGameSlot ] )
-		{
-			gbSelectedSaveLocation = gGameSettings.bLastSavedGameSlot;
-
-			//load the saved game
-			ConfirmLoadSavedGameMessageBoxCallBack( MSG_BOX_RETURN_YES );
-		}
-		else
-		{ //else the save isnt valid, so dont load it
-			gfLoadGameUponEntry = FALSE;
-		}
-	}
+	CheckLoadGameUponEntry();
 
 	// load Main background	graphic and add it
 	VObjectDesc.fCreateFlags=VOBJECT_CREATE_FROMFILE;
@@ -1293,8 +1289,19 @@ void SaveLoadGameNumber( INT32 bSaveGameID )
 	}
 	else
 	{
-		//Check to see if the save game headers are the same
-		ubRetVal = CompareSaveGameVersion( bSaveGameID );
+		SAVED_GAME_HEADER header{};
+		if (!LoadSavedGameHeader(bSaveGameID, &header))
+			return;
+
+		ubRetVal = CompareSaveGameVersion(header);
+		if (SaveGameModsDiffer(header))
+		{
+			// A different mod list is no reason to offer to delete the player's saves.
+			const auto prompt = ubRetVal == SLS_HEADER_OK ? SLG_MOD_LIST_DIF : SLG_MOD_LIST_AND_VERSION_DIF;
+			DoSaveLoadMessageBox(MSG_BOX_BASIC_STYLE, zSaveLoadText[prompt], SAVE_LOAD_SCREEN,
+				MSG_BOX_FLAG_YESNO, ConfirmLoadSavedGameMessageBoxCallBack);
+			return;
+		}
 		if( ubRetVal != SLS_HEADER_OK )
 		{
 			if( ubRetVal == SLS_GAME_VERSION_OUT_OF_DATE )
@@ -2360,14 +2367,9 @@ void SetSelection( UINT8 ubNewSelection )
 	gbSaveGameSelectedLocation[ gbSelectedSaveLocation ] = SLG_SELECTED_SLOT_GRAPHICS_NUMBER;
 }
 
-UINT8 CompareSaveGameVersion( INT32 bSaveGameID )
+UINT8 CompareSaveGameVersion( const SAVED_GAME_HEADER& SaveGameHeader )
 {
 	UINT8 ubRetVal=SLS_HEADER_OK;
-
-	SAVED_GAME_HEADER SaveGameHeader;
-
-	//Get the heade for the saved game
-	LoadSavedGameHeader( bSaveGameID, &SaveGameHeader );
 
 	// check to see if the saved game version in the header is the same as the current version
 	if( SaveGameHeader.uiSavedGameVersion != SAVE_GAME_VERSION )
@@ -2739,40 +2741,56 @@ BOOLEAN DoQuickSave()
 	return( TRUE );
 }
 
-BOOLEAN DoQuickLoad()
+static void StartQuickLoad()
 {
-	//Build the save game array
-	InitSaveGameArray();
-
-	//if there is no save in the quick save slot
-	if( !gbSaveGameArray[ 0 ] )
-		return( FALSE );
-
-	//Set the selection to be the quick save slot
 	gbSelectedSaveLocation = 0;
-
-	//if the game is paused, and we are in tactical, unpause
-	if( guiCurrentScreen == GAME_SCREEN )
-	{
-		PauseTime( FALSE );
-	}
-
-	// Remove sound
 	if (uiSoundSample != NO_SAMPLE)
-	{
 		SoundStop(uiSoundSample);
-	}
 
-	//Do a fade out before we load the game
 	gFadeOutDoneCallback = DoneFadeOutForSaveLoadScreen;
-
-	FadeOutNextFrame( );
+	FadeOutNextFrame();
 	gfStartedFadingOut = TRUE;
 	gfDoingQuickLoad = TRUE;
-
-	return( TRUE );
 }
 
+static void ConfirmMapQuickLoad(UINT8 answer)
+{
+	if (answer == MSG_BOX_RETURN_YES)
+		StartQuickLoad();
+}
+
+extern void EscapeUILock();
+
+static void ConfirmTacticalQuickLoad(UINT8 answer)
+{
+	if (answer != MSG_BOX_RETURN_YES)
+		return;
+
+	// Cancelling during an enemy turn must leave the tactical UI locked.
+	gTacticalStatus.ubDisablePlayerInterrupts = FALSE;
+	gfSaveGame = FALSE;
+	gfCameDirectlyFromGame = TRUE;
+	SetOptionsPreviousScreen(GAME_SCREEN);
+	EscapeUILock();
+	PauseTime(FALSE);
+	StartQuickLoad();
+}
+
+BOOLEAN DoQuickLoad()
+{
+	InitSaveGameArray();
+	SAVED_GAME_HEADER header{};
+	if (!gbSaveGameArray[0] || !LoadSavedGameHeader(0, &header))
+		return FALSE;
+
+	const auto confirm = guiCurrentScreen == GAME_SCREEN ? ConfirmTacticalQuickLoad : ConfirmMapQuickLoad;
+	if (SaveGameModsDiffer(header))
+		DoScreenIndependantMessageBox(zSaveLoadText[SLG_MOD_LIST_DIF], MSG_BOX_FLAG_YESNO, confirm);
+	else
+		confirm(MSG_BOX_RETURN_YES);
+
+	return TRUE;
+}
 
 BOOLEAN IsThereAnySavedGameFiles()
 {

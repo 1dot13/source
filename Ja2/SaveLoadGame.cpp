@@ -116,6 +116,9 @@
 //
 /////////////////////////////////////////////////////
 #include <language.hpp>
+#include <vfs/Core/vfs.h>
+#include <vfs/Core/vfs_profile.h>
+#include <string>
 #include "worldman.h"
 
 #ifdef JA2UB
@@ -4910,6 +4913,38 @@ BOOLEAN InitSaveDir()
 extern bool alreadySaving = false;
 extern bool bHideTopMessage;
 
+// Use the active stack, including its order, without recording paths or the player's writable profile.
+static constexpr char MOD_LIST_TAG[] = "VFS1\n";
+
+static std::string ActiveModList()
+{
+	std::string list = MOD_LIST_TAG;
+	for (auto it = getVFS()->getProfileStack()->begin(); !it.end(); it.next())
+	{
+		const auto* profile = it.value();
+		if (profile->cWritable)
+			continue;
+
+		list += profile->cName.utf8();
+		list += '\n';
+	}
+
+	// A partial list would cause spurious warnings.
+	if (list.size() >= sizeof(SAVED_GAME_HEADER::zModList))
+		return {};
+
+	return list;
+}
+
+bool SaveGameModsDiffer(const SAVED_GAME_HEADER& header)
+{
+	if (is_networked || strncmp(header.zModList, MOD_LIST_TAG, sizeof(MOD_LIST_TAG) - 1) != 0)
+		return false;
+
+	const std::string active = ActiveModList();
+	return !active.empty() && strncmp(header.zModList, active.c_str(), sizeof(header.zModList)) != 0;
+}
+
 BOOLEAN SaveGame( int ubSaveGameID, STR16 pGameDesc )
 {
 	UINT32	uiNumBytesWritten=0;
@@ -5021,7 +5056,11 @@ BOOLEAN SaveGame( int ubSaveGameID, STR16 pGameDesc )
 	wcscpy( SaveGameHeader.sSavedGameDesc, pGameDesc );
 	strcpy( SaveGameHeader.zGameVersionNumber, czVersionString );
 
-	SaveGameHeader.uiFlags;
+	if (!is_networked)
+	{
+		const std::string mods = ActiveModList();
+		memcpy(SaveGameHeader.zModList, mods.c_str(), mods.size() + 1);
+	}
 
 	//The following will be used to quickly access info to display in the save/load screen
 	SaveGameHeader.uiDay = GetWorldDay();
