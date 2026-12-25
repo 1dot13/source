@@ -4373,6 +4373,16 @@ static BOOLEAN TargetHasLoadedGun( SOLDIERTYPE *pSoldier )
 	return FALSE;
 }
 
+static INT8 FindFreeHitSlot( const SOLDIERCELL *pTarget )
+{
+	for ( INT8 i = 0; i < 3; ++i )
+	{
+		if ( !pTarget->usNextHit[i] )
+			return i;
+	}
+	return -1;
+}
+
 static void AttackTarget( SOLDIERCELL *pAttacker, SOLDIERCELL *pTarget )
 {
 	INT16 sAttack;
@@ -4518,19 +4528,7 @@ static void AttackTarget( SOLDIERCELL *pAttacker, SOLDIERCELL *pTarget )
 	//Set up a random delay for the hit or miss.
 	if( !fMelee )
 	{
-		if( !pTarget->usNextHit[0] )
-		{
-			bAttackIndex = 0;
-		}
-		else if( !pTarget->usNextHit[1] )
-		{
-			bAttackIndex = 1;
-		}
-		else if( !pTarget->usNextHit[2] )
-		{
-			bAttackIndex = 2;
-		}
-
+		bAttackIndex = FindFreeHitSlot( pTarget );
 		if ( bAttackIndex != -1 )
 		{
 			if ( fAntiTank )
@@ -4539,6 +4537,8 @@ static void AttackTarget( SOLDIERCELL *pAttacker, SOLDIERCELL *pTarget )
 			pTarget->usNextHit[ bAttackIndex ] = (UINT16)( 50 + PreRandom( 400 ) );
 
 			pTarget->pAttacker[ bAttackIndex ] = pAttacker;
+			// A miss still has a delay, but must not replay the previous hit.
+			pTarget->usHitDamage[ bAttackIndex ] = 0;
 		}
 	}
 
@@ -4627,24 +4627,10 @@ static void AttackTarget( SOLDIERCELL *pAttacker, SOLDIERCELL *pTarget )
 		{
 			SOLDIERCELL* pAnotherTarget = ChooseTarget( pAttacker );
 
-			if ( pAnotherTarget != pTarget )
+			if ( pAnotherTarget && pAnotherTarget != pTarget && bAttackIndex != -1 )
 			{
-				INT8 bNewAttackIndex = -1;
-
-				if ( !pTarget->usNextHit[0] )
-				{
-					bNewAttackIndex = 0;
-				}
-				else if ( !pTarget->usNextHit[1] )
-				{
-					bNewAttackIndex = 1;
-				}
-				else if ( !pTarget->usNextHit[2] )
-				{
-					bNewAttackIndex = 2;
-				}
-
-				if ( bAttackIndex != -1 )
+				const INT8 bNewAttackIndex = FindFreeHitSlot( pAnotherTarget );
+				if ( bNewAttackIndex != -1 )
 				{
 					pAnotherTarget->usNextHit[bNewAttackIndex] = pTarget->usNextHit[bAttackIndex];
 					pAnotherTarget->pAttacker[bNewAttackIndex] = pAttacker;
