@@ -821,6 +821,7 @@ fFirstTimeInMapScreen = TRUE;
 
 		InitMiniEvents();
 
+		RebelCommand::Reset();
 		RebelCommand::Init();
 
 		return( TRUE );
