@@ -19918,11 +19918,11 @@ FLOAT  SOLDIERTYPE::GetDiseaseContactProtection( )
 			{	
 				if ( HasItemFlag( item.usItem, DISEASEPROTECTION_1 ) )
 				{
-					bestfacegear = max( bestfacegear, (FLOAT)(item[0]->data.objectStatus / 100) );
+					bestfacegear = max( bestfacegear, item[0]->data.objectStatus / 100.0f );
 				}
 				if ( HasItemFlag( item.usItem, DISEASEPROTECTION_2 ) )
 				{
-					bestprotectivegear = max( bestprotectivegear, (FLOAT)(item[0]->data.objectStatus / 100) );
+					bestprotectivegear = max( bestprotectivegear, item[0]->data.objectStatus / 100.0f );
 				}
 			}
 		}
