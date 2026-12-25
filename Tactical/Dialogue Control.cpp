@@ -1224,7 +1224,7 @@ void HandleDialogue( )
 		{
 			if ( QItem.bUIHandlerID == DIALOGUE_NPC_UI )
 			{
-				HandleNPCGotoGridNo( (UINT8)QItem.uiSpecialEventData, (UINT16)QItem.uiSpecialEventData2, (UINT8)QItem.uiSpecialEventData3 );//dnl!!!
+				HandleNPCGotoGridNo( (UINT8)QItem.uiSpecialEventData, (INT32)QItem.uiSpecialEventData2, (UINT8)QItem.uiSpecialEventData3 );
 			}
 		}
 		else if ( QItem.uiSpecialEventFlag & DIALOGUE_SPECIAL_EVENT_DO_ACTION )
