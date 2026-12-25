@@ -16148,6 +16148,9 @@ BOOLEAN		SOLDIERTYPE::RecognizeAsCombatant( SoldierID ubTargetID )
 		// aha, he/she's a spy! Blow cover
 		if ( pSoldier->usSoldierFlagMask & (SOLDIER_COVERT_CIV | SOLDIER_COVERT_SOLDIER) )
 		{
+			// ManSeesMan will count the spy below. Clear our previous sighting
+			// before LooseDisguise includes it in the recount.
+			this->aiData.bOppList[pSoldier->ubID] = NOT_HEARD_OR_SEEN;
 			pSoldier->LooseDisguise();
 
 			if ( gSkillTraitValues.fCOStripIfUncovered )
@@ -16158,9 +16161,6 @@ BOOLEAN		SOLDIERTYPE::RecognizeAsCombatant( SoldierID ubTargetID )
 			// we have uncovered a spy! Get alerted, if we aren't already
 			if ( this->aiData.bAlertStatus < STATUS_BLACK )
 				this->aiData.bAlertStatus = STATUS_BLACK;
-
-			// reset our sight of this guy
-			this->aiData.bOppList[pSoldier->ubID] = NOT_HEARD_OR_SEEN;
 
 			ManSeesMan( this, pSoldier, pSoldier->sGridNo, pSoldier->pathing.bLevel, 0, 0 );
 
