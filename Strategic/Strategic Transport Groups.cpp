@@ -58,6 +58,12 @@ std::map<UINT8, TransportGroupSectorInfo> transportGroupSectorInfo;
 
 void PopulateTransportGroup(UINT16& admins, UINT16& troops, UINT16& elites, UINT16& jeeps, UINT16& tanks, UINT16& robots, UINT8 progress, int difficulty, BOOLEAN trySpecialCase);
 
+BOOLEAN CanTransportGroupSetOut()
+{
+	// as for reinforcements: nothing spawns in the spawn sector once the player holds it
+	return StrategicMap[CALCULATE_STRATEGIC_INDEX(gModSettings.ubSAISpawnSectorX, gModSettings.ubSAISpawnSectorY)].fEnemyControlled;
+}
+
 BOOLEAN DeployTransportGroup()
 {
 	if (gGameExternalOptions.fStrategicTransportGroupsEnabled == FALSE)
@@ -66,8 +72,7 @@ BOOLEAN DeployTransportGroup()
 	if (giReinforcementPool <= 0)
 		return FALSE;
 
-	// as for reinforcements: nothing spawns in the spawn sector once the player holds it
-	if (!StrategicMap[CALCULATE_STRATEGIC_INDEX(gModSettings.ubSAISpawnSectorX, gModSettings.ubSAISpawnSectorY)].fEnemyControlled)
+	if (!CanTransportGroupSetOut())
 		return FALSE;
 
 	const UINT8 difficulty = gGameOptions.ubDifficultyLevel;
@@ -157,7 +162,7 @@ BOOLEAN DeployTransportGroup()
 
 BOOLEAN ForceDeployTransportGroup(UINT8 sectorId)
 {
-	if (!StrategicMap[CALCULATE_STRATEGIC_INDEX(gModSettings.ubSAISpawnSectorX, gModSettings.ubSAISpawnSectorY)].fEnemyControlled)
+	if (!CanTransportGroupSetOut())
 		return FALSE;
 
 	UINT16 admins, troops, elites, robots, jeeps, tanks;
