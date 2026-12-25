@@ -8001,19 +8001,8 @@ static void Interrogateprisoner(UINT8 aPrisonerType, FLOAT aChanceModifier, INT8
 	// chance prisoner will grant us ransom money
 	else if ( result < chances[PRISONER_INTERROGATION_DEFECT] + chances[PRISONER_INTERROGATION_INTEL] + chances[PRISONER_INTERROGATION_RANSOM] )
 	{
-		UINT32 ransom = ( 1 + Random( 5 ) ) * 100;
-
-		// different prisoners give a different amount of ransom
-		if ( aPrisonerType == PRISONER_ADMIN || aPrisonerType == PRISONER_CIVILIAN )
-			ransom *= 0.5f;
-		else if ( aPrisonerType == PRISONER_OFFICER )
-			ransom *= 3;
-		else if ( aPrisonerType == PRISONER_GENERAL )
-			ransom *= 10;
-		else if ( aPrisonerType == PRISONER_ELITE )
-			ransom *= 1.5f;
-
-		arRansom += ransom;
+		const UINT32 ransom = ( 1 + Random( 5 ) ) * gGameExternalOptions.usPrisonerRansomBaseAmount;
+		arRansom += ransom * gGameExternalOptions.usPrisonerRansomPercent[aPrisonerType] / 100;
 	}
 	// we have to let him go without any benefits
 	else
