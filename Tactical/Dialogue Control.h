@@ -313,7 +313,7 @@ void EmptyDialogueQueue( );
 void HandleDialogue( );
 void HandleImportantMercQuote( SOLDIERTYPE * pSoldier, UINT16 usQuoteNumber );
 
-
+BOOLEAN MercHasItemOrGunQuote( UINT8 ubProfile, UINT16 usQuoteNum );
 
 // Send in a profile number to see if text dialog exists for this guy....
 BOOLEAN DialogueDataFileExistsForProfile( UINT8 ubCharacterNum, UINT16 usQuoteNum, BOOLEAN fWavFile, STR8 *ppStr );
