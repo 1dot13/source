@@ -595,6 +595,13 @@ INT32 PatrolReinforcementsRequested( INT32 iPatrolID )
 	}
 }
 
+// RemoveSoldiersFromGarrisonBasedOnComposition can only draw from these ranks.
+// Robots and vehicles still count toward the strength left defending the sector.
+static INT32 GarrisonPersonnel( const SECTORINFO *pSector )
+{
+	return pSector->ubNumAdmins + pSector->ubNumTroops + pSector->ubNumElites;
+}
+
 INT32 ReinforcementsAvailable( INT32 iGarrisonID )
 {
 	SECTORINFO *pSector;
@@ -620,7 +627,7 @@ INT32 ReinforcementsAvailable( INT32 iGarrisonID )
 			return 0;
 	}
 
-	return iReinforcementsAvailable;
+	return min( iReinforcementsAvailable, GarrisonPersonnel( pSector ) );
 }
 
 UINT16 GetOffensePoints(const ENEMYGROUP* pEnemyGroup)
@@ -1977,6 +1984,7 @@ void HandlePlayerGroupNoticedByGarrison( GROUP *pPlayerGroup, UINT8 ubSectorID )
 		else
 			iReinforcementsApproved = (ubEnemies - gArmyComp[ gGarrisonGroup[ pSector->ubGarrisonID ].ubComposition ].bDesiredPopulation / 2);
 
+		iReinforcementsApproved = min( iReinforcementsApproved, GarrisonPersonnel( pSector ) );
 		if( iReinforcementsApproved*2 > pPlayerGroup->ubGroupSize*3 && iReinforcementsApproved > gubMinEnemyGroupSize )
 		{ //Then enemy's available outnumber the player by at least 3:2, so attack them.
 			pGroup = CreateNewEnemyGroupDepartingFromSector( ubSectorID, 0, (UINT8)iReinforcementsApproved, 0, 0, 0, 0 );
@@ -2164,9 +2172,11 @@ void HandleEmptySectorNoticedByGarrison( UINT8 ubGarrisonSectorID, UINT8 ubEmpty
 	pSector = &SectorInfo[ ubGarrisonSectorID ];
 	ubAvailableTroops = pSector->ubNumTroops + pSector->ubNumElites + pSector->ubNumAdmins + pSector->ubNumRobots + pSector->ubNumTanks + pSector->ubNumJeeps;
 
-	if( ubAvailableTroops >= gubMinEnemyGroupSize * 2 )
+	ubAvailableTroops = (UINT8)min( ubAvailableTroops / 2, GarrisonPersonnel( pSector ) );
+
+	if( ubAvailableTroops >= gubMinEnemyGroupSize )
 	{ //split group into two groups, and move one of the groups to the next sector.
-		pGroup = CreateNewEnemyGroupDepartingFromSector( ubGarrisonSectorID, 0, (UINT8)(ubAvailableTroops / 2), 0, 0, 0, 0 );
+		pGroup = CreateNewEnemyGroupDepartingFromSector( ubGarrisonSectorID, 0, ubAvailableTroops, 0, 0, 0, 0 );
 		ConvertGroupTroopsToComposition( pGroup, gGarrisonGroup[ ubDstGarrisonID ].ubComposition );
 		RemoveSoldiersFromGarrisonBasedOnComposition( ubSrcGarrisonID, pGroup->ubGroupSize );
 		gGarrisonGroup[ ubDstGarrisonID ].ubPendingGroupID = pGroup->ubGroupID;
@@ -3231,8 +3241,7 @@ BOOLEAN SendReinforcementsForGarrison( INT32 iDstGarrisonID, UINT16 usDefencePoi
 	{
 		iSrcGarrisonID = ChooseSuitableGarrisonToProvideReinforcements( iDstGarrisonID, iReinforcementsRequested );
 		// WDS 08/01/2008 - Fix 0 reinforcement problem
-		iReinforcementsAvailable = ReinforcementsAvailable( iSrcGarrisonID );
-		if( (iSrcGarrisonID == -1) || (iReinforcementsAvailable == 0) )
+		if( iSrcGarrisonID == -1 || ReinforcementsAvailable( iSrcGarrisonID ) <= 0 )
 		{
 			ValidateWeights( 15 );
 			goto QUEEN_POOL;
@@ -5989,7 +5998,7 @@ BOOLEAN GarrisonCanProvideMinimumReinforcements( INT32 iGarrisonID )
 	iAvailable = pSector->ubNumAdmins + pSector->ubNumTroops + pSector->ubNumElites + pSector->ubNumRobots + pSector->ubNumTanks + pSector->ubNumJeeps;
 	iDesired = gArmyComp[ gGarrisonGroup[ iGarrisonID ].ubComposition ].bDesiredPopulation;
 
-	if( iAvailable - iDesired >= gubMinEnemyGroupSize )
+	if( iAvailable - iDesired >= gubMinEnemyGroupSize && GarrisonPersonnel( pSector ) >= gubMinEnemyGroupSize )
 	{
 		//Do a more expensive check first to determine if there is a player presence here (combat in progress)
 		//If so, do not provide reinforcements from here.
