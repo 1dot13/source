@@ -184,9 +184,10 @@ void HandleFlashingItems( );
 BOOLEAN SoldierDropItem( SOLDIERTYPE * pSoldier, OBJECTTYPE * pObj );
 
 void HandleSoldierThrowItem( SOLDIERTYPE *pSoldier, INT32 sGridNo );
-BOOLEAN VerifyGiveItem( SOLDIERTYPE *pSoldier, SOLDIERTYPE **ppTargetSoldier );
+BOOLEAN VerifyGiveItem( SOLDIERTYPE *pSoldier, SOLDIERTYPE **ppTargetSoldier, BOOLEAN fFromAnimation = FALSE );
 void SoldierGiveItemFromAnimation( SOLDIERTYPE *pSoldier );
-void SoldierGiveItem( SOLDIERTYPE *pSoldier, SOLDIERTYPE *pTargetSoldier, OBJECTTYPE *pObject, INT8 bInvPos );
+void SoldierGiveItem( SOLDIERTYPE *pSoldier, SOLDIERTYPE *pTargetSoldier, OBJECTTYPE *pObject, INT8 bInvPos, BOOLEAN fFromDialogue = FALSE );
+void DropNPCGift( SOLDIERTYPE *pNPC, INT8 bInvPos, BOOLEAN fFromAnimation = FALSE );
 
 
 void NotifySoldiersToLookforItems( );
