@@ -13,6 +13,7 @@ enum TransportGroupSectorInfo
 
 struct GROUP;
 
+BOOLEAN CanTransportGroupSetOut();
 BOOLEAN DeployTransportGroup();
 BOOLEAN ForceDeployTransportGroup(UINT8 sectorId);
 BOOLEAN ReturnTransportGroup(INT32 groupId);
