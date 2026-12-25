@@ -6,6 +6,7 @@
 	#include "jascreens.h"
 	#include "gamescreen.h"
 	#include "strategicmap.h"
+	#include "strategic.h"
 	#include "Game Clock.h"
 	#include "Music Control.h"
 	#include "sysutil.h"
@@ -2193,6 +2194,32 @@ void PutNonSquadMercsInBattleSectorOnSquads( BOOLEAN fExitVehicles )
 }
 
 
+// A grid number from the previous sector cannot tell the placement screen which edge to use.
+static UINT8 VehiclePlacementEdge( const GROUP *pGroup )
+{
+	// Other vehicles may have been parked here since an earlier trip.
+	if ( pGroup == gpBattleGroup && pGroup->ubPrevX && pGroup->ubPrevY &&
+		pGroup->ubPrevX < MAP_WORLD_X - 1 && pGroup->ubPrevY < MAP_WORLD_Y - 1 )
+	{
+		const int dx = pGroup->ubPrevX - pGroup->ubSectorX;
+		const int dy = pGroup->ubPrevY - pGroup->ubSectorY;
+		if ( dx == 0 && dy == -1 ) return INSERTION_CODE_NORTH;
+		if ( dx == 1 && dy == 0 ) return INSERTION_CODE_EAST;
+		if ( dx == 0 && dy == 1 ) return INSERTION_CODE_SOUTH;
+		if ( dx == -1 && dy == 0 ) return INSERTION_CODE_WEST;
+	}
+
+	// Simultaneous arrivals can still have an explicit edge on another member of this group.
+	for ( const PLAYERGROUP *p = pGroup->pPlayerList; p; p = p->next )
+	{
+		if ( p->pSoldier->ubStrategicInsertionCode <= INSERTION_CODE_WEST )
+			return p->pSoldier->ubStrategicInsertionCode;
+	}
+
+	// Start with the first side tried by FindValidInsertionCode. Placement validates it after map load.
+	return INSERTION_CODE_NORTH;
+}
+
 void PutNonSquadMercsInPlayerGroupOnSquads( GROUP *pGroup, BOOLEAN fExitVehicles )
 {
 	PLAYERGROUP *pPlayer, *pNextPlayer;
@@ -2212,6 +2239,8 @@ void PutNonSquadMercsInPlayerGroupOnSquads( GROUP *pGroup, BOOLEAN fExitVehicles
 	}
 
 
+	const UINT8 ubVehicleEdge = gfEnterTacticalPlacementGUI && fExitVehicles && pGroup->fVehicle
+		? VehiclePlacementEdge( pGroup ) : INSERTION_CODE_GRIDNO;
 	pPlayer = pGroup->pPlayerList;
 
 	while( pPlayer )
@@ -2232,6 +2261,9 @@ void PutNonSquadMercsInPlayerGroupOnSquads( GROUP *pGroup, BOOLEAN fExitVehicles
 				{
 					if ( fExitVehicles )
 					{
+						// ExitVehicle can overwrite both the entry code and tactical traversal data.
+						const UINT8 ubCode = pSoldier->ubStrategicInsertionCode;
+						const INT32 sData = pSoldier->usStrategicInsertionData;
 						TakeSoldierOutOfVehicle( pSoldier );
 
 						// put them on the unique squad assigned to people leaving this vehicle.	Can't add them to existing squads,
@@ -2246,6 +2278,12 @@ void PutNonSquadMercsInPlayerGroupOnSquads( GROUP *pGroup, BOOLEAN fExitVehicles
 							{
 								fSuccess = AddCharacterToSquad(pSoldier, bUniqueVehicleSquad);
 							}
+						}
+
+						if ( fSuccess && ubVehicleEdge != INSERTION_CODE_GRIDNO && pSoldier->ubStrategicInsertionCode == INSERTION_CODE_GRIDNO )
+						{
+							pSoldier->ubStrategicInsertionCode = ubCode == INSERTION_CODE_GRIDNO ? ubVehicleEdge : ubCode;
+							pSoldier->usStrategicInsertionData = sData;
 						}
 					}
 					//CHRISL: So what's supposed to happen in the merc is assigned to a vehicle but fExitVehicles is FALSE?
