@@ -68,6 +68,8 @@
 	#include "Sound Control.h"
 
 #include <language.hpp>
+#include <map>
+#include <utility>
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -2268,68 +2270,62 @@ void addAmmoToPocketPopup( SOLDIERTYPE *pSoldier, INT16 sPocket, POPUP* popup )
 	{
 		INT16 lbePocket = pocketTypeInSlot(pSoldier, sPocket);
 
-		UINT32 poolsize = pInventoryPoolList.size( );
-		
-		for(std::vector<OBJECTTYPE*>::iterator gun=guns->begin(); gun != guns->end(); ++gun)
+		// Index boxes and crates once per popup. Equal keys retain sector inventory order.
+		using AmmoKey = std::pair<UINT8, UINT8>;
+		std::multimap<AmmoKey, OBJECTTYPE*> ammoBoxes;
+		for (auto& entry : pInventoryPoolList)
+		{
+			const auto& item = Item[entry.object.usItem];
+			if (item.usItemClass != IC_AMMO)
+				continue;
+
+			const MAGTYPE& box = Magazine[item.ubClassIndex];
+			if (box.ubMagType >= AMMO_BOX)
+				ammoBoxes.emplace(AmmoKey{box.ubCalibre, box.ubAmmoType}, &entry.object);
+		}
+
+		for (OBJECTTYPE* gun : *guns)
 		{
 			UINT8 ammoFound = 0;
+			const UINT16 magSize = GetMagSize(gun);
 
-			POPUP_OPTION * o = popup->addOption( std::wstring( Item[ (*gun)->usItem ].szItemName ), NULL );
+			POPUP_OPTION * o = popup->addOption( std::wstring( Item[gun->usItem].szItemName ), NULL );
 			o->color_shade = COLOR_LTGREY;
-			//o->color_background = COLOR_LTGREY;
-					
-			//find the ammo item we want to try and create
-			for ( UINT32 loop = 0; loop < gMAXITEMS_READ; ++loop )
+
+			for (UINT32 loop = 0; loop < gMAXITEMS_READ; ++loop)
 			{
-				if(Item[loop].usItemClass & IC_AMMO)
+				const auto& item = Item[loop];
+				if (!(item.usItemClass & IC_AMMO))
+					continue;
+
+				const MAGTYPE& mag = Magazine[item.ubClassIndex];
+				if (mag.ubCalibre != Weapon[gun->usItem].ubCalibre || mag.ubMagSize != magSize)
+					continue;
+				if (lbePocket != -1 && !LBEPocketType[lbePocket].ItemCapacityPerSize[item.ItemSize])
+					continue;
+
+				const auto range = ammoBoxes.equal_range({mag.ubCalibre, mag.ubAmmoType});
+				for (auto it = range.first; it != range.second; ++it)
 				{
-					if(		Magazine[Item[loop].ubClassIndex].ubCalibre == Weapon[ (*gun)->usItem ].ubCalibre 
-						&&	Magazine[Item[loop].ubClassIndex].ubMagSize == GetMagSize((*gun)) 
-						&&	( lbePocket == -1 || LBEPocketType[lbePocket].ItemCapacityPerSize[ Item[loop].ItemSize ] > 0 )  )
+					++ammoFound;
+					OBJECTTYPE* box = it->second;
+					UINT8 capacity = 1;
+					if (lbePocket != -1)
 					{
-						// found ammo for gun, look for its ammo crate in sector.
-						for ( UINT16 i = 0; i < poolsize; ++i )
-						{	// TODO: index ammo crates in sector, don't loop over entire inventory for each mag/gun
+						const UINT16 ammoLeft = box->objectStack.begin()->data.ubShotsLeft;
+						const int maxPerPocket = LBEPocketType[lbePocket].ItemCapacityPerSize[item.ItemSize];
+						capacity = static_cast<UINT8>(min(maxPerPocket, ammoLeft / magSize));
+					}
+					else if (!CanItemFitInPosition(pSoldier, box, sPocket, FALSE))
+					{
+						continue;
+					}
 
-							if(		Item[ pInventoryPoolList[i].object.usItem ].usItemClass == IC_AMMO	// really looking at ammo? Class indexes also exist for other item classes!
-								&&	Magazine[ Item[pInventoryPoolList[i].object.usItem].ubClassIndex ].ubMagType >= AMMO_BOX // item is ammo box/crate
-								&&	Magazine[ Item[pInventoryPoolList[i].object.usItem].ubClassIndex ].ubAmmoType	// same ammo type
-									==	Magazine[ Item[loop].ubClassIndex ].ubAmmoType							//	as the mag we found?
-								&&	Magazine[ Item[pInventoryPoolList[i].object.usItem].ubClassIndex ].ubCalibre	// same calibre
-									==	Magazine[ Item[loop].ubClassIndex ].ubCalibre 							//	as the mag we found?
-							) 
-							{	
-								++ammoFound;
-								UINT8 capacity = 0;
-
-								if( lbePocket != -1 )
-								{
-									UINT16 ammoLeft = pInventoryPoolList[i].object.objectStack.begin()->data.ubShotsLeft;
-									UINT16 magSize = Magazine[ Item[loop].ubClassIndex ].ubMagSize;
-
-									UINT8 maxPerPocket = LBEPocketType[pocketTypeInSlot(pSoldier, sPocket)].ItemCapacityPerSize[ Item[loop].ItemSize ];
-										
-									capacity = min( maxPerPocket, UINT8(ammoLeft/magSize) );
-								}
-								else if( CanItemFitInPosition(pSoldier, &pInventoryPoolList[i].object, sPocket, FALSE) )
-								{
-									capacity = 1;
-								}
-								else
-								{
-									continue;
-								}
-										
-								static CHAR16 pStr[ 100 ];
-								swprintf( pStr, L"%s (%d)", Item[loop].szItemName,capacity );
-
-								popup->addOption( std::wstring( pStr ), new popupCallbackFunction3<void,UINT16,UINT16,SOLDIERTYPE*>(&popupCallbackAmmo,loop,sPocket,pSoldier) );
-
-							} // found ammo crate, crate matches mag
-						} // inv loop
-					} // mag matches
-				} // mag found
-			} // mag loop
+					static CHAR16 pStr[100];
+					swprintf(pStr, L"%s (%d)", item.szItemName, capacity);
+					popup->addOption( std::wstring( pStr ), new popupCallbackFunction3<void,UINT16,UINT16,SOLDIERTYPE*>(&popupCallbackAmmo,loop,sPocket,pSoldier) );
+				}
+			}
 
 			if (!ammoFound){
 				POPUP_OPTION * o = popup->addOption( std::wstring( gszPocketPopupText[POCKET_POPUP_NO_AMMO] ), NULL );
