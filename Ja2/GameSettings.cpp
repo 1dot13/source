@@ -1438,6 +1438,18 @@ void LoadGameExternalOptions()
 	gGameExternalOptions.usLeadershipSubpointsToImprove		= iniReader.ReadInteger("Tactical Difficulty Settings","LEADERSHIP_SUBPOINTS_TO_IMPROVE", 25, 1, 1000 );
 	gGameExternalOptions.usLevelSubpointsToImprove			= iniReader.ReadInteger("Tactical Difficulty Settings","LEVEL_SUBPOINTS_TO_IMPROVE", 350, 1, 6500);
 
+	gGameExternalOptions.usStatGrowthChancePercent = iniReader.ReadInteger("Tactical Difficulty Settings", "STAT_GROWTH_CHANCE_PERCENT", 100, 0, 1000);
+	gGameExternalOptions.sHealthGrowthChancePercent = iniReader.ReadInteger("Tactical Difficulty Settings", "HEALTH_GROWTH_CHANCE_PERCENT", -1, -1, 1000);
+	gGameExternalOptions.sStrengthGrowthChancePercent = iniReader.ReadInteger("Tactical Difficulty Settings", "STRENGTH_GROWTH_CHANCE_PERCENT", -1, -1, 1000);
+	gGameExternalOptions.sWisdomGrowthChancePercent = iniReader.ReadInteger("Tactical Difficulty Settings", "WISDOM_GROWTH_CHANCE_PERCENT", -1, -1, 1000);
+	gGameExternalOptions.sDexterityGrowthChancePercent = iniReader.ReadInteger("Tactical Difficulty Settings", "DEXTERITY_GROWTH_CHANCE_PERCENT", -1, -1, 1000);
+	gGameExternalOptions.sAgilityGrowthChancePercent = iniReader.ReadInteger("Tactical Difficulty Settings", "AGILITY_GROWTH_CHANCE_PERCENT", -1, -1, 1000);
+	gGameExternalOptions.sMarksmanshipGrowthChancePercent = iniReader.ReadInteger("Tactical Difficulty Settings", "MARKSMANSHIP_GROWTH_CHANCE_PERCENT", -1, -1, 1000);
+	gGameExternalOptions.sMechanicalGrowthChancePercent = iniReader.ReadInteger("Tactical Difficulty Settings", "MECHANICAL_GROWTH_CHANCE_PERCENT", -1, -1, 1000);
+	gGameExternalOptions.sExplosivesGrowthChancePercent = iniReader.ReadInteger("Tactical Difficulty Settings", "EXPLOSIVES_GROWTH_CHANCE_PERCENT", -1, -1, 1000);
+	gGameExternalOptions.sMedicalGrowthChancePercent = iniReader.ReadInteger("Tactical Difficulty Settings", "MEDICAL_GROWTH_CHANCE_PERCENT", -1, -1, 1000);
+	gGameExternalOptions.sLeadershipGrowthChancePercent = iniReader.ReadInteger("Tactical Difficulty Settings", "LEADERSHIP_GROWTH_CHANCE_PERCENT", -1, -1, 1000);
+
 	// rftr: optionally slow stat growth at 80+ and 90+. this gives more value to mercs with high base stats
 	gGameExternalOptions.ubMaxGrowthChanceAt80 = iniReader.ReadInteger("Tactical Difficulty Settings", "MAX_GROWTH_CHANCE_AT_80", 100, 1, 100);
 	gGameExternalOptions.ubMaxGrowthChanceAt90 = iniReader.ReadInteger("Tactical Difficulty Settings", "MAX_GROWTH_CHANCE_AT_90", 100, 1, 100);

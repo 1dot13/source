@@ -156,6 +156,7 @@ void ProcessStatChange(MERCPROFILESTRUCT *pProfile, UINT8 ubStat, UINT16 usNumCh
 	INT8 bCurrentRating;
 	UINT16 *psStatGainPtr;
 	BOOLEAN fAffectedByWisdom = TRUE;
+	INT16 sGrowthOverride = -1;
 
 	Assert(pProfile != NULL);
 
@@ -170,6 +171,7 @@ void ProcessStatChange(MERCPROFILESTRUCT *pProfile, UINT8 ubStat, UINT16 usNumCh
 		case HEALTHAMT:
 			bCurrentRating = pProfile->bLifeMax;
 			psStatGainPtr = (UINT16 *)&(pProfile->sLifeGain);
+			sGrowthOverride = gGameExternalOptions.sHealthGrowthChancePercent;
 			// NB physical stat checks not affected by wisdom, unless training is going on
 			fAffectedByWisdom = FALSE;
 		break;
@@ -177,38 +179,45 @@ void ProcessStatChange(MERCPROFILESTRUCT *pProfile, UINT8 ubStat, UINT16 usNumCh
 		case AGILAMT:
 			bCurrentRating = pProfile->bAgility;
 			psStatGainPtr = (UINT16 *)&(pProfile->sAgilityGain);
+			sGrowthOverride = gGameExternalOptions.sAgilityGrowthChancePercent;
 			fAffectedByWisdom = FALSE;
 		break;
 
 		case DEXTAMT:
 			bCurrentRating = pProfile->bDexterity;
 			psStatGainPtr = (UINT16 *)&(pProfile->sDexterityGain);
+			sGrowthOverride = gGameExternalOptions.sDexterityGrowthChancePercent;
 			fAffectedByWisdom = FALSE;
 		break;
 
 		case WISDOMAMT:
 			bCurrentRating = pProfile->bWisdom;
 			psStatGainPtr = (UINT16 *)&(pProfile->sWisdomGain);
+			sGrowthOverride = gGameExternalOptions.sWisdomGrowthChancePercent;
 		break;
 
 		case MEDICALAMT:
 			bCurrentRating = pProfile->bMedical;
 			psStatGainPtr = (UINT16 *)&(pProfile->sMedicalGain);
+			sGrowthOverride = gGameExternalOptions.sMedicalGrowthChancePercent;
 		break;
 
 		case EXPLODEAMT:
 			bCurrentRating = pProfile->bExplosive;
 			psStatGainPtr = (UINT16 *)&(pProfile->sExplosivesGain);
+			sGrowthOverride = gGameExternalOptions.sExplosivesGrowthChancePercent;
 		break;
 
 		case MECHANAMT:
 			bCurrentRating = pProfile->bMechanical;
 			psStatGainPtr = (UINT16 *)&(pProfile->sMechanicGain);
+			sGrowthOverride = gGameExternalOptions.sMechanicalGrowthChancePercent;
 		break;
 
 		case MARKAMT:
 			bCurrentRating = pProfile->bMarksmanship;
 			psStatGainPtr = (UINT16 *)&(pProfile->sMarksmanshipGain);
+			sGrowthOverride = gGameExternalOptions.sMarksmanshipGrowthChancePercent;
 		break;
 
 		case EXPERAMT:
@@ -219,12 +228,14 @@ void ProcessStatChange(MERCPROFILESTRUCT *pProfile, UINT8 ubStat, UINT16 usNumCh
 		case STRAMT:
 			bCurrentRating = pProfile->bStrength;
 			psStatGainPtr = (UINT16 *)&(pProfile->sStrengthGain);
+			sGrowthOverride = gGameExternalOptions.sStrengthGrowthChancePercent;
 			fAffectedByWisdom = FALSE;
 		break;
 
 		case LDRAMT:
 			bCurrentRating = pProfile->bLeadership;
 			psStatGainPtr = (UINT16 *)&(pProfile->sLeadershipGain);
+			sGrowthOverride = gGameExternalOptions.sLeadershipGrowthChancePercent;
 		break;
 
 		default:
@@ -244,6 +255,8 @@ void ProcessStatChange(MERCPROFILESTRUCT *pProfile, UINT8 ubStat, UINT16 usNumCh
 	{
 		return;
 	}
+
+	const UINT16 usPercent = sGrowthOverride == -1 ? gGameExternalOptions.usStatGrowthChancePercent : sGrowthOverride;
 
 	// loop once for each chance to improve
 	for (uiCnt = 0; uiCnt < usNumChances; ++uiCnt)
@@ -282,14 +295,15 @@ void ProcessStatChange(MERCPROFILESTRUCT *pProfile, UINT8 ubStat, UINT16 usNumCh
 				usChance += (usChance * (pProfile->bWisdom + (pProfile->sWisdomGain / SubpointsPerPoint(WISDOMAMT, pProfile)) - 50)) / 100;
 			}
 
-			// rftr: reduced growth rates at 80+ and 90+ (to make mercs with higher base stats more valuable)
-			if (bCurrentRating >= 90)
+			// Keep the high-rating caps before the primitive trait penalty.
+			UINT16 usMaxGrowthChance = 99;
+			if (bCurrentRating >= 80)
 			{
-				usChance = min(min(gGameExternalOptions.ubMaxGrowthChanceAt80, gGameExternalOptions.ubMaxGrowthChanceAt90), usChance);
-			}
-			else if (bCurrentRating >= 80)
-			{
-				usChance = min(gGameExternalOptions.ubMaxGrowthChanceAt80, usChance);
+				usMaxGrowthChance = gGameExternalOptions.ubMaxGrowthChanceAt80;
+				if (bCurrentRating >= 90)
+					usMaxGrowthChance = min(usMaxGrowthChance, gGameExternalOptions.ubMaxGrowthChanceAt90);
+
+				usChance = min(usMaxGrowthChance, usChance);
 			}
 
 			// SANDRO - penalty for primitive people, they get lesser chance to gain point for certain skills
@@ -311,6 +325,13 @@ void ProcessStatChange(MERCPROFILESTRUCT *pProfile, UINT8 ubStat, UINT16 usNumCh
 			if (usChance > 99)
 			{
 				usChance = 99;
+			}
+
+			// Scale the final attribute or skill chance, keeping positive rolls possible at low rates.
+			if (ubStat != EXPERAMT && usChance > 0 && usPercent != 100)
+			{
+				usChance = usPercent == 0 ? 0 : max(1, (usChance * usPercent + 50) / 100);
+				usChance = min(usChance, min(99, usMaxGrowthChance));
 			}
 
 			if (PreRandom(100) < usChance )
