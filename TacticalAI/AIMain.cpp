@@ -567,7 +567,11 @@ void HandleSoldierAI( SOLDIERTYPE *pSoldier ) // FIXME - this function is named 
 		return;
 	}
 
-	if ( (!gGameExternalOptions.fEnemyTanksCanMoveInTactical && ((pSoldier->flags.uiStatusFlags & SOLDIER_VEHICLE) && !ARMED_VEHICLE( pSoldier ))) || AM_A_ROBOT( pSoldier ) )
+	// Enabling tank movement shouldn't give an empty civilian vehicle its own AI turn.
+	const bool unarmedVehicle = (pSoldier->flags.uiStatusFlags & SOLDIER_VEHICLE) && !ARMED_VEHICLE( pSoldier );
+	if ( (unarmedVehicle && !gGameExternalOptions.fEnemyTanksCanMoveInTactical) ||
+		 (unarmedVehicle && pSoldier->bTeam == CIV_TEAM && GetNumberInVehicle( pSoldier->bVehicleID ) == 0) ||
+		 AM_A_ROBOT( pSoldier ) )
 	{
 		// bail out!
 #ifdef TESTAICONTROL
