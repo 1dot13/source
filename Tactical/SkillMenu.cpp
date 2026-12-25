@@ -72,6 +72,15 @@ void Wrapper_Function_SkillSelection( UINT32 aVal)		{	gSkillSelection.Functions(
 void Wrapper_Setup_SkillSelection( UINT32 aVal)			{	gSkillSelection.Setup(aVal);	}
 void Wrapper_Cancel_SkillSelection( UINT32 aVal )		{	gSkillSelection.Cancel();	}
 
+void Wrapper_Setup_TacticalFunctions(SoldierID soldier)
+{
+	gSkillSelection.Cancel();
+	gTraitSelection.Cancel();
+
+	if (soldier == gusSelectedSoldier && soldier->bActive)
+		HandleTacticalFunctionSelection(soldier, sTraitsMenuTargetGridNo);
+}
+
 void Wrapper_Setup_AutobandageSelection(UINT32 aVal)
 {
 	gSkillSelection.Cancel();
@@ -180,6 +189,10 @@ TraitSelection::Setup( UINT32 aVal )
 
 		GetPopup()->addOption( *pOption );
 	}
+
+	// Offer the Ctrl + . actions even when the merc has no special traits.
+	GetPopup()->addOption(pSkillMenuStrings[SKILLMENU_MORE],
+		new popupCallbackFunction<void, SoldierID>(&Wrapper_Setup_TacticalFunctions, pSoldier->ubID));
 
 	// cancel option
 	swprintf( pStr, pSkillMenuStrings[SKILLMENU_CANCEL] );
