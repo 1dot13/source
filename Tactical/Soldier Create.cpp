@@ -4251,6 +4251,20 @@ void CopyProfileItems( SOLDIERTYPE *pSoldier, SOLDIERCREATE_STRUCT *pCreateStruc
 					}
 				}
 			}
+
+			// A fitted attachment can make a weapon too large for its original pocket.
+			// Try the other pockets after assembly, keeping any overflow in place.
+			if ( UsingNewInventorySystem() )
+			{
+				for ( int slot = BIGPOCKSTART; slot < NUM_INV_SLOTS; ++slot )
+				{
+					OBJECTTYPE& object = pSoldier->inv[slot];
+					if ( object.exists() && object.ubNumberOfObjects > ItemSlotLimit( &object, slot, pSoldier ) )
+					{
+						PlaceInAnyPocket( pSoldier, &object, false, slot );
+					}
+				}
+			}
 		}
 		else
 		{
