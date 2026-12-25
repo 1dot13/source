@@ -1,6 +1,6 @@
 include(GoogleTest)
 
-add_executable(ja2_tests TranslationTables.cpp)
+add_executable(ja2_tests TranslationTables.cpp LogicalBodyTypesXML.cpp)
 target_include_directories(ja2_tests PRIVATE "${CMAKE_SOURCE_DIR}/i18n")
 target_link_libraries(ja2_tests PRIVATE gtest_main)
 # not beside the game executables: CMAKE_RUNTIME_OUTPUT_DIRECTORY may be a game
