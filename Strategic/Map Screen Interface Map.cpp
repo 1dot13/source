@@ -60,7 +60,6 @@ extern CHAR16 gzSectorNames[256][4][MAX_SECTOR_NAME_LENGTH];
 
 extern UINT8 gMilitiaGroupId;
 extern UINT8 gNewMilitiaGroupId;
-extern PathStPtr gpMilitiaPreviousMercPath;
 extern UILayout_Map UI_MAP;
 
 UINT16	MAP_GRID_X;
@@ -8019,7 +8018,7 @@ void MilitiaGroupBoxRegionClickCallback( MOUSE_REGION *pRegion, INT32 iReason )
 
 		if ( slot > -1 )
 		{
-			gMilitiaGroupId = (UINT8)slot;
+			SelectMilitiaGroupForPlotting( (UINT8)slot );
 		}
 	}
 
