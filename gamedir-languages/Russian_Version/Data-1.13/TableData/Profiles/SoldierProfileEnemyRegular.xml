@@ -1,0 +1,1902 @@
+<?xml version="1.0" encoding="utf-8"?>                                                              
+                                                                                                    
+<!--                                                                                                
+uiIndex           number of profile, 0 is a template            
+szName            name of soldier                                                                  
+uiBodyType        body type:                                                                        
+                  1: REGMALE                                                                        
+                  2: BIGMALE                                                                        
+                  3: STOCKYMALE                                                                     
+                  4: REGFEMALE                                                                      
+                                                                                                    
+uiHair            hair colour:                                                                      
+                  1: WHITEHEAD                                                                      
+                  2: BLACKHEAD                                                      
+                  3: BROWNHEAD                                                                      
+                  4: BLONDHEAD                                                                      
+                  5: REDHEAD                                                                        
+                                                                                                    
+uiSkin            skin colour:                                                                      
+                  1: PINKSKIN                                                                       
+                  2: TANSKIN                                                                        
+                  3: DARKSKIN                                                                       
+                  4: BLACKSKIN                                                                      
+                                                                                                    
+uiTrait1, uiTrait2, uiTrait3: according to the trait numbers:                                       
+                  // MAJOR TRAITS                                                                   
+                  AUTO_WEAPONS_NT, // 1                                                             
+                  HEAVY_WEAPONS_NT, // 2                                                            
+                  SNIPER_NT, // 3                                                                   
+                  RANGER_NT, // 4                                                                   
+                  GUNSLINGER_NT, // 5                                                               
+                  MARTIAL_ARTS_NT, // 6                                                             
+                  SQUADLEADER_NT, // 7                                                              
+                  TECHNICIAN_NT, // 8                                                               
+                  DOCTOR_NT, // 9                                                                   
+                                                                                                    
+                  // MINOR TRAITS                                                                   
+                  AMBIDEXTROUS_NT, // 10                                                            
+                  MELEE_NT, // 11                                                                   
+                  THROWING_NT, // 12                                                                
+                  NIGHT_OPS_NT, // 13                                                               
+                  STEALTHY_NT, // 14                                                                
+                  ATHLETICS_NT, // 15                                                               
+                  BODYBUILDING_NT, // 16                                                            
+                  DEMOLITIONS_NT, // 17                                                             
+                  TEACHING_NT, // 18                                                                
+                  SCOUTING_NT, // 19                                                                
+                                                                                                    
+                  COVERT_NT, // 20                                               
+-->                                                                                                 
+<PROFILES>
+  <PROFILE>
+    <uiIndex>0</uiIndex>
+    <szName>Эта надпись не должна появляться в игре...</szName>
+    <uiBodyType>0</uiBodyType>
+    <uiHair>0</uiHair>
+    <uiSkin>0</uiSkin>
+    <uiTrait1>0</uiTrait1>
+    <uiTrait2>0</uiTrait2>
+    <uiTrait3>0</uiTrait3>
+  </PROFILE>
+ <PROFILE>
+   <uiIndex>1</uiIndex>
+   <szName>Детокс</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>1</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>10</uiTrait1>
+   <uiTrait2>12</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>2</uiIndex>
+   <szName>Никлас Уилсон</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>2</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>3</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>3</uiIndex>
+   <szName>Ахим Франке</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>1</uiHair>
+   <uiSkin>3</uiSkin>
+   <uiTrait1>11</uiTrait1>
+   <uiTrait2>17</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>4</uiIndex>
+   <szName>Питцер Майк</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>5</uiHair>
+   <uiSkin>2</uiSkin>
+   <uiTrait1>10</uiTrait1>
+   <uiTrait2>13</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>5</uiIndex>
+   <szName>Большой Босс</szName>
+   <uiBodyType>3</uiBodyType>
+   <uiHair>2</uiHair>
+   <uiSkin>2</uiSkin>
+   <uiTrait1>15</uiTrait1>
+   <uiTrait2>12</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>6</uiIndex>
+   <szName>Аксидо</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>4</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>15</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>7</uiIndex>
+   <szName>Накано</szName>
+   <uiBodyType>3</uiBodyType>
+   <uiHair>2</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>4</uiTrait1>
+   <uiTrait2>17</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>8</uiIndex>
+   <szName>Пабло Альберто</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>1</uiHair>
+   <uiSkin>3</uiSkin>
+   <uiTrait1>9</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>9</uiIndex>
+   <szName>Генри Херцила</szName>
+   <uiBodyType>3</uiBodyType>
+   <uiHair>5</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>3</uiTrait1>
+   <uiTrait2>10</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>10</uiIndex>
+   <szName>Кюдзо</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>1</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>10</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>11</uiIndex>
+   <szName>Мрачный</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>2</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>1</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>12</uiIndex>
+   <szName>Бастьен 'Админ' Дюрель</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>5</uiHair>
+   <uiSkin>3</uiSkin>
+   <uiTrait1>11</uiTrait1>
+   <uiTrait2>14</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>13</uiIndex>
+   <szName>Ральф Йохансен</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>4</uiHair>
+   <uiSkin>3</uiSkin>
+   <uiTrait1>3</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>14</uiIndex>
+   <szName>Ксемесис</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>1</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>14</uiTrait1>
+   <uiTrait2>19</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>15</uiIndex>
+   <szName>Фернандо Хоффес</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>3</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>3</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>16</uiIndex>
+   <szName>Реми Спаанс</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>3</uiHair>
+   <uiSkin>2</uiSkin>
+   <uiTrait1>11</uiTrait1>
+   <uiTrait2>17</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>17</uiIndex>
+   <szName>Абнер 'Вуди' Ричардс</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>5</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>1</uiTrait1>
+   <uiTrait2>12</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>18</uiIndex>
+   <szName>Алекс Линдбург</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>4</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>8</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>19</uiIndex>
+   <szName>Алистер Янг</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>3</uiHair>
+   <uiSkin>2</uiSkin>
+   <uiTrait1>8</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>20</uiIndex>
+   <szName>Андерс Милевски</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>1</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>19</uiTrait1>
+   <uiTrait2>17</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>21</uiIndex>
+   <szName>Андреас Сепп</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>4</uiHair>
+   <uiSkin>3</uiSkin>
+   <uiTrait1>14</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>22</uiIndex>
+   <szName>Ангус Макспорран</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>3</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>2</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>23</uiIndex>
+   <szName>Арчибальд Джексон</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>3</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>14</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>24</uiIndex>
+   <szName>Августус Маркес</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>1</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>15</uiTrait1>
+   <uiTrait2>11</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>25</uiIndex>
+   <szName>Остин 'Пауэрс' Давинчи</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>2</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>4</uiTrait1>
+   <uiTrait2>15</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>26</uiIndex>
+   <szName>Барнаби Боллингвуд</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>1</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>10</uiTrait1>
+   <uiTrait2>12</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>27</uiIndex>
+   <szName>Бенедикт Янковский</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>1</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>6</uiTrait1>
+   <uiTrait2>12</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>28</uiIndex>
+   <szName>Борис Петрович</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>3</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>21</uiTrait1>
+   <uiTrait2>11</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>29</uiIndex>
+   <szName>Бродерик Велович</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>5</uiHair>
+   <uiSkin>3</uiSkin>
+   <uiTrait1>8</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>30</uiIndex>
+   <szName>Чарли Джексон</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>1</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>17</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>31</uiIndex>
+   <szName>Чак 'Геркулес' Кинг</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>4</uiHair>
+   <uiSkin>3</uiSkin>
+   <uiTrait1>12</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>32</uiIndex>
+   <szName>Клод Дюжарден</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>4</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>15</uiTrait1>
+   <uiTrait2>11</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>33</uiIndex>
+   <szName>Клайв Льюис</szName>
+   <uiBodyType>3</uiBodyType>
+   <uiHair>5</uiHair>
+   <uiSkin>2</uiSkin>
+   <uiTrait1>16</uiTrait1>
+   <uiTrait2>13</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>34</uiIndex>
+   <szName>Крейг Даффи</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>2</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>2</uiTrait1>
+   <uiTrait2>11</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>35</uiIndex>
+   <szName>Дэмиен Хансен</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>3</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>9</uiTrait1>
+   <uiTrait2>15</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>36</uiIndex>
+   <szName>Дэррил 'Деревенщина' Хиксон</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>1</uiHair>
+   <uiSkin>4</uiSkin>
+   <uiTrait1>8</uiTrait1>
+   <uiTrait2>10</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>37</uiIndex>
+   <szName>Демаркус Поллард</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>2</uiHair>
+   <uiSkin>3</uiSkin>
+   <uiTrait1>8</uiTrait1>
+   <uiTrait2>10</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>38</uiIndex>
+   <szName>Эдди 'Картошка' Бенсон</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>1</uiHair>
+   <uiSkin>2</uiSkin>
+   <uiTrait1>2</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>39</uiIndex>
+   <szName>Элдридж Джеффорд</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>5</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>12</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>40</uiIndex>
+   <szName>Элвис Мэнсон</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>5</uiHair>
+   <uiSkin>2</uiSkin>
+   <uiTrait1>1</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>41</uiIndex>
+   <szName>Инок Айверсон</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>3</uiHair>
+   <uiSkin>3</uiSkin>
+   <uiTrait1>3</uiTrait1>
+   <uiTrait2>15</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>42</uiIndex>
+   <szName>Итан Андервуд</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>5</uiHair>
+   <uiSkin>3</uiSkin>
+   <uiTrait1>11</uiTrait1>
+   <uiTrait2>17</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>43</uiIndex>
+   <szName>Иезекииль 'Мачо' Адамс</szName>
+   <uiBodyType>3</uiBodyType>
+   <uiHair>4</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>7</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>44</uiIndex>
+   <szName>Флойд Финнеган</szName>
+   <uiBodyType>3</uiBodyType>
+   <uiHair>2</uiHair>
+   <uiSkin>4</uiSkin>
+   <uiTrait1>21</uiTrait1>
+   <uiTrait2>15</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>45</uiIndex>
+   <szName>Фрэнк Уинспир</szName>
+   <uiBodyType>3</uiBodyType>
+   <uiHair>5</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>2</uiTrait1>
+   <uiTrait2>14</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>46</uiIndex>
+   <szName>Гэвин Паркинсон</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>3</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>2</uiTrait1>
+   <uiTrait2>11</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>47</uiIndex>
+   <szName>Джино Бьянки</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>2</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>17</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>48</uiIndex>
+   <szName>Джордж Робинсон</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>5</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>10</uiTrait1>
+   <uiTrait2>17</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>49</uiIndex>
+   <szName>Гленн Брейтуэйт</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>4</uiHair>
+   <uiSkin>4</uiSkin>
+   <uiTrait1>9</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>50</uiIndex>
+   <szName>Годрик Харди</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>3</uiHair>
+   <uiSkin>2</uiSkin>
+   <uiTrait1>14</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>51</uiIndex>
+   <szName>Херб Чавес</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>5</uiHair>
+   <uiSkin>3</uiSkin>
+   <uiTrait1>7</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>52</uiIndex>
+   <szName>Хью Миллингтон</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>4</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>11</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>53</uiIndex>
+   <szName>Якоб Йоханнес</szName>
+   <uiBodyType>3</uiBodyType>
+   <uiHair>2</uiHair>
+   <uiSkin>2</uiSkin>
+   <uiTrait1>2</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>54</uiIndex>
+   <szName>Джаспер 'Ой' Коллинз</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>3</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>5</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>55</uiIndex>
+   <szName>Джоуи Картер</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>5</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>10</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>56</uiIndex>
+   <szName>Иоганн 'Голландец' Смит</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>5</uiHair>
+   <uiSkin>3</uiSkin>
+   <uiTrait1>2</uiTrait1>
+   <uiTrait2>16</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>57</uiIndex>
+   <szName>Джона Дженсен</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>2</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>21</uiTrait1>
+   <uiTrait2>11</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>58</uiIndex>
+   <szName>Джозеф Коппель</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>3</uiHair>
+   <uiSkin>3</uiSkin>
+   <uiTrait1>9</uiTrait1>
+   <uiTrait2>13</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>59</uiIndex>
+   <szName>Кельвин 'Жара' Гарр</szName>
+   <uiBodyType>3</uiBodyType>
+   <uiHair>3</uiHair>
+   <uiSkin>2</uiSkin>
+   <uiTrait1>19</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>60</uiIndex>
+   <szName>Кермит 'Лягушка' Фрейзер</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>2</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>15</uiTrait1>
+   <uiTrait2>10</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>61</uiIndex>
+   <szName>Кингсли Пойнтер</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>4</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>5</uiTrait1>
+   <uiTrait2>19</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>62</uiIndex>
+   <szName>Класс Ваутерс</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>1</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>7</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>63</uiIndex>
+   <szName>Лазарь</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>1</uiHair>
+   <uiSkin>4</uiSkin>
+   <uiTrait1>1</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>64</uiIndex>
+   <szName>Леонард Пинто</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>1</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>21</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>65</uiIndex>
+   <szName>Лейтон Манц</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>4</uiHair>
+   <uiSkin>3</uiSkin>
+   <uiTrait1>13</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>66</uiIndex>
+   <szName>Лайнус 'Саранча' Ласки</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>1</uiHair>
+   <uiSkin>4</uiSkin>
+   <uiTrait1>21</uiTrait1>
+   <uiTrait2>15</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>67</uiIndex>
+   <szName>Лу Мендес</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>2</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>15</uiTrait1>
+   <uiTrait2>13</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>68</uiIndex>
+   <szName>Луиджи дель Веккьо</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>3</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>14</uiTrait1>
+   <uiTrait2>13</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>69</uiIndex>
+   <szName>Малкольм Сирс</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>2</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>6</uiTrait1>
+   <uiTrait2>12</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>70</uiIndex>
+   <szName>Марвин Селби</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>1</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>17</uiTrait1>
+   <uiTrait2>12</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>71</uiIndex>
+   <szName>Макс Грубер</szName>
+   <uiBodyType>3</uiBodyType>
+   <uiHair>3</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>7</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>72</uiIndex>
+   <szName>Модесто Петерс</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>2</uiHair>
+   <uiSkin>3</uiSkin>
+   <uiTrait1>10</uiTrait1>
+   <uiTrait2>17</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>73</uiIndex>
+   <szName>Мордехай Дженсен</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>2</uiHair>
+   <uiSkin>3</uiSkin>
+   <uiTrait1>4</uiTrait1>
+   <uiTrait2>19</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>74</uiIndex>
+   <szName>Оливер Мерфи</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>3</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>11</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>75</uiIndex>
+   <szName>Октавиус Де Йонг</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>4</uiHair>
+   <uiSkin>3</uiSkin>
+   <uiTrait1>16</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>76</uiIndex>
+   <szName>Отис 'Шквал' Спарк</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>1</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>6</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>77</uiIndex>
+   <szName>Отто Борг</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>3</uiHair>
+   <uiSkin>3</uiSkin>
+   <uiTrait1>5</uiTrait1>
+   <uiTrait2>19</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>78</uiIndex>
+   <szName>Финиас Крейн</szName>
+   <uiBodyType>3</uiBodyType>
+   <uiHair>3</uiHair>
+   <uiSkin>2</uiSkin>
+   <uiTrait1>11</uiTrait1>
+   <uiTrait2>12</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>79</uiIndex>
+   <szName>Пьер Лакост</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>4</uiHair>
+   <uiSkin>4</uiSkin>
+   <uiTrait1>2</uiTrait1>
+   <uiTrait2>10</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>80</uiIndex>
+   <szName>Квинтен Марек</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>4</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>2</uiTrait1>
+   <uiTrait2>14</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>81</uiIndex>
+   <szName>Ральф Ковинский</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>4</uiHair>
+   <uiSkin>3</uiSkin>
+   <uiTrait1>1</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>82</uiIndex>
+   <szName>Ретт 'Техасец' Гиллеспи</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>4</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>6</uiTrait1>
+   <uiTrait2>15</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>83</uiIndex>
+   <szName>Роско 'Ковбой' Смарт</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>1</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>13</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>84</uiIndex>
+   <szName>Росс Россбург</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>1</uiHair>
+   <uiSkin>3</uiSkin>
+   <uiTrait1>17</uiTrait1>
+   <uiTrait2>11</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>85</uiIndex>
+   <szName>Руперт Линкольн</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>2</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>11</uiTrait1>
+   <uiTrait2>14</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>86</uiIndex>
+   <szName>Расс Майерлинг</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>3</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>11</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>87</uiIndex>
+   <szName>Райан Фостер</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>4</uiHair>
+   <uiSkin>4</uiSkin>
+   <uiTrait1>17</uiTrait1>
+   <uiTrait2>14</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>88</uiIndex>
+   <szName>Себастьян 'Рэмбо' Дэвис</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>2</uiHair>
+   <uiSkin>2</uiSkin>
+   <uiTrait1>14</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>89</uiIndex>
+   <szName>Сергей Новак</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>1</uiHair>
+   <uiSkin>2</uiSkin>
+   <uiTrait1>6</uiTrait1>
+   <uiTrait2>13</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>90</uiIndex>
+   <szName>Стеллан Ольсен</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>1</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>10</uiTrait1>
+   <uiTrait2>19</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>91</uiIndex>
+   <szName>Стефан Моретти</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>4</uiHair>
+   <uiSkin>2</uiSkin>
+   <uiTrait1>3</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>92</uiIndex>
+   <szName>Стив Дарем</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>2</uiHair>
+   <uiSkin>3</uiSkin>
+   <uiTrait1>1</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>93</uiIndex>
+   <szName>Таддеус 'Грохот' Баранский</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>1</uiHair>
+   <uiSkin>3</uiSkin>
+   <uiTrait1>4</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>94</uiIndex>
+   <szName>Тео Хендрикс</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>4</uiHair>
+   <uiSkin>2</uiSkin>
+   <uiTrait1>21</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>95</uiIndex>
+   <szName>Валентайн Никсон</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>1</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>16</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>96</uiIndex>
+   <szName>Вон Дотсон</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>4</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>5</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>97</uiIndex>
+   <szName>Виктор 'Конан' Барбарус</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>3</uiHair>
+   <uiSkin>3</uiSkin>
+   <uiTrait1>15</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>98</uiIndex>
+   <szName>Владимир Рошенко</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>5</uiHair>
+   <uiSkin>4</uiSkin>
+   <uiTrait1>17</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>99</uiIndex>
+   <szName>Уолдо Уилсон</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>3</uiHair>
+   <uiSkin>4</uiSkin>
+   <uiTrait1>10</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>100</uiIndex>
+   <szName>Уилли 'СОС' Морзе</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>3</uiHair>
+   <uiSkin>3</uiSkin>
+   <uiTrait1>8</uiTrait1>
+   <uiTrait2>21</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>101</uiIndex>
+   <szName>Вольфганг Мюллер</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>3</uiHair>
+   <uiSkin>2</uiSkin>
+   <uiTrait1>15</uiTrait1>
+   <uiTrait2>12</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>102</uiIndex>
+   <szName>Евгений Иванов</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>1</uiHair>
+   <uiSkin>3</uiSkin>
+   <uiTrait1>19</uiTrait1>
+   <uiTrait2>12</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>103</uiIndex>
+   <szName>Закари Эдвардс</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>5</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>11</uiTrait1>
+   <uiTrait2>13</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>104</uiIndex>
+   <szName>Зеб Шеппард</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>4</uiHair>
+   <uiSkin>2</uiSkin>
+   <uiTrait1>8</uiTrait1>
+   <uiTrait2>13</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>105</uiIndex>
+   <szName>Зик Лоу</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>2</uiHair>
+   <uiSkin>3</uiSkin>
+   <uiTrait1>1</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>106</uiIndex>
+   <szName>Аарон Уайлд</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>1</uiHair>
+   <uiSkin>2</uiSkin>
+   <uiTrait1>14</uiTrait1>
+   <uiTrait2>13</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>107</uiIndex>
+   <szName>Алек Вулли</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>2</uiHair>
+   <uiSkin>4</uiSkin>
+   <uiTrait1>16</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>108</uiIndex>
+   <szName>Амос Чилтон</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>4</uiHair>
+   <uiSkin>3</uiSkin>
+   <uiTrait1>13</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>109</uiIndex>
+   <szName>Энтони Голдинг</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>2</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>11</uiTrait1>
+   <uiTrait2>15</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>110</uiIndex>
+   <szName>Арт Макмаллин</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>2</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>14</uiTrait1>
+   <uiTrait2>19</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>111</uiIndex>
+   <szName>Барни Эдмундс</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>1</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>17</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>112</uiIndex>
+   <szName>Бенни Лофтус</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>5</uiHair>
+   <uiSkin>2</uiSkin>
+   <uiTrait1>13</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>113</uiIndex>
+   <szName>Боб Виндзор</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>1</uiHair>
+   <uiSkin>4</uiSkin>
+   <uiTrait1>5</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>114</uiIndex>
+   <szName>Бойд Киган</szName>
+   <uiBodyType>3</uiBodyType>
+   <uiHair>1</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>12</uiTrait1>
+   <uiTrait2>11</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>115</uiIndex>
+   <szName>Брюс Розенберг</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>3</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>17</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>116</uiIndex>
+   <szName>Брайан Спеллман</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>5</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>10</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>117</uiIndex>
+   <szName>Кэлвин Карти</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>4</uiHair>
+   <uiSkin>4</uiSkin>
+   <uiTrait1>6</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>118</uiIndex>
+   <szName>Карл Лезерман</szName>
+   <uiBodyType>3</uiBodyType>
+   <uiHair>3</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>7</uiTrait1>
+   <uiTrait2>21</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>119</uiIndex>
+   <szName>Карлтон Стэнсбери</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>5</uiHair>
+   <uiSkin>2</uiSkin>
+   <uiTrait1>3</uiTrait1>
+   <uiTrait2>10</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>120</uiIndex>
+   <szName>Кейси Боланд</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>5</uiHair>
+   <uiSkin>2</uiSkin>
+   <uiTrait1>15</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>121</uiIndex>
+   <szName>Клей Финнеган</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>1</uiHair>
+   <uiSkin>3</uiSkin>
+   <uiTrait1>16</uiTrait1>
+   <uiTrait2>11</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>122</uiIndex>
+   <szName>Клетус Ролинс</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>3</uiHair>
+   <uiSkin>4</uiSkin>
+   <uiTrait1>3</uiTrait1>
+   <uiTrait2>11</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>123</uiIndex>
+   <szName>Клифф Сешнс</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>3</uiHair>
+   <uiSkin>2</uiSkin>
+   <uiTrait1>14</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>124</uiIndex>
+   <szName>Клинт 'Коротышка' Сэйерс</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>3</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>13</uiTrait1>
+   <uiTrait2>16</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>125</uiIndex>
+   <szName>Дейл 'Пыльный' Вудс</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>2</uiHair>
+   <uiSkin>2</uiSkin>
+   <uiTrait1>1</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>126</uiIndex>
+   <szName>Дана Феллоуз</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>5</uiHair>
+   <uiSkin>3</uiSkin>
+   <uiTrait1>2</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>127</uiIndex>
+   <szName>Деннис Атертон</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>4</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>10</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>128</uiIndex>
+   <szName>Дик Хендон</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>5</uiHair>
+   <uiSkin>2</uiSkin>
+   <uiTrait1>11</uiTrait1>
+   <uiTrait2>10</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>129</uiIndex>
+   <szName>Донни Сэмплс</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>3</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>5</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>130</uiIndex>
+   <szName>Дастин Стэггс</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>4</uiHair>
+   <uiSkin>2</uiSkin>
+   <uiTrait1>17</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>131</uiIndex>
+   <szName>Дилан Фейхи</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>5</uiHair>
+   <uiSkin>2</uiSkin>
+   <uiTrait1>9</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>132</uiIndex>
+   <szName>Эрл Стайлс</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>4</uiHair>
+   <uiSkin>2</uiSkin>
+   <uiTrait1>14</uiTrait1>
+   <uiTrait2>13</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>133</uiIndex>
+   <szName>Эдуардо Педроза</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>3</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>19</uiTrait1>
+   <uiTrait2>14</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>134</uiIndex>
+   <szName>Илай 'Багси' Косгроув</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>1</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>14</uiTrait1>
+   <uiTrait2>21</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>135</uiIndex>
+   <szName>Юджин Леммон</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>3</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>6</uiTrait1>
+   <uiTrait2>14</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>136</uiIndex>
+   <szName>Фабиан Лабонте</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>2</uiHair>
+   <uiSkin>3</uiSkin>
+   <uiTrait1>2</uiTrait1>
+   <uiTrait2>17</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>137</uiIndex>
+   <szName>Феликс Жиру</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>3</uiHair>
+   <uiSkin>2</uiSkin>
+   <uiTrait1>9</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>138</uiIndex>
+   <szName>Фрэнк Уитон</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>4</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>14</uiTrait1>
+   <uiTrait2>11</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>139</uiIndex>
+   <szName>Габриэль Стотт</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>2</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>7</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>140</uiIndex>
+   <szName>Гилберт 'Шпик' Коноуэй</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>2</uiHair>
+   <uiSkin>3</uiSkin>
+   <uiTrait1>21</uiTrait1>
+   <uiTrait2>17</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>141</uiIndex>
+   <szName>Гарт Макдугалл</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>1</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>6</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>142</uiIndex>
+   <szName>Грегг 'Мясник' Латимер</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>4</uiHair>
+   <uiSkin>2</uiSkin>
+   <uiTrait1>17</uiTrait1>
+   <uiTrait2>10</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>143</uiIndex>
+   <szName>Грегори Хейлс</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>1</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>19</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>144</uiIndex>
+   <szName>Герберт 'Убивец' Легг</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>2</uiHair>
+   <uiSkin>4</uiSkin>
+   <uiTrait1>3</uiTrait1>
+   <uiTrait2>13</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>145</uiIndex>
+   <szName>Герман Ингл</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>2</uiHair>
+   <uiSkin>3</uiSkin>
+   <uiTrait1>5</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>146</uiIndex>
+   <szName>Джоэл Мастерсон</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>2</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>14</uiTrait1>
+   <uiTrait2>12</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>147</uiIndex>
+   <szName>Джон Скиппер</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>3</uiHair>
+   <uiSkin>4</uiSkin>
+   <uiTrait1>4</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>148</uiIndex>
+   <szName>Хосе 'Дьявол' Рамон</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>5</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>3</uiTrait1>
+   <uiTrait2>16</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>149</uiIndex>
+   <szName>Джулиан Феннер</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>3</uiHair>
+   <uiSkin>2</uiSkin>
+   <uiTrait1>7</uiTrait1>
+   <uiTrait2>17</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>150</uiIndex>
+   <szName>Джулиус Апшоу</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>1</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>9</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>151</uiIndex>
+   <szName>Джастин 'Хорёк' Сэндлин</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>1</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>15</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>152</uiIndex>
+   <szName>Курт 'Гром' Блейн</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>4</uiHair>
+   <uiSkin>3</uiSkin>
+   <uiTrait1>9</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>153</uiIndex>
+   <szName>Лестер Дулиттл</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>2</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>13</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>154</uiIndex>
+   <szName>Льюис Скиппер</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>2</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>15</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>155</uiIndex>
+   <szName>Лайонел Гауэр</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>2</uiHair>
+   <uiSkin>2</uiSkin>
+   <uiTrait1>12</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>156</uiIndex>
+   <szName>Ллойд Бринкман</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>2</uiHair>
+   <uiSkin>2</uiSkin>
+   <uiTrait1>12</uiTrait1>
+   <uiTrait2>13</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>157</uiIndex>
+   <szName>Мак Селларс</szName>
+   <uiBodyType>3</uiBodyType>
+   <uiHair>1</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>1</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>158</uiIndex>
+   <szName>Марвин 'Пёс' Соррелл</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>1</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>5</uiTrait1>
+   <uiTrait2>10</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>159</uiIndex>
+   <szName>Маркус Бродвей</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>3</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>8</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>160</uiIndex>
+   <szName>Морис 'Малыш' Вик</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>1</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>15</uiTrait1>
+   <uiTrait2>19</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>161</uiIndex>
+   <szName>Майрон Макмастерс</szName>
+   <uiBodyType>3</uiBodyType>
+   <uiHair>1</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>4</uiTrait1>
+   <uiTrait2>12</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>162</uiIndex>
+   <szName>Норберт Раунтри</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>2</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>19</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>163</uiIndex>
+   <szName>Ормонд Лафлам</szName>
+   <uiBodyType>3</uiBodyType>
+   <uiHair>5</uiHair>
+   <uiSkin>4</uiSkin>
+   <uiTrait1>4</uiTrait1>
+   <uiTrait2>13</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>164</uiIndex>
+   <szName>Орвилл Кирквуд</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>3</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>7</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>165</uiIndex>
+   <szName>Пэт Стакхаус</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>1</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>7</uiTrait1>
+   <uiTrait2>19</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>166</uiIndex>
+   <szName>Патрик Баттон</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>3</uiHair>
+   <uiSkin>2</uiSkin>
+   <uiTrait1>10</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>167</uiIndex>
+   <szName>Рэймонд Маршан</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>2</uiHair>
+   <uiSkin>2</uiSkin>
+   <uiTrait1>5</uiTrait1>
+   <uiTrait2>17</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>168</uiIndex>
+   <szName>Реджи Мессенджер</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>1</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>14</uiTrait1>
+   <uiTrait2>12</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>169</uiIndex>
+   <szName>Рене 'Француз' Лефевр</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>2</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>14</uiTrait1>
+   <uiTrait2>11</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>170</uiIndex>
+   <szName>Роланд Корбитт</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>5</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>11</uiTrait1>
+   <uiTrait2>16</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>171</uiIndex>
+   <szName>Скотт Хантингтон</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>2</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>12</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>172</uiIndex>
+   <szName>Соломон Ригби</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>2</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>7</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>173</uiIndex>
+   <szName>Сильвестр 'Батя' Эпплтон</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>1</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>13</uiTrait1>
+   <uiTrait2>11</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>174</uiIndex>
+   <szName>Тедди Сандберг</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>5</uiHair>
+   <uiSkin>4</uiSkin>
+   <uiTrait1>10</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>175</uiIndex>
+   <szName>Теодор Пинкни</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>1</uiHair>
+   <uiSkin>2</uiSkin>
+   <uiTrait1>9</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>176</uiIndex>
+   <szName>Тимоти Пейтон</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>5</uiHair>
+   <uiSkin>2</uiSkin>
+   <uiTrait1>6</uiTrait1>
+   <uiTrait2>11</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>177</uiIndex>
+   <szName>Тодд Сполдинг</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>4</uiHair>
+   <uiSkin>3</uiSkin>
+   <uiTrait1>3</uiTrait1>
+   <uiTrait2>17</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>178</uiIndex>
+   <szName>Тристан Пакер</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>4</uiHair>
+   <uiSkin>2</uiSkin>
+   <uiTrait1>5</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>179</uiIndex>
+   <szName>Трой Саксон</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>2</uiHair>
+   <uiSkin>2</uiSkin>
+   <uiTrait1>5</uiTrait1>
+   <uiTrait2>15</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>180</uiIndex>
+   <szName>Тайрон Брент</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>4</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>10</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>181</uiIndex>
+   <szName>Улисс Круг</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>2</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>1</uiTrait1>
+   <uiTrait2>14</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>182</uiIndex>
+   <szName>Уэйн Спид</szName>
+   <uiBodyType>1</uiBodyType>
+   <uiHair>1</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>2</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>183</uiIndex>
+   <szName>Уэсли Линвилл</szName>
+   <uiBodyType>3</uiBodyType>
+   <uiHair>3</uiHair>
+   <uiSkin>4</uiSkin>
+   <uiTrait1>5</uiTrait1>
+   <uiTrait2>10</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+ <PROFILE>
+   <uiIndex>184</uiIndex>
+   <szName>Ксавье 'Лис' Ларош</szName>
+   <uiBodyType>2</uiBodyType>
+   <uiHair>2</uiHair>
+   <uiSkin>1</uiSkin>
+   <uiTrait1>14</uiTrait1>
+   <uiTrait2>0</uiTrait2>
+   <uiTrait3>0</uiTrait3>
+ </PROFILE>
+</PROFILES>

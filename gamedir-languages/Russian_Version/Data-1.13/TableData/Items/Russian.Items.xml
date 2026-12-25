@@ -13929,18 +13929,1056 @@
   </ITEM>
   <ITEM>
     <uiIndex>1740</uiIndex>
-    <szItemName>Soda</szItemName>
-    <szLongItemName>Soda</szLongItemName>
-    <szItemDesc>For a mix of industrial sugar and chemicals you don't really want to know, this sure is refreshing.</szItemDesc>
-    <szBRName>Soda</szBRName>
-    <szBRDesc>Not for sale through BR.</szBRDesc>
+    <szItemName>Газировка</szItemName>
+    <szLongItemName>Газированный напиток</szLongItemName>
+    <szItemDesc>Для смеси из промышленного сахара и химикатов, о составе которых лучше тебе не задумываться, данный напиток неплохо так освежает .</szItemDesc>
+    <szBRName>Шипучка питьевая</szBRName>
+    <szBRDesc>Не продается у Бобби Рэя.</szBRDesc>
   </ITEM>
   <ITEM>
     <uiIndex>1741</uiIndex>
-    <szItemName>Beartrap</szItemName>
-    <szLongItemName>Beartrap</szLongItemName>
-    <szItemDesc>Anyone careless enough to step into this will have to stay put for a while.</szItemDesc>
-    <szBRName>Beartrap</szBRName>
-    <szBRDesc>Recommended by ACME.</szBRDesc>
-  </ITEM>
+    <szItemName>Капкан</szItemName>
+    <szLongItemName>Капкан медвежий</szLongItemName>
+    <szItemDesc>Любой неосторожный шаг в этот капкан заставит бедолагу задержаться на месте и начать переживать.</szItemDesc>
+    <szBRName>Медвежий капкан</szBRName>
+    <szBRDesc>Рекомендовано ACME.</szBRDesc>
+    </ITEM>
+	<ITEM>
+		<uiIndex>1742</uiIndex>
+		<szItemName>Деревянный щит</szItemName>
+		<szLongItemName>Деревянный щит</szLongItemName>
+    <szItemDesc>Шит сделали из наспех прибитых друг к другу деревяшек. Особой защиты ждать не следует, но это лучше чем ничего.</szItemDesc>
+		<szBRName>Щит деревянный</szBRName>
+		<szBRDesc>Не продается у Бобби Рэя.</szBRDesc>
+		<usItemClass>268435456</usItemClass>
+		<nasLayoutClass>1</nasLayoutClass>
+		<ubGraphicType>2</ubGraphicType>
+		<ubGraphicNum>239</ubGraphicNum>
+		<ubWeight>25</ubWeight>
+		<ubPerPocket>1</ubPerPocket>
+		<ItemSize>34</ItemSize>
+		<usPrice>50</usPrice>
+		<ubCoolness>1</ubCoolness>
+		<buddyitem>1724</buddyitem>
+		<usRiotShieldStrength>10</usRiotShieldStrength>
+		<usRiotShieldGraphic>1</usRiotShieldGraphic>
+		<Damageable>1</Damageable>
+		<TwoHanded>1</TwoHanded>
+		<STAND_MODIFIERS />
+		<CROUCH_MODIFIERS />
+		<PRONE_MODIFIERS />
+	</ITEM>
+	<ITEM>
+		<uiIndex>1743</uiIndex>
+		<szItemName>Щит Омоновский</szItemName>
+		<szLongItemName>Омоновский щит для подавления беспорядков</szLongItemName>
+		<szItemDesc>Данный щит защитит от огня из стрелкового оружия, но ограничит подвижность. Специальная выемка позволяет использовать пистолет.</szItemDesc>
+		<szBRName>Щит Омона</szBRName>
+		<szBRDesc>Часть нашей линейки товаров 'Агенты (Омоновского) Щ.И.Т.А'.</szBRDesc>
+		<usItemClass>268435456</usItemClass>
+		<nasLayoutClass>1</nasLayoutClass>
+		<ubGraphicType>1</ubGraphicType>
+		<ubGraphicNum>902</ubGraphicNum>
+		<ubWeight>25</ubWeight>
+		<ubPerPocket>1</ubPerPocket>
+		<ItemSize>34</ItemSize>
+		<usPrice>200</usPrice>
+		<ubCoolness>2</ubCoolness>
+		<bRepairEase>-1</bRepairEase>
+		<BR_NewInventory>4</BR_NewInventory>
+		<BR_UsedInventory>1</BR_UsedInventory>
+		<usRiotShieldStrength>25</usRiotShieldStrength>
+		<usRiotShieldGraphic>2</usRiotShieldGraphic>
+		<Damageable>1</Damageable>
+		<Repairable>1</Repairable>
+		<TwoHanded>1</TwoHanded>
+		<STAND_MODIFIERS />
+		<CROUCH_MODIFIERS />
+		<PRONE_MODIFIERS />
+	</ITEM>
+	<ITEM>
+		<uiIndex>1744</uiIndex>
+    <szItemName>Баллистический Щит</szItemName>
+		<szLongItemName>Щит тактический противострелковый</szLongItemName>
+    <szItemDesc>Данный щит защитит от огня из стрелкового оружия. Несмотря на пониженную мобильность, конструкция позволяет пользоваться пистолетом.</szItemDesc>
+		<szBRName>Щит Баллистический</szBRName>
+		<szBRDesc>Подобные щиты используются спецподразделениями и военными для защиты от стрелкового оружия. Они обеспечивают превосходную защиту практически от любого огнестрела, за исключением самых тяжелых образцов. Приобретайте уже сегодня!</szBRDesc>
+		<usItemClass>268435456</usItemClass>
+		<nasLayoutClass>1</nasLayoutClass>
+		<ubGraphicType>1</ubGraphicType>
+		<ubGraphicNum>901</ubGraphicNum>
+		<ubWeight>102</ubWeight>
+		<ubPerPocket>1</ubPerPocket>
+		<ItemSize>34</ItemSize>
+		<usPrice>2700</usPrice>
+		<ubCoolness>6</ubCoolness>
+		<bRepairEase>-3</bRepairEase>
+		<BR_NewInventory>4</BR_NewInventory>
+		<BR_UsedInventory>1</BR_UsedInventory>
+		<usRiotShieldStrength>52</usRiotShieldStrength>
+		<Damageable>1</Damageable>
+		<Repairable>1</Repairable>
+		<Metal>1</Metal>
+		<TwoHanded>1</TwoHanded>
+		<STAND_MODIFIERS />
+		<CROUCH_MODIFIERS />
+		<PRONE_MODIFIERS />
+	</ITEM>
+	<ITEM>
+		<uiIndex>1745</uiIndex>
+		<szItemName>Складной приклад (сложенный)</szItemName><!-- pairs with item 1008 -->
+		<szLongItemName>Приклад складной (в сложенном состоянии)</szLongItemName>
+    <szItemDesc>Этот новый приклад позволит вам быстрее вскидывать оружие, но немного ухудшит точность стрельбы.</szItemDesc>
+		<szBRName>Не продается</szBRName>
+    <szBRDesc>Бери ствол на изготовку быстрее противника благодаря этому новому прикладу. Подходит для большинства видов огнестрельного оружия с фиксированный прикладом.</szBRDesc>
+		<usItemClass>268435456</usItemClass>
+		<AttachmentClass>32</AttachmentClass>
+		<nasAttachmentClass>32</nasAttachmentClass>	
+		<ubGraphicType>1</ubGraphicType>
+		<ubGraphicNum>915</ubGraphicNum>
+		<ubWeight>3</ubWeight>
+		<ubPerPocket>2</ubPerPocket>
+		<ItemSize>25</ItemSize>
+		<ItemSizeBonus>-1</ItemSizeBonus>
+		<usPrice>400</usPrice>
+		<ubCoolness>5</ubCoolness>
+		<bRepairEase>3</bRepairEase>
+		<usOverheatingCooldownFactor>100</usOverheatingCooldownFactor>
+		<ToHitBonus>-5</ToHitBonus>
+		<PercentReadyTimeAPReduction>33</PercentReadyTimeAPReduction>
+		<Damageable>1</Damageable>
+		<Repairable>1</Repairable>
+		<Metal>1</Metal>
+		<Sinks>1</Sinks>
+		<NotInEditor>1</NotInEditor>		
+		<NotBuyable>1</NotBuyable>
+		<Attachment>1</Attachment>
+		<BigGunList>1</BigGunList>
+		<STAND_MODIFIERS>
+			<PercentMaxCounterForce>-20</PercentMaxCounterForce>
+			<PercentCounterForceAccuracy>-20</PercentCounterForceAccuracy>
+			<AimLevels>1</AimLevels>
+		</STAND_MODIFIERS>
+		<CROUCH_MODIFIERS />
+		<PRONE_MODIFIERS />
+	</ITEM>
+	<ITEM>
+		<uiIndex>1746</uiIndex>
+		<szItemName>Складной приклад</szItemName><!-- pairs with item 1747 -->
+    <szLongItemName>Приклад складной</szLongItemName>
+    <szItemDesc>Этот новый приклад позволит быстрее взять оружие на изготовку, но немного снизит точность стрельбы. Встроенный вариант.</szItemDesc>
+		<szBRName>Не продается</szBRName>
+		<szBRDesc>Встроенная версия.</szBRDesc>
+		<usItemClass>268435456</usItemClass>
+		<AttachmentClass>32</AttachmentClass>
+		<nasAttachmentClass>32</nasAttachmentClass>		
+		<ubGraphicType>1</ubGraphicType>
+		<ubGraphicNum>234</ubGraphicNum>
+		<ubWeight>3</ubWeight>
+		<ubPerPocket>2</ubPerPocket>
+		<ItemSize>25</ItemSize>
+		<usPrice>400</usPrice>
+		<ubCoolness>5</ubCoolness>
+		<bRepairEase>3</bRepairEase>
+		<Inseparable>2</Inseparable>
+		<usOverheatingCooldownFactor>100</usOverheatingCooldownFactor>
+		<ToHitBonus>-1</ToHitBonus>
+		<Damageable>1</Damageable>
+		<Repairable>1</Repairable>
+		<Metal>1</Metal>
+		<Sinks>1</Sinks>
+		<NotInEditor>1</NotInEditor>		
+		<NotBuyable>1</NotBuyable>
+		<Attachment>1</Attachment>
+		<BigGunList>1</BigGunList>
+		<STAND_MODIFIERS />
+		<CROUCH_MODIFIERS />
+		<PRONE_MODIFIERS />
+	</ITEM>
+	<ITEM>
+		<uiIndex>1747</uiIndex>
+		<szItemName>Складной приклад (сложенный)</szItemName><!-- pairs with item 1746 -->
+		<szLongItemName>Приклад складной (в сложенном состоянии)</szLongItemName>
+    <szItemDesc>Этот новый приклад позволит вам быстрее вскидывать оружие, но немного ухудшит точность стрельбы. Встроенный вариант приклада.</szItemDesc>
+		<szBRName>Не продается</szBRName>
+		<szBRDesc>Встроенная версия.</szBRDesc>
+		<usItemClass>268435456</usItemClass>
+		<AttachmentClass>32</AttachmentClass>
+		<nasAttachmentClass>32</nasAttachmentClass>		
+		<ubGraphicType>1</ubGraphicType>
+		<ubGraphicNum>915</ubGraphicNum>
+		<ubWeight>3</ubWeight>
+		<ubPerPocket>2</ubPerPocket>
+		<ItemSize>25</ItemSize>
+		<ItemSizeBonus>-1</ItemSizeBonus>
+		<usPrice>400</usPrice>
+		<ubCoolness>5</ubCoolness>
+		<bRepairEase>3</bRepairEase>
+		<Inseparable>2</Inseparable>
+		<usOverheatingCooldownFactor>100</usOverheatingCooldownFactor>
+		<ToHitBonus>-5</ToHitBonus>
+		<PercentReadyTimeAPReduction>33</PercentReadyTimeAPReduction>
+		<Damageable>1</Damageable>
+		<Repairable>1</Repairable>
+		<Metal>1</Metal>
+		<Sinks>1</Sinks>
+		<NotBuyable>1</NotBuyable>
+		<NotInEditor>1</NotInEditor>		
+		<Attachment>1</Attachment>
+		<BigGunList>1</BigGunList>
+		<STAND_MODIFIERS>
+			<PercentMaxCounterForce>-20</PercentMaxCounterForce>
+			<PercentCounterForceAccuracy>-20</PercentCounterForceAccuracy>
+			<AimLevels>1</AimLevels>
+		</STAND_MODIFIERS>
+		<CROUCH_MODIFIERS />
+		<PRONE_MODIFIERS />
+	</ITEM>
+	<ITEM>
+		<uiIndex>1748</uiIndex>
+		<szItemName>Выдвижной приклад (сложенный)</szItemName><!-- pairs with item 1009 -->
+    <szLongItemName>Приклад выдвижной (уже в сложенном состоянии)</szLongItemName>
+    <szItemDesc>Этот новый приклад позволит быстрее взять оружие на изготовку, но немного снизит точность стрельбы. Встроенный вариант.</szItemDesc>
+		<szBRName>Не продается</szBRName>
+    <szBRDesc>Бери ствол на изготовку быстрее противника благодаря этому новому прикладу. Подходит для большинства видов огнестрельного оружия с фиксированный прикладом.</szBRDesc>
+		<usItemClass>268435456</usItemClass>
+		<AttachmentClass>32</AttachmentClass>
+		<nasAttachmentClass>32</nasAttachmentClass>	
+		<ubGraphicType>1</ubGraphicType>
+		<ubGraphicNum>917</ubGraphicNum>
+		<ubWeight>2</ubWeight>
+		<ubPerPocket>2</ubPerPocket>
+		<ItemSize>22</ItemSize>
+		<ItemSizeBonus>-1</ItemSizeBonus>
+		<usPrice>400</usPrice>
+		<ubCoolness>5</ubCoolness>
+		<bRepairEase>3</bRepairEase>
+		<usOverheatingCooldownFactor>100</usOverheatingCooldownFactor>
+		<ToHitBonus>-5</ToHitBonus>
+		<PercentReadyTimeAPReduction>33</PercentReadyTimeAPReduction>
+		<Damageable>1</Damageable>
+		<Repairable>1</Repairable>
+		<Metal>1</Metal>
+		<Sinks>1</Sinks>
+		<NotBuyable>1</NotBuyable>
+		<NotInEditor>1</NotInEditor>		
+		<Attachment>1</Attachment>
+		<BigGunList>1</BigGunList>
+		<STAND_MODIFIERS>
+			<PercentMaxCounterForce>-20</PercentMaxCounterForce>
+			<PercentCounterForceAccuracy>-20</PercentCounterForceAccuracy>
+			<AimLevels>1</AimLevels>
+		</STAND_MODIFIERS>
+		<CROUCH_MODIFIERS />
+		<PRONE_MODIFIERS />
+	</ITEM>
+	<ITEM>
+		<uiIndex>1749</uiIndex>
+		<szItemName>Выдвижной приклад</szItemName><!-- pairs with item 1750 -->
+    <szLongItemName>Приклад выдвижной</szLongItemName>
+    <szItemDesc>Этот новый приклад позволит быстрее взять оружие на изготовку, но немного снизит точность стрельбы. Встроенный вариант.</szItemDesc>
+		<szBRName>Не продается</szBRName>
+		<szBRDesc>Встроенная версия.</szBRDesc>
+		<usItemClass>268435456</usItemClass>
+		<AttachmentClass>32</AttachmentClass>
+		<nasAttachmentClass>32</nasAttachmentClass>		
+		<ubGraphicType>1</ubGraphicType>
+		<ubGraphicNum>916</ubGraphicNum>
+		<ubWeight>2</ubWeight>
+		<ubPerPocket>2</ubPerPocket>
+		<ItemSize>22</ItemSize>
+		<usPrice>400</usPrice>
+		<ubCoolness>5</ubCoolness>
+		<bRepairEase>3</bRepairEase>
+		<Inseparable>2</Inseparable>
+		<usOverheatingCooldownFactor>100</usOverheatingCooldownFactor>
+		<ToHitBonus>-1</ToHitBonus>
+		<Damageable>1</Damageable>
+		<Repairable>1</Repairable>
+		<Metal>1</Metal>
+		<Sinks>1</Sinks>
+		<NotBuyable>1</NotBuyable>
+		<NotInEditor>1</NotInEditor>		
+		<Attachment>1</Attachment>
+		<BigGunList>1</BigGunList>
+		<STAND_MODIFIERS />
+		<CROUCH_MODIFIERS />
+		<PRONE_MODIFIERS />
+	</ITEM>
+	<ITEM>
+		<uiIndex>1750</uiIndex>
+		<szItemName>Выдвижной приклад (сложенный)</szItemName><!-- pairs with item 1749 -->
+    <szLongItemName>Выдвижной приклад (сложенный)</szLongItemName>
+    <szItemDesc>Этот новый приклад позволит быстрее взять оружие на изготовку, но немного снизит точность стрельбы. Встроенный вариант.</szItemDesc>
+		<szBRName>Не продается</szBRName>
+		<szBRDesc>Встроенная версия.</szBRDesc>
+		<usItemClass>268435456</usItemClass>
+		<AttachmentClass>32</AttachmentClass>
+		<nasAttachmentClass>32</nasAttachmentClass>			
+		<ubGraphicType>1</ubGraphicType>
+		<ubGraphicNum>917</ubGraphicNum>
+		<ubWeight>2</ubWeight>
+		<ubPerPocket>2</ubPerPocket>
+		<ItemSize>22</ItemSize>
+		<ItemSizeBonus>-1</ItemSizeBonus>
+		<usPrice>400</usPrice>
+		<ubCoolness>5</ubCoolness>
+		<bRepairEase>3</bRepairEase>
+		<Inseparable>2</Inseparable>
+		<usOverheatingCooldownFactor>100</usOverheatingCooldownFactor>
+		<ToHitBonus>-5</ToHitBonus>
+		<PercentReadyTimeAPReduction>33</PercentReadyTimeAPReduction>
+		<Damageable>1</Damageable>
+		<Repairable>1</Repairable>
+		<Metal>1</Metal>
+		<Sinks>1</Sinks>
+		<NotBuyable>1</NotBuyable>
+		<NotInEditor>1</NotInEditor>		
+		<Attachment>1</Attachment>
+		<BigGunList>1</BigGunList>
+		<STAND_MODIFIERS>
+			<PercentMaxCounterForce>-20</PercentMaxCounterForce>
+			<PercentCounterForceAccuracy>-20</PercentCounterForceAccuracy>
+			<AimLevels>1</AimLevels>
+		</STAND_MODIFIERS>
+		<CROUCH_MODIFIERS />
+		<PRONE_MODIFIERS />
+	</ITEM>
+	<ITEM>
+		<uiIndex>1751</uiIndex>
+		<szItemName>Камера</szItemName>
+    <szLongItemName>Камера</szLongItemName>
+    <szItemDesc>Снимай самые яркие моменты своего отпуска на эту камеру. Да и вообще, можешь снимать на нее любые свои похождения.</szItemDesc>
+    <szBRName>Camera</szBRName>
+    <szBRDesc>Используйте эту простую в использовании камеру, чтобы снимать свои проделки и военные преступления, которые вы совершите во время отпуска или службы.</szBRDesc>
+		<usItemClass>268435456</usItemClass>
+		<nasLayoutClass>1</nasLayoutClass>
+		<ubGraphicType>1</ubGraphicType>
+		<ubGraphicNum>903</ubGraphicNum>
+		<ubWeight>8</ubWeight>
+		<ubPerPocket>4</ubPerPocket>
+		<ItemSize>16</ItemSize>
+		<usPrice>200</usPrice>
+		<ubCoolness>2</ubCoolness>
+		<BR_NewInventory>3</BR_NewInventory>
+		<usOverheatingCooldownFactor>100</usOverheatingCooldownFactor>
+		<Camera>1</Camera>
+		<Damageable>1</Damageable>
+		<Repairable>1</Repairable>
+		<Metal>1</Metal>
+		<Sinks>1</Sinks>
+		<Electronic>1</Electronic>
+		<STAND_MODIFIERS />
+		<CROUCH_MODIFIERS />
+		<PRONE_MODIFIERS />
+	</ITEM>
+	<ITEM>
+		<uiIndex>1752</uiIndex>
+    <szItemName>Обезболивающее</szItemName>
+    <szLongItemName>Обезболивающее лекарство</szLongItemName>
+		<szItemDesc>Эти мелкие таблетки облегчат болевой синдром, но они не заменят настоящего похода к врачу...</szItemDesc>
+		<szBRName>Таблекти обезболивающие</szBRName>
+		<szBRDesc>Флакон сильнодействующих обезболивающих таблеток теперь со скидкой! Предупреждение: не употреблять без предварительной консультации с врачом.</szBRDesc>
+		<usItemClass>268435456</usItemClass>
+		<nasLayoutClass>1</nasLayoutClass>
+		<ubGraphicType>2</ubGraphicType>
+		<ubGraphicNum>122</ubGraphicNum>
+		<ubWeight>1</ubWeight>
+		<ubPerPocket>8</ubPerPocket>
+		<ItemSize>10</ItemSize>
+		<usPrice>400</usPrice>
+		<ubCoolness>4</ubCoolness>
+		<BR_NewInventory>3</BR_NewInventory>
+        <DiseaseSystemExclusive>1</DiseaseSystemExclusive>		
+		<DrugType>19</DrugType>
+		<usPortionSize>5</usPortionSize>
+		<Medical>1</Medical>
+		<STAND_MODIFIERS />
+		<CROUCH_MODIFIERS />
+		<PRONE_MODIFIERS />
+	</ITEM>
+	<ITEM>
+		<uiIndex>1753</uiIndex>
+		<szItemName>Бинты</szItemName>
+		<szLongItemName>Грязные Бинты</szLongItemName>
+    <szItemDesc>Эти самопальные бинты сделаны из грязного тряпья. Помогут замедлить кровотечение, но не соответствуют санитарным нормам...</szItemDesc>
+		<szBRName>Грязные Бинты</szBRName>
+		<szBRDesc>Не продаются y Бобби Рея.</szBRDesc>
+		<usItemClass>4096</usItemClass>
+		<nasLayoutClass>1</nasLayoutClass>
+		<ubCursor>5</ubCursor>
+		<ubGraphicType>1</ubGraphicType>
+		<ubGraphicNum>905</ubGraphicNum>
+		<ubWeight>2</ubWeight>
+		<ubPerPocket>4</ubPerPocket>
+		<ItemSize>18</ItemSize>
+		<usPrice>3</usPrice>
+		<ubCoolness>1</ubCoolness>
+		<DrugType>20</DrugType>
+		<usOverheatingCooldownFactor>100</usOverheatingCooldownFactor>
+		<PercentStatusDrainReduction>-300</PercentStatusDrainReduction>
+		<Damageable>1</Damageable>
+		<WaterDamages>1</WaterDamages>
+		<ShowStatus>1</ShowStatus>
+		<Attachment>1</Attachment>
+		<FirstAidKit>1</FirstAidKit>
+		<Medical>1</Medical>
+		<STAND_MODIFIERS />
+		<CROUCH_MODIFIERS />
+		<PRONE_MODIFIERS />
+	</ITEM>
+	<ITEM>
+		<uiIndex>1754</uiIndex>
+    <szItemName>Бинты</szItemName>
+		<szLongItemName>Самопальные бинты</szLongItemName>
+    <szItemDesc>Эти самопальные бинты сделаны из тряпья. Помогут замедлить кровотечение, но не стоит рассчитывать на чудеса...</szItemDesc>
+		<szBRName>Самопальные бинты</szBRName>
+		<szBRDesc>Не продаются у Бобби Рея.</szBRDesc>
+		<usItemClass>4096</usItemClass>
+		<nasLayoutClass>1</nasLayoutClass>
+		<ubCursor>5</ubCursor>
+		<ubGraphicType>1</ubGraphicType>
+		<ubGraphicNum>906</ubGraphicNum>
+		<ubWeight>2</ubWeight>
+		<ubPerPocket>4</ubPerPocket>
+		<ItemSize>18</ItemSize>
+		<usPrice>5</usPrice>
+		<ubCoolness>1</ubCoolness>
+		<usOverheatingCooldownFactor>100</usOverheatingCooldownFactor>
+		<PercentStatusDrainReduction>-300</PercentStatusDrainReduction>
+		<TransportGroupMaxProgress>100</TransportGroupMaxProgress>
+		<Damageable>1</Damageable>
+		<WaterDamages>1</WaterDamages>
+		<ShowStatus>1</ShowStatus>
+		<Attachment>1</Attachment>
+		<FirstAidKit>1</FirstAidKit>
+		<Medical>1</Medical>
+		<STAND_MODIFIERS />
+		<CROUCH_MODIFIERS />
+		<PRONE_MODIFIERS />
+	</ITEM>
+	<ITEM>
+		<uiIndex>1755</uiIndex>
+		<szItemName>Molotov light Internal</szItemName>
+		<szLongItemName>Molotov light Internal</szLongItemName>
+		<szItemDesc>INTERNAL ITEM, DO NOT USE!!!</szItemDesc>
+		<szBRName>Flare Internal</szBRName>
+		<usItemClass>256</usItemClass>
+		<nasLayoutClass>1</nasLayoutClass>
+		<ubClassIndex>104</ubClassIndex>
+		<ubCursor>6</ubCursor>
+		<ubGraphicType>2</ubGraphicType>
+		<ubGraphicNum>71</ubGraphicNum>
+		<ubWeight>2</ubWeight>
+		<ubPerPocket>4</ubPerPocket>
+		<ItemSize>20</ItemSize>
+		<usPrice>50</usPrice>
+		<ubCoolness>2</ubCoolness>
+		<usOverheatingCooldownFactor>100</usOverheatingCooldownFactor>
+		<NotBuyable>1</NotBuyable>
+		<Flare>1</Flare>
+		<STAND_MODIFIERS />
+		<CROUCH_MODIFIERS />
+		<PRONE_MODIFIERS />
+	</ITEM>
+	<ITEM>
+		<uiIndex>1756</uiIndex>
+		<szItemName>Пустой пакет для крови</szItemName>
+		<szLongItemName>Пакет для крови без содержимого</szLongItemName>
+		<szItemDesc>Этот пакет для крови можно заполнить кровью донора (будем надеяться, последний дал на то согласие).</szItemDesc>
+		<szBRName>Пакет для крови</szBRName>
+		<szBRDesc>Обычный пакет для крови, используемый для хранения крови в медицинских целях.</szBRDesc>
+		<usItemClass>268435456</usItemClass>
+		<nasLayoutClass>1</nasLayoutClass>
+		<ubGraphicType>1</ubGraphicType>
+		<ubGraphicNum>908</ubGraphicNum>
+		<ubWeight>1</ubWeight>
+		<ubPerPocket>4</ubPerPocket>
+		<ItemSize>16</ItemSize>
+		<usPrice>4</usPrice>
+		<ubCoolness>1</ubCoolness>
+		<BR_NewInventory>6</BR_NewInventory>
+		<usOverheatingCooldownFactor>100</usOverheatingCooldownFactor>
+		<TransportGroupMaxProgress>100</TransportGroupMaxProgress>
+		<EmptyBloodbag>1</EmptyBloodbag>
+		<Medical>1</Medical>
+		<STAND_MODIFIERS />
+		<CROUCH_MODIFIERS />
+		<PRONE_MODIFIERS />
+	</ITEM>
+	<ITEM>
+		<uiIndex>1757</uiIndex>
+		<szItemName>Пакет с кровью</szItemName>
+		<szLongItemName>Пакет для крови заполненный</szLongItemName>
+		<szItemDesc>Этот пакет со свежей кровью от донора можно использовать чтобы хирургическая операция прошла успешнее.</szItemDesc>
+		<szBRName>Пакет с кровью</szBRName>
+		<szBRDesc>Не продается у Бобби Рея.</szBRDesc>
+		<usItemClass>268435456</usItemClass>
+		<nasLayoutClass>1</nasLayoutClass>
+		<ubCursor>5</ubCursor>
+		<ubGraphicType>1</ubGraphicType>
+		<ubGraphicNum>907</ubGraphicNum>
+		<ubWeight>6</ubWeight>
+		<ubPerPocket>2</ubPerPocket>
+		<ItemSize>18</ItemSize>
+		<usPrice>25</usPrice>
+		<ubCoolness>1</ubCoolness>
+		<usOverheatingCooldownFactor>100</usOverheatingCooldownFactor>
+		<TransportGroupMaxProgress>100</TransportGroupMaxProgress>
+		<Bloodbag>1</Bloodbag>
+		<Medical>1</Medical>
+		<STAND_MODIFIERS />
+		<CROUCH_MODIFIERS />
+		<PRONE_MODIFIERS />
+	</ITEM>
+	<ITEM>
+		<uiIndex>1758</uiIndex>
+		<szItemName>Splint</szItemName>
+		<szLongItemName>Medical splint</szLongItemName>
+		<szItemDesc>This splint can be used to stabilize strained extremities, which can expedite the healing process.</szItemDesc>
+		<szBRName>Medical splint</szBRName>
+		<szBRDesc>This universal medical splint fits any arm and leg, and will help you heal that much faster.</szBRDesc>
+		<usItemClass>268435456</usItemClass>
+		<nasLayoutClass>1</nasLayoutClass>
+		<ubGraphicType>1</ubGraphicType>
+		<ubGraphicNum>611</ubGraphicNum>
+		<ubWeight>6</ubWeight>
+		<ubPerPocket>4</ubPerPocket>
+		<ItemSize>16</ItemSize>
+		<usPrice>80</usPrice>
+		<ubCoolness>2</ubCoolness>
+		<BR_NewInventory>6</BR_NewInventory>
+		<usOverheatingCooldownFactor>100</usOverheatingCooldownFactor>
+		<MedicalSplint>1</MedicalSplint>
+		<Medical>1</Medical>
+		<DiseaseSystemExclusive>1</DiseaseSystemExclusive>
+		<STAND_MODIFIERS />
+		<CROUCH_MODIFIERS />
+		<PRONE_MODIFIERS />
+	</ITEM>
+	<ITEM>
+		<uiIndex>1759</uiIndex>
+		<szItemName>White smoke explosion</szItemName>
+		<szLongItemName>White smoke explosion</szLongItemName>
+		<szItemDesc>INTERNAL ITEM, DO NOT USE!!!</szItemDesc>
+		<szBRName>White smoke explosion</szBRName>
+		<usItemClass>512</usItemClass>
+		<nasLayoutClass>1</nasLayoutClass>
+		<ubClassIndex>105</ubClassIndex>
+		<ubCursor>18</ubCursor>
+		<ubGraphicType>1</ubGraphicType>
+		<ubGraphicNum>49</ubGraphicNum>
+		<ubWeight>6</ubWeight>
+		<ubPerPocket>4</ubPerPocket>
+		<ItemSize>14</ItemSize>
+		<STAND_MODIFIERS />
+		<CROUCH_MODIFIERS />
+		<PRONE_MODIFIERS />
+	</ITEM>
+	<ITEM>
+		<uiIndex>1760</uiIndex>
+		<szItemName>Мини-огнетушитель</szItemName>
+		<szLongItemName>Мелкий баллон для огнетушения</szLongItemName>
+		<szItemDesc>Баллон малого объема для тушения огня.</szItemDesc>
+		<szBRName>Мини-огнетушитель</szBRName>
+		<szBRDesc>Не продается через магазин Бобби Рея.</szBRDesc>
+		<usItemClass>1024</usItemClass>
+		<nasLayoutClass>1</nasLayoutClass>
+		<ubClassIndex>612</ubClassIndex>
+		<ubGraphicType>2</ubGraphicType>
+		<ubGraphicNum>243</ubGraphicNum>
+		<ubWeight>30</ubWeight>
+		<ItemSize>25</ItemSize>
+		<usPrice>30</usPrice>
+		<ubCoolness>1</ubCoolness>
+		<usOverheatingCooldownFactor>100</usOverheatingCooldownFactor>
+		<Damageable>1</Damageable>
+		<Repairable>1</Repairable>
+		<Metal>1</Metal>
+		<Sinks>1</Sinks>
+		<GLGrenade>1</GLGrenade>
+		<STAND_MODIFIERS />
+		<CROUCH_MODIFIERS />
+		<PRONE_MODIFIERS />
+	</ITEM>
+	<ITEM>
+		<uiIndex>1761</uiIndex>
+		<szItemName>Огнетушитель</szItemName>
+		<szLongItemName>Огнетушитель</szLongItemName>
+    <szItemDesc>В реальном бою явно не окажется настолько полезным, как ты мог себе вообразить. Но к твоим фантазиям мы относимся с пониманимем.</szItemDesc>
+		<szBRName>Огнетушитель</szBRName>
+		<szBRDesc>Огнетушитель обыкновенный. Вспоминай свои обязательные курсы по технике безопасности от отдела кадров.</szBRDesc>
+		<usItemClass>2</usItemClass>
+		<nasLayoutClass>1</nasLayoutClass>
+		<ubClassIndex>1761</ubClassIndex>
+		<ubCursor>20</ubCursor>
+		<ubGraphicNum>373</ubGraphicNum>
+		<ubWeight>5</ubWeight>
+		<ItemSize>7</ItemSize>
+		<usPrice>50</usPrice>
+		<ubCoolness>1</ubCoolness>
+		<bRepairEase>2</bRepairEase>
+		<BR_NewInventory>4</BR_NewInventory>
+		<BR_ROF>12</BR_ROF>
+		<usOverheatingCooldownFactor>100</usOverheatingCooldownFactor>
+		<DirtIncreaseFactor>20</DirtIncreaseFactor>
+		<DamageChance>10</DamageChance>
+		<Damageable>1</Damageable>
+		<Repairable>1</Repairable>
+		<Metal>1</Metal>
+		<Sinks>1</Sinks>
+		<ShowStatus>1</ShowStatus>
+		<TwoHanded>1</TwoHanded>
+		<GrenadeLauncher>1</GrenadeLauncher>
+		<STAND_MODIFIERS />
+		<CROUCH_MODIFIERS />
+		<PRONE_MODIFIERS />
+	</ITEM>
+	<ITEM>
+		<uiIndex>1762</uiIndex>
+		<szItemName>PS90</szItemName>
+		<szLongItemName>FN PS90</szLongItemName>
+		<szItemDesc>Это полуавтоматическую версию знаменитого легкого карабина P90. Благодаря длинному 16-дюймовому стволу PS90 отлично подходит для того, чтобы на больших дистанциях насквозь пробивать бронежилеты.</szItemDesc>
+    <szBRName>FN PS90</szBRName>
+    <szBRDesc>Эта гражданская версия FN P90 оснащена удлиненным 16-дюймовым стволом и планкой Пикатинни, позволяющей легко устанавливать различные прицельные приспособления.</szBRDesc>
+		<usItemClass>2</usItemClass>
+		<nasLayoutClass>1</nasLayoutClass>
+		<ubClassIndex>1762</ubClassIndex>
+		<ubCursor>3</ubCursor>
+		<ubGraphicNum>374</ubGraphicNum>
+		<ubWeight>28</ubWeight>
+		<ItemSize>7</ItemSize>
+		<usPrice>3030</usPrice>
+		<ubCoolness>7</ubCoolness>
+		<bReliability>2</bReliability>
+		<bRepairEase>-4</bRepairEase>
+		<BR_NewInventory>2</BR_NewInventory>
+		<BR_UsedInventory>1</BR_UsedInventory>
+		<BR_ROF>60</BR_ROF>
+		<usOverheatingCooldownFactor>100</usOverheatingCooldownFactor>
+		<DirtIncreaseFactor>23</DirtIncreaseFactor>
+		<DamageChance>10</DamageChance>
+		<TransportGroupMinProgress>30</TransportGroupMinProgress>
+		<TransportGroupMaxProgress>60</TransportGroupMaxProgress>
+		<Damageable>1</Damageable>
+		<Repairable>1</Repairable>
+		<WaterDamages>1</WaterDamages>
+		<Metal>1</Metal>
+		<Sinks>1</Sinks>
+		<ShowStatus>1</ShowStatus>
+		<TwoHanded>1</TwoHanded>
+		<BigGunList>1</BigGunList>
+		<STAND_MODIFIERS />
+		<CROUCH_MODIFIERS />
+		<PRONE_MODIFIERS />
+	</ITEM>
+	<ITEM>
+  <uiIndex>1763</uiIndex>
+    <szItemName>Пустой чехол для СИЗ</szItemName>
+		<szLongItemName>Пустая сумка для Средств Индивидуальной Защиты</szLongItemName>
+    <szItemDesc>Сбережет средства индивидуальной защиты (СИЗ) от износа. Здесь удобно хранить маски и перчатки. Идеально подходит для длительного нахождения в условиях антисанитарии.</szItemDesc>
+		<szBRName>Пустой чехол для СИЗ</szBRName>
+    <szBRDesc>Отличное решение для хранения медицинских масок и перчаток. Сохранит ваши СИЗ в идеальном состоянии. Маска и перчатки в комплект не входят.</szBRDesc>
+		<usItemClass>268435456</usItemClass>
+		<nasLayoutClass>1</nasLayoutClass>
+		<AvailableAttachmentPoint>8</AvailableAttachmentPoint>
+		<ubGraphicType>2</ubGraphicType>
+		<ubGraphicNum>244</ubGraphicNum>
+		<ubWeight>4</ubWeight>
+		<ubPerPocket>1</ubPerPocket>
+		<ItemSize>11</ItemSize>
+		<usPrice>20</usPrice>
+		<ubCoolness>2</ubCoolness>
+		<BR_NewInventory>20</BR_NewInventory>
+		<BR_UsedInventory>3</BR_UsedInventory>
+		<Sinks>1</Sinks>
+		<ShowStatus>1</ShowStatus>
+		<Medical>1</Medical>
+		<DiseaseSystemExclusive>1</DiseaseSystemExclusive>
+		<STAND_MODIFIERS />
+		<CROUCH_MODIFIERS />
+		<PRONE_MODIFIERS />
+	</ITEM>
+	<ITEM>
+    <uiIndex>1764</uiIndex>
+    <szItemName>Чехол для СИЗ</szItemName>
+    <szLongItemName>Пустая сумка для Средств Индивидуальной Защиты</szLongItemName>
+    <szItemDesc>В этой небольшой сумке находится минимальный набор средств индивидуальной защиты (маска и перчатки), помогающий снизить риск заражения инфекциями, передающимися воздушно-капельным путем или при контакте с инфицированными людьми. Идеально подходит для прогулок по стране, охваченной эпидемией.</szItemDesc>
+		<szBRName>Чехол для СИЗ</szBRName>
+		<szBRDesc>Не продается через магазин Бобби Рея.</szBRDesc>
+		<usItemClass>268435456</usItemClass>
+		<nasLayoutClass>1</nasLayoutClass>
+		<ubGraphicType>2</ubGraphicType>
+		<ubGraphicNum>245</ubGraphicNum>
+		<ubWeight>5</ubWeight>
+		<ubPerPocket>1</ubPerPocket>
+		<ItemSize>11</ItemSize>
+		<usPrice>25</usPrice>
+		<ubCoolness>3</ubCoolness>
+		<DiseaseprotectionFace>1</DiseaseprotectionFace>
+		<DiseaseprotectionHand>1</DiseaseprotectionHand>
+		<Sinks>1</Sinks>
+		<ShowStatus>1</ShowStatus>
+		<Medical>1</Medical>
+		<DiseaseSystemExclusive>1</DiseaseSystemExclusive>
+		<STAND_MODIFIERS />
+		<CROUCH_MODIFIERS />
+		<PRONE_MODIFIERS />
+	</ITEM>
+	<ITEM>
+		<uiIndex>1765</uiIndex>
+    <szItemName>Балаклава</szItemName>
+    <szLongItemName>Балаклава</szLongItemName>
+    <szItemDesc>Эта элегантная чёрная балаклава поможет скрыть вашу личность и внушить страх врагам.</szItemDesc>
+		<szBRName>Балаклава</szBRName>
+		<szBRDesc>Эта тактическая балаклава пользуется неизменной популярностью у бойцов спецподразделений и групп быстрого реагирования по всему свету. Придай себе вид настоящего профессионала. Купи прямо сейчас!</szBRDesc>
+		<usItemClass>2048</usItemClass>
+		<nasAttachmentClass>1</nasAttachmentClass>
+		<nasLayoutClass>1</nasLayoutClass>
+		<ubClassIndex>199</ubClassIndex>
+		<ubGraphicType>1</ubGraphicType>
+		<ubGraphicNum>909</ubGraphicNum>
+		<ubWeight>1</ubWeight>
+		<ubPerPocket>1</ubPerPocket>
+		<ItemSize>15</ItemSize>
+		<usPrice>15</usPrice>
+		<ubCoolness>3</ubCoolness>
+		<BR_NewInventory>5</BR_NewInventory>
+		<BR_UsedInventory>1</BR_UsedInventory>
+		<usOverheatingCooldownFactor>100</usOverheatingCooldownFactor>
+		<Damageable>1</Damageable>
+		<Repairable>1</Repairable>
+		<Sinks>1</Sinks>
+		<ShowStatus>1</ShowStatus>
+		<Attachment>1</Attachment>
+		<BigGunList>1</BigGunList>
+		<STAND_MODIFIERS />
+		<CROUCH_MODIFIERS />
+		<PRONE_MODIFIERS />
+	</ITEM>
+	<ITEM>
+		<uiIndex>1766</uiIndex>
+		<szItemName>Брюки тактические (лес)</szItemName>
+		<szLongItemName>Брюки тактические лесного окраса</szLongItemName>
+		<szItemDesc>Эти тактические полевые брюки в лесной камуфляжной расцветке защитят ноги от мелких ушибов и порезов. Можно носить под разными элементами защиты конечностей.</szItemDesc>
+    <szBRName>Брюки тактические (лес)</szBRName>
+    <szBRDesc>Полевые брюки тактические, доступны в различных типах камуфляжа - "лесной" и "джунгли". Скидка 30% — только в течение ограниченного времени!</szBRDesc>
+		<usItemClass>2048</usItemClass>
+		<nasAttachmentClass>1</nasAttachmentClass>
+		<nasLayoutClass>1</nasLayoutClass>
+		<ubClassIndex>200</ubClassIndex>
+		<ubGraphicType>1</ubGraphicType>
+		<ubGraphicNum>910</ubGraphicNum>
+		<ubWeight>6</ubWeight>
+		<ubPerPocket>1</ubPerPocket>
+		<ItemSize>23</ItemSize>
+		<usPrice>130</usPrice>
+		<ubCoolness>3</ubCoolness>
+		<BR_NewInventory>3</BR_NewInventory>
+		<BR_UsedInventory>1</BR_UsedInventory>
+		<usOverheatingCooldownFactor>100</usOverheatingCooldownFactor>
+		<CamoBonus>10</CamoBonus>
+		<DesertCamoBonus>3</DesertCamoBonus>
+		<Damageable>1</Damageable>
+		<Repairable>1</Repairable>
+		<Sinks>1</Sinks>
+		<ShowStatus>1</ShowStatus>
+		<Attachment>1</Attachment>
+		<BigGunList>1</BigGunList>
+		<STAND_MODIFIERS />
+		<CROUCH_MODIFIERS />
+		<PRONE_MODIFIERS />
+	</ITEM>
+	<ITEM>
+		<uiIndex>1767</uiIndex>
+		<szItemName>Брюки тактические (пустыня)</szItemName>
+		<szLongItemName>Брюки тактические пустынного окраса</szLongItemName>
+		<szItemDesc>Эти тактические полевые брюки в пустынной камуфляжной расцветке защитят ноги от мелких ушибов и порезов. Можно носить под разными элементами защиты конечностей.</szItemDesc>
+    <szBRName>Брюки тактические (пустыня)</szBRName>
+    <szBRDesc>Полевые брюки тактические, доступны в различных типах камуфляжа - "пустыня" и "сухостой". Скидка 30% — только в течение ограниченного времени!</szBRDesc>
+		<usItemClass>2048</usItemClass>
+		<nasAttachmentClass>1</nasAttachmentClass>
+		<nasLayoutClass>1</nasLayoutClass>
+		<ubClassIndex>200</ubClassIndex>
+		<ubGraphicType>1</ubGraphicType>
+		<ubGraphicNum>911</ubGraphicNum>
+		<ubWeight>6</ubWeight>
+		<ubPerPocket>1</ubPerPocket>
+		<ItemSize>23</ItemSize>
+		<usPrice>130</usPrice>
+		<ubCoolness>3</ubCoolness>
+		<BR_NewInventory>3</BR_NewInventory>
+		<BR_UsedInventory>1</BR_UsedInventory>
+		<usOverheatingCooldownFactor>100</usOverheatingCooldownFactor>
+		<CamoBonus>3</CamoBonus>
+		<DesertCamoBonus>10</DesertCamoBonus>
+		<Damageable>1</Damageable>
+		<Repairable>1</Repairable>
+		<Sinks>1</Sinks>
+		<ShowStatus>1</ShowStatus>
+		<Attachment>1</Attachment>
+		<BigGunList>1</BigGunList>
+		<STAND_MODIFIERS />
+		<CROUCH_MODIFIERS />
+		<PRONE_MODIFIERS />
+	</ITEM>
+	<ITEM>
+		<uiIndex>1768</uiIndex>
+		<szItemName>Брюки тактические (город)</szItemName>
+		<szLongItemName>Брюки тактические городского окраса</szLongItemName>
+		<szItemDesc>Эти тактические полевые брюки в городской камуфляжной расцветке защитят ноги от мелких ушибов и порезов. Можно носить под разными элементами защиты конечностей.</szItemDesc>
+    <szBRName>Брюки тактические (городские)</szBRName>
+    <szBRDesc>Полевые брюки тактические, доступны в различных типах камуфляжа. Скидка 30% — только в течение ограниченного времени!</szBRDesc>
+		<usItemClass>2048</usItemClass>
+		<nasAttachmentClass>1</nasAttachmentClass>
+		<nasLayoutClass>1</nasLayoutClass>
+		<ubClassIndex>200</ubClassIndex>
+		<ubGraphicType>1</ubGraphicType>
+		<ubGraphicNum>912</ubGraphicNum>
+		<ubWeight>6</ubWeight>
+		<ubPerPocket>1</ubPerPocket>
+		<ItemSize>23</ItemSize>
+		<usPrice>130</usPrice>
+		<ubCoolness>3</ubCoolness>
+		<BR_NewInventory>3</BR_NewInventory>
+		<BR_UsedInventory>1</BR_UsedInventory>
+		<usOverheatingCooldownFactor>100</usOverheatingCooldownFactor>
+		<UrbanCamoBonus>10</UrbanCamoBonus>
+		<Damageable>1</Damageable>
+		<Repairable>1</Repairable>
+		<Sinks>1</Sinks>
+		<ShowStatus>1</ShowStatus>
+		<Attachment>1</Attachment>
+		<BigGunList>1</BigGunList>
+		<STAND_MODIFIERS />
+		<CROUCH_MODIFIERS />
+		<PRONE_MODIFIERS />
+	</ITEM>
+	<ITEM>
+		<uiIndex>1769</uiIndex>
+		<szItemName>Тактическая куртка (пустыня)</szItemName>
+    <szLongItemName>Тактическая куртка пустынного окраса</szLongItemName>
+    <szItemDesc>Куртка тактическая окрашена в камуфляж пустынной расцветки. Плотно прилегает к телу, что позволяет удобно носить её под большинством бронежилетов.</szItemDesc> 
+		<szBRName>Тактическая куртка (пустыня)</szBRName>
+		<szBRDesc>Эта полевая тактическая куртка, доступна в различных вариантах камуфляжа, — отличный выбор для службы на Ближнем Востоке или в любой другой местности, где много песка.</szBRDesc>
+		<usItemClass>2048</usItemClass>
+		<nasAttachmentClass>1</nasAttachmentClass>
+		<nasLayoutClass>1</nasLayoutClass>
+		<ubClassIndex>41</ubClassIndex>
+		<ubGraphicType>1</ubGraphicType>
+		<ubGraphicNum>913</ubGraphicNum>
+		<ubWeight>8</ubWeight>
+		<ItemSize>25</ItemSize>
+		<usPrice>250</usPrice>
+		<ubCoolness>2</ubCoolness>
+		<bReliability>-1</bReliability>
+		<bRepairEase>-3</bRepairEase>
+		<BR_NewInventory>3</BR_NewInventory>
+		<BR_UsedInventory>1</BR_UsedInventory>
+		<usOverheatingCooldownFactor>100</usOverheatingCooldownFactor>
+		<CamoBonus>5</CamoBonus>
+		<DesertCamoBonus>15</DesertCamoBonus>
+		<Damageable>1</Damageable>
+		<Repairable>1</Repairable>
+		<Sinks>1</Sinks>
+		<ShowStatus>1</ShowStatus>
+		<BigGunList>1</BigGunList>
+		<ProvidesRobotCamo>1</ProvidesRobotCamo>
+		<STAND_MODIFIERS>
+		</STAND_MODIFIERS>
+		<CROUCH_MODIFIERS>
+		</CROUCH_MODIFIERS>
+		<PRONE_MODIFIERS>
+		</PRONE_MODIFIERS>
+	</ITEM>
+	<ITEM>
+		<uiIndex>1770</uiIndex>
+		<szItemName>Тактическая куртка (город)</szItemName>
+    <szLongItemName>Тактическая куртка городского окраса</szLongItemName>
+    <szItemDesc>Куртка тактическая окрашена в камуфляж городской расцветки. Плотно прилегает к телу, что позволяет удобно носить её под большинством бронежилетов.</szItemDesc> 
+		<szBRName>Тактическая куртка (городская)</szBRName>
+		<szBRDesc>Каждый уважающий себя воин должен приобрести стильную тактическую куртку с городским камуфляжем. В нашем ассортименте большой выбор разных камуфляжных оттенков для городской среды.</szBRDesc>
+		<usItemClass>2048</usItemClass>
+		<nasAttachmentClass>1</nasAttachmentClass>
+		<nasLayoutClass>1</nasLayoutClass>
+		<ubClassIndex>41</ubClassIndex>
+		<ubGraphicType>1</ubGraphicType>
+		<ubGraphicNum>914</ubGraphicNum>
+		<ubWeight>8</ubWeight>
+		<ItemSize>25</ItemSize>
+		<usPrice>250</usPrice>
+		<ubCoolness>2</ubCoolness>
+		<bReliability>-1</bReliability>
+		<bRepairEase>-3</bRepairEase>
+		<BR_NewInventory>3</BR_NewInventory>
+		<BR_UsedInventory>1</BR_UsedInventory>
+		<usOverheatingCooldownFactor>100</usOverheatingCooldownFactor>
+		<UrbanCamoBonus>15</UrbanCamoBonus>
+		<Damageable>1</Damageable>
+		<Repairable>1</Repairable>
+		<Sinks>1</Sinks>
+		<ShowStatus>1</ShowStatus>
+		<BigGunList>1</BigGunList>
+		<ProvidesRobotCamo>1</ProvidesRobotCamo>
+		<STAND_MODIFIERS>
+		</STAND_MODIFIERS>
+		<CROUCH_MODIFIERS>
+		</CROUCH_MODIFIERS>
+		<PRONE_MODIFIERS>
+		</PRONE_MODIFIERS>
+	</ITEM>
+	<ITEM>
+		<uiIndex>1771</uiIndex>
+    <szItemName>Берет</szItemName>
+		<szLongItemName>Берет зеленого цвета</szLongItemName>
+		<szItemDesc>Если ты одел этот берет зеленого цвета на голову - еще не значит, что стал членом "Зеленых Беретов", но собраться с духом явно поможет.</szItemDesc>
+		<szBRName>Зеленый берет</szBRName>
+		<szBRDesc>Стань основателем собственного отряда специального назначения купив этот берет зеленого цвета!</szBRDesc>
+		<usItemClass>2048</usItemClass>
+		<nasLayoutClass>1</nasLayoutClass>
+		<ubClassIndex>45</ubClassIndex>
+		<ubGraphicType>1</ubGraphicType>
+		<ubGraphicNum>918</ubGraphicNum>
+		<ubWeight>3</ubWeight>
+		<ubPerPocket>1</ubPerPocket>
+		<ItemSize>15</ItemSize>
+		<usPrice>30</usPrice>
+		<ubCoolness>1</ubCoolness>
+		<BR_NewInventory>5</BR_NewInventory>
+		<BR_UsedInventory>1</BR_UsedInventory>
+		<usOverheatingCooldownFactor>100</usOverheatingCooldownFactor>
+		<Damageable>1</Damageable>
+		<Repairable>1</Repairable>
+		<Sinks>1</Sinks>
+		<ShowStatus>1</ShowStatus>
+		<BigGunList>1</BigGunList>
+		<STAND_MODIFIERS />
+		<CROUCH_MODIFIERS />
+		<PRONE_MODIFIERS />
+	</ITEM>
+	<ITEM>
+		<uiIndex>1772</uiIndex>
+    <szItemName>Берет</szItemName>
+		<szLongItemName>Берет голубого цвета</szLongItemName>
+		<szItemDesc>Ты тоже можешь стать настоящим миротворцем одев на голову этот берет в расцветке формирований ООН. Ну или можешь развязать войну, смотри сам.</szItemDesc>
+		<szBRName>Голубой берет</szBRName>
+		<szBRDesc>Стань основателем собственного отряда специального назначения купив этот берет зеленого цвета!</szBRDesc>
+		<usItemClass>2048</usItemClass>
+		<nasLayoutClass>1</nasLayoutClass>
+		<ubClassIndex>45</ubClassIndex>
+		<ubGraphicType>1</ubGraphicType>
+		<ubGraphicNum>919</ubGraphicNum>
+		<ubWeight>3</ubWeight>
+		<ubPerPocket>1</ubPerPocket>
+		<ItemSize>15</ItemSize>
+		<usPrice>30</usPrice>
+		<ubCoolness>1</ubCoolness>
+		<BR_NewInventory>5</BR_NewInventory>
+		<BR_UsedInventory>1</BR_UsedInventory>
+		<usOverheatingCooldownFactor>100</usOverheatingCooldownFactor>
+		<Damageable>1</Damageable>
+		<Repairable>1</Repairable>
+		<Sinks>1</Sinks>
+		<ShowStatus>1</ShowStatus>
+		<BigGunList>1</BigGunList>
+		<STAND_MODIFIERS />
+		<CROUCH_MODIFIERS />
+		<PRONE_MODIFIERS />
+	</ITEM>
+	<ITEM>
+		<uiIndex>1773</uiIndex>
+		<szItemName>Ковбойская шляпа</szItemName>
+		<szLongItemName>Шляпа ковбойская</szLongItemName>
+		<szItemDesc>Широкополая ковбойская шляпа. Идеальный головной убор для отстрела бандитов и угонщиков скота.</szItemDesc>
+		<szBRName>Ковбойская шляпа</szBRName>
+		<szBRDesc>Почувствуй себя настоящим Клинтом Иствудом и "Крутым Уокером" в одном лице. В комплект входит репродукция значка техасского рейнджера с автографом самого Чака Норриса.</szBRDesc>
+		<usItemClass>2048</usItemClass>
+		<nasLayoutClass>1</nasLayoutClass>
+		<ubClassIndex>42</ubClassIndex>
+		<ubGraphicType>1</ubGraphicType>
+		<ubGraphicNum>920</ubGraphicNum>
+		<ubWeight>3</ubWeight>
+		<ubPerPocket>1</ubPerPocket>
+		<ItemSize>18</ItemSize>
+		<usPrice>75</usPrice>
+		<ubCoolness>6</ubCoolness>
+		<BR_NewInventory>2</BR_NewInventory>
+		<usOverheatingCooldownFactor>100</usOverheatingCooldownFactor>
+		<Damageable>1</Damageable>
+		<Repairable>1</Repairable>
+		<Sinks>1</Sinks>
+		<ShowStatus>1</ShowStatus>
+		<BigGunList>1</BigGunList>
+		<STAND_MODIFIERS />
+		<CROUCH_MODIFIERS />
+		<PRONE_MODIFIERS />
+	</ITEM>
+	<ITEM>
+		<uiIndex>1774</uiIndex>
+		<szItemName>Армейская кепка</szItemName>
+		<szLongItemName>Простая армейская кепка</szLongItemName>
+		<szItemDesc>Легкая обыкновенная кепка военнослужащего.</szItemDesc>
+		<szBRName>Кепка армейская</szBRName>
+		<szBRDesc>Практичная и удобная патрульная кепка подойдет для отдыха, так и для выездов за город в стиле «милитари». Доступна в широком ассортименте расцветок.</szBRDesc>
+		<usItemClass>2048</usItemClass>
+		<nasLayoutClass>1</nasLayoutClass>
+		<ubClassIndex>42</ubClassIndex>
+		<ubGraphicType>1</ubGraphicType>
+		<ubGraphicNum>921</ubGraphicNum>
+		<ubWeight>1</ubWeight>
+		<ubPerPocket>1</ubPerPocket>
+		<ItemSize>15</ItemSize>
+		<usPrice>15</usPrice>
+		<ubCoolness>1</ubCoolness>
+		<BR_NewInventory>5</BR_NewInventory>
+		<BR_UsedInventory>1</BR_UsedInventory>
+		<usOverheatingCooldownFactor>100</usOverheatingCooldownFactor>
+		<Damageable>1</Damageable>
+		<Repairable>1</Repairable>
+		<Sinks>1</Sinks>
+		<ShowStatus>1</ShowStatus>
+		<BigGunList>1</BigGunList>
+		<STAND_MODIFIERS />
+		<CROUCH_MODIFIERS />
+		<PRONE_MODIFIERS />
+	</ITEM>
+	<ITEM>
+		<uiIndex>1775</uiIndex>
+		<szItemName>M82A1</szItemName>
+		<szLongItemName>Barrett M82A1</szLongItemName>
+		<szItemDesc>Model 82A1 — это именно то, чего ждешь от Barrett. Надежная. Безотказная. Грамотно спроектированная.</szItemDesc>
+		<szBRName>Barrett M82A1</szBRName>
+		<szBRDesc>Model 82 — это надежная и безотказная самозарядная винтовка. Рассчитана на использование патронов .50 BMG, поэтому можно быть уверенным в ее колоссальной поражающей мощи.</szBRDesc>
+		<usItemClass>2</usItemClass>
+		<nasLayoutClass>1</nasLayoutClass>
+		<ubClassIndex>1775</ubClassIndex>
+		<ubCursor>3</ubCursor>
+		<ubGraphicNum>375</ubGraphicNum>
+		<ubWeight>148</ubWeight>
+		<ItemSize>9</ItemSize>
+		<usPrice>14249</usPrice>
+		<ubCoolness>10</ubCoolness>
+		<bReliability>2</bReliability>
+		<bRepairEase>-1</bRepairEase>
+		<BR_NewInventory>1</BR_NewInventory>
+		<BR_UsedInventory>1</BR_UsedInventory>
+		<BR_ROF>12</BR_ROF>
+		<usOverheatingCooldownFactor>100</usOverheatingCooldownFactor>
+		<DirtIncreaseFactor>50</DirtIncreaseFactor>
+		<DamageChance>8</DamageChance>
+		<TransportGroupMinProgress>70</TransportGroupMinProgress>
+		<TransportGroupMaxProgress>100</TransportGroupMaxProgress>
+		<DefaultAttachment>208</DefaultAttachment>
+		<Damageable>1</Damageable>
+		<Repairable>1</Repairable>
+		<WaterDamages>1</WaterDamages>
+		<Metal>1</Metal>
+		<Sinks>1</Sinks>
+		<ShowStatus>1</ShowStatus>
+		<TwoHanded>1</TwoHanded>
+		<Unaerodynamic>1</Unaerodynamic>
+		<STAND_MODIFIERS />
+		<CROUCH_MODIFIERS />
+		<PRONE_MODIFIERS />
+	</ITEM>
 </ITEMLIST>

@@ -90,162 +90,162 @@
 	</ATTACHMENTSLOT>
 	<ATTACHMENTSLOT>
 		<uiSlotIndex>22</uiSlotIndex>
-		<szSlotName>Rocket Launcher Slot</szSlotName>
+		<szSlotName>Слот для ракетомета</szSlotName>
 	</ATTACHMENTSLOT>
 	<ATTACHMENTSLOT>
 		<uiSlotIndex>23</uiSlotIndex>
-		<szSlotName>Rocket Launcher Slot</szSlotName>
+		<szSlotName>Слот для ракетомета</szSlotName>
 	</ATTACHMENTSLOT>
 	<ATTACHMENTSLOT>
 		<uiSlotIndex>24</uiSlotIndex>
-		<szSlotName>Rocket Launcher Slot</szSlotName>
+		<szSlotName>Слот для ракетомета</szSlotName>
 	</ATTACHMENTSLOT>
 	<ATTACHMENTSLOT>
 		<uiSlotIndex>25</uiSlotIndex>
-		<szSlotName>Rocket Launcher Slot</szSlotName>
+		<szSlotName>Слот для ракетомета</szSlotName>
 	</ATTACHMENTSLOT>
 	<ATTACHMENTSLOT>
 		<uiSlotIndex>26</uiSlotIndex>
-		<szSlotName>MOLLE Leg Upper Row 1</szSlotName>
+		<szSlotName>Крепление MOLLE для бедра 1</szSlotName>
 	</ATTACHMENTSLOT>
 	<ATTACHMENTSLOT>
 		<uiSlotIndex>27</uiSlotIndex>
-		<szSlotName>MOLLE Leg Upper Row 2</szSlotName>
+		<szSlotName>Крепление MOLLE для бедра 2</szSlotName>
 	</ATTACHMENTSLOT>
 	<ATTACHMENTSLOT>
 		<uiSlotIndex>28</uiSlotIndex>
-		<szSlotName>MOLLE Leg Lower Row 1</szSlotName>
+		<szSlotName>Крепление MOLLE для голени 1</szSlotName>
 	</ATTACHMENTSLOT>
 	<ATTACHMENTSLOT>
 		<uiSlotIndex>29</uiSlotIndex>
-		<szSlotName>MOLLE Leg Lower Row 2</szSlotName>
+		<szSlotName>Крепление MOLLE для голени 2</szSlotName>
 	</ATTACHMENTSLOT>
 	<ATTACHMENTSLOT>
 		<uiSlotIndex>30</uiSlotIndex>
-		<szSlotName>MOLLE Leg Middle Medium</szSlotName>
+		<szSlotName>Крепление MOLLE для колен Среднее</szSlotName>
 	</ATTACHMENTSLOT>
 	<ATTACHMENTSLOT>
 		<uiSlotIndex>31</uiSlotIndex>
-		<szSlotName>MOLLE Vest Upper Row 1 Small</szSlotName>
+		<szSlotName>Жилет MOLLE верхний ряд 1 малый размер</szSlotName>
 	</ATTACHMENTSLOT>
 	<ATTACHMENTSLOT>
 		<uiSlotIndex>32</uiSlotIndex>
-		<szSlotName>MOLLE Vest Upper Row 2 Small</szSlotName>
+		<szSlotName>Жилет MOLLE верхний ряд 2 малый размер</szSlotName>
 	</ATTACHMENTSLOT>
 	<ATTACHMENTSLOT>
 		<uiSlotIndex>33</uiSlotIndex>
-		<szSlotName>MOLLE Vest Upper Row 3 Small</szSlotName>
+		<szSlotName>Жилет MOLLE верхний ряд 3 малый размер</szSlotName>
 	</ATTACHMENTSLOT>
 	<ATTACHMENTSLOT>
 		<uiSlotIndex>34</uiSlotIndex>
-		<szSlotName>MOLLE Vest Upper Row 4 Small</szSlotName>
+		<szSlotName>Жилет MOLLE верхний ряд 4 малый размер</szSlotName>
 	</ATTACHMENTSLOT>
 	<ATTACHMENTSLOT>
 		<uiSlotIndex>35</uiSlotIndex>
-		<szSlotName>MOLLE Vest Upper Row 5 Small</szSlotName>	
+		<szSlotName>Жилет MOLLE верхний ряд 5 малый размер</szSlotName>	
 	</ATTACHMENTSLOT>
 	<ATTACHMENTSLOT>
 		<uiSlotIndex>36</uiSlotIndex>
-		<szSlotName>MOLLE Vest Lower Row 1 Small</szSlotName>
+		<szSlotName>Жилет MOLLE нижний ряд 1 малый размер</szSlotName>
 	</ATTACHMENTSLOT>
 	<ATTACHMENTSLOT>
 		<uiSlotIndex>37</uiSlotIndex>
-		<szSlotName>MOLLE Vest Lower Row 2 Small</szSlotName>
+		<szSlotName>Жилет MOLLE нижний ряд 2 малый размер</szSlotName>
 	</ATTACHMENTSLOT>
 	<ATTACHMENTSLOT>
 		<uiSlotIndex>38</uiSlotIndex>
-		<szSlotName>MOLLE Vest Lower Row 3 Small</szSlotName>
+		<szSlotName>Жилет MOLLE нижний ряд 3 малый размер</szSlotName>
 	</ATTACHMENTSLOT>
 	<ATTACHMENTSLOT>
 		<uiSlotIndex>39</uiSlotIndex>
-		<szSlotName>MOLLE Vest Lower Row 4 Small</szSlotName>
+		<szSlotName>Жилет MOLLE нижний ряд 4 малый размер</szSlotName>
 	</ATTACHMENTSLOT>
 	<ATTACHMENTSLOT>
 		<uiSlotIndex>40</uiSlotIndex>
-		<szSlotName>MOLLE Vest Lower Row 5 Small</szSlotName>
+		<szSlotName>Жилет MOLLE нижний ряд 5 малый размер</szSlotName>
 	</ATTACHMENTSLOT>
 	<ATTACHMENTSLOT>
 		<uiSlotIndex>41</uiSlotIndex>
-		<szSlotName>MOLLE Vest Upper Row 6 Medium</szSlotName>
+		<szSlotName>Жилет MOLLE верхний ряд 6 средний</szSlotName>
 	</ATTACHMENTSLOT>
 	<ATTACHMENTSLOT>
 		<uiSlotIndex>42</uiSlotIndex>
-		<szSlotName>MOLLE Vest Lower Row 6 Medium</szSlotName>
+		<szSlotName>Жилет MOLLE нижний ряд 6 средний</szSlotName>
 	</ATTACHMENTSLOT>
 	<ATTACHMENTSLOT>
 		<uiSlotIndex>43</uiSlotIndex>
-		<szSlotName>MOLLE Combat Pack Upper Row 1 Small</szSlotName>
+    <szSlotName>Боевой рюкзак MOLLE верхний ряд 1 малый</szSlotName>
 	</ATTACHMENTSLOT>
 	<ATTACHMENTSLOT>
 		<uiSlotIndex>44</uiSlotIndex>
-		<szSlotName>MOLLE Combat Pack Upper Row 2 Small</szSlotName>
+		<szSlotName>Боевой рюкзак MOLLE верхний ряд 2 малый</szSlotName>
 	</ATTACHMENTSLOT>
 	<ATTACHMENTSLOT>
 		<uiSlotIndex>45</uiSlotIndex>
-		<szSlotName>MOLLE Combat Pack Lower Row 1 Small</szSlotName>
+		<szSlotName>Боевой рюкзак MOLLE нижний ряд 1 малый</szSlotName>
 	</ATTACHMENTSLOT>
 	<ATTACHMENTSLOT>
 		<uiSlotIndex>46</uiSlotIndex>
-		<szSlotName>MOLLE Combat Pack Lower Row 2 Small</szSlotName>
+		<szSlotName>Боевой рюкзак MOLLE нижний ряд 2 малый</szSlotName>
 	</ATTACHMENTSLOT>
 	<ATTACHMENTSLOT>
 		<uiSlotIndex>47</uiSlotIndex>
-		<szSlotName>MOLLE Combat Pack Upper Medium</szSlotName>
+		<szSlotName>Боевой рюкзак MOLLE верхний средний</szSlotName>
 	</ATTACHMENTSLOT>
 	<ATTACHMENTSLOT>
 		<uiSlotIndex>48</uiSlotIndex>
-		<szSlotName>MOLLE Combat Pack Middle Medium</szSlotName>
+		<szSlotName>Боевой рюкзак MOLLE середина средний размер</szSlotName>
 	</ATTACHMENTSLOT>
 	<ATTACHMENTSLOT>
 		<uiSlotIndex>49</uiSlotIndex>
-		<szSlotName>MOLLE Combat Pack Lower Medium</szSlotName>
+		<szSlotName>Боевой рюкзак MOLLE нижний ряд средний</szSlotName>
 	</ATTACHMENTSLOT>
 	<ATTACHMENTSLOT>
 		<uiSlotIndex>50</uiSlotIndex>
-		<szSlotName>MOLLE Backpack 1st Row Left Small</szSlotName>
+		<szSlotName>Боевой рюкзак MOLLE 1ый ряд слева малый</szSlotName>
 	</ATTACHMENTSLOT>
 	<ATTACHMENTSLOT>
 		<uiSlotIndex>51</uiSlotIndex>
-		<szSlotName>MOLLE Backpack 2nd Row Left Small</szSlotName>
+		<szSlotName>Боевой рюкзак MOLLE 2ой ряд слева малый</szSlotName>
 	</ATTACHMENTSLOT>
 	<ATTACHMENTSLOT>
 		<uiSlotIndex>52</uiSlotIndex>
-		<szSlotName>MOLLE Backpack 3rd Row Left Small</szSlotName>
+		<szSlotName>Боевой рюкзак MOLLE 3ий ряд слева малый</szSlotName>
 	</ATTACHMENTSLOT>
 	<ATTACHMENTSLOT>
 		<uiSlotIndex>53</uiSlotIndex>
-		<szSlotName>MOLLE Backpack 4th Row Left Small</szSlotName>
+		<szSlotName>Боевой рюкзак MOLLE 4ый ряд слева малый</szSlotName>
 	</ATTACHMENTSLOT>
 	<ATTACHMENTSLOT>
 		<uiSlotIndex>54</uiSlotIndex>
-		<szSlotName>MOLLE Backpack 1st Row Right Small</szSlotName>
+		<szSlotName>Боевой рюкзак MOLLE 1ый ряд справа малый</szSlotName>
 	</ATTACHMENTSLOT>
 	<ATTACHMENTSLOT>
 		<uiSlotIndex>55</uiSlotIndex>
-		<szSlotName>MOLLE Backpack 2nd Row Right Small</szSlotName>
+		<szSlotName>Боевой рюкзак MOLLE 2ой ряд справа малый</szSlotName>
 	</ATTACHMENTSLOT>
 	<ATTACHMENTSLOT>
 		<uiSlotIndex>56</uiSlotIndex>
-		<szSlotName>MOLLE Backpack 3rd Row Right Small</szSlotName>
+		<szSlotName>Боевой рюкзак MOLLE 3ий ряд справа малый</szSlotName>
 	</ATTACHMENTSLOT>
 	<ATTACHMENTSLOT>
 		<uiSlotIndex>57</uiSlotIndex>
-		<szSlotName>MOLLE Backpack 4th Row Right Small</szSlotName>
+		<szSlotName>Боевой рюкзак MOLLE 4ый ряд справа малый</szSlotName>
 	</ATTACHMENTSLOT>
 	<ATTACHMENTSLOT>
 		<uiSlotIndex>58</uiSlotIndex>
-		<szSlotName>MOLLE Backpack 1st Row Medium</szSlotName>
+		<szSlotName>Боевой рюкзак MOLLE 1ый ряд средний</szSlotName>
 	</ATTACHMENTSLOT>
 	<ATTACHMENTSLOT>
 		<uiSlotIndex>59</uiSlotIndex>
-		<szSlotName>MOLLE Backpack 2nd Row Medium</szSlotName>
+		<szSlotName>Боевой рюкзак MOLLE 2ой ряд средний</szSlotName>
 	</ATTACHMENTSLOT>
 	<ATTACHMENTSLOT>
 		<uiSlotIndex>60</uiSlotIndex>
-		<szSlotName>MOLLE Backpack 3rd Row Medium</szSlotName>
+		<szSlotName>Боевой рюкзак MOLLE 3ий ряд средний</szSlotName>
 	</ATTACHMENTSLOT>
 	<ATTACHMENTSLOT>
 		<uiSlotIndex>61</uiSlotIndex>
-		<szSlotName>MOLLE Backpack 4th Row Medium</szSlotName>
+		<szSlotName>Боевой рюкзак MOLLE 4ый ряд средний</szSlotName>
 	</ATTACHMENTSLOT>
 </ATTACHMENTSLOTLIST>
