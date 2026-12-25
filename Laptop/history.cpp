@@ -1,5 +1,6 @@
 	#include "laptop.h"
 	#include "history.h"
+#include "BufferMan.h"
 	#include "Game Clock.h"
 	#include "Utilities.h"
 	#include "WCheck.h"
@@ -92,6 +93,7 @@ INT32 iCurrentHistoryPage=1;
 
 // the History record list
 HistoryUnitPtr pHistoryListHead=NULL;
+static HistoryUnitPtr pHistoryListTail=NULL;
 
 // current History record (the one at the top of the current page)
 HistoryUnitPtr pCurrentHistory=NULL;
@@ -631,122 +633,75 @@ BOOLEAN IncrementCurrentPageHistoryDisplay( void )
 
 UINT32 ProcessAndEnterAHistoryRecord( UINT8 ubCode, UINT32 uiDate, UINT8 ubSecondCode, INT16 sSectorX, INT16 sSectorY, INT8 bSectorZ , UINT8 ubColor )
 {
-	UINT32 uiId=0;
-	HistoryUnitPtr pHistory=pHistoryListHead;
+	HistoryUnitPtr entry = (HistoryUnitPtr)MemAlloc( sizeof( HistoryUnit ) );
+	entry->Next = NULL;
+	entry->ubCode = ubCode;
+	entry->ubSecondCode = ubSecondCode;
+	entry->uiDate = uiDate;
+	entry->uiIdNumber = pHistoryListTail ? pHistoryListTail->uiIdNumber + 1 : 0;
+	entry->sSectorX = sSectorX;
+	entry->sSectorY = sSectorY;
+	entry->bSectorZ = bSectorZ;
+	entry->ubColor = ubColor;
 
- 	// add to History list
-	if(pHistory)
-	{
-		// go to end of list
-		while(pHistory->Next)
-			pHistory=pHistory->Next;
-
-		// alloc space
-		pHistory->Next = (history *) MemAlloc(sizeof(HistoryUnit));
-
-		// increment id number
-		uiId = pHistory->uiIdNumber + 1;
-
-		// set up information passed
-		pHistory = pHistory->Next;
-		pHistory->Next = NULL;
-		pHistory->ubCode = ubCode;
-		pHistory->ubSecondCode = ubSecondCode;
-		pHistory->uiDate = uiDate;
-		pHistory->uiIdNumber = uiId;
-		pHistory->sSectorX = sSectorX;
-		pHistory->sSectorY = sSectorY;
-		pHistory->bSectorZ = bSectorZ;
-		pHistory->ubColor = ubColor;
-
-	}
+	if ( pHistoryListTail )
+		pHistoryListTail->Next = entry;
 	else
-	{
-		// alloc space
-		pHistory = (HistoryUnitPtr) MemAlloc(sizeof(HistoryUnit));
-
-		// setup info passed
-		pHistory->Next = NULL;
-		pHistory->ubCode = ubCode;
-		pHistory->ubSecondCode = ubSecondCode;
-		pHistory->uiDate = uiDate;
-		pHistory->uiIdNumber = uiId;
-		pHistoryListHead = pHistory;
-		pHistory->sSectorX = sSectorX;
-		pHistory->sSectorY = sSectorY;
-		pHistory->bSectorZ = bSectorZ;
-		pHistory->ubColor = ubColor;
-
-	}
-
-	return uiId;
+		pHistoryListHead = entry;
+	pHistoryListTail = entry;
+	return entry->uiIdNumber;
 }
 
+static BOOLEAN ReadHistoryRecords( HWFILE file, UINT32 count, UINT32 checkCode )
+{
+	// On disk the fields are consecutive, without an ID, padding or a next pointer.
+	UINT8 buffer[NUM_RECORDS_PER_PAGE * SIZE_OF_HISTORY_FILE_RECORD];
+	while ( count > 0 )
+	{
+		const UINT32 batch = min( count, (UINT32)NUM_RECORDS_PER_PAGE );
+		if ( !FileRead( file, buffer, batch * SIZE_OF_HISTORY_FILE_RECORD, NULL ) )
+			return FALSE;
+
+		const UINT8 *cursor = buffer;
+		for ( UINT32 i = 0; i < batch; ++i )
+		{
+			UINT8 code, secondCode, color;
+			UINT32 date;
+			INT16 x, y;
+			INT8 z;
+			LOADDATA( &code, cursor, sizeof( code ) );
+			LOADDATA( &secondCode, cursor, sizeof( secondCode ) );
+			LOADDATA( &date, cursor, sizeof( date ) );
+			LOADDATA( &x, cursor, sizeof( x ) );
+			LOADDATA( &y, cursor, sizeof( y ) );
+			LOADDATA( &z, cursor, sizeof( z ) );
+			LOADDATA( &color, cursor, sizeof( color ) );
+#ifdef JA2TESTVERSION
+			PerformCheckOnHistoryRecord( checkCode, x, y, z );
+#endif
+			ProcessAndEnterAHistoryRecord( code, date, secondCode, x, y, z, color );
+		}
+		count -= batch;
+	}
+	return TRUE;
+}
 
 void OpenAndReadHistoryFile( void )
 {
-	// this procedure will open and read in data to the History list
-
-	HWFILE hFileHandle;
-	UINT8 ubCode, ubSecondCode;
-	UINT32 uiDate;
-	INT16 sSectorX, sSectorY;
-	INT8 bSectorZ = 0;
-	UINT8 ubColor;
-	INT32 iBytesRead=0;
-	UINT32 uiByteCount=0;
-
-	// clear out the old list
-	ClearHistoryList( );
-
-	// no file, return
-	if ( ! (FileExists( HISTORY_DATA_FILE ) ) )
+	ClearHistoryList();
+	if ( !FileExists( HISTORY_DATA_FILE ) )
 		return;
 
-	// open file
- 	hFileHandle=FileOpen( HISTORY_DATA_FILE,( FILE_OPEN_EXISTING |	FILE_ACCESS_READ ), FALSE );
-
-	// failed to get file, return
-	if(!hFileHandle)
-	{
+	HWFILE file = FileOpen( HISTORY_DATA_FILE, FILE_OPEN_EXISTING | FILE_ACCESS_READ, FALSE );
+	if ( !file )
 		return;
-	}
 
-	// make sure file is more than 0 length
-	if ( FileGetSize( hFileHandle ) == 0 )
-	{
-	FileClose( hFileHandle );
-		return;
-	}
-
-	// file exists, read in data, continue until file end
-	while( FileGetSize( hFileHandle ) > uiByteCount)
-	{
-		// read in other data
-	FileRead( hFileHandle, &ubCode, sizeof(UINT8), (UINT32 *)&iBytesRead );
-		FileRead( hFileHandle, &ubSecondCode, sizeof(UINT8), (UINT32 *)&iBytesRead );
-		FileRead( hFileHandle, &uiDate, sizeof(UINT32), (UINT32 *)&iBytesRead );
-	FileRead( hFileHandle, &sSectorX, sizeof(INT16), (UINT32 *)&iBytesRead );
-	FileRead( hFileHandle, &sSectorY, sizeof(INT16), (UINT32 *)&iBytesRead );
-		FileRead( hFileHandle, &bSectorZ, sizeof(INT8), (UINT32 *)&iBytesRead );
-		FileRead( hFileHandle, &ubColor, sizeof( UINT8 ), (UINT32 *)&iBytesRead );
-
-		#ifdef JA2TESTVERSION
-		//perform a check on the data to see if it is pooched
-		PerformCheckOnHistoryRecord( 1, sSectorX, sSectorY, bSectorZ );
-		#endif
-
-		// add transaction
-	ProcessAndEnterAHistoryRecord( ubCode, uiDate, ubSecondCode, sSectorX, sSectorY, bSectorZ, ubColor );
-
-		// increment byte counter
-	uiByteCount +=	SIZE_OF_HISTORY_FILE_RECORD;
-	}
-
-	// close file
-	FileClose( hFileHandle );
-
-	return;
+	// Quest updates can rewrite this list. Never give them a partial file.
+	const UINT32 bytes = FileGetSize( file );
+	if ( bytes % SIZE_OF_HISTORY_FILE_RECORD != 0 ||
+		!ReadHistoryRecords( file, bytes / SIZE_OF_HISTORY_FILE_RECORD, 1 ) )
+		ClearHistoryList();
+	FileClose( file );
 }
 
 BOOLEAN OpenAndWriteHistoryFile( void )
@@ -816,7 +771,7 @@ void ClearHistoryList( void )
 		// delete current node
 		MemFree(pHistoryNode);
 	}
-	pHistoryListHead=NULL;
+	pHistoryListHead = pHistoryListTail = pCurrentHistory = NULL;
 
 	return;
 }
@@ -1319,104 +1274,30 @@ void SetHistoryButtonStates( void )
 
 BOOLEAN LoadInHistoryRecords( UINT32 uiPage )
 {
-	// loads in records belogning, to page uiPage
-	// no file, return
-	BOOLEAN fOkToContinue=TRUE;
-	INT32 iCount =0;
-	HWFILE hFileHandle;
-	UINT8 ubCode, ubSecondCode;
-	INT16 sSectorX, sSectorY;
-	INT8	bSectorZ;
-	UINT32 uiDate;
-	UINT8 ubColor;
-	INT32 iBytesRead=0;
-	UINT32 uiByteCount=0;
+	if ( !uiPage || !FileExists( HISTORY_DATA_FILE ) )
+		return FALSE;
 
-	// check if bad page
-	if( uiPage == 0 )
+	HWFILE file = FileOpen( HISTORY_DATA_FILE, FILE_OPEN_EXISTING | FILE_ACCESS_READ, FALSE );
+	if ( !file )
+		return FALSE;
+
+	const UINT32 records = FileGetSize( file ) / SIZE_OF_HISTORY_FILE_RECORD;
+	if ( !records || uiPage - 1 > ( records - 1 ) / NUM_RECORDS_PER_PAGE )
 	{
-		return ( FALSE );
+		FileClose( file );
+		return FALSE;
 	}
 
+	const UINT32 first = ( uiPage - 1 ) * NUM_RECORDS_PER_PAGE;
+	const UINT32 count = min( records - first, (UINT32)NUM_RECORDS_PER_PAGE );
+	const BOOLEAN loaded = FileSeek( file, first * SIZE_OF_HISTORY_FILE_RECORD, FILE_SEEK_FROM_START ) &&
+		ReadHistoryRecords( file, count, 3 );
+	FileClose( file );
+	if ( !loaded )
+		return FALSE;
 
-	if ( ! (FileExists( HISTORY_DATA_FILE ) ) )
-		return( FALSE );
-
-	// open file
- 	hFileHandle=FileOpen( HISTORY_DATA_FILE,( FILE_OPEN_EXISTING |	FILE_ACCESS_READ ), FALSE );
-
-	// failed to get file, return
-	if(!hFileHandle)
-	{
-		return( FALSE );
-	}
-
-	// make sure file is more than 0 length
-	if ( FileGetSize( hFileHandle ) == 0 )
-	{
-	FileClose( hFileHandle );
-		return( FALSE );
-	}
-
-	// is the file long enough?
-	if( ( FileGetSize( hFileHandle ) - 1 ) / ( NUM_RECORDS_PER_PAGE * SIZE_OF_HISTORY_FILE_RECORD ) + 1 < uiPage )
-	{
-		// nope
-		FileClose( hFileHandle );
-	return( FALSE );
-	}
-
-	FileSeek( hFileHandle, ( uiPage - 1 ) * NUM_RECORDS_PER_PAGE * ( SIZE_OF_HISTORY_FILE_RECORD), FILE_SEEK_FROM_START );
-
-	uiByteCount = ( uiPage	- 1 ) * NUM_RECORDS_PER_PAGE * (SIZE_OF_HISTORY_FILE_RECORD );
-	// file exists, read in data, continue until end of page
-	while( ( iCount < NUM_RECORDS_PER_PAGE )&&( fOkToContinue ) )
-	{
-
-		// read in other data
-	FileRead( hFileHandle, &ubCode, sizeof(UINT8), (UINT32 *)&iBytesRead );
-		FileRead( hFileHandle, &ubSecondCode, sizeof(UINT8), (UINT32 *)&iBytesRead );
-		FileRead( hFileHandle, &uiDate, sizeof(UINT32), (UINT32 *)&iBytesRead );
-	FileRead( hFileHandle, &sSectorX, sizeof(INT16), (UINT32 *)&iBytesRead );
-	FileRead( hFileHandle, &sSectorY, sizeof(INT16), (UINT32 *)&iBytesRead );
-		FileRead( hFileHandle, &bSectorZ, sizeof(INT8), (UINT32 *)&iBytesRead );
-		FileRead( hFileHandle, &ubColor, sizeof(UINT8), (UINT32 *)&iBytesRead );
-
-		#ifdef JA2TESTVERSION
-		//perform a check on the data to see if it is pooched
-		PerformCheckOnHistoryRecord( 3, sSectorX, sSectorY, bSectorZ );
-		#endif
-
-		// add transaction
-	ProcessAndEnterAHistoryRecord(ubCode, uiDate,	ubSecondCode, sSectorX, sSectorY, bSectorZ, ubColor);
-
-		// increment byte counter
-	uiByteCount += SIZE_OF_HISTORY_FILE_RECORD;
-
-		// we've overextended our welcome, and bypassed end of file, get out
-		if( uiByteCount >=	FileGetSize( hFileHandle ) )
-		{
-			// not ok to continue
-			fOkToContinue = FALSE;
-		}
-
-		iCount++;
-	}
-
-	// close file
-	FileClose( hFileHandle );
-
-	// check to see if we in fact have a list to display
-	if( pHistoryListHead == NULL )
-	{
-		// got no records, return false
-		return( FALSE );
-	}
-
-	// set up current history
 	pCurrentHistory = pHistoryListHead;
-
-	return( TRUE );
+	return TRUE;
 }
 
 
