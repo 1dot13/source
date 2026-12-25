@@ -7,6 +7,7 @@
 	#include "PATHAI.H"
 	#include "Overhead.h"
 	#include "Items.h"
+	#include "Auto Bandage.h"
 	#include "message.h"
 	#include "Buildings.h"
 	#include "worldman.h"
@@ -198,7 +199,7 @@ BOOLEAN CanCharacterAutoBandageTeammate( SOLDIERTYPE *pSoldier )
 	}
 
 	// they must have oklife or more, not be collapsed, have some level of medical competence, and have a med kit of some sort
-	if ( (pSoldier->stats.bLife >= OKLIFE) && !(pSoldier->bCollapsed) && (pSoldier->stats.bMedical > 0) && (FindObjClass( pSoldier, IC_MEDKIT ) != NO_SLOT) )
+	if ( (pSoldier->stats.bLife >= OKLIFE) && !(pSoldier->bCollapsed) && (pSoldier->stats.bMedical > 0) && (FindBandageKit( pSoldier ) != NO_SLOT) )
 	{
 		return( TRUE );
 	}
@@ -419,51 +420,25 @@ INT8 DecideAutoBandage( SOLDIERTYPE * pSoldier )
 		return( AI_ACTION_NONE );
 	}
 
-	// Flugente: when bandaging, use first aid kits first (it's their only usage, medkits can be used for healing and surgery as well)
-	bSlot = FindFirstAidKit( pSoldier );
+	bSlot = FindBandageKit( pSoldier );
 	if ( bSlot == NO_SLOT )
-	{
-		bSlot = FindMedKit( pSoldier );
-		if ( bSlot == NO_SLOT )
-		{
-			// no medical kit!
-			return( AI_ACTION_NONE );
-		}
-	}
+		return AI_ACTION_NONE;
 
 	if (pSoldier->bBleeding)
 	{
 		// heal self first!
+		if ( !EquipBandageKit( pSoldier, bSlot, TRUE ) )
+			return AI_ACTION_NONE;
 		pSoldier->aiData.usActionData = pSoldier->sGridNo;
-		if (bSlot != HANDPOS)
-		{
-			pSoldier->bSlotItemTakenFrom = bSlot;
-
-			SwapObjs( pSoldier, HANDPOS, bSlot, TRUE );
-			/*
-			memset( &TempObj, 0, sizeof( OBJECTTYPE ) );
-			// move the med kit out to temp obj
-			SwapObjs( &TempObj, &(pSoldier->inv[bSlot]) );
-			// swap the med kit with whatever was in the hand
-			SwapObjs( &TempObj, &(pSoldier->inv[HANDPOS]) );
-			// replace whatever was in the hand somewhere in inventory
-			AutoPlaceObject( pSoldier, &TempObj, FALSE );
-			*/
-		}
 		return( AI_ACTION_GIVE_AID );
 	}
 
-//	pSoldier->aiData.usActionData = FindClosestPatient( pSoldier );
 	pSoldier->aiData.bAction = FindBestPatient( pSoldier, &fDoClimb );
 	if (pSoldier->aiData.bAction != AI_ACTION_NONE)
 	{
+		if ( !EquipBandageKit( pSoldier, bSlot, TRUE ) )
+			return AI_ACTION_NONE;
 		pSoldier->usUIMovementMode = RUNNING;
-		if (bSlot != HANDPOS)
-		{
-			pSoldier->bSlotItemTakenFrom = bSlot;
-
-			SwapObjs( pSoldier, HANDPOS, bSlot, TRUE );
-		}
 		return( pSoldier->aiData.bAction );
 	}
 

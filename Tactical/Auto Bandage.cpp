@@ -1,4 +1,5 @@
 	#include "sgp.h"
+	#include <map>
 	#include "Overhead.h"
 	#include "MessageBoxScreen.h"
 	#include "screenids.h"
@@ -380,6 +381,26 @@ void SetAutoBandageComplete( void )
 	fAutoBandageComplete = TRUE;
 }
 
+// A two-handed kit can displace both hands. Remember its moves and
+// any later replacements until the end of this auto-bandage session.
+static std::map<UINT16, std::vector<HandItemSwap>> bandageSwaps;
+
+BOOLEAN EquipBandageKit( SOLDIERTYPE *pSoldier, INT8 slot, BOOLEAN fPermanent, bool replacement )
+{
+	HandItemSwap move;
+	if ( !TryEquipItemInHand( pSoldier, slot, fPermanent, &move ) )
+		return FALSE;
+
+	if ( gTacticalStatus.fAutoBandageMode && (slot != HANDPOS || move.offPocket != SECONDHANDPOS) )
+	{
+		if ( ItemIsTwoHanded( pSoldier->inv[HANDPOS].usItem ) || bandageSwaps.count( pSoldier->ubID ) )
+			bandageSwaps[pSoldier->ubID].push_back( move );
+		else if ( !replacement )
+			pSoldier->bSlotItemTakenFrom = slot;
+	}
+	return TRUE;
+}
+
 void AutoBandage( BOOLEAN fStart )
 {
 	SGPRect		aRect;
@@ -390,6 +411,7 @@ void AutoBandage( BOOLEAN fStart )
 		gTacticalStatus.uiFlags						|= OUR_MERCS_AUTO_MOVE;
 
 		gfAutoBandageFailed = FALSE;
+		bandageSwaps.clear();
 
 		// ste up the autobandage panel
 		SetUpAutoBandageUpdatePanel( );
@@ -448,11 +470,16 @@ void AutoBandage( BOOLEAN fStart )
 			if (pSoldier->bActive && pSoldier->bInSector)
 			{
 				ActionDone( pSoldier );
-				if ( pSoldier->bSlotItemTakenFrom != NO_SLOT )
+				auto it = bandageSwaps.find( pSoldier->ubID );
+				if ( it != bandageSwaps.end() )
 				{
-					// swap our old hand item back to the main hand
-					SwapObjs( pSoldier, HANDPOS, pSoldier->bSlotItemTakenFrom, TRUE );
+					const auto& swaps = it->second;
+					for ( auto move = swaps.rbegin(); move != swaps.rend(); ++move )
+						RestoreHandItems( pSoldier, *move );
 				}
+
+				if ( pSoldier->bSlotItemTakenFrom != NO_SLOT )
+					SwapObjs( pSoldier, HANDPOS, pSoldier->bSlotItemTakenFrom, TRUE );
 
 				// ATE: Make everyone stand up!
 				if ( pSoldier->stats.bLife >= OKLIFE && !pSoldier->bCollapsed )
@@ -479,6 +506,8 @@ void AutoBandage( BOOLEAN fStart )
 				}
 			}
 		}
+
+		bandageSwaps.clear();
 
 		// UnLock UI!
 		guiPendingOverrideEvent = LU_ENDUILOCK;

@@ -16857,6 +16857,15 @@ void	 SOLDIERTYPE::DropSectorEquipment( INT32 UnloadedSectorGridNo)
 	}
 }
 
+static BOOLEAN TakeReplacementItem( SOLDIERTYPE *pSoldier, INT8 slot )
+{
+	if ( ItemIsTwoHanded( pSoldier->inv[slot].usItem ) )
+		return TryEquipItemInHand( pSoldier, slot, FALSE );
+
+	pSoldier->inv[slot].MoveThisObjectTo( pSoldier->inv[HANDPOS], 1, pSoldier );
+	return TRUE;
+}
+
 // sevenfm: take item from inventory to HANDPOS
 void SOLDIERTYPE::TakeNewItemFromInventory( UINT16 usItem )
 {
@@ -16876,8 +16885,8 @@ void SOLDIERTYPE::TakeNewItemFromInventory( UINT16 usItem )
 	{
 		if ( (this->inv[i].exists( ) == true) && (this->inv[i].usItem == usItem) )
 		{
-			this->inv[i].MoveThisObjectTo( this->inv[HANDPOS], 1, this );
-			return;
+			if ( TakeReplacementItem( this, i ) )
+				return;
 		}
 	}
 }
@@ -16899,8 +16908,8 @@ void SOLDIERTYPE::TakeNewBombFromInventory( UINT16 usItem )
 	{
 		if ( (this->inv[i].exists( ) == true) && (this->inv[i].usItem == usItem) )
 		{
-			this->inv[i].MoveThisObjectTo( this->inv[HANDPOS], 1, this );
-			return;
+			if ( TakeReplacementItem( this, i ) )
+				return;
 		}
 	}
 
@@ -16916,8 +16925,8 @@ void SOLDIERTYPE::TakeNewBombFromInventory( UINT16 usItem )
 			 ((ItemHasTripwireActivation(usItem) && ItemHasTripwireActivation(usItem)) ||
 			 (!ItemHasTripwireActivation(usItem) && !ItemHasTripwireActivation(usItem))) )
 		{
-			this->inv[i].MoveThisObjectTo( this->inv[HANDPOS], 1, this );
-			return;
+			if ( TakeReplacementItem( this, i ) )
+				return;
 		}
 	}
 }

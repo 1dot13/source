@@ -19,6 +19,7 @@
 	#include "Soldier Add.h"
 	#include "opplist.h"
 	#include "Weapons.h"
+	#include "Items.h"
 	#include "Strategic Town Loyalty.h"
 	#include "Squads.h"
 	#include "Quests.h"
@@ -1823,19 +1824,7 @@ BOOLEAN RecruitRPC( UINT8 ubCharNum )
 
 		bSlot = FindObjClass( pNewSoldier, IC_WEAPON );
 		if ( bSlot != NO_SLOT )
-		{
-//			if ( Item[ pNewSoldier->inv[ bSlot ].usItem ].fFlags & ITEM_TWO_HANDED )
-			if (ItemIsTwoHanded(pNewSoldier->inv[ bSlot ].usItem))
-			{
-				if ( bSlot != SECONDHANDPOS && pNewSoldier->inv[ SECONDHANDPOS ].exists() == true )
-				{
-					// need to move second hand item out first
-					AutoPlaceObject( pNewSoldier, &(pNewSoldier->inv[ SECONDHANDPOS ]), FALSE );
-				}
-			}
-			// swap item to hand
-			SwapObjs( pNewSoldier, bSlot, HANDPOS, TRUE );
-		}
+			TryEquipItemInHand( pNewSoldier, bSlot, TRUE );
 	}
 #ifdef JA2UB
 // no Ja25 UB
