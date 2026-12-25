@@ -3913,57 +3913,25 @@ BOOLEAN MemFreeInventoryPoolQ(void)
 	return(TRUE);
 }
 
-BOOLEAN SaveInventoryPoolQ(UINT8 ubSaveGameID)
+BOOLEAN SaveInventoryPoolQ(HWFILE hFile)
 {
-	BOOLEAN ret;
-	INT32 i, j;
-	CHAR8 tmpbuf[1024];
-	UINT32 uiNumBytesWritten;
-	HWFILE hFile;
-
-	//if(MAP_INVENTORY_POOL_SLOT_COUNT <= 0)
-	//{
-	//	if (iResolution >= _640x480 && iResolution < _800x600)
-	//		MAP_INVENTORY_POOL_SLOT_COUNT = 40;
-	//	else if (iResolution == _1280x720)
-	//	{
-	//		MAP_INVENTORY_POOL_SLOT_COUNT = MAP_INVENTORY_POOL_MAX_SLOTS;
-	//	}
-	//	else if (iResolution < _1024x768)
-	//		MAP_INVENTORY_POOL_SLOT_COUNT = 77;
-	//	else
-	//		MAP_INVENTORY_POOL_SLOT_COUNT = 170;
-	//}
 	ResetMapInventoryOffsets();
 
-	ret = FALSE;
-	CreateSavedGameFileNameFromNumber(ubSaveGameID, tmpbuf);
-	strcat(tmpbuf, ".IPQ");
-	if(FileExists(tmpbuf))//dnl ch75 021113
-		FileDelete(tmpbuf);
-	hFile = FileOpen(tmpbuf, FILE_ACCESS_WRITE|FILE_OPEN_ALWAYS, FALSE);
-	if(hFile == 0)
-		goto ERR;
-	FileWrite(hFile, iCurrentInventoryPoolPageQ+1, (INVPOOLLISTNUM-1)*sizeof(INT32), &uiNumBytesWritten);
-	if(uiNumBytesWritten != (INVPOOLLISTNUM-1)*sizeof(INT32))
-		goto ERR;
-	FileWrite(hFile, iLastInventoryPoolPageQ+1, (INVPOOLLISTNUM-1)*sizeof(INT32), &uiNumBytesWritten);
-	if(uiNumBytesWritten != (INVPOOLLISTNUM-1)*sizeof(INT32))
-		goto ERR;
-	for(i=1; i<INVPOOLLISTNUM; i++)
+	UINT32 uiNumBytesWritten;
+	if (!FileWrite(hFile, iCurrentInventoryPoolPageQ + 1, (INVPOOLLISTNUM - 1) * sizeof(INT32), &uiNumBytesWritten) ||
+		!FileWrite(hFile, iLastInventoryPoolPageQ + 1, (INVPOOLLISTNUM - 1) * sizeof(INT32), &uiNumBytesWritten))
+		return FALSE;
+
+	for (INT32 i = 1; i < INVPOOLLISTNUM; i++)
 	{
-		j = pInventoryPoolListQ[i].size();
-		FileWrite(hFile, &j, sizeof(INT32), &uiNumBytesWritten);
-		if(uiNumBytesWritten != sizeof(INT32))
-			goto ERR;
-		for(j=0; j<(INT32)pInventoryPoolListQ[i].size(); j++)
-			if(!pInventoryPoolListQ[i][j].Save(hFile, TRUE))
-				goto ERR;
+		const INT32 count = pInventoryPoolListQ[i].size();
+		if (!FileWrite(hFile, &count, sizeof(count), &uiNumBytesWritten))
+			return FALSE;
+		for (INT32 j = 0; j < count; j++)
+			if (!pInventoryPoolListQ[i][j].Save(hFile, TRUE))
+				return FALSE;
 	}
-	ret = TRUE;
-ERR:
-	FileClose(hFile);
-	return(ret);
+	return TRUE;
 }
 
 BOOLEAN SortInventoryPoolQ(void)
