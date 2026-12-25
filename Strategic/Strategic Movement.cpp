@@ -2245,8 +2245,10 @@ void GroupArrivedAtSector( UINT8 ubGroupID, BOOLEAN fCheckForBattle, BOOLEAN fNe
 				while ( gubNumGroupsArrivedSimultaneously && pOtherGroup )
 				{
 					next = pOtherGroup->next;
-					// WDS - Fix bug with 0 size group arriving at 0,0,0
-					if ( (pOtherGroup->ubGroupSize > 0) && pOtherGroup->uiFlags & GROUPFLAG_GROUP_ARRIVED_SIMULTANEOUSLY )
+					// An empty helicopter still flies. Its arrival event has already been consumed,
+					// so it needs the same follow-up as a group with passengers.
+					if ( (pOtherGroup->uiFlags & GROUPFLAG_GROUP_ARRIVED_SIMULTANEOUSLY) &&
+					     (pOtherGroup->ubGroupSize > 0 || IsGroupTheHelicopterGroup( pOtherGroup )) )
 					{
 						--gubNumGroupsArrivedSimultaneously;
 						HandleNonCombatGroupArrival( pOtherGroup, FALSE, FALSE );
