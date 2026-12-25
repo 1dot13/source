@@ -6840,7 +6840,7 @@ static UINT16 GetNumberofAdministratableMercs( INT16 sX, INT16 sY )
 			UINT8 townid = GetTownIdForSector( pSoldier->sSectorX, pSoldier->sSectorY );
 
 			if ( ( pSoldier->sSectorX == sX && pSoldier->sSectorY == sY )
-				|| ( townid == townid_origin ) )
+				|| ( townid_origin != BLANK_SECTOR && townid == townid_origin ) )
 			{
 				if ( ADMINISTRATION_BONUS( pSoldier->bAssignment ) )
 					++num;
@@ -6959,7 +6959,7 @@ void HandleAdministrationAssignments()
 			{
 				if ( ( ( *it ).sector == sector ) || (( *it ).townid != BLANK_SECTOR && ( *it ).townid == townid) )
 				{
-					if ( ( *it ).val > 0 )
+					if ( ( *it ).mercs > 0 && ( *it ).val > 0 )
 					{
 						// if not all points could be applied because the max threshold was reached, determine what percentage was used
 						if ( ( *it ).percentage >= gGameExternalOptions.fAdministrationMaxPercent )
