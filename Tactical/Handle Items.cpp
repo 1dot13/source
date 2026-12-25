@@ -8794,43 +8794,41 @@ void SaveSectorFortificationPlan( INT16 sSectorX, INT16 sSectorY, INT8 sSectorZ 
 	{
 		SectorFortificationVector vec = gSectorFortificationMap[sector];
 		
-		if ( !vec.empty() )
+		// an empty plan is written too, or the old file would be loaded again
+		CHAR8	filename[MAX_PATH];
+
+		// get sector name for filename
+		CHAR16 wSectorName[64];
+		GetShortSectorString( sSectorX, sSectorY, wSectorName );
+
+		if ( sSectorZ )
+			sprintf( filename, "%s%S_%d.txt", FORTIFICATIONPLAN_DIRECTORY, wSectorName, sSectorZ );
+		else
+			sprintf( filename, "%s%S.txt", FORTIFICATIONPLAN_DIRECTORY, wSectorName );
+
+		// get full path to save file
+		// what we are doing here might seem rather odd. If the file does not exist, we are creating a new file via vfs... and then create a fresh binary file afterwards.
+		// I found this to be the easiest solution for using both vfs pathing and being able to use a std::fstream
+		// If you don't like it, fix it yourself, or make vfs not such a pain to use
+		vfs::Path vfsPath;
+		vfs::COpenWriteFile rfile( filename, true );
+		rfile->_getRealPath( vfsPath );
+		std::string str = vfsPath.to_string( );
+
+		const char* filenamewithpath = str.c_str( );
+
+		// write
+		std::fstream binary_file( filenamewithpath, std::ios::out );
+
+		SectorFortificationVector::iterator nodeitend = vec.end( );
+		for ( SectorFortificationVector::iterator nodeit = vec.begin( ); nodeit != nodeitend; ++nodeit )
 		{
-			CHAR8	filename[MAX_PATH];
+			FORTIFICATION_NODE node = (*nodeit);
 
-			// get sector name for filename
-			CHAR16 wSectorName[64];
-			GetShortSectorString( sSectorX, sSectorY, wSectorName );
-
-			if ( sSectorZ )
-				sprintf( filename, "%s%S_%d.txt", FORTIFICATIONPLAN_DIRECTORY, wSectorName, sSectorZ );
-			else
-				sprintf( filename, "%s%S.txt", FORTIFICATIONPLAN_DIRECTORY, wSectorName );
-			
-			// get full path to save file
-			// what we are doing here might seem rather odd. If the file does not exist, we are creating a new file via vfs... and then create a fresh binary file afterwards.
-			// I found this to be the easiest solution for using both vfs pathing and being able to use a std::fstream
-			// If you don't like it, fix it yourself, or make vfs not such a pain to use
-			vfs::Path vfsPath;
-			vfs::COpenWriteFile rfile( filename, true );
-			rfile->_getRealPath( vfsPath );
-			std::string str = vfsPath.to_string( );
-
-			const char* filenamewithpath = str.c_str( );
-			
-			// write
-			std::fstream binary_file( filenamewithpath, std::ios::out );
-
-			SectorFortificationVector::iterator nodeitend = vec.end( );
-			for ( SectorFortificationVector::iterator nodeit = vec.begin( ); nodeit != nodeitend; ++nodeit )
-			{
-				FORTIFICATION_NODE node = (*nodeit);
-
-				binary_file << node;
-			}
-
-			binary_file.close( );
+			binary_file << node;
 		}
+
+		binary_file.close( );
 	}
 }
 
