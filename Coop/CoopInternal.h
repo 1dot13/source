@@ -4,6 +4,7 @@
 // Shared between the files of the Coop module only. The engine includes Coop.h, never this.
 
 #include <functional>
+#include <map>
 #include <memory>
 #include <string>
 #include <utility>
@@ -54,7 +55,8 @@ namespace coop
 
 	// CoopIdentity.cpp: what host and client must have the same of. Computed once, on first use.
 	UINT64	ExeHash();		// the running exe file
-	UINT64	DataHash();		// names and sizes of all files in the Data* folders next to the exe
+	UINT64	DataHash();		// the files the started game uses (CoopIdentity.cpp)
+	const std::map<std::string, UINT64> &DataGroups();	// the same by folder: which part differs
 
 	// CoopSession.cpp: connections, players, sending.
 	BOOLEAN		SessionStart();					// FALSE: failed at once (error shown)

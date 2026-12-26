@@ -4,6 +4,8 @@
 
 #include <windows.h>
 #include <map>
+#include <set>
+#include <string>
 
 // Connections and players. The host listens; a client connects and sends HELLO; the host checks it and answers
 // WELCOME (and tells the others PLAYER_JOINED) or REFUSE. Player ids: host 0, clients from 1, lowest free id.
@@ -188,6 +190,42 @@ namespace coop
 
 	static void HostAdmit( UINT32 uiPeer, std::string sName );
 
+	// Which folders of the client's data (the end of its HELLO) are not the host's.
+	static std::string HostDataDifference( CoopReader &msg )
+	{
+		std::map<std::string, UINT64>	theirs;
+		std::set<std::string>			differ;
+		UINT8							ubGroups = msg.U8();
+
+		for ( UINT32 i = 0; i < ubGroups && msg.OK(); i++ )
+		{
+			std::string sName = msg.Str( COOP_MAX_DATA_GROUP_LENGTH );
+			theirs[ sName ] = msg.U64();
+		}
+		if ( !msg.OK() )
+			return "unknown files";
+		const std::map<std::string, UINT64> &mine = DataGroups();
+		for ( std::map<std::string, UINT64>::const_iterator it = mine.begin(); it != mine.end(); ++it )
+			if ( theirs.find( it->first ) == theirs.end() || theirs[ it->first ] != it->second )
+				differ.insert( it->first );
+		for ( std::map<std::string, UINT64>::iterator it = theirs.begin(); it != theirs.end(); ++it )
+			if ( mine.find( it->first ) == mine.end() )
+				differ.insert( it->first );
+
+		std::string	sShown, sAll;
+		UINT32		uiShown = 0;
+		for ( std::set<std::string>::iterator it = differ.begin(); it != differ.end(); ++it )
+		{
+			sAll += ( sAll.empty() ? "" : ", " ) + *it;
+			if ( ++uiShown <= 4 )
+				sShown += ( sShown.empty() ? "" : ", " ) + *it;
+		}
+		Log( "host: data that differs from this player's: %s", sAll.c_str() );
+		if ( differ.size() > 4 )
+			sShown += " and " + std::to_string( differ.size() - 4 ) + " more";
+		return sShown.empty() ? "unknown files" : sShown;
+	}
+
 	static void HostHandleHello( UINT32 uiPeer, CoopReader &msg )
 	{
 		UINT16		usVersion = msg.U16();
@@ -205,7 +243,7 @@ namespace coop
 		if ( uiExeHash != ExeHash() )
 			return HostRefuse( uiPeer, "Your game program (exe) is different from the host's. Use the same build." );
 		if ( uiDataHash != DataHash() )
-			return HostRefuse( uiPeer, "Your game data (Data folders) differs from the host's. Use the same data and mods." );
+			return HostRefuse( uiPeer, "Your game data differs from the host's: " + HostDataDifference( msg ) + ". Use the same game, mods and options." );
 		if ( gPlayers.size() >= GetSettings().uiMaxPlayers || FreePlayerID() == 0 )
 			return HostRefuse( uiPeer, "The game is full." );
 		// COOP_LET_EVERYONE_IN off: the host lets the player in on the Co-op site. The client
@@ -698,6 +736,14 @@ namespace coop
 		hello.U64( ExeHash() );
 		hello.U64( DataHash() );
 		hello.Str( GetSettings().sName, COOP_MAX_NAME_LENGTH );
+		const std::map<std::string, UINT64> &groups = DataGroups();
+		UINT32 uiGroups = groups.size() < 255 ? (UINT32)groups.size() : 255;
+		hello.U8( (UINT8)uiGroups );
+		for ( std::map<std::string, UINT64>::const_iterator it = groups.begin(); it != groups.end() && uiGroups > 0; ++it, uiGroups-- )
+		{
+			hello.Str( it->first, COOP_MAX_DATA_GROUP_LENGTH );
+			hello.U64( it->second );
+		}
 		SendTo( 0, hello );
 		geSessionState = SESSION_HELLO_SENT;
 		Log( "client: connected to %s, HELLO sent", NetPeerAddress( 0 ).c_str() );
