@@ -132,6 +132,8 @@ namespace coop
 	enum { MOVE_PLAIN, MOVE_RESTART, MOVE_CONTINUE };			// CMD_MOVE's kind: the path call's restart flag, or a stopped walk that goes on
 	static UINT16					gusOwnAttacker = 0xFFFF;	// client: my merc whose attack order is under way
 	static BOOLEAN					gfOwnAttackRun = FALSE;	// client: the host has run it (its attack busy ends it)
+	static UINT32					guiOwnAttackSeq = 0;	// client: the seq of the host's answer to it (a UI_FREE after it is its own)
+	static std::map<UINT16, UINT32>	gWalkLock;				// client: my merc walking in turn-based combat -> the answer's seq (0: none yet)
 	// the general turn-based UI lock (every turn-based order locks the issuing
 	// player's UI as in single player, client side only). Moves and attacks keep their own lock (STOP, COMBAT).
 	static UINT16					gusUILock = 0xFFFF;		// client: my merc whose order locked my UI
@@ -1340,6 +1342,9 @@ namespace coop
 	// the host's time, after the results before it) when the host's engine unlocks. A refusal unlocks at once. Moves
 	// and attacks keep their own lock (STOP, the attack busy in COMBAT); inventory moves and actions do not lock (as
 	// single player).
+	// UI_FREE ends the lock of a move and of an attack too: STOP and the attack busy are only two of the ways the engine
+	// ends them. An attack that stops before it begins (the merc sees something) never makes the attack busy, and a walk
+	// that ends right behind a fence sends no STOP: the player's UI stayed locked for the rest of the turn.
 
 	static void HostSendUIFree( UINT8 ubPlayer, UINT16 usID, const char *pWhy )
 	{
@@ -1364,6 +1369,15 @@ namespace coop
 			default:
 				return FALSE;
 		}
+	}
+
+	static void ClientOwnAttackEnds( const char *pWhy );
+
+	void UILockLog( BOOLEAN fLocked )
+	{
+		if ( IsActive() && HooksOn() )
+			Log( "%s: turn-based UI lock %s (selected soldier %d, attack busy %u)", IsHost() ? "host" : "client", fLocked ? "begins" : "ends",
+				gusSelectedSoldier != NOBODY ? (INT32)(UINT16)gusSelectedSoldier : -1, gTacticalStatus.ubAttackBusyCount );
 	}
 
 	static void ClientUIUnlock( const char *pWhy )
@@ -1413,8 +1427,18 @@ namespace coop
 		if ( !msg.OK() )
 			return TRUE;
 		SOLDIERTYPE *pSoldier = WorldSoldier( usID, uiUnique );
+		std::map<UINT16, UINT32>::iterator walk = gWalkLock.find( usID );
 		if ( pSoldier != NULL && gusUILock == usID )
 			ClientUIUnlock( "UI_FREE: the host's order is over" );
+		// Results come at once, UI_FREE at the host's time: one sent before the host's answer to my order is an older order's.
+		else if ( pSoldier != NULL && gusOwnAttacker == usID && gfOwnAttackRun && msg.Seq() > guiOwnAttackSeq )
+			ClientOwnAttackEnds( "UI_FREE: the host's engine unlocked it" );
+		else if ( pSoldier != NULL && gusOwnAttacker != usID && walk != gWalkLock.end() && walk->second != 0 && msg.Seq() > walk->second )
+		{
+			gWalkLock.erase( walk );
+			Log( "client: seq %u UI_FREE soldier %u: its walk is over on the host", msg.Seq(), usID );
+			UnSetUIBusy( pSoldier->ubID );
+		}
 		else
 			Log( "client: seq %u UI_FREE soldier %u: no lock of mine for it", msg.Seq(), usID );
 		return TRUE;
@@ -1765,6 +1789,8 @@ namespace coop
 		msg.U8( ubKind );
 		msg.U8( pSoldier->flags.fUIMovementFast ? 1 : 0 );
 		SendToHost( msg );
+		if ( InTurnBasedCombat() )
+			gWalkLock[ (UINT16)pSoldier->ubID ] = 0;
 		Log( "client: CMD_MOVE %s (%u) to %d, anim %u%s; here: %s (%u), end height %u, fast %u", SoldierName( pSoldier ).c_str(),
 			(UINT16)pSoldier->ubID, sDestGridNo, usMovementAnim, ubKind == MOVE_CONTINUE ? ", going on" : "",
 			gAnimControl[ pSoldier->usAnimState ].zAnimStr, pSoldier->usAnimState,
@@ -2481,7 +2507,12 @@ namespace coop
 				// walk comes whose STOP would unlock it.
 				SOLDIERTYPE *pSoldier = PlayerMerc( usID );
 				if ( !ubDone && usCmd == COOP_MSG_CMD_MOVE && pSoldier != NULL )
+				{
+					gWalkLock.erase( usID );
 					UnSetUIBusy( pSoldier->ubID );
+				}
+				else if ( ubDone == CMD_DONE && usCmd == COOP_MSG_CMD_MOVE && gWalkLock.count( usID ) )
+					gWalkLock[ usID ] = msg.Seq();
 				// My stance order ran: single player's UIHandleSoldierStanceChange ends with SetUIbasedOnStance (the
 				// movement mode follows the new stance; a turn-based click moves with it). The hook skipped it, so a
 				// prone or standing merc moved crouched.
@@ -2502,6 +2533,7 @@ namespace coop
 					if ( ubDone == CMD_DONE )
 					{
 						gfOwnAttackRun = TRUE;
+						guiOwnAttackSeq = msg.Seq();
 						if ( pSoldier != NULL && InTurnBasedCombat() )
 							pSoldier->aiData.bShownAimTime = REFINE_AIM_1;
 					}
@@ -2898,5 +2930,6 @@ namespace coop
 		gusUILock = 0xFFFF;
 		gHostUIBusy.clear();
 		gfOwnAttackRun = FALSE;
+		gWalkLock.clear();
 	}
 }

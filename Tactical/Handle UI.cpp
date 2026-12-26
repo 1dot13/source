@@ -5834,6 +5834,7 @@ void CheckForDisabledRegionRemove( )
 	if ( gfUserTurnRegionActive )
 	{
 		gfUserTurnRegionActive = FALSE;
+		coop::UILockLog( FALSE ); // coop: log only
 
 		gfUIInterfaceSetBusy = FALSE;
 
@@ -6369,6 +6370,7 @@ UINT32 UIHandleLABeginLockOurTurn( UI_EVENT *pUIEvent )
 	if ( !gfUserTurnRegionActive )
 	{
 		gfUserTurnRegionActive = TRUE;
+		coop::UILockLog( TRUE ); // coop: log only
 
 		gfUIInterfaceSetBusy = TRUE;
 		guiUIInterfaceBusyTime = GetJA2Clock( );
@@ -6396,6 +6398,7 @@ UINT32 UIHandleLAEndLockOurTurn( UI_EVENT *pUIEvent )
 	if ( gfUserTurnRegionActive )
 	{
 		gfUserTurnRegionActive = FALSE;
+		coop::UILockLog( FALSE ); // coop: log only
 
 		gfUIInterfaceSetBusy = FALSE;
 

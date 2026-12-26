@@ -648,6 +648,8 @@ namespace coop
 	// from SetUIBusy (fBusy) and UnSetUIBusy, first. Host: a client's merc locked or unlocked by the engine (the
 	// player gets UI_FREE). TRUE (client, UnSetUIBusy): skipped, the lock of my order waits for the host.
 	BOOLEAN UIBusyHook( UINT16 usID, BOOLEAN fBusy );
+	// Where the turn-based UI lock begins and ends (Handle UI.cpp), for the log only: a lock that stays is found there.
+	void UILockLog( BOOLEAN fLocked );
 	// From InternalReduceAttackBusyCount where the attack chain is over: host, idle client mercs' UI locks end.
 	void UIAttackOver( UINT16 usAttacker );
 	// Host: whose attack it is. The engine ends an attack of the players' team for the selected merc
