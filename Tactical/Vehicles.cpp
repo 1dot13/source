@@ -249,7 +249,7 @@ INT32 AddVehicleToList( INT16 sMapX, INT16 sMapY, INT32 sGridNo, UINT8 ubType )
 		iCount = ubNumberOfVehicles;
 	}
 
-	if( iCount == 0 )
+	if( iCount == 0 && fFoundEmpty == FALSE )
 	{
 		pVehicleList = (VEHICLETYPE *) MemAlloc( sizeof( VEHICLETYPE ) );
 
@@ -379,6 +379,20 @@ BOOLEAN RemoveVehicleFromList( INT32 iId )
 	return( TRUE );
 }
 
+// Enemy vehicles use the first nine entries of the list; an entry a lost vehicle left behind counts as free
+UINT8 NumFreeEnemyVehiclePlaces( void )
+{
+	UINT8 ubFree = 0;
+
+	for( INT32 iCounter = 0; iCounter < 9; ++iCounter )
+	{
+		if( iCounter >= ubNumberOfVehicles || !pVehicleList[ iCounter ].fValid )
+			++ubFree;
+	}
+
+	return( ubFree );
+}
+
 void ClearOutVehicleList( void )
 {
 	INT32	iCounter;
@@ -489,6 +503,17 @@ BOOLEAN AddSoldierToVehicle( SOLDIERTYPE *pSoldier, INT32 iId, UINT8 ubSeatIndex
 	{
 		if(MercPtrs[x]->bTeam == OUR_TEAM && (MercPtrs[x]->flags.uiStatusFlags & SOLDIER_VEHICLE) && MercPtrs[x]->bActive == TRUE)
 			vCount ++;
+	}
+
+	// An empty vehicle needs a squad of its own below
+	if ( pVehicleSoldier && pSoldier->bTeam == gbPlayerNum && GetNumberInVehicle( iId ) == 0 )
+	{
+		INT8 bSquad = 0;
+		while ( bSquad < NUMBER_OF_SQUADS && !SquadIsEmpty( bSquad ) )
+			++bSquad;
+
+		if ( bSquad == NUMBER_OF_SQUADS )
+			return( FALSE );
 	}
 
 	if( pVehicleSoldier )
