@@ -3613,6 +3613,7 @@ void OurTeamSeesSomeone( SOLDIERTYPE * pSoldier, INT8 bNumReRevealed, INT8 bNumN
 				if ( gTacticalStatus.fEnemySightingOnTheirTurn )
 				{
 					// Locate to our guy, then slide to enemy
+					if ( !coop::SeerCamera( pSoldier, SETLOCATOR ) ) // coop: onto the merc only at its own player
 					LocateSoldier( pSoldier->ubID, SETLOCATOR );
 
 					// Now slide to other guy....
@@ -6860,7 +6861,7 @@ void TellPlayerAboutNoise( SOLDIERTYPE *pSoldier, SoldierID ubNoiseMaker, INT32 
 	if(ubVolumeIndex >= 2)
 	{
 		if ( FindHearingAid(pSoldier) != NO_SLOT )
-			BeginMultiPurposeLocator(sGridNo, bLevel, (INT8)((gTacticalStatus.uiFlags & TURNBASED) && ( gTacticalStatus.uiFlags & INCOMBAT )));
+			BeginMultiPurposeLocator(sGridNo, bLevel, (INT8)((gTacticalStatus.uiFlags & TURNBASED) && ( gTacticalStatus.uiFlags & INCOMBAT ) && !coop::AnothersMerc( pSoldier ))); // coop: the camera only at the listener's player
 	}
 
 	// flag soldier as having reported noise in a particular direction

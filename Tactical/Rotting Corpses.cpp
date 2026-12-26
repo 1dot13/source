@@ -1422,6 +1422,7 @@ void MercLooksForCorpses( SOLDIERTYPE *pSoldier )
 					BeginMultiPurposeLocator( sGridNo, pCorpse->def.bLevel, FALSE );
 
 					// Slide to...
+					if ( !coop::MercCamera( pSoldier, coop::CAM_SLIDE_GRIDNO, (UINT16)NOBODY, sGridNo, 0 ) ) // coop: that merc's player's camera
 					SlideToLocation( sGridNo );
 
 					return;

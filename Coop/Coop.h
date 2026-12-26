@@ -53,6 +53,8 @@ namespace coop
 	BOOLEAN SaveFileName( UINT8 ubSlot, const char *pSaveDir, char *pName );
 	// From LoadSavedGame: co-op's own slots, past the load screen's (they can be loaded, but are never the "last saved" one).
 	BOOLEAN SaveSlotIsCoop( UINT8 ubSlot );
+	// From HandleDialogue: a battle sound held while its merc talked comes out of the dialogue queue (log only).
+	void HeldSoundPlays( SOLDIERTYPE *pSoldier, UINT32 uiSound );
 	// From the main menu's loop: TRUE once when a client should open the load screen to load the host's game.
 	BOOLEAN MainMenuWantsLoad();
 
@@ -910,7 +912,13 @@ namespace coop
 	void UIWeaponLowered( SOLDIERTYPE *pSoldier );		// client: my UI lowers a raised weapon
 	BOOLEAN NoTacticalPanelNow();		// the map screen or laptop over a running sector: no tactical panel is made
 	void HandItemAnim( SOLDIERTYPE *pSoldier, UINT16 usOldItem, UINT16 usNewItem );
-	void HostCamera( UINT8 ubKind, UINT16 usSoldier, INT32 sGridNo, UINT8 ubFlag );
+	void HostCamera( UINT8 ubKind, UINT16 usSoldier, INT32 sGridNo, UINT8 ubFlag, void *pCaller );
+	extern void *gpCameraCaller;		// set by LocateGridNo for the call it makes
+	// From the sighting in another team's turn (opplist.cpp): the camera onto our merc that saw the enemy is only for its
+	// player; the slide to the enemy after it is everybody's. TRUE: done here (moved, sent to that player, or left out).
+	BOOLEAN SeerCamera( SOLDIERTYPE *pMerc, UINT8 ubFlag );
+	// Another player's merc of our team, in any turn.
+	BOOLEAN AnothersMerc( SOLDIERTYPE *pMerc );
 	// From the camera moves one merc's sight causes (items spotted: Dialogue Control.cpp, fov.cpp; an enemy spotted in
 	// turn-based combat: opplist.cpp): TRUE, another player's merc: not moved here (the host sends it to that player).
 	BOOLEAN MercCamera( SOLDIERTYPE *pMerc, UINT8 ubKind, UINT16 usSoldier, INT32 sGridNo, UINT8 ubFlag );

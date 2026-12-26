@@ -430,6 +430,12 @@ namespace coop
 			gSpeaking.push_back( ( (UINT32)ubProfile << 16 ) | usQuote );
 	}
 
+	void HeldSoundPlays( SOLDIERTYPE *pSoldier, UINT32 uiSound )
+	{
+		if ( IsActive() )
+			Log( "%s: held battle sound %u of soldier %u plays now", IsHost() ? "host" : "client", uiSound, (UINT32)pSoldier->ubID );
+	}
+
 	// The engine's function, as the host called it: it plays the sound, or holds it while the merc talks.
 	static void ClientApplyBattleSound( CoopReader &msg )
 	{

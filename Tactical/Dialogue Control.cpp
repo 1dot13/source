@@ -1090,6 +1090,7 @@ void HandleDialogue( )
 			// Do battle snounds......
 			if ( pSoldier )
 			{
+				coop::HeldSoundPlays( pSoldier, QItem.uiSpecialEventData ); // coop: log
 				pSoldier->InternalDoMercBattleSound(	(UINT8)QItem.uiSpecialEventData, 0 );
 			}
 		}

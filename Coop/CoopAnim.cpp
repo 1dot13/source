@@ -697,8 +697,34 @@ namespace coop
 	// (TeamTurns.cpp), Overhead.cpp's own. In another team's turn nobody gives orders, so every player follows the host's.
 	static BOOLEAN	gfApplyingCamera = FALSE;
 
-	void HostCamera( UINT8 ubKind, UINT16 usSoldier, INT32 sGridNo, UINT8 ubFlag )
+	// Diagnostic (the camera jumps in the players' own turn): moves in our turn or in real time that are not onto one's own merc,
+	// with the engine's place that asked; the same place once a second.
+	static void LogOwnTurnCamera( UINT8 ubKind, UINT16 usSoldier, INT32 sGridNo, void *pCaller )
 	{
+		static std::map<void *, UINT32>	last;
+		BOOLEAN fSoldier = ( ubKind == CAM_LOCATE_SOLDIER || ubKind == CAM_SLIDE_SOLDIER ) && usSoldier < TOTAL_SOLDIERS;
+		if ( !IsActive() || !SessionIsConnected() || !gfWorldLoaded || guiCurrentScreen == MAP_SCREEN || guiCurrentScreen == LAPTOP_SCREEN )		// (a box over tactical counts)
+			return;
+		if ( fSoldier && MercPtrs[ usSoldier ]->bTeam == OUR_TEAM && !AnothersMerc( MercPtrs[ usSoldier ] ) )
+			return;
+		std::map<void *, UINT32>::iterator it = last.find( pCaller );
+		if ( it != last.end() && GetTickCount() - it->second < 1000 )
+			return;
+		last[ pCaller ] = GetTickCount();
+		Log( "%s: own camera kind %u soldier %u%s tile %d, asked by +%08x", IsHost() ? "host" : "client", (UINT32)ubKind, (UINT32)usSoldier,
+			fSoldier && AnothersMerc( MercPtrs[ usSoldier ] ) ? " (another player's merc)" : "", sGridNo,
+			(UINT32)( (UINT8 *)pCaller - (UINT8 *)GetModuleHandle( NULL ) ) );
+	}
+
+	void *gpCameraCaller = NULL;
+
+	void HostCamera( UINT8 ubKind, UINT16 usSoldier, INT32 sGridNo, UINT8 ubFlag, void *pCaller )
+	{
+		if ( gpCameraCaller != NULL )
+			pCaller = gpCameraCaller;
+		gpCameraCaller = NULL;
+		if ( !gfApplyingCamera && ( !( gTacticalStatus.uiFlags & TURNBASED ) || !( gTacticalStatus.uiFlags & INCOMBAT ) || gTacticalStatus.ubCurrentTeam == OUR_TEAM ) )
+			LogOwnTurnCamera( ubKind, usSoldier, sGridNo, pCaller );
 		if ( !HostSends() || gfApplyingCamera || !gfWorldLoaded || guiCurrentScreen != GAME_SCREEN )
 			return;
 		if ( !( gTacticalStatus.uiFlags & TURNBASED ) || !( gTacticalStatus.uiFlags & INCOMBAT ) || gTacticalStatus.ubCurrentTeam == OUR_TEAM )
@@ -740,6 +766,36 @@ namespace coop
 			SendToPlayer( ubOwner, msg );
 			Log( "host: seq %u CAMERA kind %u soldier %u tile %d to player %u only: soldier %u's sight, not moved here", uiSeq,
 				(UINT32)ubKind, (UINT32)usSoldier, sGridNo, (UINT32)ubOwner, (UINT32)pMerc->ubID );
+		}
+		return TRUE;
+	}
+
+	BOOLEAN AnothersMerc( SOLDIERTYPE *pMerc )
+	{
+		return IsActive() && pMerc != NULL && pMerc->bTeam == OUR_TEAM && ControlOwnerOf( pMerc ) != LocalPlayerID();
+	}
+
+	BOOLEAN SeerCamera( SOLDIERTYPE *pMerc, UINT8 ubFlag )
+	{
+		if ( !IsActive() || pMerc == NULL || pMerc->bTeam != OUR_TEAM )
+			return FALSE;
+		UINT8 ubOwner = ControlOwnerOf( pMerc );
+		if ( ubOwner == LocalPlayerID() )
+		{
+			gfApplyingCamera = TRUE;		// not sent to everybody (HostCamera)
+			LocateSoldier( pMerc->ubID, ubFlag );
+			gfApplyingCamera = FALSE;
+		}
+		else if ( IsHost() && HostSends() )
+		{
+			UINT32		uiSeq = NextSeq();
+			CoopWriter	msg( COOP_MSG_CAMERA, uiSeq );
+			msg.U8( CAM_LOCATE_SOLDIER );
+			msg.U16( (UINT16)pMerc->ubID );
+			msg.U32( (UINT32)pMerc->sGridNo );
+			msg.U8( ubFlag );
+			SendToPlayer( ubOwner, msg );
+			Log( "host: seq %u CAMERA onto soldier %u, who saw an enemy, to player %u only", uiSeq, (UINT32)pMerc->ubID, (UINT32)ubOwner );
 		}
 		return TRUE;
 	}

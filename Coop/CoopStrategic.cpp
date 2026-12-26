@@ -1354,13 +1354,21 @@ namespace coop
 	{
 		if ( !IsActive() || guiCurrentScreen != LAPTOP_SCREEN )
 			return;
+		// The laptop draws its balance only with the whole screen: a change by the other side stayed unseen.
+		static INT32 iShownBalance = 0;
+		if ( iShownBalance != LaptopSaveInfo.iCurrentBalance )
+		{
+			Log( "%s: laptop: balance %d -> %d, drawn again", IsHost() ? "host" : "client", iShownBalance, LaptopSaveInfo.iCurrentBalance );
+			iShownBalance = LaptopSaveInfo.iCurrentBalance;
+			fPausedReDrawScreenFlag = TRUE;
+		}
 		BOOLEAN fShow = !gsAlert.empty() && GetTickCount() - guiAlertSince < ALERT_SHOW_MS;
 		if ( !fShow )
 		{
 			if ( gfAlertDrawn )
 			{
 				gfAlertDrawn = FALSE;
-				fReDrawScreenFlag = TRUE;		// the page under the strip
+				fPausedReDrawScreenFlag = TRUE;		// the page under the strip (at the next frame: this one's flag is cleared right after us)
 			}
 			return;
 		}

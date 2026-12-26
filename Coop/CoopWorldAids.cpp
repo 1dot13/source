@@ -390,6 +390,13 @@ namespace coop
 			return;
 		OBJECTTYPE *pGun = &pSoldier->inv[ iSlot ];
 		UINT16 usMag = GetMagSize( pGun );
+		if ( iShots == -1 )		// jammed
+		{
+			auto &bStatus = (*pGun)[0]->data.gun.bGunAmmoStatus;
+			bStatus = bStatus > 0 ? -bStatus : bStatus;
+			Log( "host: /shots soldier %u slot %d: jammed (%d)", (UINT16)pSoldier->ubID, iSlot, (INT32)bStatus );
+			return ShowStatus( "/shots: soldier %u slot %d now jammed.", (UINT16)pSoldier->ubID, iSlot );
+		}
 		if ( iShots < 0 || iShots > usMag )
 			return ShowStatus( "/shots: 0 to %u rounds.", usMag );
 		(*pGun)[0]->data.gun.ubGunShotsLeft = (UINT16)iShots;

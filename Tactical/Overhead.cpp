@@ -1,4 +1,5 @@
 #include <cstdio>
+#include <intrin.h> // coop: _ReturnAddress (HostCamera diagnostic)
 #include <string.h>
 #include <random>
 #include <array>
@@ -3448,7 +3449,7 @@ void LocateSoldier( SoldierID usID, BOOLEAN fSetLocator)
     SOLDIERTYPE *pSoldier;
     INT16 sNewCenterWorldX, sNewCenterWorldY;
 
-    if ( usID != NOBODY ) coop::HostCamera( coop::CAM_LOCATE_SOLDIER, (UINT16)usID, usID->sGridNo, (UINT8)fSetLocator ); // coop
+    if ( usID != NOBODY ) coop::HostCamera( coop::CAM_LOCATE_SOLDIER, (UINT16)usID, usID->sGridNo, (UINT8)fSetLocator, _ReturnAddress() ); // coop
 
     //if (!bCenter && SoldierOnScreen(usID))
     //return;
@@ -3490,7 +3491,7 @@ void InternalLocateGridNo( INT32 sGridNo, BOOLEAN fForce )
 {
     INT16 sNewCenterWorldX, sNewCenterWorldY;
 
-    coop::HostCamera( coop::CAM_LOCATE_GRIDNO, (UINT16)NOBODY, sGridNo, (UINT8)fForce ); // coop
+    coop::HostCamera( coop::CAM_LOCATE_GRIDNO, (UINT16)NOBODY, sGridNo, (UINT8)fForce, _ReturnAddress() ); // coop
 
     ConvertGridNoToCenterCellXY( sGridNo, &sNewCenterWorldX, &sNewCenterWorldY );
 
@@ -3505,6 +3506,7 @@ void InternalLocateGridNo( INT32 sGridNo, BOOLEAN fForce )
 
 void LocateGridNo( INT32 sGridNo )
 {
+    coop::gpCameraCaller = _ReturnAddress(); // coop: the camera log names our caller, not us
     InternalLocateGridNo( sGridNo, FALSE );
 }
 
@@ -3517,7 +3519,7 @@ void SlideTo(SoldierID usSoldierID, BOOLEAN fSetLocator)
         return;
     }
 
-    coop::HostCamera( coop::CAM_SLIDE_SOLDIER, (UINT16)usSoldierID, usSoldierID->sGridNo, (UINT8)fSetLocator ); // coop
+    coop::HostCamera( coop::CAM_SLIDE_SOLDIER, (UINT16)usSoldierID, usSoldierID->sGridNo, (UINT8)fSetLocator, _ReturnAddress() ); // coop
 
     if ( fSetLocator == SETANDREMOVEPREVIOUSLOCATOR )
     {
@@ -3556,7 +3558,7 @@ void SlideToLocation( INT32 sDestGridNo )
         return;
     }
 
-    coop::HostCamera( coop::CAM_SLIDE_GRIDNO, (UINT16)NOBODY, sDestGridNo, 0 ); // coop
+    coop::HostCamera( coop::CAM_SLIDE_GRIDNO, (UINT16)NOBODY, sDestGridNo, 0, _ReturnAddress() ); // coop
 
     // FIRST CHECK IF WE ARE ON SCREEN
     if ( GridNoOnScreen( sDestGridNo ) )
@@ -9811,6 +9813,7 @@ static SOLDIERTYPE *InternalReduceAttackBusyCount( )
             // Turn off item lock for locators...
             gTacticalStatus.fLockItemLocators = FALSE;
             // Slide to location!
+            if ( !coop::MercCamera( MercPtrs[ gTacticalStatus.ubItemsSeenOnAttackSoldier ], coop::CAM_SLIDE_GRIDNO, (UINT16)NOBODY, gTacticalStatus.usItemsSeenOnAttackGridNo, 0 ) ) // coop: the finder's player's camera
             SlideToLocation( gTacticalStatus.usItemsSeenOnAttackGridNo );
         }
     }

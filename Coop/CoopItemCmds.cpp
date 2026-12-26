@@ -4072,9 +4072,21 @@ namespace coop
 				INT16 sAPs = GetAPsToAutoReload( pDest, a.ubFlag != 0 );
 				if ( !EnoughPoints( pDest, sAPs, 0, TRUE ) )
 					return FALSE;
+				// A jammed gun: AutoReload only tries to unjam it, says how that went, and returns FALSE either way.
+				BOOLEAN fJammed = FALSE;
+				for ( UINT8 ubHand = HANDPOS; ubHand <= SECONDHANDPOS; ubHand++ )
+				{
+					OBJECTTYPE *pGun = pDest->inv[ ubHand ].exists() ? pDest->GetUsedWeapon( &pDest->inv[ ubHand ] ) : NULL;
+					fJammed |= ( pGun != NULL && pGun->exists() && Item[ pGun->usItem ].usItemClass == IC_GUN && (*pGun)[0]->data.gun.bGunAmmoStatus < 0 );
+				}
 				if ( !AutoReload( pDest, a.ubFlag != 0 ) )
 				{
 					pDest->DoMercBattleSound( BATTLE_SOUND_CURSE1 );
+					if ( fJammed )
+					{
+						sHow = "AutoReload of a jammed gun: unjamming tried";
+						return TRUE;
+					}
 					sWhy = Name( pDest ) + " has nothing to reload with.";
 					return FALSE;
 				}
