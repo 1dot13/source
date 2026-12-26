@@ -923,7 +923,7 @@ void ExecuteOverhead( )
     if( !COUNTERDONE( TOVERHEAD ) )
         return;
     RESETCOUNTER( TOVERHEAD );
-    if ( !coop::OverheadRuns() ) return TRUE; // coop: a client waits while the host's tactical stands still
+    if ( !coop::OverheadRuns() ) return; // coop: a client waits while the host's tactical stands still
 
     UINT32                          cnt;
     SOLDIERTYPE*                    pSoldier;

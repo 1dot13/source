@@ -13,7 +13,7 @@
 
 #include "types.h"
 
-struct SOLDIERTYPE;
+class SOLDIERTYPE;
 class OBJECTTYPE;
 struct TAG_STRUCTURE;		// STRUCTURE (Structure Internals.h)
 struct TAG_ITEM_POOL;		// ITEM_POOL (Handle Items.h)
