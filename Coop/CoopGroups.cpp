@@ -683,8 +683,20 @@ namespace coop
 
 	static BOOLEAN SoldierHere( SOLDIERTYPE *pSoldier )
 	{
+		if ( pSoldier != NULL && pSoldier->bTeam == OUR_TEAM )
+			return MercInLoadedSector( pSoldier );
 		return pSoldier != NULL && pSoldier->bActive && pSoldier->bInSector;
 	}
+
+	// Our mercs outside the loaded sector (or with none loaded): their items, key ring and care change too, by the map
+	// screen's orders and by the hourly work, and the players' map screens show them. What the clients have of them:
+	struct AWAY_MERC
+	{
+		UINT32				uiUnique = 0;
+		std::vector<UINT32>	slots;			// hash per slot
+		UINT64				uiCare = 0, uiKeyRing = 0;
+	};
+	static std::map<UINT16, AWAY_MERC>	gAway;
 
 	static void SendEntries( const GROUP &group, const std::vector<UINT16> &ids, const std::vector< std::vector<UINT8> > &values,
 		const std::vector<std::string> &texts, const char *pWhy )
@@ -795,8 +807,81 @@ namespace coop
 		}
 	}
 
+	static void SendAwayGroup( UINT8 ubGroup, UINT16 usID, UINT64 &uiKnown, BOOLEAN fSend, const char *pWhy )
+	{
+		const GROUP	*pGroup = FindGroup( ubGroup );
+		FIELDS		fields;
+		pGroup->pfnFields( MercPtrs[ usID ], fields );
+		UINT64		uiHash = HashFields( fields );
+		if ( uiKnown == uiHash )
+			return;
+		uiKnown = uiHash;
+		if ( !fSend )
+			return;
+		std::vector< std::vector<UINT8> >	values( 1 );
+		WriteFields( fields, values[0] );
+		SendEntries( *pGroup, std::vector<UINT16>( 1, usID ), values, std::vector<std::string>( 1, FieldsText( fields ) ), pWhy );
+	}
+
+	// Before the loaded sector's scan: a merc that has just left it starts from what the clients have (gSlotShadow), one that
+	// came into it is compared once more here.
+	static void HostScanAway( const char *pWhy )
+	{
+		if ( !HostSends() )
+		{
+			gAway.clear();		// the next player's join brings everything
+			return;
+		}
+		std::string sWhy = std::string( " (another sector)" ) + pWhy;
+		for ( SoldierID id = gTacticalStatus.Team[ OUR_TEAM ].bFirstID; id <= gTacticalStatus.Team[ OUR_TEAM ].bLastID; ++id )
+		{
+			UINT16		usID = (UINT16)id;
+			SOLDIERTYPE	*pSoldier = MercPtrs[ usID ];
+			if ( pSoldier == NULL || !pSoldier->bActive )
+			{
+				gAway.erase( usID );
+				continue;
+			}
+			std::map<UINT16, AWAY_MERC>::iterator it = gAway.find( usID );
+			BOOLEAN fKnown = it != gAway.end() && it->second.uiUnique == pSoldier->uiUniqueSoldierIdValue && it->second.slots.size() == pSoldier->inv.size();
+			BOOLEAN fHere = SoldierHere( pSoldier );
+			if ( fHere && !fKnown )
+				continue;
+			AWAY_MERC &away = gAway[ usID ];
+			BOOLEAN fSlotsKnown = fKnown;
+			if ( !fKnown )
+			{
+				away = AWAY_MERC();
+				away.uiUnique = pSoldier->uiUniqueSoldierIdValue;
+				if ( gfShadowValid && usID < gShadow[ GROUP_INVENTORY - 1 ].size() && gShadow[ GROUP_INVENTORY - 1 ][ usID ].fValid &&
+					gShadow[ GROUP_INVENTORY - 1 ][ usID ].uiUnique == away.uiUnique && gSlotShadow[ usID ].size() == pSoldier->inv.size() )
+				{
+					away.slots = gSlotShadow[ usID ];
+					fSlotsKnown = TRUE;
+				}
+				else
+					away.slots.assign( pSoldier->inv.size(), 0 );
+			}
+			std::vector<UINT8> changed;
+			for ( UINT32 s = 0; s < pSoldier->inv.size() && s < 255; s++ )
+			{
+				UINT32 uiHash = SlotHash( pSoldier->inv[s] );
+				if ( fSlotsKnown && away.slots[s] != uiHash )
+					changed.push_back( (UINT8)s );
+				away.slots[s] = uiHash;
+			}
+			if ( !changed.empty() )
+				SendSlots( pSoldier, changed, 0, -1, sWhy.c_str() );
+			SendAwayGroup( GROUP_CARE, usID, away.uiCare, fKnown, sWhy.c_str() );
+			SendAwayGroup( GROUP_KEYRING, usID, away.uiKeyRing, fKnown, sWhy.c_str() );
+			if ( fHere )
+				gAway.erase( usID );
+		}
+	}
+
 	static void HostScan( const char *pWhy )
 	{
+		HostScanAway( pWhy );
 		LARGE_INTEGER liStart, liEnd, liFreq;
 		QueryPerformanceCounter( &liStart );
 
@@ -1125,6 +1210,8 @@ namespace coop
 				return;
 			}
 			SOLDIERTYPE *pSoldier = WorldSoldier( usID, uiUnique );
+			if ( pSoldier == NULL && ( ubGroup == GROUP_CARE || ubGroup == GROUP_KEYRING ) )
+				pSoldier = TeamMerc( usID, uiUnique );		// HostScanAway
 			if ( pSoldier == NULL )
 			{
 				Log( "client: seq %u STATE %s for soldier %u: not here, skipped", msg.Seq(), pGroup->pName, usID );
@@ -1168,6 +1255,8 @@ namespace coop
 			return;
 		}
 		SOLDIERTYPE *pSoldier = WorldSoldier( usID, uiUnique );
+		if ( pSoldier == NULL )
+			pSoldier = TeamMerc( usID, uiUnique );		// a merc in another sector (HostScanAway, an answer to my map screen order)
 		if ( pSoldier == NULL )
 		{
 			Log( "client: seq %u SLOT for soldier %u: not here, skipped", msg.Seq(), usID );
@@ -1241,9 +1330,15 @@ namespace coop
 		return TRUE;
 	}
 
+	void GroupsHostGameLoads()
+	{
+		gAway.clear();
+	}
+
 	void GroupsStop()
 	{
 		gfShadowValid = FALSE;
+		gAway.clear();
 		guiStatsSince = 0;
 	}
 }

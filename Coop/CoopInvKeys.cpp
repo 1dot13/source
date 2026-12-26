@@ -638,7 +638,7 @@ namespace coop
 			return fDone;
 		}
 
-		if ( !fMap || ( pSoldier != NULL && pSoldier->bInSector ) )
+		if ( !fMap || MercInLoadedSector( pSoldier ) )
 		{
 			pSoldier = fMap ? ControlCommandSoldierAnyOwner( ubPlayer, usID, uiUnique, "CMD_INV_KEY", sWhy ) :
 				ControlCommandSoldier( ubPlayer, usID, uiUnique, "CMD_INV_KEY", sWhy );
@@ -661,7 +661,7 @@ namespace coop
 		OBJECTTYPE	*pOldDesc = gpItemDescObject, *pOldAttachment = gpItemDescOrigAttachmentObject;
 		INT16		sAP = pSoldier->bActionPoints;
 		gusSelectedSoldier = pSoldier->ubID;
-		if ( pSoldier->bInSector )
+		if ( MercInLoadedSector( pSoldier ) )
 			guiCurrentScreen = GAME_SCREEN;		// the host may be on its map screen (background tactical)
 		gpItemDescObject = NULL;
 		gfRunning = TRUE;

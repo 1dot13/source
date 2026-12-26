@@ -35,6 +35,7 @@
 #include "ai.h"
 #include "worlddef.h"
 #include "worldman.h"
+#include "Soldier macros.h"
 
 // Who controls which merc, and the move, stance and turn commands (plan steps 4 and 5b).
 //
@@ -494,6 +495,8 @@ namespace coop
 	};
 	static MOVE_ORDER	gNextMove = { FALSE, 0, "", 0, 0, "" };
 
+	static BOOLEAN InTurnBasedCombat();
+
 	static void MoveOrder( const std::string &sMerc, INT32 iX, INT32 iY, const std::string &sMode )
 	{
 		for ( UINT16 i = gTacticalStatus.Team[ OUR_TEAM ].bFirstID; i <= gTacticalStatus.Team[ OUR_TEAM ].bLastID; i++ )
@@ -508,6 +511,11 @@ namespace coop
 				pSoldier->GetMoveStateBasedOnStance( gAnimControl[ pSoldier->usAnimState ].ubEndHeight );
 
 			pSoldier->usUIMovementMode = usMode;
+			if ( sMode == "ui" && InTurnBasedCombat() )		// as the click (UIHandleCMoveMerc): the selected merc, the UI locked
+			{
+				SelectSoldier( pSoldier->ubID, FALSE, TRUE );
+				SetUIBusy( pSoldier->ubID );
+			}
 			ShowStatus( "/move: %s to %d, mode %u (%s).", SoldierName( pSoldier ).c_str(), sDest, usMode,
 				pSoldier->EVENT_InternalGetNewSoldierPath( sDest, usMode, TRUE, pSoldier->flags.fNoAPToFinishMove ) ? "ordered" : "refused here" );
 			return;
@@ -767,8 +775,20 @@ namespace coop
 		return TRUE;
 	}
 
-	// A command's soldier: a player merc of that player (fAnyOwner: of any player), in the loaded sector. NULL: sWhy says
-	// why not.
+	// A merc that is not in the loaded sector: may the map screen change its items? As MapCharacterHasAccessibleInventory
+	// (mapscreen.cpp), which asks by the list position of this player's map screen. Empty: it may.
+	std::string ControlAwayMercRefusal( SOLDIERTYPE *p )
+	{
+		if ( p->bAssignment == IN_TRANSIT || p->bAssignment == ASSIGNMENT_POW || p->bAssignment == ASSIGNMENT_MINIEVENT ||
+			p->bAssignment == ASSIGNMENT_REBELCOMMAND || ( !gGameExternalOptions.fVehicleInventory && ( p->flags.uiStatusFlags & SOLDIER_VEHICLE ) ) ||
+			( AM_A_ROBOT( p ) && !gGameExternalOptions.fRobotUpgradeable ) || ( p->ubWhatKindOfMercAmI == MERC_TYPE__EPC && !AM_A_ROBOT( p ) ) ||
+			p->stats.bLife < OKLIFE )
+			return SoldierName( p ) + "'s items cannot be changed now.";
+		return "";
+	}
+
+	// A command's soldier: a player merc of that player, in the loaded sector (fAnyOwner, the map screen: of any player,
+	// in any sector). NULL: sWhy says why not.
 	static SOLDIERTYPE *HostCommandSoldier( UINT8 ubPlayer, UINT16 usID, UINT32 uiUnique, const char *pWhat, std::string &sWhy,
 		BOOLEAN fAnyOwner = FALSE )
 	{
@@ -784,6 +804,11 @@ namespace coop
 		{
 			sWhy = SoldierName( pSoldier ) + " is " + PlayerName( OwnerOf( pSoldier ) ) + "'s merc.";
 			return NULL;
+		}
+		if ( fAnyOwner && !MercInLoadedSector( pSoldier ) )		// the map screen: a merc in any sector
+		{
+			sWhy = ControlAwayMercRefusal( pSoldier );
+			return sWhy.empty() ? pSoldier : NULL;
 		}
 		if ( !gfWorldLoaded || !pSoldier->bInSector )
 		{

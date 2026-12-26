@@ -220,7 +220,10 @@ namespace coop
 
 		Log( "co-op %s closed: %s", ModeName( gCoopSettings.eMode ), pWhy );
 		if ( IsHost() )
+		{
+			ItemCmdsHostPlaceHolders( "co-op closed" );		// the host may go on alone: nothing stays on a cursor that is gone
 			SessionSendClosed( pWhy );
+		}
 		StopModules();
 		gCoopSettings.eMode = MODE_OFF;
 	}

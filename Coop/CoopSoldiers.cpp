@@ -200,7 +200,7 @@ namespace coop
 	static void HostCheckMerc( UINT16 usID, BOOLEAN fSend )
 	{
 		SOLDIERTYPE	*pSoldier = MercPtrs[ usID ];
-		BOOLEAN		fHere = pSoldier != NULL && pSoldier->bActive && pSoldier->bInSector && pSoldier->bTeam == OUR_TEAM;
+		BOOLEAN		fHere = MercInLoadedSector( pSoldier ) && pSoldier->bTeam == OUR_TEAM;
 
 		if ( !fHere )
 		{
@@ -496,7 +496,7 @@ namespace coop
 				pSoldier->bActive, pSoldier->bTeam, pSoldier->uiUniqueSoldierIdValue, uiUnique );
 			return;
 		}
-		if ( pSoldier->bInSector )
+		if ( MercInLoadedSector( pSoldier ) )
 		{
 			Log( "client: seq %u MERC_PLACED %s: already in the sector here, at %d (host %d)", msg.Seq(),
 				WideToUtf8( pSoldier->GetName() ).c_str(), pSoldier->sGridNo, sGridNo );

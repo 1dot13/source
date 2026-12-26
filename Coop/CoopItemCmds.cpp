@@ -2178,9 +2178,13 @@ namespace coop
 	{
 		if ( !IsClient() || !ControlHooksOn() || ControlIsApplying() || pSoldier == NULL || !_KeyDown( CTRL ) )
 			return FALSE;
-		if ( !pSoldier->bInSector )		// another player's merc: free on the map screen
-			return ControlClientRefuses( pSoldier, "Putting an item into a sector the host has not loaded" );
-		return FALSE;
+		std::string sWhy;		// another player's merc: free on the map screen, in any sector
+		if ( !MercInLoadedSector( pSoldier ) )
+			sWhy = ControlAwayMercRefusal( pSoldier );
+		if ( sWhy.empty() )
+			return FALSE;
+		ShowStatus( "Co-op: %s", sWhy.c_str() );
+		return TRUE;
 	}
 
 	BOOLEAN UIMapSlotToSector( SOLDIERTYPE *pSoldier, UINT8 ubSlot, OBJECTTYPE *pObj )
@@ -2221,18 +2225,13 @@ namespace coop
 		gfBeginPending = FALSE;
 		if ( !fPending || !pObj->exists() )
 			return FALSE;
-		const char *pRefuse = NULL;		// UIMapCtrlPickupRefused refused these before the take; kept as a guard
-		if ( !pSoldier->bInSector )		// another player's merc: free on the map screen
-			pRefuse = "Putting an item into a sector the host has not loaded";
-		if ( pRefuse != NULL || SyncHoldsCommand( "CMD_ITEM_MOVE" ) )
+		if ( SyncHoldsCommand( "CMD_ITEM_MOVE" ) )
 		{
 			pSoldier->inv[ ubSlot ] = gBeginBefore;		// MAPBeginItemPointer took it out already
 			for ( size_t i = 0; i < gBeginPockets.size(); i++ )		// and the pockets' contents of carrying gear
 				pSoldier->inv[ gBeginPockets[i].first ] = gBeginPockets[i].second;
 			pObj->initialize();
 			PanelsDirty( pSoldier );
-			if ( pRefuse != NULL )
-				ControlClientRefuses( pSoldier, pRefuse );
 			return TRUE;
 		}
 		gPlace.ubSource = MOVE_FROM_SLOT;
@@ -2319,7 +2318,7 @@ namespace coop
 			return;
 		}
 		OBJECTTYPE obj;
-		SOLDIERTYPE *pSoldier = WorldSoldier( usID, uiUnique );
+		SOLDIERTYPE *pSoldier = TeamMerc( usID, uiUnique );		// in any sector (the map screen)
 		if ( !SyncObjectFromBytes( pData, uiLength, obj ) || pSoldier == NULL )
 		{
 			Log( "client: seq %u HOLDER of soldier %u: %s, not taken", msg.Seq(), usID, pSoldier == NULL ? "soldier not here" : "item unreadable" );
@@ -2403,12 +2402,43 @@ namespace coop
 		return TRUE;
 	}
 
+	// The map screen: an item from pFrom's inventory (or its player's cursor) to pTo, as MapscreenCanPassItemToCharNum
+	// (Map Screen Interface.cpp), which works on this player's own cursor and list. Empty: it may.
+	static std::string HostMapPassRefusal( SOLDIERTYPE *pFrom, SOLDIERTYPE *pTo )
+	{
+		if ( !MercInLoadedSector( pTo ) )
+		{
+			std::string sWhy = ControlAwayMercRefusal( pTo );
+			if ( !sWhy.empty() )
+				return sWhy;
+		}
+		if ( pFrom == pTo )
+			return "";
+		if ( gTacticalStatus.fEnemyInSector && MercInLoadedSector( pTo ) )
+			return "Passing items between mercs on the map screen is not possible with enemies in the sector.";
+		if ( pFrom->sSectorX != pTo->sSectorX || pFrom->sSectorY != pTo->sSectorY || pFrom->bSectorZ != pTo->bSectorZ ||
+			( pFrom->flags.fBetweenSectors ? 1 : 0 ) != ( pTo->flags.fBetweenSectors ? 1 : 0 ) ||
+			( pTo->flags.fBetweenSectors && ( pFrom->bAssignment != pTo->bAssignment || ( pTo->bAssignment == VEHICLE && pFrom->iVehicleId != pTo->iVehicleId ) ) ) )
+			return Name( pTo ) + " is not where " + Name( pFrom ) + " is.";
+		return "";
+	}
+
+	// Host: the merc outside the loaded sector whose items a command changes now. The engine drops what does not fit with
+	// AddItemToPool at the merc's tile (ReloadGun, AttachObject), a tile of another sector then: AddItemToPool asks here.
+	static SOLDIERTYPE	*gpAwayRun = NULL;
+
+	struct AWAY_RUN
+	{
+		AWAY_RUN( SOLDIERTYPE *p )	{ gpAwayRun = p != NULL && !MercInLoadedSector( p ) ? p : NULL; }
+		~AWAY_RUN()					{ gpAwayRun = NULL; }
+	};
+
 	// may a client's move use the loaded sector's items now? Empty: yes.
 	static std::string HostSectorRefusal( SOLDIERTYPE *pMerc )
 	{
 		if ( fShowMapInventoryPool && !SectorInvViewing() && LoadedSectorSelected() )
 			return "The host has this sector's inventory open (it would write its own list back); order again when it is closed.";
-		if ( pMerc == NULL || !pMerc->bInSector || pMerc->flags.fBetweenSectors )
+		if ( !MercInLoadedSector( pMerc ) || pMerc->flags.fBetweenSectors )
 			return "That merc is not in the sector the host has loaded.";
 		if ( !CanPlayerUseSectorInventory( pMerc ) )
 			return "The sector inventory cannot be used during a battle there.";
@@ -2449,8 +2479,8 @@ namespace coop
 		BOOLEAN		fMap = ubScreen != 0, fFromSector = ubSource == MOVE_FROM_SECTOR, fToSector = ubDestKind == MOVE_TO_SECTOR;
 		BOOLEAN		fToKeyRing = ubDestKind == MOVE_TO_KEYRING;
 		BOOLEAN		fOtherSector = ( fFromSector || fToSector ) && !IsLoadedSector( sSecX, sSecY, bSecZ );
-		SOLDIERTYPE	*pSrcAny = msg.OK() ? WorldSoldier( c.usID, c.uiUnique ) : NULL;
-		SOLDIERTYPE	*pDestAny = msg.OK() ? WorldSoldier( usDestID, uiDestUnique ) : NULL;
+		SOLDIERTYPE	*pSrcAny = !msg.OK() ? NULL : fMap ? TeamMerc( c.usID, c.uiUnique ) : WorldSoldier( c.usID, c.uiUnique );
+		SOLDIERTYPE	*pDestAny = !msg.OK() ? NULL : fMap ? TeamMerc( usDestID, uiDestUnique ) : WorldSoldier( usDestID, uiDestUnique );
 		UINT8		ubSrcSlot = ubSource == MOVE_FROM_SLOT ? c.ubSlot : 0xFF;
 		UINT8		ubAnswerDest = fToSector || fToKeyRing ? 0xFF : ubDestSlot;
 		gpTakeHolder = &gHolders[ ubPlayer ];
@@ -2503,15 +2533,20 @@ namespace coop
 		INT32		iCost = 0;
 		UINT16		usOldDest = fToSector || fToKeyRing ? NOTHING : pDest->inv[ ubDestSlot ].usItem;
 		std::vector<WORLDITEM>	other;		// another sector's list (changed, then written back)
+		AWAY_RUN	away( pSrc != NULL ? pDest : NULL );
 		if ( pSrc != NULL )
 		{
-			if ( ( c.ubTurnBased ? TRUE : FALSE ) != ControlInTurnBasedCombat() )
+			if ( fMap && !MercInLoadedSector( pSrc ) )
+				sWhy.clear();		// combat and its turns are the loaded sector's
+			else if ( ( c.ubTurnBased ? TRUE : FALSE ) != ControlInTurnBasedCombat() )
 				sWhy = ControlInTurnBasedCombat() ? "Combat started before the order reached the host. Order again."
 					: "Combat ended before the order reached the host. Order again.";
 			else
 				sWhy = ControlTurnRefusal( pSrc );
-			if ( sWhy.empty() && !fToSector && ( pDest->bTeam != gbPlayerNum || !pDest->bActive || !pDest->bInSector || !IS_MERC_BODY_TYPE( pDest ) || AM_AN_EPC( pDest ) ) )
+			if ( sWhy.empty() && !fToSector && ( pDest->bTeam != gbPlayerNum || !pDest->bActive || ( !pDest->bInSector && !fMap ) || !IS_MERC_BODY_TYPE( pDest ) || AM_AN_EPC( pDest ) ) )
 				sWhy = "The host cannot put an item into that soldier's inventory.";
+			if ( sWhy.empty() && fMap && !fToSector )
+				sWhy = HostMapPassRefusal( pSrc, pDest );
 			// Tactical: another player's merc's items stay with it; giving into an empty slot is allowed.
 			// Map screen: the same while that merc is not free there (combat, its player in tactical).
 			if ( sWhy.empty() && ( !fMap || !ControlMapItemsRefusal( pDest, ubPlayer ).empty() ) && !fToSector && !fToKeyRing &&
@@ -2690,7 +2725,7 @@ namespace coop
 			{
 				// MAPInvClickCallback's checks: the fit and the move cost only in combat in the merc's sector; passing
 				// to another merc as MapscreenCanPassItemToCharNum allows it (not with enemies in the loaded sector).
-				if ( sWhy.empty() && UsingInventoryCostsAPSystem() && ( gTacticalStatus.uiFlags & INCOMBAT ) && pDest->bInSector )
+				if ( sWhy.empty() && UsingInventoryCostsAPSystem() && ( gTacticalStatus.uiFlags & INCOMBAT ) && MercInLoadedSector( pDest ) )
 				{
 					if ( !CanItemFitInPosition( pDest, &obj, (INT8)ubDestSlot, FALSE ) )
 						sWhy = "That does not fit there.";
@@ -2700,8 +2735,6 @@ namespace coop
 					if ( sWhy.empty() && iCost > 0 && pDest->bActionPoints < iCost && iLast >= 0 && !pDest->inv[ iLast ].exists() )
 						sWhy = WideToUtf8( TacticalStr[ NOT_ENOUGH_APS_STR ] );
 				}
-				if ( sWhy.empty() && fOther && gTacticalStatus.fEnemyInSector )
-					sWhy = "Passing items between mercs on the map screen is not possible with enemies in the sector.";
 			}
 			if ( sWhy.empty() && HandleNailsVestFetish( pDest, ubDestSlot, obj.usItem ) )
 				sWhy = Name( pDest ) + " will not do that.";
@@ -2798,6 +2831,8 @@ namespace coop
 	// Host: a player's held item goes into its merc (AutoPlaceObject), else to the ground at its feet (the loaded
 	// sector's ground: the merc is there, or has just left it from that tile). The player leaves; before a
 	// real save and when the merc leaves the loaded sector; then the player gets HOLDER empty.
+	static const char *HostItemToMercSector( SOLDIERTYPE *pSoldier, OBJECTTYPE *pObj, INT32 sGridNo, INT8 bLevel );
+
 	static void HostPlaceHolder( UINT8 ubPlayer, const char *pWhy, BOOLEAN fTell )
 	{
 		std::map<UINT8, HOLDER>::iterator it = gHolders.find( ubPlayer );
@@ -2805,16 +2840,17 @@ namespace coop
 			return;
 		HOLDER h = it->second;
 		it->second = HOLDER();
-		SOLDIERTYPE *pSoldier = WorldSoldier( h.usID, h.uiUnique );
+		SOLDIERTYPE *pSoldier = TeamMerc( h.usID, h.uiUnique );		// in any sector, or on the way to one
 		UINT16 usItem = h.obj.usItem;
 		if ( pSoldier == NULL )
-			Log( "host: player %u's held item %u of soldier %u (%s): the soldier is not here, the item is lost (open item)", ubPlayer, usItem, h.usID, pWhy );
-		else if ( AutoPlaceObject( pSoldier, &h.obj, FALSE ) )
+			Log( "host: player %u's held item %u of soldier %u (%s): the merc is not on the team any more, the item is lost (open item)", ubPlayer, usItem, h.usID, pWhy );
+		else if ( pSoldier->stats.bLife > 0 && AutoPlaceObject( pSoldier, &h.obj, FALSE ) )
 		{
 			DirtyMercPanelInterface( pSoldier, DIRTYLEVEL2 );
 			Log( "host: player %u's held item %u (%s): placed into soldier %u's inventory", ubPlayer, usItem, pWhy, h.usID );
 		}
-		else if ( gfWorldLoaded && !TileIsOutOfBounds( pSoldier->sGridNo ) )
+		else if ( gfWorldLoaded && !TileIsOutOfBounds( pSoldier->sGridNo ) && pSoldier->sSectorX == gWorldSectorX &&
+			pSoldier->sSectorY == gWorldSectorY && pSoldier->bSectorZ == gbWorldSectorZ )		// there, or has just left it from that tile
 		{
 			ControlApplying( +1 );
 			AddItemToPool( pSoldier->sGridNo, &h.obj, 1, pSoldier->pathing.bLevel, 0, -1 );
@@ -2822,12 +2858,28 @@ namespace coop
 			Log( "host: player %u's held item %u (%s): no room in soldier %u, on the ground at %d", ubPlayer, usItem, pWhy, h.usID, pSoldier->sGridNo );
 		}
 		else
-			Log( "host: player %u's held item %u (%s): no room in soldier %u and no ground here: the item is lost (open item)", ubPlayer, usItem, pWhy, h.usID );
+		{
+			ControlApplying( +1 );
+			const char *pWhere = HostItemToMercSector( pSoldier, &h.obj, -1, 0 );
+			ControlApplying( -1 );
+			Log( "host: player %u's held item %u (%s): no room in soldier %u, into %s of %d,%d,%d", ubPlayer, usItem, pWhy, h.usID, pWhere,
+				pSoldier->sSectorX, pSoldier->sSectorY, pSoldier->bSectorZ );
+		}
 		if ( fTell )
 		{
 			HostSendHolder( ubPlayer, 0, pWhy );
 			SendNotice( ubPlayer, "Co-op: the item on your cursor was put back (%s).", pWhy );
 		}
+	}
+
+	// The savegame holds no held item (HostBeforeSave put them back), and a sync's begin would give the old game's item to
+	// its player again.
+	void ItemCmdsHostGameLoads()
+	{
+		for ( std::map<UINT8, HOLDER>::iterator it = gHolders.begin(); it != gHolders.end(); ++it )
+			if ( it->second.fActive )
+				Log( "host: player %u's held item %u was the old game's: forgotten", it->first, it->second.obj.usItem );
+		gHolders.clear();
 	}
 
 	static void HostHolderPlayerLeft( UINT8 ubPlayer )
@@ -2855,8 +2907,8 @@ namespace coop
 			HOLDER &h = it->second;
 			if ( !h.fActive )
 				continue;
-			SOLDIERTYPE *pSoldier = WorldSoldier( h.usID, h.uiUnique );
-			BOOLEAN fIn = pSoldier != NULL && pSoldier->bInSector && !pSoldier->flags.fBetweenSectors;
+			SOLDIERTYPE *pSoldier = TeamMerc( h.usID, h.uiUnique );
+			BOOLEAN fIn = MercInLoadedSector( pSoldier ) && !pSoldier->flags.fBetweenSectors;
 			if ( fIn )
 				h.fSeenInLoaded = TRUE;
 			else if ( h.fSeenInLoaded )
@@ -3495,7 +3547,7 @@ namespace coop
 	// sector, then Nails.
 	static BOOLEAN HostMapPanelChecks( SOLDIERTYPE *pDest, UINT8 ubSlot, OBJECTTYPE &obj, INT32 iLast, std::string &sWhy )
 	{
-		if ( UsingInventoryCostsAPSystem() && ( gTacticalStatus.uiFlags & INCOMBAT ) && pDest->bInSector )
+		if ( UsingInventoryCostsAPSystem() && ( gTacticalStatus.uiFlags & INCOMBAT ) && MercInLoadedSector( pDest ) )
 		{
 			if ( !CanItemFitInPosition( pDest, &obj, (INT8)ubSlot, FALSE ) )
 			{
@@ -3733,7 +3785,8 @@ namespace coop
 				if ( gGameExternalOptions.fScopeModes && Item[ pObj->usItem ].usItemClass == IC_GUN )
 				{
 					ChangeScopeMode( pDest, NOWHERE );
-					ManLooksForOtherTeams( pDest );
+					if ( MercInLoadedSector( pDest ) )
+						ManLooksForOtherTeams( pDest );
 				}
 				gfReEvaluateEveryonesNothingToDo = TRUE;
 				sHow = "RemoveAttachment";
@@ -4080,8 +4133,8 @@ namespace coop
 		gpTakeHolder = &gHolders[ ubPlayer ];
 		usID = c.usID;
 		BOOLEAN		fCursor = OpUsesCursor( a.ubOp ), fMakes = OpMakesCursor( a.ubOp );
-		SOLDIERTYPE	*pSrcAny = msg.OK() ? WorldSoldier( c.usID, c.uiUnique ) : NULL;
-		SOLDIERTYPE	*pDestAny = msg.OK() ? WorldSoldier( usDestID, uiDestUnique ) : NULL;
+		SOLDIERTYPE	*pSrcAny = !msg.OK() ? NULL : a.fMap ? TeamMerc( c.usID, c.uiUnique ) : WorldSoldier( c.usID, c.uiUnique );
+		SOLDIERTYPE	*pDestAny = !msg.OK() ? NULL : a.fMap ? TeamMerc( usDestID, uiDestUnique ) : WorldSoldier( usDestID, uiDestUnique );
 		UINT8		ubSrcSlot = ubSource == OP_FROM_SLOT ? c.ubSlot : 0xFF;
 		BOOLEAN		fDragSrc = ubSource == OP_FROM_SLOT || ubSource == OP_FROM_KEYRING;
 		if ( !msg.OK() || a.ubOp > INV_OP_LAST || ubSource > OP_FROM_SECTOR || fCursor != ( ubSource != OP_FROM_NONE ) ||
@@ -4123,15 +4176,20 @@ namespace coop
 		OBJECTTYPE	obj, before;
 		std::string	sHow;
 		obj.initialize();
+		AWAY_RUN	away( pActor != NULL ? pDest : NULL );
 		if ( pActor != NULL )
 		{
-			if ( ( c.ubTurnBased ? TRUE : FALSE ) != ControlInTurnBasedCombat() )
+			if ( a.fMap && !MercInLoadedSector( pActor ) )
+				sWhy.clear();		// combat and its turns are the loaded sector's
+			else if ( ( c.ubTurnBased ? TRUE : FALSE ) != ControlInTurnBasedCombat() )
 				sWhy = ControlInTurnBasedCombat() ? "Combat started before the order reached the host. Order again."
 					: "Combat ended before the order reached the host. Order again.";
 			else
 				sWhy = ControlTurnRefusal( pActor );
-			if ( sWhy.empty() && ( pDest->bTeam != gbPlayerNum || !pDest->bActive || ( !pDest->bInSector && !fSector ) || !IS_MERC_BODY_TYPE( pDest ) || AM_AN_EPC( pDest ) ) )
+			if ( sWhy.empty() && ( pDest->bTeam != gbPlayerNum || !pDest->bActive || ( !pDest->bInSector && !a.fMap ) || !IS_MERC_BODY_TYPE( pDest ) || AM_AN_EPC( pDest ) ) )
 				sWhy = "The host cannot change that soldier's items.";
+			if ( sWhy.empty() && a.fMap && !fSector )
+				sWhy = HostMapPassRefusal( pActor, pDest );
 			if ( sWhy.empty() && a.fMap && pDest != pActor )		// another player's merc, not free on the map screen now
 				sWhy = ControlMapItemsRefusal( pDest, ubPlayer );
 			// a sector entry: the mercs in that sector (the stash's own checks), its list open.
@@ -5540,16 +5598,6 @@ namespace coop
 		return HostSortMercRefusal( ubPlayer, pMerc, sX, sY, bZ );
 	}
 
-	static SOLDIERTYPE *TeamMerc( UINT16 usID, UINT32 uiUnique )
-	{
-		if ( usID >= TOTAL_SOLDIERS )
-			return NULL;
-		SOLDIERTYPE *pSoldier = MercPtrs[ usID ];
-		if ( pSoldier == NULL || !pSoldier->bActive || pSoldier->bTeam != gbPlayerNum || pSoldier->uiUniqueSoldierIdValue != uiUnique )
-			return NULL;
-		return pSoldier;
-	}
-
 	static BOOLEAN HostSectorSortRun( UINT8 ubPlayer, SOLDIERTYPE *pMerc, INT16 sX, INT16 sY, INT8 bZ, UINT8 ubOp, UINT32 uiFilter, std::string &sWhy )
 	{
 		sWhy = HostSortMercRefusal( ubPlayer, pMerc, sX, sY, bZ );
@@ -5722,34 +5770,52 @@ namespace coop
 
 	// Also for the ammo button: an item a client's command puts off a merc
 	// (AutoPlaceObjectToWorld) goes into that merc's sector, never into the host's own stash view.
+	// An item into the sector that merc is in: the shared list, the world at sGridNo (-1: no tile), or that sector's items.
+	static const char *HostItemToMercSector( SOLDIERTYPE *pSoldier, OBJECTTYPE *pObj, INT32 sGridNo, INT8 bLevel )
+	{
+		INT16	sX = pSoldier->sSectorX, sY = pSoldier->sSectorY;
+		INT8	bZ = pSoldier->bSectorZ;
+		BOOLEAN	fLoaded = IsLoadedSector( sX, sY, bZ );
+		if ( SectorInvHostHasSession( sX, sY, bZ ) )
+		{
+			SectorInvHostApplyPlace( sX, sY, bZ, 0xFFFFFFFF, *pObj, fLoaded ? sGridNo : -1, fLoaded ? (UINT8)bLevel : 0 );
+			SectorInvHostPublish();
+			pObj->initialize();
+			return "the shared list";
+		}
+		if ( fLoaded && sGridNo != -1 )
+		{
+			AddItemToPool( sGridNo, pObj, 1, bLevel, WORLD_ITEM_REACHABLE, 0 );		// the engine's tactical branch
+			return "the world at the merc";
+		}
+		AddItemsToUnLoadedSector( sX, sY, bZ, -1, 1, pObj, 0, WORLD_ITEM_REACHABLE | WORLD_ITEM_GRIDNO_NOT_SET_USE_ENTRY_POINT, 0, 1, FALSE );
+		pObj->initialize();
+		return "the sector's items (entry point)";
+	}
+
+	// From AddItemToPool, first: TRUE: a drop for gpAwayRun, put into that merc's sector.
+	BOOLEAN AwayItemToPool( OBJECTTYPE *pObj )
+	{
+		if ( gpAwayRun == NULL || !ControlIsApplying() || pObj == NULL || !pObj->exists() )
+			return FALSE;
+		SOLDIERTYPE	*pSoldier = gpAwayRun;
+		UINT16		usItem = pObj->usItem;
+		gpAwayRun = NULL;
+		const char	*pWhere = HostItemToMercSector( pSoldier, pObj, -1, 0 );
+		gpAwayRun = pSoldier;
+		Log( "host: a drop of item %u off soldier %u in another sector: into %s", usItem, (UINT16)pSoldier->ubID, pWhere );
+		return TRUE;
+	}
+
 	BOOLEAN HostCmdPlaceToWorld( SOLDIERTYPE *pSoldier, OBJECTTYPE *pObj, INT32 sGridNo, INT8 bLevel, BOOLEAN &fPlaced )
 	{
 		if ( !IsHost() || !IsActive() || !ControlHostRunningCommand() || !ControlIsApplying() || pSoldier == NULL || pObj == NULL || !pObj->exists() )
 			return FALSE;
 		INT16	sX = pSoldier->sSectorX, sY = pSoldier->sSectorY;
 		INT8	bZ = pSoldier->bSectorZ;
-		BOOLEAN	fLoaded = IsLoadedSector( sX, sY, bZ );
 		UINT16	usItem = pObj->usItem;
 		UINT8	ubCount = pObj->ubNumberOfObjects;
-		const char *pWhere;
-		if ( SectorInvHostHasSession( sX, sY, bZ ) )
-		{
-			SectorInvHostApplyPlace( sX, sY, bZ, 0xFFFFFFFF, *pObj, fLoaded ? sGridNo : -1, fLoaded ? (UINT8)bLevel : 0 );
-			SectorInvHostPublish();
-			pObj->initialize();
-			pWhere = "the shared list";
-		}
-		else if ( fLoaded && sGridNo != -1 )
-		{
-			AddItemToPool( sGridNo, pObj, 1, bLevel, WORLD_ITEM_REACHABLE, 0 );		// the engine's tactical branch
-			pWhere = "the world at the merc";
-		}
-		else
-		{
-			AddItemsToUnLoadedSector( sX, sY, bZ, -1, 1, pObj, 0, WORLD_ITEM_REACHABLE | WORLD_ITEM_GRIDNO_NOT_SET_USE_ENTRY_POINT, 0, 1, FALSE );
-			pObj->initialize();
-			pWhere = "the sector's items (entry point)";
-		}
+		const char *pWhere = HostItemToMercSector( pSoldier, pObj, sGridNo, bLevel );
 		fPlaced = TRUE;
 		Log( "host: a client's command put item %u x%u off soldier %u into %s of %d,%d,%d", usItem, ubCount, (UINT16)pSoldier->ubID, pWhere, sX, sY, bZ );
 		return TRUE;
@@ -5913,12 +5979,12 @@ namespace coop
 			if ( iID < 0 || iID >= TOTAL_SOLDIERS )
 				return NULL;
 			SOLDIERTYPE *pSoldier = MercPtrs[ iID ];
-			return pSoldier != NULL && pSoldier->bActive && pSoldier->bInSector ? pSoldier : NULL;
+			return pSoldier != NULL && pSoldier->bActive && ( pSoldier->bInSector || OnMapScreen() ) ? pSoldier : NULL;
 		}
 		for ( SoldierID id = gTacticalStatus.Team[ OUR_TEAM ].bFirstID; id <= gTacticalStatus.Team[ OUR_TEAM ].bLastID; ++id )
 		{
 			SOLDIERTYPE *pSoldier = id;
-			if ( pSoldier->bActive && pSoldier->bInSector && pSoldier->ubProfile != NO_PROFILE &&
+			if ( pSoldier->bActive && ( pSoldier->bInSector || OnMapScreen() ) && pSoldier->ubProfile != NO_PROFILE &&
 				_stricmp( WideToUtf8( gMercProfiles[ pSoldier->ubProfile ].zNickname ).c_str(), zWho ) == 0 )
 				return pSoldier;
 		}

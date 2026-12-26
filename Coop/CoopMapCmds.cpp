@@ -195,16 +195,6 @@ namespace coop
 	}
 
 	// A merc of the players' team (in the sector or not).
-	static SOLDIERTYPE *TeamMerc( UINT16 usID, UINT32 uiUnique )
-	{
-		if ( usID >= TOTAL_SOLDIERS )
-			return NULL;
-		SOLDIERTYPE *pSoldier = MercPtrs[ usID ];
-		if ( pSoldier == NULL || !pSoldier->bActive || pSoldier->bTeam != OUR_TEAM || pSoldier->uiUniqueSoldierIdValue != uiUnique )
-			return NULL;
-		return pSoldier;
-	}
-
 	static SOLDIERTYPE *TeamMercByName( const char *pName )
 	{
 		for ( UINT32 i = gTacticalStatus.Team[ OUR_TEAM ].bFirstID; i <= (UINT32)gTacticalStatus.Team[ OUR_TEAM ].bLastID; i++ )

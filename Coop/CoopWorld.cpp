@@ -172,6 +172,25 @@ namespace coop
 		return pSoldier;
 	}
 
+	// The map screen's inventory works on mercs in any sector, also when none is loaded.
+	SOLDIERTYPE *TeamMerc( UINT16 usID, UINT32 uiUnique )
+	{
+		if ( usID >= TOTAL_SOLDIERS )
+			return NULL;
+		SOLDIERTYPE *pSoldier = MercPtrs[ usID ];
+		if ( pSoldier == NULL || !pSoldier->bActive || pSoldier->bTeam != OUR_TEAM || pSoldier->uiUniqueSoldierIdValue != uiUnique )
+			return NULL;
+		return pSoldier;
+	}
+
+	// The map screen sets bInSector by hand for a merc in the selected sector, loaded or not (a right click on a sector
+	// item, Map Screen Interface Map Inventory.cpp), so bInSector alone does not tell.
+	BOOLEAN MercInLoadedSector( SOLDIERTYPE *pSoldier )
+	{
+		return pSoldier != NULL && gfWorldLoaded && pSoldier->bActive && pSoldier->bInSector && pSoldier->sSectorX == gWorldSectorX &&
+			pSoldier->sSectorY == gWorldSectorY && pSoldier->bSectorZ == gbWorldSectorZ;
+	}
+
 	void WorldPutSoldier( SOLDIERTYPE *pSoldier, INT32 sGridNo )
 	{
 		INT16 sCellX, sCellY;

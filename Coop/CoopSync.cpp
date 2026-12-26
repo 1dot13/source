@@ -359,6 +359,11 @@ namespace coop
 
 		// A saved game's load comes here too (SaveLoadGame.cpp sets gbWorldSectorZ = -1 first): the same planned load.
 		BOOLEAN		fSave = ( gTacticalStatus.uiFlags & LOADING_SAVED_GAME ) != 0;
+		if ( fSave )
+		{
+			ItemCmdsHostGameLoads();
+			GroupsHostGameLoads();
+		}
 		std::string	sTo = StrategicSectorText( sMapX, sMapY, bMapZ );
 		std::string	sWhy = fSave ? "the host loads a saved game" : "sector change to " + sTo;
 		UINT32		uiSeq = NextSeq();
@@ -1387,6 +1392,10 @@ namespace coop
 				break;
 
 			case MAP_SCREEN:
+				// An item on my cursor keeps the map screen busy, and it could not be put down any more (SyncHoldsCommand): it
+				// ends here, as the load ends it; what the host holds for me comes again after the load.
+				if ( gpItemPointer != NULL )
+					ItemCmdsClientBeforeLoad();
 				if ( TalkClientLinesLeft() )
 					ClientLoadWait( "after the last lines" );
 				else if ( AllowedToExitFromMapscreenTo( MAP_EXIT_TO_LOAD ) )

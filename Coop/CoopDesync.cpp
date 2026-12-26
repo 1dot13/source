@@ -198,7 +198,7 @@ namespace coop
 
 	static BOOLEAN InSector( SOLDIERTYPE *pSoldier )
 	{
-		return pSoldier != NULL && pSoldier->bActive && pSoldier->bInSector;
+		return pSoldier != NULL && pSoldier->bActive && pSoldier->bInSector && ( pSoldier->bTeam != OUR_TEAM || MercInLoadedSector( pSoldier ) );
 	}
 
 	////////////////////////////////////////////////////////////////////////////////////////////////////////

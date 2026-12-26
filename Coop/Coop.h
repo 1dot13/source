@@ -167,6 +167,8 @@ namespace coop
 	// From AutoPlaceObjectToWorld: TRUE (host, running a client's command): the item went into the merc's sector (the
 	// shared list if a player views it, else the world or the other sector's items); fPlaced: the function's result.
 	BOOLEAN HostCmdPlaceToWorld( SOLDIERTYPE *pSoldier, OBJECTTYPE *pObj, INT32 sGridNo, INT8 bLevel, BOOLEAN &fPlaced );
+	// From AddItemToPool, first. TRUE: the item was dropped off a merc in another sector and is in that sector now.
+	BOOLEAN AwayItemToPool( OBJECTTYPE *pObj );
 	// From the UI site of that action (Interface Panels.cpp, Interface Items.cpp), after the engine's own checks of that
 	// site, before its call. ubSlot: the slot it works on (0xFF: none); ubSub, iPos: the object in the stack and the
 	// attachment position (the description box); usAttach: the attachment's item (detach); ubFlag: AutoReload's "even

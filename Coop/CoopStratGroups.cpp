@@ -414,7 +414,7 @@ namespace coop
 		GroupFieldAdd( f, "sectory", p->sSectorY, 2 );
 		GroupFieldAdd( f, "sectorz", p->bSectorZ, 1 );
 		GroupFieldAdd( f, "between", p->flags.fBetweenSectors, 1 );
-		GroupFieldAdd( f, "insector", p->bInSector, 1 );
+		GroupFieldAdd( f, "insector", MercInLoadedSector( p ) ? 1 : 0, 1 );
 		GroupFieldAdd( f, "vehicleid", p->iVehicleId, 4 );
 		GroupFieldAdd( f, "vehicle", p->bVehicleID, 1 );
 		GroupFieldAdd( f, "prevsector", p->ubPrevSectorID, 2 );

@@ -192,6 +192,7 @@ namespace coop
 	SOLDIERTYPE	*ControlCommandSoldier( UINT8 ubPlayer, UINT16 usID, UINT32 uiUnique, const char *pWhat, std::string &sWhy );	// host
 	// host: the same for a merc of any player (the map screen's item commands: another player's merc's items are free
 	// there)
+	std::string	ControlAwayMercRefusal( SOLDIERTYPE *p );		// a merc outside the loaded sector: may the map screen change its items? Empty: yes
 	SOLDIERTYPE	*ControlCommandSoldierAnyOwner( UINT8 ubPlayer, UINT16 usID, UINT32 uiUnique, const char *pWhat, std::string &sWhy );
 	std::string	ControlTurnRefusal( SOLDIERTYPE *pSoldier );	// host: turn-based combat: why that merc may not act ("": it may)
 	void	ControlApplying( INT32 iDelta );					// +1 / -1 around engine calls that run an approved command
@@ -327,6 +328,8 @@ namespace coop
 		UINT32 uiCursorHash, OBJECTTYPE &taken, std::string &sWhy );	// object ubObj of a shared slot (the sector stack list)
 	void	SectorInvHostApplyTakeAt( INT16 sX, INT16 sY, INT8 bZ, UINT32 uiSlot, UINT8 ubObj );
 
+	void	GroupsHostGameLoads();			// host: a saved game is loaded: what the clients have of mercs in other sectors comes with their sync
+	void	ItemCmdsHostGameLoads();		// host: a saved game is loaded: the held items were the old game's
 	void	ItemCmdsHostPlaceHolders( const char *pWhy );		// host: every player's held item back into its merc, else the ground (a real save)
 	BOOLEAN	ItemCmdsKeyRingOriginal( SOLDIERTYPE *pSoldier, UINT32 uiPos, UINT8 &ubKeyID, UINT8 &ubNumber );	// client: the ring position before my drag
 	// The general turn-based UI lock (CoopControl.cpp): a client locks its UI as single player does for its
@@ -398,6 +401,8 @@ namespace coop
 	BOOLEAN	WorldClientApply( CoopReader &msg );				// client: TILE, STOP, SIGHT, CLOCK; FALSE: not one
 	BOOLEAN	WorldChatCommand( const std::string &sText );		// "/soldiers"; TRUE: was it
 	SOLDIERTYPE	*WorldSoldier( UINT16 usID, UINT32 uiUnique );		// any soldier in the loaded sector, or NULL
+	SOLDIERTYPE	*TeamMerc( UINT16 usID, UINT32 uiUnique );			// a merc of ours, in whatever sector, or NULL
+	BOOLEAN	MercInLoadedSector( SOLDIERTYPE *pSoldier );		// bInSector, and really in the sector that is loaded
 	void	WorldPutSoldier( SOLDIERTYPE *pSoldier, INT32 sGridNo );		// client: to that tile, keeps walking if it was
 	BOOLEAN	WorldClientPaused();								// client: waiting for the host for a while (it stands still)
 	void	WorldFlushSight();

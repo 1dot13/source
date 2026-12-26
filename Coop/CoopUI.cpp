@@ -290,10 +290,17 @@ namespace coop
 		gfWantCoopScreen = TRUE;
 	}
 
+	static BOOLEAN gfHostLeaveAid = FALSE;		// "/leave host": closes on the next update
+
 	// "/leave" (client): leave the game, as the map screen's "Leave co-op" button does (also a test aid: a session end
 	// from tactical).
 	BOOLEAN UiChatCommand( const std::string &sText )
 	{
+		if ( sText == "/leave host" && IsHost() )		// test aid: as the Co-op site's button
+		{
+			gfHostLeaveAid = TRUE;
+			return TRUE;
+		}
 		if ( sText != "/leave" )
 			return FALSE;
 		if ( IsClient() )
@@ -305,6 +312,12 @@ namespace coop
 
 	void UiUpdate()
 	{
+		if ( gfHostLeaveAid )
+		{
+			gfHostLeaveAid = FALSE;
+			SessionClose( "The host closed the co-op game." );
+			return;
+		}
 		UiHostUpdate();
 		LobbyFrame();
 

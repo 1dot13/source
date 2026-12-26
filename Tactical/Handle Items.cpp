@@ -3014,6 +3014,7 @@ void RemoveItemGraphicFromWorld( INVTYPE *pItem, INT32 sGridNo, UINT8 ubLevel, L
 // INVENTORY POOL STUFF
 OBJECTTYPE* AddItemToPool( INT32 sGridNo, OBJECTTYPE *pObject, INT8 bVisible, UINT8 ubLevel, UINT16 usFlags, INT8 bRenderZHeightAboveLevel, INT16 soldierID)
 {
+	if ( coop::AwayItemToPool( pObject ) ) return pObject; // coop: a client's map screen order for a merc in another sector
 	OBJECTTYPE *pAdded = InternalAddItemToPool( &sGridNo, pObject, bVisible, ubLevel, usFlags, bRenderZHeightAboveLevel, soldierID, NULL );
 	if ( pAdded != NULL ) ItemPickupMenuPoolChanged( sGridNo, ubLevel ); // coop: an open pickup menu there is built again
 	return pAdded;
