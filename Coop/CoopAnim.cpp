@@ -775,6 +775,23 @@ namespace coop
 		return IsActive() && pMerc != NULL && pMerc->bTeam == OUR_TEAM && ControlOwnerOf( pMerc ) != LocalPlayerID();
 	}
 
+	// Both sides make their own explosions (the client from EXPLOSION, with the owner), so nothing is sent.
+	BOOLEAN ExplosionCamera( SOLDIERTYPE *pOwner, INT32 sGridNo )
+	{
+		if ( !IsActive() || pOwner == NULL || pOwner->bTeam != OUR_TEAM )
+			return FALSE;
+		BOOLEAN fMine = !AnothersMerc( pOwner );
+		Log( "%s: explosion at %d by soldier %u: camera %s", IsHost() ? "host" : "client", sGridNo, (UINT32)pOwner->ubID,
+			fMine ? "moves (my merc's)" : "stays (another player's merc's)" );
+		if ( fMine )
+		{
+			gfApplyingCamera = TRUE;		// not sent to everybody (HostCamera)
+			LocateGridNo( sGridNo );
+			gfApplyingCamera = FALSE;
+		}
+		return TRUE;
+	}
+
 	BOOLEAN SeerCamera( SOLDIERTYPE *pMerc, UINT8 ubFlag )
 	{
 		if ( !IsActive() || pMerc == NULL || pMerc->bTeam != OUR_TEAM )

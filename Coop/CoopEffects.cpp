@@ -299,6 +299,9 @@ namespace coop
 			return;
 		p.uiFlags |= EXPLOSION_FLAG_DISPLAYONLY;		// the animation without its damage keyframe
 		p.ubOwner = NOBODY;
+		// The owner is not kept here, so whose camera it moves is decided before.
+		if ( p.fLocate && usOwner < TOTAL_SOLDIERS && MercPtrs[ usOwner ]->bActive && ExplosionCamera( MercPtrs[ usOwner ], p.sGridNo ) )
+			p.fLocate = FALSE;
 		GenerateExplosion( &p );
 		Log( "client: seq %u EXPLOSION item %u type %d at %d level %d (by %u), display only", msg.Seq(), p.usItem, p.ubTypeID, p.sGridNo,
 			p.bLevel, usOwner );

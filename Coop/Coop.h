@@ -917,6 +917,9 @@ namespace coop
 	// From the sighting in another team's turn (opplist.cpp): the camera onto our merc that saw the enemy is only for its
 	// player; the slide to the enemy after it is everybody's. TRUE: done here (moved, sent to that player, or left out).
 	BOOLEAN SeerCamera( SOLDIERTYPE *pMerc, UINT8 ubFlag );
+	// From GenerateExplosion: an explosion one of our mercs caused moves only its player's camera (the user, 2026-12-26), in any
+	// turn; others (the enemy's, nobody's) everybody's. TRUE: done here (moved or left out).
+	BOOLEAN ExplosionCamera( SOLDIERTYPE *pOwner, INT32 sGridNo );
 	// Another player's merc of our team, in any turn.
 	BOOLEAN AnothersMerc( SOLDIERTYPE *pMerc );
 	// From the camera moves one merc's sight causes (items spotted: Dialogue Control.cpp, fov.cpp; an enemy spotted in

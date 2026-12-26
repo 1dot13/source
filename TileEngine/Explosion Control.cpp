@@ -467,6 +467,7 @@ void GenerateExplosion( EXPLOSION_PARAMS *pExpParams )
 	// ATE: Locate to explosion....
 	if ( pExpParams->fLocate )
 	{
+		if ( !coop::ExplosionCamera( ubOwner != NOBODY ? (SOLDIERTYPE *)ubOwner : NULL, sGridNo ) ) // coop: our merc's explosion: only its player's camera
 		LocateGridNo( sGridNo );
 	}
 }
