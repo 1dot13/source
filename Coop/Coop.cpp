@@ -151,6 +151,7 @@ namespace coop
 
 	static void StopModules()
 	{
+		ExitStop();
 		SyncStop();
 		PlaybackStop();
 		ControlStop();

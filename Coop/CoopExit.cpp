@@ -169,6 +169,7 @@ namespace coop
 		UnLockPauseState();
 		UnPauseGame();
 		gExit.fPaused = FALSE;
+		Log( "host: exit %u: the vote's pause is over (paused now %u, locked %u)", gExit.uiId, (UINT32)GamePaused(), (UINT32)PauseStateLocked() );
 	}
 
 	// Host: run the exit as RemoveSectorExitMenu's OK does, with the exiting merc selected and its squad current.
@@ -232,6 +233,8 @@ namespace coop
 		Log( "host: exit %u: vote asked of %s: %s", e.uiId, PlayerName( ubVoter ).c_str(), sText.c_str() );
 	}
 
+	static void HostRunVoted();
+
 	static void HostVoteAnswer( UINT8 ubVoter, UINT32 uiId, BOOLEAN fYes )
 	{
 		if ( !gfExitPending || gExit.uiId != uiId || !gExit.waiting.count( ubVoter ) )
@@ -250,8 +253,13 @@ namespace coop
 			TellAll( sText.c_str() );
 			return;
 		}
-		if ( !gExit.waiting.empty() )
-			return;
+		if ( gExit.waiting.empty() )
+			HostRunVoted();
+	}
+
+	// Nobody is left to vote: the exit runs.
+	static void HostRunVoted()
+	{
 		EXIT_REQ e = gExit;
 		gfExitPending = FALSE;
 		EndPause();
@@ -433,7 +441,8 @@ namespace coop
 		DoScreenIndependantMessageBox( gzVoteText, MSG_BOX_FLAG_YESNO, ClientVoteAnswered );
 	}
 
-	// Host, every frame: a voter who left the session (its mercs went to the host): the host votes in its place.
+	// Host, every frame: a voter who left the session (its mercs went to the host): the host votes in its place,
+	// unless the host asked for the exit itself.
 	static void AidWindowUpdate();
 
 	void ExitUpdate()
@@ -444,20 +453,6 @@ namespace coop
 		std::vector<UINT8> clients = ClientPlayerIDs();
 		std::set<UINT8> here( clients.begin(), clients.end() );
 		here.insert( LocalPlayerID() );
-		std::vector<UINT8> gone;
-		for ( std::set<UINT8>::iterator it = gExit.waiting.begin(); it != gExit.waiting.end(); ++it )
-			if ( !here.count( *it ) )
-				gone.push_back( *it );
-		for ( size_t i = 0; i < gone.size(); i++ )
-		{
-			Log( "host: exit %u: %s left the session; the host votes in its place", gExit.uiId, PlayerName( gone[i] ).c_str() );
-			gExit.waiting.erase( gone[i] );
-			if ( !gExit.waiting.count( LocalPlayerID() ) && gExit.ubPlayer != LocalPlayerID() )
-			{
-				gExit.waiting.insert( LocalPlayerID() );
-				HostAsk( LocalPlayerID(), gExit );
-			}
-		}
 		if ( WorldSoldier( gExit.usSel, gExit.uiSelUnique ) == NULL )
 		{
 			Log( "host: exit %u: the exiting merc %u is gone (died, or a load); the exit is dropped", gExit.uiId, gExit.usSel );
@@ -470,8 +465,39 @@ namespace coop
 			Log( "host: exit %u: %s left the session; the exit is dropped", gExit.uiId, PlayerName( gExit.ubPlayer ).c_str() );
 			gfExitPending = FALSE;
 			EndPause();
+			return;
 		}
+		std::vector<UINT8> gone;
+		for ( std::set<UINT8>::iterator it = gExit.waiting.begin(); it != gExit.waiting.end(); ++it )
+			if ( !here.count( *it ) )
+				gone.push_back( *it );
+		for ( size_t i = 0; i < gone.size(); i++ )
+		{
+			Log( "host: exit %u: %s left the session; %s", gExit.uiId, PlayerName( gone[i] ).c_str(),
+				gExit.ubPlayer == LocalPlayerID() ? "the host asked for this exit: no vote in its place" : "the host votes in its place" );
+			gExit.waiting.erase( gone[i] );
+			if ( !gExit.waiting.count( LocalPlayerID() ) && gExit.ubPlayer != LocalPlayerID() )
+			{
+				gExit.waiting.insert( LocalPlayerID() );
+				HostAsk( LocalPlayerID(), gExit );
+			}
+		}
+		if ( gExit.waiting.empty() )
+			HostRunVoted();		// the host's own exit, and the last voter left
 	}
+
+	// Co-op closes: a running vote ends with it, and its pause (the host may go on alone).
+	void ExitStop()
+	{
+		if ( gfExitPending )
+		{
+			Log( "host: exit %u: co-op closes; the exit is dropped", gExit.uiId );
+			gfExitPending = FALSE;
+			EndPause();
+		}
+		guiClientVote = 0;
+	}
+
 	////////////////////////////////////////////////////////////////////////////////////////////////////////
 	// Test aid (either side): "/sectorexit <merc> <n|e|s|w> <all|single> <goto|map>": that merc selected, the engine's
 	// exit window opened for it, the choices set within the window's locks, then its OK (CoopAidSectorExit).

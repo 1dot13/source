@@ -674,6 +674,7 @@ namespace coop
 	void		ExitHostReceived( UINT8 ubPlayer, CoopReader &msg );	// host: CMD_SECTOR_EXIT, CMD_EXIT_VOTE (CoopExit.cpp)
 	void		ExitClientReceived( CoopReader &msg );				// client: EXIT_VOTE
 	void		ExitUpdate();
+	void		ExitStop();
 	void		BandageBackground();								// host: from HostBackgroundTick (CoopBandage.cpp)
 	void		BandageHostReceived( UINT8 ubPlayer, CoopReader &msg );	// host: CMD_BANDAGE_END
 	void		BandageClientReceived( CoopReader &msg );			// client: BANDAGE
