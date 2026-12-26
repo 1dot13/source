@@ -401,13 +401,24 @@ ModSpecificFacts =
 	FACTORY_PROGRESS_GRUMM_MUNITIONSFACTORY_1 = 172,	-- 6 products
 	FACTORY_PROGRESS_GRUMM_BOMBWORKSHOP_1 = 178,		-- 5 products
 	FACTORY_PROGRESS_GRUMM_ORTAFACTORY = 183,			-- 6 products
+	FACTORY_PROGRESS_DRASSEN_TSHIRTFACTORY_2 = 189,		-- products 10 to 15 of the T-Shirt factory
 	-- |||||||||||||||||||||||||||||||||| factories |||||||||||||||||||||||||||||||||||||
 }
 
 FactorySpecialValues =
 {
-	FACTORY_PROGRESS_DRASSEN_TSHIRTFACTORY_UPGRADE = 6,
+	FACTORY_PROGRESS_DRASSEN_TSHIRTFACTORY_UPGRADE = 7,		-- position of the upgrade in FacilityTypes.xml, counted from 0
 }
+
+function GetTShirtFactoryFact(usProductionNumber)
+
+	if ( usProductionNumber < 9 ) then
+		return ModSpecificFacts.FACTORY_PROGRESS_DRASSEN_TSHIRTFACTORY_1 + usProductionNumber
+	end
+
+	return ModSpecificFacts.FACTORY_PROGRESS_DRASSEN_TSHIRTFACTORY_2 + usProductionNumber - 9
+
+end
 
 -- sSectorX, sSectorY and bSectorZ indicate the sector coordinates
 -- usFacilityType is facility number from FacilitTypes.xml
@@ -429,7 +440,7 @@ function SetFactoryLeftoverProgress(sSectorX, sSectorY, bSectorZ, usFacilityType
 	
 		if ( sSectorX == 13 and sSectorY == SectorY.MAP_ROW_C and usFacilityType == 23 ) then
 	
-			SetModderLUAFact(ModSpecificFacts.FACTORY_PROGRESS_DRASSEN_TSHIRTFACTORY_1 + usProductionNumber, 1 + sProgressLeft)
+			SetModderLUAFact(GetTShirtFactoryFact(usProductionNumber), 1 + sProgressLeft)
 			
 			-- if we 'finished' the upgrade (see comment in GetFactoryLeftoverProgress(...), notify us of that fact
 			if ( usProductionNumber == FactorySpecialValues.FACTORY_PROGRESS_DRASSEN_TSHIRTFACTORY_UPGRADE and sProgressLeft > 170 ) then
@@ -473,7 +484,7 @@ function GetFactoryLeftoverProgress(sSectorX, sSectorY, bSectorZ, usFacilityType
 			-- The T-Shirt factory can only be used once Doreen is gone, one way or the other
 			if ( gubQuest( Quests.QUEST_FREE_CHILDREN ) == qStatus.QUESTDONE ) then
 				
-				val = GetModderLUAFact(ModSpecificFacts.FACTORY_PROGRESS_DRASSEN_TSHIRTFACTORY_1 + usProductionNumber) - 1
+				val = GetModderLUAFact(GetTShirtFactoryFact(usProductionNumber)) - 1
 				
 				-- The T-Shirt factory can be 'upgraded' to also produce uniforms
 				-- The upgrade is not an item, it exists purely in the lua values
