@@ -5132,7 +5132,7 @@ BOOLEAN SaveGame( int ubSaveGameID, STR16 pGameDesc )
 
 	if(gGameExternalOptions.fEnableInventoryPoolQ)//dnl ch51 081009
 		if(!SaveInventoryPoolQ(ubSaveGameID))
-			return(FALSE);
+			goto FAILED_TO_SAVE; // coop: not a bare return, it left the game paused
 
 	// create the save game file
 	hFile = FileOpen( zSaveGameName, FILE_ACCESS_WRITE | FILE_CREATE_ALWAYS, FALSE );
@@ -5971,7 +5971,9 @@ BOOLEAN SaveGame( int ubSaveGameID, STR16 pGameDesc )
 	FileClose( hFile );
 
 	// This defines, which savegame is highlighted in the load screen
-	if (ubSaveGameID == SAVE__END_TURN_NUM)
+	if ( coop::SaveSlotIsCoop( ubSaveGameID ) )
+		; // coop: its slots have no page in the load screen
+	else if (ubSaveGameID == SAVE__END_TURN_NUM)
 	{
 		if (guiLastSaveGameNum == 0)
 			gGameSettings.bLastSavedGameSlot = SAVE__END_TURN_NUM_1;
@@ -6178,7 +6180,7 @@ BOOLEAN LoadSavedGame( int ubSavedGameID )
 	//is it a valid save number
 	if( ubSavedGameID >=  SAVE__END_TURN_NUM ) //NUM_SLOT )
 	{
-		if( ubSavedGameID != SAVE__END_TURN_NUM )
+		if( ubSavedGameID != SAVE__END_TURN_NUM && !coop::SaveSlotIsCoop( ubSavedGameID ) ) // coop
 			return( FALSE );
 	}
 	else if( !gbSaveGameArray[ ubSavedGameID ] )
@@ -7917,7 +7919,8 @@ BOOLEAN LoadSavedGame( int ubSavedGameID )
 #endif
 
 	//if we succesfully LOADED! the game, mark this entry as the last saved game file
-	gGameSettings.bLastSavedGameSlot		= ubSavedGameID;
+	if ( !coop::SaveSlotIsCoop( ubSavedGameID ) ) // coop: its slots have no page in the load screen
+		gGameSettings.bLastSavedGameSlot		= ubSavedGameID;
 
 	//Save the save game settings
 	SaveGameSettings();

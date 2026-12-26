@@ -535,20 +535,30 @@ bool vfs::CVirtualFileSystem::removeFileFromFS(vfs::Path const& sFilePath)
 			if(pDir)
 			{
 				bool bSuccess = false;
+				vfs::CVirtualLocation *pVLoc = NULL;
 				// remove file from virtual structures first
 				vfs::IBaseFile* file = pDir->getFile(sFilePath);
 				if(file)
 				{
 					vfs::Path sDir,sFile;
 					sFilePath.splitLast(sDir,sFile);
-					vfs::CVirtualLocation *pVLoc = this->getVirtualLocation(sDir);
+					pVLoc = this->getVirtualLocation(sDir);
 					if(pVLoc)
 					{
 						bSuccess = pVLoc->removeFile(file);
 					}
 				}
 				// delete actual file
-				return bSuccess && pDir->deleteFileFromDirectory(sFilePath);
+				try
+				{
+					return bSuccess && pDir->deleteFileFromDirectory(sFilePath);
+				}
+				catch(...)
+				{
+					// still on the disk (locked, read-only): without its entry it could be neither found nor created again
+					pVLoc->addFile(file, pProf->cName);
+					throw;
+				}
 			}
 		}
 	}

@@ -65,8 +65,8 @@
 // box, not during the enemy's turn); until then the sync waits.
 //
 // The co-op slot is a normal slot number whose file is renamed while co-op is on (SaveFileName, hooked into
-// CreateSavedGameFileNameFromNumber), so it never overwrites a player's save. All slots below 247 show in the
-// load screen, so in co-op the sync save is visible there as the last slot of the last page.
+// CreateSavedGameFileNameFromNumber), so it never overwrites a player's save. Its number is past the load screen's last
+// page (slots 0 to 246) and the engine's special saves (247 to 249), so no save made by hand can go to it.
 
 // Engine state used here that has no header (Ja2/SaveLoadScreen.cpp, Ja2/MessageBoxScreen.cpp,
 // Tactical/Turn Based Input.cpp).
@@ -89,10 +89,12 @@ extern UINT32	guiPreviousScreen;
 extern BOOLEAN	fExitingLaptopFlag;		// Laptop/laptop.cpp
 extern BOOLEAN	gfLockPauseState;		// Strategic/Game Clock.cpp
 void EscapeUILock();
+extern bool		alreadySaving;			// Ja2/SaveLoadGame.cpp
+void UnPauseAfterSaveGame( void );
 
-#define COOP_SAVE_SLOT			246				// shown as SaveGame239 without the rename
+#define COOP_SAVE_SLOT			250				// not in the load screen; below NUM_SAVE_GAMES (gbSaveGameArray)
 #define COOP_SAVE_FILE			"CoopSync.sav"
-#define COOP_FIX_SLOT			245				// test fixtures: fix-<name>.sav (host aids /fixsave, /fixload)
+#define COOP_FIX_SLOT			251				// test fixtures: fix-<name>.sav (host aids /fixsave, /fixload)
 #define IPQ_SUFFIX				".IPQ"			// inventory pool side file (SaveInventoryPoolQ)
 #define SOLDIER_SUFFIX			".soldier"		// one soldier, written to be sent (SyncSoldierToBytes)
 #define OBJECT_SUFFIX			".object"		// one item, written to be sent (SyncObjectToBytes)
@@ -105,6 +107,9 @@ void EscapeUILock();
 #define SYNC_MAX_INDEX			( 8 * 1024 * 1024 )	// the world index sent with SYNC_BEGIN (CoopItems.cpp)
 #define SYNC_MAX_FILES			4
 #define SYNC_PACK_LEVEL			1				// zlib: fastest; saves still shrink a lot
+#define SYNC_SAVE_RETRY_MS		10000			// host: the save failed (disk full, file locked): the players still wait for it
+#define SYNC_WRITE_RETRY_MS		2000			// client: the files could not be written
+#define SYNC_WRITE_TRIES		4				// then the host is told, so it does not hold the game for this player
 
 #define FNV_OFFSET				14695981039346656037ULL
 #define FNV_PRIME				1099511628211ULL
@@ -158,7 +163,7 @@ namespace coop
 		return fOK;
 	}
 
-	static BOOLEAN WriteWholeFile( const std::string &sName, const std::vector<UINT8> &data )
+	static BOOLEAN WriteWholeFileThrows( const std::string &sName, const std::vector<UINT8> &data )
 	{
 		UINT32 uiWritten = 0;
 
@@ -173,6 +178,33 @@ namespace coop
 		return fOK;
 	}
 
+	// The file layer throws when a file can not be deleted or written (SaveGameNoThrow): here a failed write.
+	static BOOLEAN WriteWholeFile( const std::string &sName, const std::vector<UINT8> &data )
+	{
+		try
+		{
+			return WriteWholeFileThrows( sName, data );
+		}
+		catch ( std::exception &ex )
+		{
+			Log( "writing %s threw: %s", sName.c_str(), ex.what() );
+		}
+		return FALSE;
+	}
+
+	static BOOLEAN DeleteWholeFile( const std::string &sName )
+	{
+		try
+		{
+			return FileDelete( (STR)sName.c_str() );
+		}
+		catch ( std::exception &ex )
+		{
+			Log( "deleting %s threw: %s", sName.c_str(), ex.what() );
+		}
+		return FALSE;
+	}
+
 	// Test fixtures: while co-op is on and a fixture name is set, slot COOP_FIX_SLOT is the file
 	// fix-<name>.sav, as the sync slot is CoopSync.sav. Not the quick-save slot: SaveGame( 0, ... ) writes "QuickSave"
 	// as the description whatever it is given (SaveLoadGame.cpp), and /fixload checks the description.
@@ -182,6 +214,11 @@ namespace coop
 	{
 		gsFixName = sName;
 		return COOP_FIX_SLOT;
+	}
+
+	BOOLEAN SaveSlotIsCoop( UINT8 ubSlot )
+	{
+		return IsActive() && ( ubSlot == COOP_SAVE_SLOT || ubSlot == COOP_FIX_SLOT );
 	}
 
 	BOOLEAN SaveFileName( UINT8 ubSlot, const char *pSaveDir, char *pName )
@@ -232,6 +269,7 @@ namespace coop
 	static std::set<UINT8>						gWaiting;		// players who get the next snapshot
 	static std::string							gsWaitReason;	// shown once per reason
 	static UINT32								guiLastDebugResync = 0;
+	static UINT32								guiSaveFailedAt = 0;	// 0: the last snapshot was made
 
 	// Why each waiting player gets the next snapshot (planned loads and repairs are counted apart).
 	enum SyncKind
@@ -469,6 +507,26 @@ namespace coop
 		return TRUE;
 	}
 
+	// The file layer throws when a file can not be deleted or written (locked, disk full: vfs_directory_tree.cpp, FileWrite in
+	// FileMan.cpp); uncaught, that is the runtime error screen, the end of the host's game. Here it is a failed save: what
+	// SaveGame does at its FAILED_TO_SAVE is done here.
+	static BOOLEAN SaveGameNoThrow( UINT8 ubSlot, STR16 pDesc )
+	{
+		BOOLEAN fPaused = GamePaused();
+		try
+		{
+			return SaveGame( ubSlot, pDesc );
+		}
+		catch ( std::exception &ex )
+		{
+			Log( "host: the save threw: %s", ex.what() );
+		}
+		if ( !fPaused && GamePaused() )
+			UnPauseAfterSaveGame();
+		alreadySaving = false;
+		return FALSE;
+	}
+
 	static std::shared_ptr<SYNC_SNAPSHOT> HostMakeSnapshot()
 	{
 		std::shared_ptr<SYNC_SNAPSHOT>	pSnapshot = std::make_shared<SYNC_SNAPSHOT>();
@@ -483,7 +541,7 @@ namespace coop
 		// and clears gfWasInMeanwhile (Tactical Save.cpp SaveCurrentSectorsInformationToTempItemFile). Kept, so the host's
 		// own return from the scene still skips it.
 		BOOLEAN fWasInMeanwhile = gfWasInMeanwhile;
-		BOOLEAN fSaved = SaveGame( COOP_SAVE_SLOT, zDesc );
+		BOOLEAN fSaved = SaveGameNoThrow( COOP_SAVE_SLOT, zDesc );
 		gfWasInMeanwhile = fWasInMeanwhile;
 		guiPreviousOptionScreen = uiPreviousOptionScreen;
 
@@ -497,6 +555,12 @@ namespace coop
 			ShowError( "Sync: the host could not save the game." );
 			return NULL;
 		}
+		// Before anything below counts this sync as taken: a failure here is tried again like a failed save.
+		if ( !HostPackFile( SYNC_FILE_SAVE, pSnapshot ) )
+			return NULL;
+		std::string sIPQ = SyncFileName( SYNC_FILE_IPQ );
+		if ( FileExists( (STR)sIPQ.c_str() ) && !HostPackFile( SYNC_FILE_IPQ, pSnapshot ) )
+			return NULL;
 		if ( gfHostSectorLoading )
 		{
 			// The save holds the new sector: world events from here on are sent again.
@@ -520,12 +584,6 @@ namespace coop
 		pSnapshot->fMeanwhile = gfInMeanwhile;
 		pSnapshot->fPlacement = gfTacticalPlacementGUIActive;
 		pSnapshot->sSummary = StateSummary( pSnapshot->uiStateHash );
-
-		if ( !HostPackFile( SYNC_FILE_SAVE, pSnapshot ) )
-			return NULL;
-		std::string sIPQ = SyncFileName( SYNC_FILE_IPQ );
-		if ( FileExists( (STR)sIPQ.c_str() ) && !HostPackFile( SYNC_FILE_IPQ, pSnapshot ) )
-			return NULL;
 
 		UINT32 uiRaw = 0;
 		for ( size_t i = 0; i < pSnapshot->files.size(); i++ )
@@ -834,18 +892,26 @@ namespace coop
 					ShowStatus( "Sync waits: %s.", sReason.c_str() );
 				}
 			}
-			else
+			else if ( guiSaveFailedAt == 0 || GetTickCount() - guiSaveFailedAt >= SYNC_SAVE_RETRY_MS )
 			{
 				gsWaitReason.clear();
 				std::shared_ptr<SYNC_SNAPSHOT> pSnapshot = HostMakeSnapshot();
 				if ( pSnapshot )
 				{
+					guiSaveFailedAt = 0;
 					gpLastSnapshot = pSnapshot;
 					for ( std::set<UINT8>::iterator it = gWaiting.begin(); it != gWaiting.end(); ++it )
 						HostStartSend( *it, pSnapshot );
+					gWaiting.clear();
+					gWaitWhy.clear();
 				}
-				gWaiting.clear();
-				gWaitWhy.clear();
+				else
+				{
+					// The players go on waiting: after a sector change they have no other way to the new sector.
+					guiSaveFailedAt = GetTickCount() | 1;
+					Log( "host: no snapshot: %u player(s) go on waiting, next try in %u ms", (UINT32)gWaiting.size(), SYNC_SAVE_RETRY_MS );
+					ShowStatus( "Sync: trying again in %u seconds.", SYNC_SAVE_RETRY_MS / 1000 );
+				}
 			}
 		}
 
@@ -878,6 +944,8 @@ namespace coop
 	static UINT32								guiReadyTac = 0;
 	static BOOLEAN								gfReadyMeanwhile = FALSE;
 	static BOOLEAN								gfReadyPlacement = FALSE;
+	static UINT32								guiWriteTries = 0;		// failed writes of these files
+	static UINT32								guiWriteFailedAt = 0;
 	static std::vector< std::pair<UINT8, std::vector<UINT8> > >	gReadyFiles;
 
 	static ClientLoadState			geLoadState = LOAD_IDLE;
@@ -911,6 +979,20 @@ namespace coop
 		std::vector<UINT8>().swap( gRecvData );
 	}
 
+	// The host holds the game until this player's SYNC_LOADED: a sync that never gets to its load is answered too.
+	static void ClientReportFailed( UINT32 uiSyncID, UINT32 uiSeq, const char *pWhy )
+	{
+		CoopWriter failed( COOP_MSG_SYNC_LOADED, NextSeq() );
+
+		failed.U32( uiSyncID );
+		failed.U32( uiSeq );
+		failed.U8( 0 );
+		failed.U64( 0 );
+		failed.Str( pWhy, COOP_MAX_TEXT_LENGTH );
+		SendToHost( failed );
+		Log( "client: sync %u given up: %s", uiSyncID, pWhy );
+	}
+
 	static void ClientTransferDone()
 	{
 		std::vector< std::pair<UINT8, std::vector<UINT8> > > files;
@@ -926,6 +1008,7 @@ namespace coop
 				uiRaw != file.uiRawSize || HashData( raw.data(), raw.size() ) != file.uiHash )
 			{
 				ShowError( "Sync: the game from the host arrived damaged." );
+				ClientReportFailed( guiRecvSyncID, guiRecvSeq, "arrived damaged" );
 				ClientDropTransfer();
 				return;
 			}
@@ -940,6 +1023,7 @@ namespace coop
 		guiReadyTac = guiRecvTac;
 		gfReadyMeanwhile = gfRecvMeanwhile;
 		gfReadyPlacement = gfRecvPlacement;
+		guiWriteTries = 0;
 		gReadyFiles.swap( files );
 		ClientDropTransfer();
 	}
@@ -1327,7 +1411,8 @@ namespace coop
 	static void ClientUpdate()
 	{
 		// A finished transfer is written only while no load is about to read the files.
-		if ( guiReadySyncID != 0 && geLoadState != LOAD_FADING )
+		if ( guiReadySyncID != 0 && geLoadState != LOAD_FADING &&
+			( guiWriteTries == 0 || GetTickCount() - guiWriteFailedAt >= SYNC_WRITE_RETRY_MS ) )
 		{
 			BOOLEAN fOK = TRUE;
 			BOOLEAN fHaveIPQ = FALSE;
@@ -1340,7 +1425,7 @@ namespace coop
 			// No stale inventory pool file from an earlier sync.
 			std::string sIPQ = SyncFileName( SYNC_FILE_IPQ );
 			if ( fOK && !fHaveIPQ && FileExists( (STR)sIPQ.c_str() ) )
-				fOK = FileDelete( (STR)sIPQ.c_str() );
+				fOK = DeleteWholeFile( sIPQ );
 
 			if ( fOK )
 			{
@@ -1354,10 +1439,27 @@ namespace coop
 					geLoadState = LOAD_PENDING;
 			}
 			else
-				ShowError( "Sync: cannot write the game from the host to the save folder." );
+			{
+				// An older sync still waiting for its load would read half-written files.
+				if ( geLoadState == LOAD_PENDING || geLoadState == LOAD_MENU )
+					geLoadState = LOAD_IDLE;
+				guiWriteTries++;
+				guiWriteFailedAt = GetTickCount();
+				Log( "client: sync %u not written to the save folder (try %u of %u)", guiReadySyncID, guiWriteTries, SYNC_WRITE_TRIES );
+				if ( guiWriteTries == 1 )
+					ShowError( "Sync: cannot write the game from the host to the save folder; trying again." );
+				if ( guiWriteTries >= SYNC_WRITE_TRIES )
+				{
+					ShowError( "Sync: cannot write the game from the host. Free the save folder, then type /sync." );
+					ClientReportFailed( guiReadySyncID, guiReadySeq, "cannot write the save folder" );
+				}
+			}
 
-			guiReadySyncID = 0;
-			gReadyFiles.clear();
+			if ( fOK || guiWriteTries >= SYNC_WRITE_TRIES )
+			{
+				guiReadySyncID = 0;
+				gReadyFiles.clear();
+			}
 		}
 
 		ClientTraceLoad();
@@ -1684,6 +1786,7 @@ namespace coop
 		gfHostSectorLoading = FALSE;
 		gHeldEvents.clear();
 		gsWaitReason.clear();
+		guiSaveFailedAt = 0;
 		gpLastSnapshot.reset();
 		ClientDropTransfer();
 		gReadyFiles.clear();

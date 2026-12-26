@@ -51,6 +51,8 @@ namespace coop
 	// From CreateSavedGameFileNameFromNumber: the co-op sync slot gets a file name of its own while co-op is on.
 	// TRUE: pName (MAX_PATH bytes) is set.
 	BOOLEAN SaveFileName( UINT8 ubSlot, const char *pSaveDir, char *pName );
+	// From LoadSavedGame: co-op's own slots, past the load screen's (they can be loaded, but are never the "last saved" one).
+	BOOLEAN SaveSlotIsCoop( UINT8 ubSlot );
 	// From the main menu's loop: TRUE once when a client should open the load screen to load the host's game.
 	BOOLEAN MainMenuWantsLoad();
 
