@@ -58,6 +58,17 @@ public:
 		return hasSurfaces;
 	}
 
+	// The jump over a person is the empty-handed run's picture under a surface of its own (Animation Data.cpp), which no
+	// layer lists: the jumping merc was not drawn at all.
+	static inline UINT16 ListedSurface(UINT16 usAnimSurface) {
+		switch (usAnimSurface) {
+			case RGMJUMPOVER:	return RGMNOTHING_RUN;
+			case BGMJUMPOVER:	return BGMNOTHING_RUN;
+			case RGFJUMPOVER:	return RGFNOTHING_RUN;
+		}
+		return usAnimSurface;
+	}
+
 	inline BodyType::LogicalSurfaceType* GetLogicalSurfaceType(Layers::LayerPropertiesVector::size_type layer, SOLDIERTYPE* pSoldier) {
 		FilterSurfaceTypeList::iterator end = animstates[pSoldier->usAnimState][layer].end();
 		for (FilterSurfaceTypeList::iterator i = animstates[pSoldier->usAnimState][layer].begin(); i != end; i++) {
@@ -78,8 +89,9 @@ public:
 				return (isLoaded) ? &(*i).second.second : NULL;
 			}
 		}
-		end = physAnimSurfaces[pSoldier->usAnimSurface][layer].end();
-		for (FilterSurfaceTypeList::iterator i = physAnimSurfaces[pSoldier->usAnimSurface][layer].begin(); i != end; i++) {
+		const UINT16 usAnimSurface = ListedSurface(pSoldier->usAnimSurface);
+		end = physAnimSurfaces[usAnimSurface][layer].end();
+		for (FilterSurfaceTypeList::iterator i = physAnimSurfaces[usAnimSurface][layer].begin(); i != end; i++) {
 			Filter* f = (*i).first;
 			if (f != NULL) {
 				if (f->Match(pSoldier)) {

@@ -61,6 +61,7 @@
 #endif
 
 #include "connect.h"
+#include "Coop.h" // coop
 //const UINT32 INTERFACE_START_X			= 0;
 //const UINT32 INTERFACE_START_Y			= ( SCREEN_HEIGHT - INTERFACE_HEIGHT );
 //const UINT32 INV_INTERFACE_START_Y		= ( SCREEN_HEIGHT - INV_INTERFACE_HEIGHT );
@@ -688,6 +689,7 @@ void CreateCurrentTacticalPanelButtons( )
 
 void SetCurrentInterfacePanel( UINT8 ubNewPanel )
 {
+	if ( coop::NoTacticalPanelNow() ) { gsCurInterfacePanel = ubNewPanel; return; } // coop: no tactical buttons on the map screen
 	ShutdownCurrentPanel( );
 
 	// INit new panel
@@ -3728,6 +3730,7 @@ typedef struct
 } OPENDOOR_MENU;
 
 OPENDOOR_MENU	gOpenDoorMenu;
+static BOOLEAN	gfDoorMenuPaused = FALSE;	// coop: this menu's open paused the clock and the timers
 BOOLEAN				gfInOpenDoorMenu = FALSE;
 
 BOOLEAN InitDoorOpenMenu( SOLDIERTYPE *pSoldier, STRUCTURE *pStructure, UINT8 ubDirection, BOOLEAN fClosingDoor )
@@ -3740,15 +3743,20 @@ BOOLEAN InitDoorOpenMenu( SOLDIERTYPE *pSoldier, STRUCTURE *pStructure, UINT8 ub
 	{
 		return FALSE;
 	}
+	if ( coop::DoorMenuOpens( pSoldier, pStructure, ubDirection, fClosingDoor ) ) return FALSE; // coop: a client's merc's menu opens on that client
 
 	// Erase other menus....
 	EraseInterfaceMenus( TRUE );
 
+	gfDoorMenuPaused = !coop::GameRunsUnderMenus(); // coop: the game runs on under the menu
+	if ( gfDoorMenuPaused )
+	{
 	InterruptTime();
 	PauseGame();
 	LockPauseState( 19 );
 	// Pause timers as well....
 	PauseTime( TRUE );
+	}
 
 
 	gOpenDoorMenu.pSoldier		= pSoldier;
@@ -4074,14 +4082,32 @@ void PopupDoorOpenMenu( BOOLEAN fClosingDoor )
 }
 
 
+// coop: that structure is about to be swapped (opened, closed) or deleted while the door menu is open on it (the game
+// runs on under the menu in co-op). The menu keeps its pointer: it closes now, without a choice.
+// From InternalSwapStructureForPartner and DeleteStructureFromWorld (structure.cpp).
+void DoorMenuStructureChanging( STRUCTURE *pStructure )
+{
+	if ( !gfInOpenDoorMenu || pStructure == NULL || gOpenDoorMenu.pStructure == NULL )
+		return;
+	if ( FindBaseStructure( pStructure ) != FindBaseStructure( gOpenDoorMenu.pStructure ) )
+		return;
+	gOpenDoorMenu.fMenuHandled = 2;		// as Cancel: HandleOpenDoorMenu puts the UI back to move mode
+	PopDownOpenDoorMenu( );
+}
+
 void PopDownOpenDoorMenu( )
 {
 	if ( gfInOpenDoorMenu )
 	{
+		coop::DoorMenuClosed( gOpenDoorMenu.pSoldier ); // coop: a client's host menu closed without a choice tells the host
+		if ( gfDoorMenuPaused ) // coop: only what the open paused
+		{
 		UnLockPauseState();
 		UnPauseGame();
 		// UnPause timers as well....
 		PauseTime( FALSE );
+		}
+		gfDoorMenuPaused = FALSE;
 
 		RemoveButton( iActionIcons[ USE_KEYRING_ICON	] );
 		RemoveButton( iActionIcons[ USE_CROWBAR_ICON	] );
@@ -4137,269 +4163,317 @@ void RenderOpenDoorMenu( )
 	}
 }
 
+// coop: the open door menu not answered yet (FALSE: none) and its merc (the menu watch, CoopItemCmds.cpp).
+BOOLEAN DoorMenuSoldier( SOLDIERTYPE **ppSoldier )
+{
+	if ( !gfInOpenDoorMenu || gOpenDoorMenu.fMenuHandled )
+		return( FALSE );
+	*ppSoldier = gOpenDoorMenu.pSoldier;
+	return( TRUE );
+}
+
 void CancelOpenDoorMenu( )
 {
 	// Signal end of event
 	gOpenDoorMenu.fMenuHandled = 2;
 }
 
-void BtnDoorMenuCallback(GUI_BUTTON *btn,INT32 reason)
+// coop: the door menu's choice (its button callback, below), as a function: the host runs a client's choice through it
+// (Coop/CoopWorldCmds.cpp). iIcon: the button (OPEN_DOOR_ICON ... CANCEL_ICON). Returns the menu's handled code: TRUE,
+// or 2 (cancelled, or the action did not start: the UI goes back to move mode).
+UINT8 DoorMenuRunChoice( SOLDIERTYPE *pSoldier, BOOLEAN fClosingDoor, INT32 iIcon )
 {
-	INT32		uiBtnID;
+	UINT8	ubHandled = TRUE;
 
-	if ( reason & MSYS_CALLBACK_REASON_LBUTTON_UP )
+
+	if ( iIcon == CANCEL_ICON )
 	{
-		btn->uiFlags |= BUTTON_CLICKED_ON;
+		// OK, set cancle code!
+		ubHandled = 2;
+#ifdef JA2UB			
+		//Handle someone trying to open the door in the tunnel gate`
+		HandlePlayerSayingQuoteWhenFailingToOpenGateInTunnel( pSoldier, FALSE ); //Ja25 UB
+#endif
+	}
 
-		uiBtnID = btn->IDNum;
-
-		// Popdown menu
-		gOpenDoorMenu.fMenuHandled = TRUE;
-
-		if ( uiBtnID == iActionIcons[ CANCEL_ICON ] )
+	// Switch on command....
+	if ( iIcon == OPEN_DOOR_ICON )
+	{
+#ifdef JA2UB		
+		//Handle someone trying to open the door in the tunnel gate`
+		if( HandlePlayerSayingQuoteWhenFailingToOpenGateInTunnel( pSoldier, TRUE ) ) //Ja25 UB
 		{
 			// OK, set cancle code!
-			gOpenDoorMenu.fMenuHandled = 2;
-#ifdef JA2UB			
-			//Handle someone trying to open the door in the tunnel gate`
-			HandlePlayerSayingQuoteWhenFailingToOpenGateInTunnel( gOpenDoorMenu.pSoldier, FALSE ); //Ja25 UB
-#endif
+			ubHandled = 2;
 		}
-
-		// Switch on command....
-		if ( uiBtnID == iActionIcons[ OPEN_DOOR_ICON ] )
+		else
 		{
-#ifdef JA2UB		
-			//Handle someone trying to open the door in the tunnel gate`
-			if( HandlePlayerSayingQuoteWhenFailingToOpenGateInTunnel( gOpenDoorMenu.pSoldier, TRUE ) ) //Ja25 UB
-			{
-				// OK, set cancle code!
-				gOpenDoorMenu.fMenuHandled = 2;
-			}
-			else
-			{
-				// Open door normally...
-				// Check APs
-			if ( EnoughPoints(	gOpenDoorMenu.pSoldier, APBPConstants[AP_OPEN_DOOR], APBPConstants[BP_OPEN_DOOR], FALSE ) )
-				{
-				// Set UI
-					SetUIBusy( gOpenDoorMenu.pSoldier->ubID );
-
-					if ( gOpenDoorMenu.fClosingDoor )
-					{
-						gOpenDoorMenu.pSoldier->ChangeSoldierState( GetAnimStateForInteraction( gOpenDoorMenu.pSoldier, TRUE, CLOSE_DOOR ), 0 , FALSE );
-					}
-					else
-					{
-						InteractWithClosedDoor( gOpenDoorMenu.pSoldier, HANDLE_DOOR_OPEN );
-					}
-				}
-				else
-				{
-					// OK, set cancel code!
-					gOpenDoorMenu.fMenuHandled = 2;
-				}
-			}
-#else
 			// Open door normally...
 			// Check APs
-			// SANDRO - changed APs for opening dorrs calc
-			if ( EnoughPoints(	gOpenDoorMenu.pSoldier, GetAPsToOpenDoor( gOpenDoorMenu.pSoldier ), APBPConstants[BP_OPEN_DOOR], FALSE ) )
+		if ( EnoughPoints(	pSoldier, APBPConstants[AP_OPEN_DOOR], APBPConstants[BP_OPEN_DOOR], FALSE ) )
 			{
-				// Set UI
-				SetUIBusy( gOpenDoorMenu.pSoldier->ubID );
+			// Set UI
+				SetUIBusy( pSoldier->ubID );
 
-				if ( gOpenDoorMenu.fClosingDoor )
+				if ( fClosingDoor )
 				{
-					gOpenDoorMenu.pSoldier->ChangeSoldierState( GetAnimStateForInteraction( gOpenDoorMenu.pSoldier, TRUE, CLOSE_DOOR ), 0 , FALSE );
+					pSoldier->ChangeSoldierState( GetAnimStateForInteraction( pSoldier, TRUE, CLOSE_DOOR ), 0 , FALSE );
 				}
 				else
 				{
-					InteractWithClosedDoor( gOpenDoorMenu.pSoldier, HANDLE_DOOR_OPEN );
+					InteractWithClosedDoor( pSoldier, HANDLE_DOOR_OPEN );
 				}
 			}
 			else
 			{
 				// OK, set cancel code!
-				gOpenDoorMenu.fMenuHandled = 2;
+				ubHandled = 2;
 			}
+		}
+#else
+		// Open door normally...
+		// Check APs
+		// SANDRO - changed APs for opening dorrs calc
+		if ( EnoughPoints(	pSoldier, GetAPsToOpenDoor( pSoldier ), APBPConstants[BP_OPEN_DOOR], FALSE ) )
+		{
+			// Set UI
+			SetUIBusy( pSoldier->ubID );
+
+			if ( fClosingDoor )
+			{
+				pSoldier->ChangeSoldierState( GetAnimStateForInteraction( pSoldier, TRUE, CLOSE_DOOR ), 0 , FALSE );
+			}
+			else
+			{
+				InteractWithClosedDoor( pSoldier, HANDLE_DOOR_OPEN );
+			}
+		}
+		else
+		{
+			// OK, set cancel code!
+			ubHandled = 2;
+		}
 #endif
-		}
+	}
 
-		if ( uiBtnID == iActionIcons[ BOOT_DOOR_ICON ] )
+	if ( iIcon == BOOT_DOOR_ICON )
+	{
+		// Boot door
+		if ( EnoughPoints(	pSoldier, APBPConstants[AP_BOOT_DOOR], APBPConstants[BP_BOOT_DOOR], FALSE ) )
 		{
-			// Boot door
-			if ( EnoughPoints(	gOpenDoorMenu.pSoldier, APBPConstants[AP_BOOT_DOOR], APBPConstants[BP_BOOT_DOOR], FALSE ) )
-			{
-				// Set UI
-				SetUIBusy( gOpenDoorMenu.pSoldier->ubID );
+			// Set UI
+			SetUIBusy( pSoldier->ubID );
 
-				InteractWithClosedDoor( gOpenDoorMenu.pSoldier, HANDLE_DOOR_FORCE );
-			}
-			else
-			{
-				// OK, set cancle code!
-				gOpenDoorMenu.fMenuHandled = 2;
-			}
+			InteractWithClosedDoor( pSoldier, HANDLE_DOOR_FORCE );
 		}
-
-		if ( uiBtnID == iActionIcons[ USE_KEYRING_ICON ] )
+		else
 		{
-			// Unlock door
-			if ( EnoughPoints(	gOpenDoorMenu.pSoldier, APBPConstants[AP_UNLOCK_DOOR], APBPConstants[BP_UNLOCK_DOOR], FALSE ) )
-			{
-				// Set UI
-				SetUIBusy( gOpenDoorMenu.pSoldier->ubID );
-
-				InteractWithClosedDoor( gOpenDoorMenu.pSoldier, HANDLE_DOOR_UNLOCK );
-			}
-			else
-			{
-				// OK, set cancle code!
-				gOpenDoorMenu.fMenuHandled = 2;
-			}
+			// OK, set cancle code!
+			ubHandled = 2;
 		}
+	}
 
-		if ( uiBtnID == iActionIcons[ LOCKPICK_DOOR_ICON ] )
+	if ( iIcon == USE_KEYRING_ICON )
+	{
+		// Unlock door
+		if ( EnoughPoints(	pSoldier, APBPConstants[AP_UNLOCK_DOOR], APBPConstants[BP_UNLOCK_DOOR], FALSE ) )
 		{
-			// Lockpick
-			if ( EnoughPoints(	gOpenDoorMenu.pSoldier, GetAPsToPicklock( gOpenDoorMenu.pSoldier ), APBPConstants[BP_PICKLOCK], FALSE ) ) // SANDRO
-			{
-				// Set UI
-				SetUIBusy( gOpenDoorMenu.pSoldier->ubID );
+			// Set UI
+			SetUIBusy( pSoldier->ubID );
 
-				InteractWithClosedDoor( gOpenDoorMenu.pSoldier, HANDLE_DOOR_LOCKPICK );
-			}
-			else
-			{
-				// OK, set cancle code!
-				gOpenDoorMenu.fMenuHandled = 2;
-			}
+			InteractWithClosedDoor( pSoldier, HANDLE_DOOR_UNLOCK );
 		}
-
-		if ( uiBtnID == iActionIcons[ EXAMINE_DOOR_ICON ] )
+		else
 		{
-			// Lockpick
-			if ( EnoughPoints(	gOpenDoorMenu.pSoldier, APBPConstants[AP_EXAMINE_DOOR], APBPConstants[BP_EXAMINE_DOOR], FALSE ) )
-			{
-				// Set UI
-				SetUIBusy( gOpenDoorMenu.pSoldier->ubID );
-
-				InteractWithClosedDoor( gOpenDoorMenu.pSoldier, HANDLE_DOOR_EXAMINE );
-			}
-			else
-			{
-				// OK, set cancle code!
-				gOpenDoorMenu.fMenuHandled = 2;
-			}
+			// OK, set cancle code!
+			ubHandled = 2;
 		}
+	}
 
-		if ( uiBtnID == iActionIcons[ EXPLOSIVE_DOOR_ICON ] )
+	if ( iIcon == LOCKPICK_DOOR_ICON )
+	{
+		// Lockpick
+		if ( EnoughPoints(	pSoldier, GetAPsToPicklock( pSoldier ), APBPConstants[BP_PICKLOCK], FALSE ) ) // SANDRO
 		{
+			// Set UI
+			SetUIBusy( pSoldier->ubID );
+
+			InteractWithClosedDoor( pSoldier, HANDLE_DOOR_LOCKPICK );
+		}
+		else
+		{
+			// OK, set cancle code!
+			ubHandled = 2;
+		}
+	}
+
+	if ( iIcon == EXAMINE_DOOR_ICON )
+	{
+		// Lockpick
+		if ( EnoughPoints(	pSoldier, APBPConstants[AP_EXAMINE_DOOR], APBPConstants[BP_EXAMINE_DOOR], FALSE ) )
+		{
+			// Set UI
+			SetUIBusy( pSoldier->ubID );
+
+			InteractWithClosedDoor( pSoldier, HANDLE_DOOR_EXAMINE );
+		}
+		else
+		{
+			// OK, set cancle code!
+			ubHandled = 2;
+		}
+	}
+
+	if ( iIcon == EXPLOSIVE_DOOR_ICON )
+	{
 #ifdef JA2UB
-			//Handle someone trying to open the door in the tunnel gate`
-			if( HandlePlayerSayingQuoteWhenFailingToOpenGateInTunnel( gOpenDoorMenu.pSoldier, TRUE ) ) //Ja25 UB
-			{
-				// OK, set cancle code!
-				gOpenDoorMenu.fMenuHandled = 2;
-			}
-			else
-			{
-					// Explode
-				if ( EnoughPoints(	gOpenDoorMenu.pSoldier, APBPConstants[AP_EXPLODE_DOOR], APBPConstants[BP_EXPLODE_DOOR], FALSE ) )
-				{
-					// Set UI
-					SetUIBusy( gOpenDoorMenu.pSoldier->ubID );
-
-					InteractWithClosedDoor( gOpenDoorMenu.pSoldier, HANDLE_DOOR_EXPLODE );
-				}
-				else
-				{
-					// OK, set cancle code!
-					gOpenDoorMenu.fMenuHandled = 2;
-				}
-			}
-#else
-			// Explode
-			if ( EnoughPoints(	gOpenDoorMenu.pSoldier, GetAPsToBombDoor( gOpenDoorMenu.pSoldier ), APBPConstants[BP_EXPLODE_DOOR], FALSE ) ) // SANDRO
-			{
-				// Set UI
-				SetUIBusy( gOpenDoorMenu.pSoldier->ubID );
-
-				InteractWithClosedDoor( gOpenDoorMenu.pSoldier, HANDLE_DOOR_EXPLODE );
-			}
-			else
-			{
-				// OK, set cancle code!
-				gOpenDoorMenu.fMenuHandled = 2;
-			}
-#endif
-		}
-
-		if ( uiBtnID == iActionIcons[ UNTRAP_DOOR_ICON ] )
+		//Handle someone trying to open the door in the tunnel gate`
+		if( HandlePlayerSayingQuoteWhenFailingToOpenGateInTunnel( pSoldier, TRUE ) ) //Ja25 UB
 		{
-			// Explode
-			if ( EnoughPoints(	gOpenDoorMenu.pSoldier, GetAPsToUntrapDoor( gOpenDoorMenu.pSoldier ), APBPConstants[BP_UNTRAP_DOOR], FALSE ) ) // SANDRO
-			{
-				// Set UI
-				SetUIBusy( gOpenDoorMenu.pSoldier->ubID );
-
-				InteractWithClosedDoor( gOpenDoorMenu.pSoldier, HANDLE_DOOR_UNTRAP );
-			}
-			else
-			{
-				// OK, set cancle code!
-				gOpenDoorMenu.fMenuHandled = 2;
-			}
+			// OK, set cancle code!
+			ubHandled = 2;
 		}
-
-		if ( uiBtnID == iActionIcons[ USE_CROWBAR_ICON ] )
+		else
 		{
-#ifdef JA2UB		
-			//Handle someone trying to open the door in the tunnel gate`
-			if( HandlePlayerSayingQuoteWhenFailingToOpenGateInTunnel( gOpenDoorMenu.pSoldier, TRUE ) ) //JA25 UB
-			{
-				// OK, set cancle code!
-				gOpenDoorMenu.fMenuHandled = 2;
-			}
-			else
-			{
 				// Explode
-				if ( EnoughPoints(	gOpenDoorMenu.pSoldier, APBPConstants[AP_USE_CROWBAR], APBPConstants[BP_USE_CROWBAR], FALSE ) )
-				{
-					// Set UI
-					SetUIBusy( gOpenDoorMenu.pSoldier->ubID );
-
-					InteractWithClosedDoor( gOpenDoorMenu.pSoldier, HANDLE_DOOR_CROWBAR );
-				}
-				else
-				{
-					// OK, set cancle code!
-					gOpenDoorMenu.fMenuHandled = 2;
-				}
-			}
-#else
-			// Explode
-			if ( EnoughPoints(	gOpenDoorMenu.pSoldier, APBPConstants[AP_USE_CROWBAR], APBPConstants[BP_USE_CROWBAR], FALSE ) )
+			if ( EnoughPoints(	pSoldier, APBPConstants[AP_EXPLODE_DOOR], APBPConstants[BP_EXPLODE_DOOR], FALSE ) )
 			{
 				// Set UI
-				SetUIBusy( gOpenDoorMenu.pSoldier->ubID );
+				SetUIBusy( pSoldier->ubID );
 
-				InteractWithClosedDoor( gOpenDoorMenu.pSoldier, HANDLE_DOOR_CROWBAR );
+				InteractWithClosedDoor( pSoldier, HANDLE_DOOR_EXPLODE );
 			}
 			else
 			{
 				// OK, set cancle code!
-				gOpenDoorMenu.fMenuHandled = 2;
+				ubHandled = 2;
 			}
-#endif
 		}
+#else
+		// Explode
+		if ( EnoughPoints(	pSoldier, GetAPsToBombDoor( pSoldier ), APBPConstants[BP_EXPLODE_DOOR], FALSE ) ) // SANDRO
+		{
+			// Set UI
+			SetUIBusy( pSoldier->ubID );
 
-		HandleOpenDoorMenu( );
+			InteractWithClosedDoor( pSoldier, HANDLE_DOOR_EXPLODE );
+		}
+		else
+		{
+			// OK, set cancle code!
+			ubHandled = 2;
+		}
+#endif
+	}
 
+	if ( iIcon == UNTRAP_DOOR_ICON )
+	{
+		// Explode
+		if ( EnoughPoints(	pSoldier, GetAPsToUntrapDoor( pSoldier ), APBPConstants[BP_UNTRAP_DOOR], FALSE ) ) // SANDRO
+		{
+			// Set UI
+			SetUIBusy( pSoldier->ubID );
+
+			InteractWithClosedDoor( pSoldier, HANDLE_DOOR_UNTRAP );
+		}
+		else
+		{
+			// OK, set cancle code!
+			ubHandled = 2;
+		}
+	}
+
+	if ( iIcon == USE_CROWBAR_ICON )
+	{
+#ifdef JA2UB		
+		//Handle someone trying to open the door in the tunnel gate`
+		if( HandlePlayerSayingQuoteWhenFailingToOpenGateInTunnel( pSoldier, TRUE ) ) //JA25 UB
+		{
+			// OK, set cancle code!
+			ubHandled = 2;
+		}
+		else
+		{
+			// Explode
+			if ( EnoughPoints(	pSoldier, APBPConstants[AP_USE_CROWBAR], APBPConstants[BP_USE_CROWBAR], FALSE ) )
+			{
+				// Set UI
+				SetUIBusy( pSoldier->ubID );
+
+				InteractWithClosedDoor( pSoldier, HANDLE_DOOR_CROWBAR );
+			}
+			else
+			{
+				// OK, set cancle code!
+				ubHandled = 2;
+			}
+		}
+#else
+		// Explode
+		if ( EnoughPoints(	pSoldier, APBPConstants[AP_USE_CROWBAR], APBPConstants[BP_USE_CROWBAR], FALSE ) )
+		{
+			// Set UI
+			SetUIBusy( pSoldier->ubID );
+
+			InteractWithClosedDoor( pSoldier, HANDLE_DOOR_CROWBAR );
+		}
+		else
+		{
+			// OK, set cancle code!
+			ubHandled = 2;
+		}
+#endif
+	}
+
+	return( ubHandled );
+}
+
+// coop: the door icon of a door menu button; -1: none.
+static INT32 DoorMenuIconOf( INT32 uiBtnID )
+{
+	static const INT32 iIcons[] = { USE_KEYRING_ICON, USE_CROWBAR_ICON, LOCKPICK_DOOR_ICON, EXPLOSIVE_DOOR_ICON, OPEN_DOOR_ICON,
+		EXAMINE_DOOR_ICON, BOOT_DOOR_ICON, UNTRAP_DOOR_ICON, CANCEL_ICON };
+	for ( UINT32 i = 0; i < sizeof( iIcons ) / sizeof( iIcons[0] ); i++ )
+	{
+		if ( iActionIcons[ iIcons[i] ] == uiBtnID )
+			return( iIcons[i] );
+	}
+	return( -1 );
+}
+
+// The press of a door menu button (its callback; the co-op test aid presses one the same way).
+static void DoorMenuPressed( INT32 iIcon )
+{
+	// Popdown menu
+	if ( coop::DoorMenuChoice( gOpenDoorMenu.pSoldier, iIcon ) ) // coop: a client's choice goes to the host; its menu just closes
+		gOpenDoorMenu.fMenuHandled = 2;
+	else
+		gOpenDoorMenu.fMenuHandled = DoorMenuRunChoice( gOpenDoorMenu.pSoldier, gOpenDoorMenu.fClosingDoor, iIcon );
+
+	HandleOpenDoorMenu( );
+}
+
+void BtnDoorMenuCallback(GUI_BUTTON *btn,INT32 reason)
+{
+	if ( reason & MSYS_CALLBACK_REASON_LBUTTON_UP )
+	{
+		btn->uiFlags |= BUTTON_CLICKED_ON;
+
+		DoorMenuPressed( DoorMenuIconOf( btn->IDNum ) );
 	}
 }
 
+// coop test aid: press a button of the open door menu of that soldier as a click does. -1: no such menu open, 0: that
+// button is disabled, 1: pressed.
+INT8 DoorMenuAidPress( SOLDIERTYPE *pSoldier, INT32 iIcon )
+{
+	if ( !gfInOpenDoorMenu || gOpenDoorMenu.pSoldier != pSoldier || iIcon < 0 || iIcon >= NUM_ICONS || iActionIcons[ iIcon ] == -1 )
+		return( -1 );
+	if ( !( ButtonList[ iActionIcons[ iIcon ] ]->uiFlags & BUTTON_ENABLED ) )
+		return( 0 );
+	DoorMenuPressed( iIcon );
+	return( 1 );
+}
 
 BOOLEAN HandleOpenDoorMenu( )
 {
@@ -4867,7 +4941,9 @@ void CreateTopMessage( UINT32 uiSurface, UINT8 ubType, STR16 psString )
 void TurnExpiredCallBack( UINT8 bExitValue )
 {
 	// End turn...
+	coop::EndTurnByTimeLimit( TRUE ); // coop: a vote, not the toggle
 	UIHandleEndTurn( NULL );
+	coop::EndTurnByTimeLimit( FALSE ); // coop
 }
 
 void CheckForAndHandleEndPlayerTimeLimit( )
@@ -4887,7 +4963,9 @@ void CheckForAndHandleEndPlayerTimeLimit( )
 						//DoMessageBox( MSG_BOX_BASIC_STYLE, L"Turn has Expired!", GAME_SCREEN, ( UINT8 )MSG_BOX_FLAG_OK, TurnExpiredCallBack, NULL );
 
 						// End turn...
+						coop::EndTurnByTimeLimit( TRUE ); // coop: a vote, not the toggle
 						UIHandleEndTurn( NULL );
+						coop::EndTurnByTimeLimit( FALSE ); // coop
 
 				}
 			}

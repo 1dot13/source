@@ -40,6 +40,7 @@
 	#include "LuaInitNPCs.h"		// added by Flugente
 #include "AimFacialIndex.h"
 #include "connect.h"
+#include "Coop.h" // coop
 
 
 #ifdef JA2UB
@@ -1761,6 +1762,7 @@ BOOLEAN RecruitRPC( UINT8 ubCharNum )
 	{
 		return( FALSE );
 	}
+	coop::RecruitedInTalk( ubCharNum );	// coop: the talking player controls the recruit
 
 	if ( ubCharNum == SLAY )
 	{
@@ -1898,6 +1900,7 @@ BOOLEAN RecruitEPC( UINT8 ubCharNum )
 	// Add this guy to our team!
 	pNewSoldier = ChangeSoldierTeam( pSoldier, gbPlayerNum );
 	pNewSoldier->ubWhatKindOfMercAmI = MERC_TYPE__EPC;
+	coop::RecruitedInTalk( ubCharNum );	// coop: the talking player controls the escort
 
 	// Try putting them into the current squad
 	if ( AddCharacterToSquad( pNewSoldier, (INT8)CurrentSquad( ) ) == FALSE )

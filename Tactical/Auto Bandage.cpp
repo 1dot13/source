@@ -23,6 +23,7 @@
 	#include "Assignments.h"
 	#include "Cursors.h"
 	#include "english.h"
+#include "Coop.h" // coop
 
 
 // max number of merc faces per row in autobandage box
@@ -86,6 +87,7 @@ void BeginAutoBandage( )
 {
 	BOOLEAN fFoundAGuy = FALSE;
 	BOOLEAN fFoundAMedKit = FALSE;
+	if ( coop::ClientRefusesAutoBandage() ) return; // coop: auto bandage is the host's (it bandages every player's mercs)
 	
 	// If we are in combat, we con't...
 	if ( (gTacticalStatus.uiFlags & INCOMBAT) || (NumEnemyInSector() != 0) )
@@ -259,7 +261,7 @@ BOOLEAN HandleAutoBandage( )
 		// Handle strategic engine
 		HandleStrategicTurn( );
 
-		HandleTeamServices( OUR_TEAM );
+		if ( coop::BandageLogicHere() ) HandleTeamServices( OUR_TEAM ); // coop: a client's panel shows the host's bandage
 
 		if ( guiAutoBandageSeconds <= 120 )
 		{
@@ -377,6 +379,7 @@ static BOOLEAN CreateAutoBandageString( void )
 void SetAutoBandageComplete( void )
 {
 	// this will set the fact autobandage is complete
+	if ( !fAutoBandageComplete ) coop::AutoBandageStep( "complete" ); // coop: logged once (tests wait for it; called every frame)
 	fAutoBandageComplete = TRUE;
 }
 
@@ -386,6 +389,7 @@ void AutoBandage( BOOLEAN fStart )
 
 	if ( fStart )
 	{
+		coop::BandageBegins(); // coop: the host away: the panel is a client's
 		gTacticalStatus.fAutoBandageMode	= TRUE;
 		gTacticalStatus.uiFlags						|= OUR_MERCS_AUTO_MOVE;
 
@@ -396,9 +400,9 @@ void AutoBandage( BOOLEAN fStart )
 
 		// Lock UI!
 		//guiPendingOverrideEvent = LU_BEGINUILOCK;
-		HandleTacticalUI( );
+		if ( coop::BandageLocalUI() ) HandleTacticalUI( ); // coop
 
-		PauseGame();
+		if ( coop::BandageLogicHere() ) PauseGame(); // coop: the host's clock comes by message
 		// Compress time...
 		//SetGameTimeCompressionLevel( TIME_COMPRESS_5MINS );
 
@@ -413,6 +417,7 @@ void AutoBandage( BOOLEAN fStart )
 		}
 
 		ScreenMsg( MSG_FONT_RED, MSG_DEBUG, L"Begin auto bandage." );
+		coop::AutoBandageStep( "begins" ); // coop: logged (tests wait for it)
 
 		if (CreateAutoBandageString())
 		{
@@ -429,14 +434,15 @@ void AutoBandage( BOOLEAN fStart )
 		gsY = (INT16)( ( ( ( aRect.iBottom - aRect.iTop ) - gusTextBoxHeight ) / 2 ) + aRect.iTop );
 		
 		// build a mask
-		MSYS_DefineRegion( &gAutoBandageRegion, 0,0, SCREEN_WIDTH, SCREEN_HEIGHT, MSYS_PRIORITY_HIGHEST - 1,
-						CURSOR_NORMAL, MSYS_NO_CALLBACK, MSYS_NO_CALLBACK );
+		if ( coop::BandageLocalUI() ) MSYS_DefineRegion( &gAutoBandageRegion, 0,0, SCREEN_WIDTH, SCREEN_HEIGHT, MSYS_PRIORITY_HIGHEST - 1,
+						CURSOR_NORMAL, MSYS_NO_CALLBACK, MSYS_NO_CALLBACK ); // coop: the host away: no region over its map screen
 
 		gfBeginningAutoBandage = TRUE;
 
 	}
 	else
 	{
+		if ( coop::BandageEndRequest() ) return; // coop: a client's panel asks the host to end it
 		gTacticalStatus.fAutoBandageMode = FALSE;
 		gTacticalStatus.uiFlags					&= ( ~OUR_MERCS_AUTO_MOVE );
 
@@ -445,7 +451,7 @@ void AutoBandage( BOOLEAN fStart )
 		for ( ; pSoldier <= gTacticalStatus.Team[OUR_TEAM].bLastID; ++pSoldier )
 		{
 			// 0verhaul:  Make sure the merc is also in the sector before making him stand up!
-			if (pSoldier->bActive && pSoldier->bInSector)
+			if (pSoldier->bActive && pSoldier->bInSector && coop::BandageLogicHere()) // coop: the soldiers are the host's
 			{
 				ActionDone( pSoldier );
 				if ( pSoldier->bSlotItemTakenFrom != NO_SLOT )
@@ -468,7 +474,7 @@ void AutoBandage( BOOLEAN fStart )
 		pSoldier = gTacticalStatus.Team[ gbPlayerNum ].bFirstID;
 		for ( ; pSoldier <= gTacticalStatus.Team[ gbPlayerNum ].bLastID; ++pSoldier )
 		{
-			if ( pSoldier->bActive && pSoldier->bInSector)
+			if ( pSoldier->bActive && pSoldier->bInSector && coop::BandageLogicHere()) // coop
 			{
 				ActionDone(pSoldier);
 
@@ -481,15 +487,15 @@ void AutoBandage( BOOLEAN fStart )
 		}
 
 		// UnLock UI!
-		guiPendingOverrideEvent = LU_ENDUILOCK;
-		HandleTacticalUI( );
+		if ( coop::BandageLocalUI() ) guiPendingOverrideEvent = LU_ENDUILOCK; // coop: the host away: its UI was not locked
+		if ( coop::BandageLocalUI() ) HandleTacticalUI( ); // coop
 
-		UnPauseGame();
+		if ( coop::BandageLogicHere() ) UnPauseGame(); // coop
 		// Bring time back...
 		//SetGameTimeCompressionLevel( TIME_COMPRESS_X1 );
 
 		//Warp game time by the amount of time it took to autobandage.
-		WarpGameTime( guiAutoBandageSeconds, WARPTIME_NO_PROCESSING_OF_EVENTS );
+		if ( coop::BandageLogicHere() ) WarpGameTime( guiAutoBandageSeconds, WARPTIME_NO_PROCESSING_OF_EVENTS ); // coop: the host's clock comes by message
 
 		DestroyTerminateAutoBandageButton( );
 
@@ -497,9 +503,10 @@ void AutoBandage( BOOLEAN fStart )
 		RemoveMercPopupBoxFromIndex( giBoxId );
 		giBoxId = -1;
 		ScreenMsg( MSG_FONT_RED, MSG_DEBUG, L"End auto bandage." );
+		coop::AutoBandageStep( "ends" ); // coop: logged (tests wait for it)
 
 		// build a mask
-		MSYS_RemoveRegion( &gAutoBandageRegion );
+		if ( coop::BandageLocalUI() ) MSYS_RemoveRegion( &gAutoBandageRegion ); // coop
 
 		// clear faces for auto bandage
 		RemoveFacesForAutoBandage( );
@@ -510,6 +517,7 @@ void AutoBandage( BOOLEAN fStart )
 		if( gfAutoBandageFailed )
 		{
 			// inform player some mercs could not be bandaged
+			if ( !coop::BandageFailedNotice( pDoctorWarningString[ 1 ] ) ) // coop: the host away: a line to the bandager
 			DoScreenIndependantMessageBox(pDoctorWarningString[ 1 ], MSG_BOX_FLAG_OK, NULL );
 			gfAutoBandageFailed = FALSE;
 		}

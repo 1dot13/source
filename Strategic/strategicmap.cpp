@@ -116,6 +116,7 @@
 #include "Map Screen Interface Map Inventory.h"	// added by Flugente
 #include "ASD.h"	// added by Flugente
 #include "BufferMan.h"
+#include "Coop.h" // coop
 
 //forward declarations of common classes to eliminate includes
 class OBJECTTYPE;
@@ -2085,10 +2086,11 @@ BOOLEAN	SetCurrentWorldSector( INT16 sMapX, INT16 sMapY, INT8 bMapZ )
 		//Note, the flag will return TRUE only if enemies were added.  The game may wish to
 		//do something else in a case where no enemies are present.
 
+		if ( !coop::ClientSkipsHostLogicAt( "SetCurrentWorldSector same sector: PrepareMilitiaForTactical" ) ) // coop: soldiers come as SOLDIER_NEW
 		PrepareMilitiaForTactical( FALSE );
 
 		SetPendingNewScreen( GAME_SCREEN );
-		if ( !NumEnemyInSector( ) )
+		if ( !NumEnemyInSector( ) && !coop::ClientSkipsHostLogicAt( "SetCurrentWorldSector same sector: PrepareEnemyForSectorBattle" ) ) // coop
 		{
 			if ( is_networked )
 			{
@@ -2117,7 +2119,8 @@ BOOLEAN	SetCurrentWorldSector( INT16 sMapX, INT16 sMapY, INT8 bMapZ )
 		}
 
 		if ( gubNumCreaturesAttackingTown && !gbWorldSectorZ &&
-			 gubSectorIDOfCreatureAttack == SECTOR( gWorldSectorX, gWorldSectorY ) )
+			 gubSectorIDOfCreatureAttack == SECTOR( gWorldSectorX, gWorldSectorY ) &&
+			 !coop::ClientSkipsHostLogicAt( "SetCurrentWorldSector same sector: PrepareCreaturesForBattle" ) ) // coop
 		{
 			if ( is_networked )
 			{
@@ -2169,6 +2172,8 @@ BOOLEAN	SetCurrentWorldSector( INT16 sMapX, INT16 sMapY, INT8 bMapZ )
 
 		return(TRUE);
 	}
+
+	coop::SectorLoadStarts( sMapX, sMapY, bMapZ ); // coop: planned sync of the new sector
 
 	if ( gWorldSectorX && gWorldSectorY && gbWorldSectorZ != -1 )
 	{
@@ -3039,8 +3044,13 @@ BOOLEAN EnterSector( INT16 sSectorX, INT16 sSectorY, INT8 bSectorZ )
 
 	if ( gfEnterTacticalPlacementGUI )
 	{
-		SetPendingNewScreen( GAME_SCREEN );
-		InitTacticalPlacementGUI( );
+		// coop: a client loading a sync taken during the host's placement opens its placement screen
+		// after the load (LoadSavedGame reads the soldiers after entering the sector); no PrepareLoadedSector either.
+		if ( !coop::PlacementAfterLoad() )
+		{
+			SetPendingNewScreen( GAME_SCREEN );
+			InitTacticalPlacementGUI( );
+		}
 	}
 	else
 	{
@@ -4334,6 +4344,7 @@ void AllMercsWalkedToExitGrid( )
 
 			pPlayer = pPlayer->next;
 		}
+		coop::MercsLeftSectorHost(); // coop: the clients take them out at once
 
 		SetGroupSectorValue( gsAdjacentSectorX, gsAdjacentSectorY, (INT16)gbAdjacentSectorZ, gpAdjacentGroup->ubGroupID );
 		AttemptToMergeSeparatedGroups( gpAdjacentGroup, FALSE );
@@ -4516,6 +4527,7 @@ void AllMercsHaveWalkedOffSector( )
 			RemoveSoldierFromTacticalSector( pPlayer->pSoldier, TRUE );
 			pPlayer = pPlayer->next;
 		}
+		coop::MercsLeftSectorHost(); // coop: the clients take them out at once
 		SetDefaultSquadOnSectorEntry( TRUE );
 		///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 		// SANDRO - reset num enemies here if the sector was unloaded
@@ -6534,6 +6546,7 @@ BOOLEAN CheckAndHandleUnloadingOfCurrentWorld( )
 	{
 		return FALSE;
 	}
+	if ( coop::ClientSkipsHostLogicAt( "CheckAndHandleUnloadingOfCurrentWorld" ) ) return FALSE; // coop
 
 	if ( gTacticalStatus.fDidGameJustStart && gWorldSectorX == gGameExternalOptions.ubDefaultArrivalSectorX && gWorldSectorY == gGameExternalOptions.ubDefaultArrivalSectorY && !gbWorldSectorZ )
 	{

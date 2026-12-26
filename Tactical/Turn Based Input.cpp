@@ -80,6 +80,7 @@
 #include "Strategic AI.h"
 #include "VehicleMenu.h"
 #include "connect.h"
+#include "Coop.h" // coop
 #include "fresh_header.h"
 #include "SkillMenu.h"					// added by Flugente
 #include "Map Screen Interface Map Inventory.h"//dnl ch75 021113
@@ -309,6 +310,7 @@ void HandleTBToggleSneak( void );
 void HandleTBToggleStealth( void );
 void HandleTBReload( void );
 void HandleTBReloadAll( void );
+void HandleTBReloadAllForSquad( INT8 bSquad );
 void HandleTBShowCover( void );
 void HandleTBShowMines( void );
 void HandleTBShowLOS( void );
@@ -368,6 +370,7 @@ void	QueryTBLeftButton( UINT32 *puiNewEvent )
 	static BOOLEAN	fCanCheckForSpeechAdvance = FALSE;
 	static INT32		sMoveClickGridNo					= 0;
 
+	if ( coop::PingTacticalClick( fLeftButtonDown ) ) return; // coop: Ctrl+Alt+left click is a ping
 
 	// LEFT MOUSE BUTTON
 	if ( gViewportRegion.uiFlags & MSYS_MOUSE_IN_AREA )
@@ -1826,7 +1829,7 @@ void GetKeyboardInput( UINT32 *puiNewEvent )
 #else
 		if ((InputEvent.usEvent == KEY_UP )&& ( InputEvent.usParam == ESC) )
 		{
-			if ( AreInMeanwhile() && gCurrentMeanwhileDef.ubMeanwhileID != INTERROGATION )
+			if ( AreInMeanwhile() && gCurrentMeanwhileDef.ubMeanwhileID != INTERROGATION && !coop::MeanwhileClientSkipRefused() ) // coop: the host skips
 			{
 				DeleteTalkingMenu();
 				EndMeanwhile();
@@ -1926,6 +1929,7 @@ void GetKeyboardInput( UINT32 *puiNewEvent )
 
 					if ( !( gTacticalStatus.uiFlags & ENGAGED_IN_CONV ) )
 					{
+						if ( coop::ClientRefusesLoad() ) continue; // coop
 						gfSaveGame = FALSE;
 						gfCameDirectlyFromGame = TRUE;
 
@@ -2023,6 +2027,7 @@ void GetKeyboardInput( UINT32 *puiNewEvent )
 				}
 			}
 		} // end is_networked
+		if ( coop::HandleTacticalKey( InputEvent.usEvent, InputEvent.usParam, InputEvent.usKeyState ) ) continue; // coop
 
 
 		// Break of out IN CONV...
@@ -2030,7 +2035,7 @@ void GetKeyboardInput( UINT32 *puiNewEvent )
 		{
 			if ((InputEvent.usEvent == KEY_DOWN )&& ( InputEvent.usParam == ENTER ) && ( InputEvent.usKeyState & ALT_DOWN ) )
 			{
-				if ( gTacticalStatus.uiFlags & ENGAGED_IN_CONV )
+				if ( ( gTacticalStatus.uiFlags & ENGAGED_IN_CONV ) && coop::UIInConversation() ) // coop: per player
 				{
 					gTacticalStatus.uiFlags &= (~ENGAGED_IN_CONV);
 					giNPCReferenceCount = 0;
@@ -2082,7 +2087,7 @@ void GetKeyboardInput( UINT32 *puiNewEvent )
 			}
 		}
 
-		if ( gfInTalkPanel )
+		if ( coop::TalkPanelShown() ) // coop: per player
 		{
 			HandleTalkingMenuKeys( &InputEvent, puiNewEvent );
 		}
@@ -2206,7 +2211,7 @@ void GetKeyboardInput( UINT32 *puiNewEvent )
 				continue;
 			}
 
-			if (!(gTacticalStatus.uiFlags & ENGAGED_IN_CONV))
+			if (!coop::UIInConversation()) // coop: per player
 			{
 				if (gTacticalStatus.fAtLeastOneGuyOnMultiSelect)
 				{
@@ -2222,6 +2227,7 @@ void GetKeyboardInput( UINT32 *puiNewEvent )
 							SOLDIERTYPE *pSoldier = cnt;
 							if (pSoldier->bActive && pSoldier->bInSector && pSoldier->flags.uiStatusFlags & SOLDIER_MULTI_SELECTED && WeaponReady(pSoldier))
 							{
+								coop::UIWeaponLowered( pSoldier ); // coop
 								pSoldier->InternalSoldierReadyWeapon(pSoldier->ubDirection, TRUE, FALSE);
 								HandleSight(pSoldier, SIGHT_LOOK);
 							}
@@ -2246,6 +2252,7 @@ void GetKeyboardInput( UINT32 *puiNewEvent )
 				gusSelectedSoldier &&
 				gusSelectedSoldier->IsDragging())
 			{
+				if ( coop::UISkill( gusSelectedSoldier, coop::SKILL_STOP_DRAG, 0, NOWHERE, 0, 0 ) ) continue; // coop: a client's key goes to the host
 				gusSelectedSoldier->CancelDrag();
 				DirtyMercPanelInterface(gusSelectedSoldier, DIRTYLEVEL2);
 				continue;
@@ -2256,6 +2263,7 @@ void GetKeyboardInput( UINT32 *puiNewEvent )
 				gusSelectedSoldier &&
 				WeaponReady(gusSelectedSoldier))
 			{
+				coop::UIWeaponLowered( gusSelectedSoldier ); // coop
 				gusSelectedSoldier->InternalSoldierReadyWeapon(gusSelectedSoldier->ubDirection, TRUE, FALSE);
 				HandleSight(gusSelectedSoldier, SIGHT_LOOK);
 				continue;
@@ -2373,7 +2381,7 @@ void GetKeyboardInput( UINT32 *puiNewEvent )
 			case SPACE:
 
 				// nothing in hand and either not in SM panel, or the matching button is enabled if we are in SM panel
-				if ( !( gTacticalStatus.uiFlags & ENGAGED_IN_CONV )	&&
+				if ( !coop::UIInConversation()	&& // coop: per player
 					( ( gsCurInterfacePanel != SM_PANEL ) || ( ButtonList[ iSMPanelButtons[ NEXTMERC_BUTTON ] ]->uiFlags & BUTTON_ENABLED ) ) )
 				{
 					if ( !InKeyRingPopup( ) )
@@ -2943,6 +2951,7 @@ void GetKeyboardInput( UINT32 *puiNewEvent )
 					SOLDIERTYPE *pSoldier;
 					if (GetSoldier(&pSoldier, gusSelectedSoldier))
 					{
+						if ( coop::UISkill( pSoldier, coop::SKILL_WINDOW_OR_DRAG, 0, NOWHERE, 0, 0 ) ) break; // coop: a client's key goes to the host
 						if (pSoldier->CanBreakWindow())
 						{
 							if (EnoughPoints(pSoldier, GetAPsToBreakWindow(pSoldier, TRUE), BP_USE_CROWBAR, TRUE))
@@ -4108,7 +4117,7 @@ void GetKeyboardInput( UINT32 *puiNewEvent )
 						( ( gsCurInterfacePanel == TEAM_PANEL ) && ( ButtonList[ iTEAMPanelButtons[ TEAM_MAP_SCREEN_BUTTON ] ]->uiFlags & BUTTON_ENABLED ) ) ) )
 					{
 						// go to Map screen
-						if ( !( gTacticalStatus.uiFlags & ENGAGED_IN_CONV ) )
+						if ( !coop::UIInConversation() ) // coop: per player
 						{
 							GoToMapScreenFromTactical();
 						}
@@ -4137,6 +4146,10 @@ void GetKeyboardInput( UINT32 *puiNewEvent )
 			{
 				SOLDIERTYPE *pTeamSoldier;
 				SoldierID id;
+				if ( fAlt || fCtrl ) // coop: a client's key is a command; below own mercs only (CoopInvKeys.cpp)
+				{
+					if ( coop::UIInvKeySelected( fAlt ? coop::INVKEY_GAS_MASKS : coop::INVKEY_GOGGLES_ALIKE, CurrentSquad() ) ) break;
+				}
 
 				// emergency command: everybody in this sector puts on gasmasks
 				if ( fAlt )
@@ -4144,7 +4157,7 @@ void GetKeyboardInput( UINT32 *puiNewEvent )
 					for ( id = gTacticalStatus.Team[gbPlayerNum].bFirstID; id <= gTacticalStatus.Team[gbPlayerNum].bLastID; ++id )
 					{
 						pTeamSoldier = id;
-						if ( !AM_A_ROBOT( pTeamSoldier ) && pTeamSoldier->stats.bLife >= OKLIFE && (pTeamSoldier->sSectorX == gWorldSectorX) && (pTeamSoldier->sSectorY == gWorldSectorY) && (pTeamSoldier->bSectorZ == gbWorldSectorZ) )
+						if ( !coop::KeySkipsMerc( pTeamSoldier ) && !AM_A_ROBOT( pTeamSoldier ) && pTeamSoldier->stats.bLife >= OKLIFE && (pTeamSoldier->sSectorX == gWorldSectorX) && (pTeamSoldier->sSectorY == gWorldSectorY) && (pTeamSoldier->bSectorZ == gbWorldSectorZ) )
 						{
 							WearGasMaskIfAvailable( pTeamSoldier );
 						}
@@ -4163,7 +4176,7 @@ void GetKeyboardInput( UINT32 *puiNewEvent )
 					for ( id = gTacticalStatus.Team[gbPlayerNum].bFirstID; id <= gTacticalStatus.Team[gbPlayerNum].bLastID; ++id )
 					{
 						pTeamSoldier = id;
-						if ( OK_CONTROLLABLE_MERC( pTeamSoldier ) && pTeamSoldier->bAssignment == CurrentSquad() && !AM_A_ROBOT( pTeamSoldier ) )
+						if ( !coop::KeySkipsMerc( pTeamSoldier ) && OK_CONTROLLABLE_MERC( pTeamSoldier ) && pTeamSoldier->bAssignment == CurrentSquad() && !AM_A_ROBOT( pTeamSoldier ) )
 						{
 							if ( pTeamSoldier->inv[HEAD1POS].exists() || pTeamSoldier->inv[HEAD2POS].exists() )
 							{
@@ -4180,6 +4193,7 @@ void GetKeyboardInput( UINT32 *puiNewEvent )
 					for ( id = gTacticalStatus.Team[gbPlayerNum].bFirstID; id <= gTacticalStatus.Team[gbPlayerNum].bLastID; ++id )
 					{
 						pTeamSoldier = id;
+						if ( coop::KeySkipsMerc( pTeamSoldier ) ) continue; // coop: own mercs only
 						// HEADROCK HAM 3.5: When this INI setting is enabled, ALL mercs in the current sector will do a goggle swap.
 						if ( gGameExternalOptions.fGoggleSwapAffectsAllMercsInSector )
 						{
@@ -4681,7 +4695,8 @@ void GetKeyboardInput( UINT32 *puiNewEvent )
 										}
 										else
 										{
-											if ( CanExchangePlaces( pSoldier1, pSoldier2, TRUE ) )
+											if ( coop::UISwap( pSoldier1, pSoldier2, coop::SWAP_KEY ) ) {} // coop: a client's order goes to the host
+											else if ( CanExchangePlaces( pSoldier1, pSoldier2, TRUE ) )
 											{
 												// All's good!
 												SwapMercPositions( pSoldier1, pSoldier2 );
@@ -5721,7 +5736,9 @@ INT8 CheckForAndHandleHandleVehicleInteractiveClick( SOLDIERTYPE *pSoldier, UINT
 
 					if ( EnoughPoints( pSoldier, sAPCost, 0, TRUE ) )
 					{
-						pSoldier->DoMercBattleSound( BATTLE_SOUND_OK1 );
+						{ coop::LocalSound coopLocal; pSoldier->DoMercBattleSound( BATTLE_SOUND_OK1 ); } // coop: local (UI)
+
+						if ( coop::UIVehicle( pSoldier, coop::VEHICLE_OP_ENTER, pTSoldier, ubSeatIndex ) ) return( -1 ); // coop: a client's entry runs on the host
 
 						// CHECK IF WE ARE AT THIS GRIDNO NOW
 						if ( pSoldier->sGridNo != sActionGridNo )
@@ -5760,6 +5777,8 @@ void HandleRadioCursorClick(INT32 usMapPos, UINT32 *puiNewEvent)
 	SOLDIERTYPE * pSoldier = NULL;
 	GetSoldier(&pSoldier, gusSelectedSoldier);
 
+	if ( coop::UIMilitiaMove( pSoldier, pTMilitiaSoldier, usMapPos ) ) { *puiNewEvent = A_CHANGE_TO_MOVE; return; } // coop: a client's order goes to the host
+
 	if (pSoldier &&
 		pTMilitiaSoldier &&
 		pTMilitiaSoldier->bActive &&
@@ -5788,6 +5807,7 @@ void HandleRadioCursorClick(INT32 usMapPos, UINT32 *puiNewEvent)
 				pTMilitiaSoldier->aiData.usNextActionData = sClimbSpot;
 				pTMilitiaSoldier->sAbsoluteFinalDestination = sMoveSpot;
 
+				if ( !coop::MilitiaOrderIsClients() ) // coop: shown to the player who ordered
 				BeginMultiPurposeLocator(sClimbSpot, pTMilitiaSoldier->pathing.bLevel, FALSE);
 			}
 			else
@@ -5795,6 +5815,7 @@ void HandleRadioCursorClick(INT32 usMapPos, UINT32 *puiNewEvent)
 				pTMilitiaSoldier->aiData.bNextAction = AI_ACTION_SEEK_OPPONENT;
 				pTMilitiaSoldier->aiData.usNextActionData = sMoveSpot;
 
+				if ( !coop::MilitiaOrderIsClients() ) // coop: shown to the player who ordered
 				BeginMultiPurposeLocator(sMoveSpot, pTMilitiaSoldier->pathing.bLevel, FALSE);
 			}
 			RESETTIMECOUNTER(pTMilitiaSoldier->timeCounters.AICounter, 100);
@@ -5803,7 +5824,7 @@ void HandleRadioCursorClick(INT32 usMapPos, UINT32 *puiNewEvent)
 		}
 		else
 		{
-			pTMilitiaSoldier->DoMercBattleSound(BATTLE_SOUND_CURSE1);
+			{ coop::LocalSound coopLocal; pTMilitiaSoldier->DoMercBattleSound(BATTLE_SOUND_CURSE1); } // coop: local (UI)
 		}
 	}
 
@@ -6090,7 +6111,8 @@ INT8 HandleMoveModeInteractiveClick( INT32 usMapPos, UINT32 *puiNewEvent )
 
 					// Do message box...
 					//DoMessageBox( MSG_BOX_BASIC_STYLE, TacticalStr[ EXCHANGE_PLACES_REQUESTER ], GAME_SCREEN, ( UINT8 )MSG_BOX_FLAG_YESNO, ExchangeMessageBoxCallBack, NULL );
-					SwapMercPositions( gpExchangeSoldier1, gpExchangeSoldier2 );
+					if ( !coop::UISwap( gpExchangeSoldier1, gpExchangeSoldier2, coop::SWAP_CLICK ) ) // coop: a client's order goes to the host
+						SwapMercPositions( gpExchangeSoldier1, gpExchangeSoldier2 );
 				}
 			}
 			return( -3 );
@@ -6609,6 +6631,7 @@ bool BadGoggles(SOLDIERTYPE *pTeamSoldier)
 
 void SwapGoggles(SOLDIERTYPE *pTeamSoldier)
 {
+	if ( coop::UIInvKey( coop::INVKEY_GOGGLES, pTeamSoldier, 0 ) ) return; // coop: a client's key is a command (CoopInvKeys.cpp)
     // WDS - Smart goggle switching
 	// NOTE: Investigate using GetItemVisionRangeBonus from Items.cpp???
 	// Look through the head slots and find any sort of goggle or an empty spot
@@ -6935,6 +6958,8 @@ void SwapGogglesUniformly(SOLDIERTYPE *pTeamSoldier, BOOLEAN fToNightVision)
 
 void SeperateItems()
 {
+	if ( coop::UIInvKeySelected( coop::INVKEY_TAKE_APART, 0 ) ) return; // coop: a client's key is a command (CoopInvKeys.cpp)
+	coop::GroundChanges coopGround; // coop: items changed in place go to the clients
 	if ( !(gTacticalStatus.fEnemyInSector) )
 	{
 		HandleAllReachAbleItemsInTheSector( gWorldSectorX, gWorldSectorY, gbWorldSectorZ );
@@ -7022,6 +7047,8 @@ void SeperateItems()
 
 void StackAndSort( BOOLEAN fRestrictToAmmo )
 {
+	if ( coop::UIInvKeySelected( coop::INVKEY_SORT, fRestrictToAmmo ) ) return; // coop: a client's key is a command (CoopInvKeys.cpp)
+	coop::GroundChanges coopGround; // coop: items changed in place go to the clients
 	if (! ( gTacticalStatus.fEnemyInSector ) )
 	{
 		HandleAllReachAbleItemsInTheSector( gWorldSectorX, gWorldSectorY, gbWorldSectorZ );
@@ -7344,7 +7371,7 @@ void SwapMercPortraits ( SOLDIERTYPE *pSoldier, INT8 bDirection )
 // sevenfm: new mouse commands
 void HandleAltMouseTBWheel( void )
 {
-	if (!(gTacticalStatus.uiFlags & ENGAGED_IN_CONV) &&
+	if (!coop::UIInConversation() && // coop: per player
 		((gsCurInterfacePanel != SM_PANEL) || (ButtonList[iSMPanelButtons[NEXTMERC_BUTTON]]->uiFlags & BUTTON_ENABLED)))
 	{
 		if (gViewportRegion.WheelState > 0)	// wheel up
@@ -7491,7 +7518,7 @@ void HandleMouseTBWheel( void )
 {
 	UINT16		bID;
 
-	if ( !( gTacticalStatus.uiFlags & ENGAGED_IN_CONV )	&&
+	if ( !coop::UIInConversation()	&& // coop: per player
 		( ( gsCurInterfacePanel != SM_PANEL ) || ( ButtonList[ iSMPanelButtons[ NEXTMERC_BUTTON ] ]->uiFlags & BUTTON_ENABLED ) ) )
 	{
 		if ( gViewportRegion.WheelState > 0 )
@@ -7713,7 +7740,7 @@ void HandleTBToggleStealthAll( void )
 	for (bLoop=gTacticalStatus.Team[gbPlayerNum].bFirstID; bLoop <= gTacticalStatus.Team[gbPlayerNum].bLastID; ++bLoop )
 	{
 		pTeamSoldier = bLoop;
-		if ( OK_CONTROLLABLE_MERC( pTeamSoldier ) && pTeamSoldier->bAssignment == CurrentSquad( ) )
+		if ( OK_CONTROLLABLE_MERC( pTeamSoldier ) && pTeamSoldier->bAssignment == CurrentSquad( ) && !coop::OthersMerc( pTeamSoldier ) ) // coop
 		{
 			if ( pTeamSoldier->bStealthMode )
 				fStealthOn = TRUE;
@@ -7725,7 +7752,7 @@ void HandleTBToggleStealthAll( void )
 	for (bLoop=gTacticalStatus.Team[gbPlayerNum].bFirstID; bLoop <= gTacticalStatus.Team[gbPlayerNum].bLastID; ++bLoop )
 	{
 		pTeamSoldier = bLoop;
-		if ( OK_CONTROLLABLE_MERC( pTeamSoldier ) && pTeamSoldier->bAssignment == CurrentSquad( ) && !AM_A_ROBOT( pTeamSoldier ) )
+		if ( OK_CONTROLLABLE_MERC( pTeamSoldier ) && pTeamSoldier->bAssignment == CurrentSquad( ) && !AM_A_ROBOT( pTeamSoldier ) && !coop::OthersMerc( pTeamSoldier ) ) // coop
 		{
 			if ( gpSMCurrentMerc != NULL && bLoop == gpSMCurrentMerc->ubID )
 				gfUIStanceDifferent = TRUE;
@@ -7758,7 +7785,8 @@ void HandleTBSelectAllMercs( void )
 	{
 		pSoldier = cnt;
 		// Check if this guy is OK to control....
-		if ( OK_CONTROLLABLE_MERC( pSoldier ) && !(pSoldier->flags.uiStatusFlags & (SOLDIER_VEHICLE | SOLDIER_PASSENGER | SOLDIER_DRIVER)) )
+		if ( OK_CONTROLLABLE_MERC( pSoldier ) && !(pSoldier->flags.uiStatusFlags & (SOLDIER_VEHICLE | SOLDIER_PASSENGER | SOLDIER_DRIVER)) &&
+			coop::MaySelect( pSoldier->ubID, FALSE ) ) // coop: only this player's mercs
 		{
 			pSoldier->flags.uiStatusFlags |= SOLDIER_MULTI_SELECTED;
 		}
@@ -7836,6 +7864,7 @@ void HandleTBChangeLevel( void )
 }
 void HandleTBSwapHands( void )
 {
+	if ( coop::UIInvKeySelected( coop::INVKEY_SWAP_HANDS, 0 ) ) return; // coop: a client's key is a command (CoopInvKeys.cpp)
 	// swap primary & secondary hand
 	if ( gusSelectedSoldier != NOBODY && !AM_A_ROBOT( gusSelectedSoldier ))
 	{
@@ -7876,11 +7905,13 @@ void HandleTBSwapSidearm( void )
 }
 void HandleTBSwapGoogles( void )
 {
+	if ( coop::UIInvKeySelected( coop::INVKEY_GOGGLES_SQUAD, CurrentSquad( ) ) ) return; // coop: a client's key is a command (CoopInvKeys.cpp)
 	SOLDIERTYPE	*pTeamSoldier;
 
 	for ( SoldierID bLoop=gTacticalStatus.Team[gbPlayerNum].bFirstID; bLoop <= gTacticalStatus.Team[gbPlayerNum].bLastID; ++bLoop )
 	{
 		pTeamSoldier = bLoop;
+		if ( coop::KeySkipsMerc( pTeamSoldier ) ) continue; // coop: own mercs only
 		// HEADROCK HAM 3.5: When this INI setting is enabled, ALL mercs in the current sector will do a goggle swap.
 		if (gGameExternalOptions.fGoggleSwapAffectsAllMercsInSector)
 		{
@@ -7891,7 +7922,7 @@ void HandleTBSwapGoogles( void )
 		}
 		else
 		{
-			if ( OK_CONTROLLABLE_MERC( pTeamSoldier ) && pTeamSoldier->bAssignment == CurrentSquad( ) && !AM_A_ROBOT( pTeamSoldier ) )
+			if ( OK_CONTROLLABLE_MERC( pTeamSoldier ) && pTeamSoldier->bAssignment == coop::KeySquad( CurrentSquad( ) ) && !AM_A_ROBOT( pTeamSoldier ) ) // coop: the ordering player's squad
 			{
 				SwapGoggles(pTeamSoldier);
 			}
@@ -7974,6 +8005,15 @@ void HandleTBReload( void )
 }
 void HandleTBReloadAll( void )
 {
+	if ( coop::UIReloadAll( (INT8)CurrentSquad( ) ) ) return; // coop: a client's reload all is a command
+	HandleTBReloadAllForSquad( (INT8)CurrentSquad( ) );
+}
+
+// coop: the body of HandleTBReloadAll for one squad (the host runs it for a client's squad); unchanged but for
+// CurrentSquad() -> bSquad.
+void HandleTBReloadAllForSquad( INT8 bSquad )
+{
+	coop::GroundChanges coopGround; // coop: items changed in place go to the clients
 	if ( !(gTacticalStatus.fEnemyInSector) )
 	{
 		SOLDIERTYPE *pTeamSoldier;
@@ -7985,7 +8025,7 @@ void HandleTBReloadAll( void )
 		for ( bLoop = gTacticalStatus.Team[gbPlayerNum].bFirstID; bLoop <= gTacticalStatus.Team[gbPlayerNum].bLastID; ++bLoop )
 		{
 			pTeamSoldier = bLoop;
-			if ( OK_CONTROLLABLE_MERC( pTeamSoldier ) && pTeamSoldier->bAssignment == CurrentSquad() && !AM_A_ROBOT( pTeamSoldier ) )
+			if ( OK_CONTROLLABLE_MERC( pTeamSoldier ) && pTeamSoldier->bAssignment == bSquad && !AM_A_ROBOT( pTeamSoldier ) && !coop::ReloadAllSkips( pTeamSoldier ) ) // coop: own mercs only
 			{
 				// Search for gun in soldier inventory
 				UINT32 invsize = pTeamSoldier->inv.size();
@@ -8044,7 +8084,7 @@ void HandleTBReloadAll( void )
 		for ( bLoop = gTacticalStatus.Team[gbPlayerNum].bFirstID; bLoop <= gTacticalStatus.Team[gbPlayerNum].bLastID; ++bLoop )
 		{
 			pTeamSoldier = bLoop;
-			if ( OK_CONTROLLABLE_MERC( pTeamSoldier ) && pTeamSoldier->bAssignment == CurrentSquad() && !AM_A_ROBOT( pTeamSoldier ) )
+			if ( OK_CONTROLLABLE_MERC( pTeamSoldier ) && pTeamSoldier->bAssignment == bSquad && !AM_A_ROBOT( pTeamSoldier ) && !coop::ReloadAllSkips( pTeamSoldier ) ) // coop: own mercs only
 			{
 				// Search for ammo in soldier inventory
 				UINT32 invsize = pTeamSoldier->inv.size();
@@ -8188,7 +8228,7 @@ void HandleTBReloadAll( void )
 		for ( bLoop = gTacticalStatus.Team[gbPlayerNum].bFirstID; bLoop <= gTacticalStatus.Team[gbPlayerNum].bLastID; ++bLoop )
 		{
 			pTeamSoldier = bLoop;
-			if ( OK_CONTROLLABLE_MERC( pTeamSoldier ) && pTeamSoldier->bAssignment == CurrentSquad() && !AM_A_ROBOT( pTeamSoldier ) )
+			if ( OK_CONTROLLABLE_MERC( pTeamSoldier ) && pTeamSoldier->bAssignment == bSquad && !AM_A_ROBOT( pTeamSoldier ) && !coop::ReloadAllSkips( pTeamSoldier ) ) // coop: own mercs only
 			{
 				if ( (Item[pTeamSoldier->inv[HANDPOS].usItem].usItemClass & (IC_GUN | IC_LAUNCHER)) )
 				{
@@ -8347,7 +8387,7 @@ void HandleTBBackpacks(void)
 		{
 			pTeamSoldier = ubLoop;
 
-			if (OK_CONTROLLABLE_MERC(pTeamSoldier) && pTeamSoldier->flags.DropPackFlag)
+			if (OK_CONTROLLABLE_MERC(pTeamSoldier) && pTeamSoldier->flags.DropPackFlag && !coop::KeySkipsMerc( pTeamSoldier )) // coop: own mercs only
 			{
 				backpackDropped = true;
 				break;
@@ -8380,7 +8420,8 @@ void HandleTBDropBackpacks( void )
 		{
 			pTeamSoldier = ubLoop;
 
-			if ( OK_CONTROLLABLE_MERC( pTeamSoldier ) &&
+			if ( !coop::KeySkipsMerc( pTeamSoldier ) && // coop: own mercs only; a client sends an order for each (ChangeDropPackStatus)
+				OK_CONTROLLABLE_MERC( pTeamSoldier ) &&
 				OK_INTERRUPT_MERC( pTeamSoldier ) &&
 				!AM_A_ROBOT( pTeamSoldier ) &&
 				EnoughPoints( pTeamSoldier, sAPCost, iBPCost, FALSE ) &&
@@ -8417,7 +8458,8 @@ void HandleTBPickUpBackpacks( void )
 		{
 			pTeamSoldier = ubLoop;
 
-			if( OK_CONTROLLABLE_MERC( pTeamSoldier ) &&
+			if( !coop::KeySkipsMerc( pTeamSoldier ) && // coop: own mercs only; a client sends an order for each (ChangeDropPackStatus)
+				OK_CONTROLLABLE_MERC( pTeamSoldier ) &&
 				OK_INTERRUPT_MERC( pTeamSoldier ) &&
 				!AM_A_ROBOT( pTeamSoldier ) &&
 				EnoughPoints(pTeamSoldier, sAPCost, iBPCost, FALSE) &&
@@ -8476,6 +8518,8 @@ void HandleTBSoldierRun( void )
 
 void HandleTacticalAmmoCrates( UINT8 magType )
 {
+	if ( coop::UIInvKeySelected( coop::INVKEY_CRATES, magType ) ) return; // coop: a client's key is a command (CoopInvKeys.cpp)
+	coop::GroundChanges coopGround; // coop: items changed in place go to the clients
 	if(gTacticalStatus.fEnemyInSector)
 		return;
 
@@ -8798,6 +8842,7 @@ void ActivateCheatsMessageBoxCallBack( UINT8 ubExitValue )
 
 void HandleTacticalTransformItem(void)
 {
+	if ( coop::UIInvKeySelected( coop::INVKEY_TRANSFORM, 0 ) ) return; // coop: a client's key is a command (CoopInvKeys.cpp)
 	UINT16 usItem;
 	TransformInfoStruct *pTransformation;
 
@@ -8862,6 +8907,7 @@ BOOLEAN FindTransformation(UINT16 usItem, TransformInfoStruct **pTransformation,
 
 void HandleTacticalMoveItems( void )
 {
+	if ( coop::UIInvKeySelected( coop::INVKEY_GATHER, 0 ) ) return; // coop: a client's key is a command (CoopInvKeys.cpp)
 	// Move all sector items to current mercs feet
 	if ( !(gTacticalStatus.fEnemyInSector) )
 	{
@@ -8886,6 +8932,7 @@ void HandleTacticalMoveItems( void )
 
 void HandleTacticalStoreInvItem( void )
 {
+	if ( coop::UIInvKeySelected( coop::INVKEY_STORE, 0 ) ) return; // coop: a client's key is a command (CoopInvKeys.cpp)
 	SOLDIERTYPE *pSoldier;
 	UINT8 ubStoreSlot = 0;
 	UINT16 APTotalCost = 0;
@@ -8953,6 +9000,7 @@ void HandleTacticalStoreInvItem( void )
 
 void HandleTacticalTakeInvItem( INT32 iType )
 {
+	if ( iType != 0 && coop::UIInvKeySelected( coop::INVKEY_TAKE, iType ) ) return; // coop: a client's key is a command (CoopInvKeys.cpp)
 	SOLDIERTYPE *pSoldier;
 	UINT8 ubItemSlot = HANDPOS;
 	UINT16 APTotalCost = 0;
@@ -9070,6 +9118,7 @@ INT32 InvItemType( UINT16 usItem )
 
 void HandleTacticalDropItem( UINT8 ubSlot )
 {
+	if ( coop::UIInvKeySelected( coop::INVKEY_DROP, ubSlot ) ) return; // coop: a client's key is a command (CoopInvKeys.cpp)
 	SOLDIERTYPE *pSoldier;
 	UINT16 APTotalCost = 0;
 	
@@ -9152,7 +9201,7 @@ void HandleTacticalReload()
 		if ( !AutoReload(pSoldier, false) )
 		{
 			// Do we say we could not reload gun...?
-			pSoldier->DoMercBattleSound(BATTLE_SOUND_CURSE1);
+			{ coop::LocalSound coopLocal; pSoldier->DoMercBattleSound(BATTLE_SOUND_CURSE1); } // coop: local (UI)
 			//TacticalCharacterDialogue( pSoldier, QUOTE_OUT_OF_AMMO );
 		}
 
@@ -9165,6 +9214,7 @@ extern OBJECTTYPE	*gpItemDescOrigAttachmentObject;
 
 void HandleTacticalTransformScope(void)
 {
+	if ( coop::UIInvKeySelected( coop::INVKEY_TRANSFORM, 1 ) ) return; // coop: a client's key is a command (CoopInvKeys.cpp)
 	UINT16 usItem;
 	TransformInfoStruct *pTransformation;
 	OBJECTTYPE* pObj;
@@ -9230,6 +9280,7 @@ void HandleTacticalTransformScope(void)
 
 void HandleTacticalTransformLaser(void)
 {
+	if ( coop::UIInvKeySelected( coop::INVKEY_TRANSFORM, 2 ) ) return; // coop: a client's key is a command (CoopInvKeys.cpp)
 	UINT16 usItem;
 	TransformInfoStruct *pTransformation;
 	OBJECTTYPE* pObj;
@@ -9293,6 +9344,7 @@ void HandleTacticalTransformLaser(void)
 
 void HandleTacticalTransformStock(void)
 {
+	if ( coop::UIInvKeySelected( coop::INVKEY_TRANSFORM, 3 ) ) return; // coop: a client's key is a command (CoopInvKeys.cpp)
 	UINT16 usItem;
 	TransformInfoStruct *pTransformation;
 	OBJECTTYPE* pObj;
@@ -9376,6 +9428,7 @@ void HandleTacticalTransformStock(void)
 
 void HandleTacticalTransformFlashlight(void)
 {
+	if ( coop::UIInvKeySelected( coop::INVKEY_TRANSFORM, 4 ) ) return; // coop: a client's key is a command (CoopInvKeys.cpp)
 	UINT16 usItem;
 	TransformInfoStruct *pTransformation;
 	OBJECTTYPE* pObj;
@@ -9628,6 +9681,7 @@ BOOLEAN CheckAutoBandage(void)
 
 void HandleTBPickUpBackpacks(BOOLEAN fAll)
 {
+	if ( coop::ClientSkipsHostLogic() ) return; // coop: after a battle: the host does it, for every merc
 	if (UsingNewInventorySystem() && (fAll || gusSelectedSoldier != NOBODY))
 	{
 		SOLDIERTYPE* pSoldier = NULL;

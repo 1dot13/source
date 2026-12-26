@@ -193,6 +193,16 @@ void RenderItemPickupMenu( );
 void RemoveItemPickupMenu( );
 void SetItemPickupMenuDirty( BOOLEAN fDirtyLevel );
 BOOLEAN HandleItemPickupMenu( );
+// coop (test aid): the open pickup menu (not the steal menu): its soldier, its item count, an answer as its buttons give it
+SOLDIERTYPE *ItemPickupMenuSoldier( );
+UINT8 ItemPickupMenuCount( );
+BOOLEAN ItemPickupMenuAnswer( const UINT8 *pubPositions, UINT8 ubCount );
+// coop: the pool at that tile changed while the menu is open: the menu is built again from it (closed if empty)
+void ItemPickupMenuPoolChanged( INT32 sGridNo, UINT8 ubLevel );
+// coop: the open pickup or steal menu not answered yet (merc, tile, steal target or NULL, pool); close it now as Cancel
+BOOLEAN ItemPickupMenuState( SOLDIERTYPE **ppSoldier, INT32 *psGridNo, SOLDIERTYPE **ppOpponent, ITEM_POOL **ppPool );
+void ItemPickupMenuCancelNow( );
+BOOLEAN ItemPickupMenuStealAnswer( const UINT8 *pubPositions, UINT8 ubCount );	// coop test aid: the steal menu's answer
 void SetPickUpMenuDirtyLevel( BOOLEAN fDirtyLevel );
 
 
@@ -251,6 +261,13 @@ void InitInventorySoldier(INV_REGION_DESC *pRegionDesc, MOUSE_CALLBACK INVMoveCa
 extern BOOLEAN		gfInItemDescBox;
 
 BOOLEAN InItemDescriptionBox( );
+// coop: the slot of the described soldier that holds the described object (0xFF: none); test aids.
+UINT8 ItemDescObjectSlot( );
+BOOLEAN ItemDescAidOpen( SOLDIERTYPE *pSoldier, UINT8 ubSlot );
+BOOLEAN ItemDescAidAttachClick( INT32 iPos );
+BOOLEAN ItemDescAidAmmoClick( );
+INT32 ItemDescAidAttachmentIndex( UINT16 usItem );
+void ItemDescAidClose( );
 BOOLEAN InitItemDescriptionBox( SOLDIERTYPE *pSoldier, UINT8 ubPosition, INT16 sX, INT16 sY, UINT8 ubStatusIndex );
 BOOLEAN InternalInitItemDescriptionBox( OBJECTTYPE *pObject, INT16 sX, INT16 sY, UINT8 ubStatusIndex, SOLDIERTYPE *pSoldier, UINT8 ubPosition = NUM_INV_SLOTS );
 void UpdateAttachmentTooltips( OBJECTTYPE *pObject, UINT8 ubStatusIndex );

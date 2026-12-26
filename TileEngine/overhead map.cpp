@@ -1126,6 +1126,11 @@ void RenderOverheadMap( INT16 sStartPointX_M, INT16 sStartPointY_M, INT16 sStart
 
 		InvalidateScreen();
 		gfOverheadMapDirty = FALSE;
+		// coop: the merc placement's hatched area is drawn over the map only when it changes
+		// (RenderTacticalPlacementGUI, run after this in HandleOverheadMap): a full redraw wiped it until then
+		// (another player's piece redraws the map: the dotted area went and came back)
+		if ( uiVSurface == FRAME_BUFFER && gfTacticalPlacementGUIActive && !gfValidLocationsChanged )
+			gfValidLocationsChanged = TRUE;
 
 		// Begin Render Loop
 		sAnchorPosX_M = sStartPointX_M;

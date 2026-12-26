@@ -6,6 +6,7 @@ extern bool is_server;
 extern bool is_networked;
 
 bool gfMPDebugOutputRandoms = false;
+void (*gpCoopRandomCall)( UINT32 uiRange, UINT32 uiResult, void *pCaller ) = NULL; // coop: random-call log (Coop/CoopDesync.cpp)
 
 // OJW - 091024 - MP random syncing
 // need to syncronise the randomness of events in a multiplayer game on all clients
@@ -36,6 +37,7 @@ UINT32 MPPreRandom( UINT32 uiRange )
 #ifdef BMP_RANDOM//dnl ch55 111009
 
 #include <windows.h>
+#include <intrin.h> // coop
 
 UINT32 guiPreRandomIndex;
 UINT32 guiPreRandomNums[MAX_PREGENERATED_NUMS];
@@ -58,6 +60,7 @@ UINT32 NewRandom(UINT32 max)
 	std::uniform_int_distribution<int> uni(min, max - 1); // guaranteed unbiased
 
 	auto random_integer = uni(gRandomNumberGenerator);
+	if ( gpCoopRandomCall ) gpCoopRandomCall( max, (UINT32)random_integer, _ReturnAddress() ); // coop
 	return random_integer;
 }
 
@@ -81,6 +84,7 @@ UINT32 GetRndNum(UINT32 maxnum)
 	rnd ^= rand();
 	rnd <<= 7;
 	rnd ^= rand();
+	if ( gpCoopRandomCall ) gpCoopRandomCall( maxnum, rnd % maxnum, _ReturnAddress() ); // coop
 	return(rnd % maxnum);
 }
 

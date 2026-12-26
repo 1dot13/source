@@ -68,6 +68,7 @@
 
 #include "history.h"
 #include <language.hpp>
+#include "Coop.h" // coop
 
 //forward declarations of common classes to eliminate includes
 class OBJECTTYPE;
@@ -350,6 +351,9 @@ void ShutdownStaticExternalNPCFaces( void )
 }
 
 
+// coop: our mercs' own remarks taken out of the queue while the host hears a client's talk (CoopKeepRemark).
+static std::vector<DIALOGUE_Q_STRUCT> gCoopRemarks;
+
 void EmptyDialogueQueue( )
 {
 	// If we have anything left in the queue, remove!
@@ -359,12 +363,29 @@ void EmptyDialogueQueue( )
 	}
 
 	gfWaitingForTriggerTimer = FALSE;
+	coop::TalkHostLinesDropped(); // coop
+	gCoopRemarks.clear(); // coop
+}
+
+
+// coop: the shop screen ends early (CoopShopAbort): the dealer's words and boxes still queued go with it. They name his
+// face, which the screen's exit deletes: left here they held a client's next load.
+void CoopDropShopDialogue( )
+{
+	std::queue<DIALOGUE_Q_STRUCT> rest;
+	while( !ghDialogueQ.empty() )
+	{
+		if ( ghDialogueQ.front().bUIHandlerID != DIALOGUE_SHOPKEEPER_UI )
+			rest.push( ghDialogueQ.front() );
+		ghDialogueQ.pop();
+	}
+	ghDialogueQ.swap( rest );
 }
 
 
 BOOLEAN DialogueQueueIsEmpty( )
 {
-	return( ghDialogueQ.empty() );
+	return( ghDialogueQ.empty() && !coop::TalkHostLineHeld() ); // coop: a client's talk line still plays at its player
 }
 
 
@@ -383,7 +404,7 @@ static bool PopFromDialogueQueue(DIALOGUE_Q_STRUCT_PTR pDialogue)
 
 BOOLEAN	DialogueQueueIsEmptyOrSomebodyTalkingNow( )
 {
-	if ( gpCurrentTalkingFace != NULL )
+	if ( gpCurrentTalkingFace != NULL && !coop::TalkHostHears() ) // coop: a line heard as a listener holds nothing up
 	{
 		return( FALSE );
 	}
@@ -483,6 +504,51 @@ static BOOLEAN ExecuteAdditionalCharacterDialogue(UINT8 ubProfile, INT32 iFaceIn
 }
 
 
+// coop: a client's talk on the host (CoopTalk.cpp). The conversation goes at the talker's pace; the host hears the lines
+// one after the other at its own (the client's skip cut the host's line).
+static void CoopHearNextLine( )
+{
+	UINT8	ubProfile;
+	UINT16	usQuote;
+	INT32	iFace;
+	if ( !coop::TalkHostNextHeard( &ubProfile, &usQuote, &iFace ) )
+		return;
+	gpCurrentTalkingFace = &gFacesData[ iFace ];
+	gubCurrentTalkingID = ubProfile;
+	ExecuteCharacterDialogue( ubProfile, usQuote, iFace, DIALOGUE_EXTERNAL_NPC_UI, FALSE );
+}
+
+// coop: does this item need the talking face (and so waits while the host hears such a line)? Not the talk's own next
+// lines (held and heard later) and its events (actions, triggers, the panel's close).
+static BOOLEAN CoopNeedsFace( const DIALOGUE_Q_STRUCT &q )
+{
+	if ( q.bUIHandlerID != DIALOGUE_NPC_UI )
+		return( TRUE );
+	if ( q.uiSpecialEventFlag == 0 )
+		return( !( coop::TalkPanelHidden() && gfInTalkPanel && q.iFaceIndex == gTalkPanel.iFaceIndex ) );
+	return( ( q.uiSpecialEventFlag & ( DIALOGUE_SPECIAL_EVENT_USE_ALTERNATE_FILES | DIALOGUE_SPECIAL_EVENT_PCTRIGGERNPC ) ) != 0 );
+}
+
+// coop: a remark of one of our mercs (a plain quote, or the Lua remark Converse queues after every approach: NPC.cpp
+// AdditionalTacticalCharacterDialogue_CallsLua, mostly silent) needs the face but nothing in the talk waits for it: kept
+// until the host has heard the lines, or the talk went at the host's pace again.
+static BOOLEAN CoopKeepRemark( const DIALOGUE_Q_STRUCT &q )
+{
+	return( q.bUIHandlerID == DIALOGUE_TACTICAL_UI && ( q.uiSpecialEventFlag == 0 ||
+		( q.uiSpecialEventFlag == DIALOGUE_SPECIAL_EVENT_MULTIPURPOSE && q.uiSpecialEventData == MULTIPURPOSE_SPECIAL_EVENT_ADDITIONAL_DIALOGUE ) ) );
+}
+
+// coop: a held line is over: the engine's logic at the end of an NPC line (HandleDialogueEnd, the NPC_UI case).
+void CoopTalkLineLogic( UINT8 ubProfile, UINT16 usQuote )
+{
+	if ( ubProfile == WALDO && usQuote == 0 && CheckFact( FACT_WALDO_MET, 0 ) == FALSE )
+	{
+		AddHistoryToPlayersLog( HISTORY_WALDO, 0, GetWorldTotalMin(), gWorldSectorX, gWorldSectorY );
+		SetFactTrue( FACT_WALDO_MET );
+	}
+}
+
+
 void HandleDialogue( )
 {
 	INT32 iQSize;
@@ -499,7 +565,7 @@ void HandleDialogue( )
 
 	iQSize = ghDialogueQ.size();
 
-	if ( iQSize == 0 && gpCurrentTalkingFace == NULL )
+	if ( iQSize == 0 && ( gpCurrentTalkingFace == NULL || coop::TalkHostHears() ) && !coop::TalkHostLineHeld() ) // coop
 	{
 		HandlePendingInitConv( );
 	}
@@ -507,24 +573,33 @@ void HandleDialogue( )
 	HandleCivQuote( );
 
 	// Alrighty, check for a change in state, do stuff appropriately....
+	static BOOLEAN fCoopConvPaused = FALSE; // coop: no pause for a talk in co-op; the fall matches the rise
 	// Turned on
 	if ( fOldEngagedInConvFlagOn == FALSE && ( gTacticalStatus.uiFlags & ENGAGED_IN_CONV ) )
 	{
 		// OK, we have just entered...
 		fOldEngagedInConvFlagOn = TRUE;
 
+		fCoopConvPaused = coop::ConversationPauses(); // coop
+		if ( fCoopConvPaused ) // coop
+		{
 		// pause game..
 		PauseGame();
 		LockPauseState( 14 );
+		}
 	}
 	else if ( fOldEngagedInConvFlagOn == TRUE && !( gTacticalStatus.uiFlags & ENGAGED_IN_CONV ) )
 	{
 		// OK, we left...
 		fOldEngagedInConvFlagOn = FALSE;
 
+		if ( fCoopConvPaused ) // coop
+		{
 		// Unpause game..
 		UnLockPauseState();
 		UnPauseGame();
+		}
+		fCoopConvPaused = FALSE; // coop
 
 		// if we're exiting boxing with the UI lock set then DON'T OVERRIDE THIS!
 		if ( !(gTacticalStatus.bBoxingState == WON_ROUND || gTacticalStatus.bBoxingState == LOST_ROUND || gTacticalStatus.bBoxingState == DISQUALIFIED) && !( gTacticalStatus.uiFlags & IGNORE_ENGAGED_IN_CONV_UI_UNLOCK ) )
@@ -545,10 +620,10 @@ void HandleDialogue( )
 	}
 
 
-	if ( gTacticalStatus.uiFlags & ENGAGED_IN_CONV )
+	if ( coop::UIInConversation() ) // coop: only the talker's UI locks
 	{
 		// Are we in here because of the dialogue system up?
-		if ( !gfInTalkPanel )
+		if ( !coop::TalkPanelShown() ) // coop: gfInTalkPanel, not a client's hidden panel
 		{
 			// ATE: NOT if we have a message box pending....
 			if ( guiPendingScreen != MSG_BOX_SCREEN && guiCurrentScreen != MSG_BOX_SCREEN	)
@@ -617,7 +692,8 @@ void HandleDialogue( )
 				HandleTacticalSpeechUI( gubCurrentTalkingID, gpCurrentTalkingFace->iID );
 				guiScreenIDUsedWhenUICreated = guiCurrentScreen;
 			}
-			return;
+			if ( !coop::TalkHostHears() ) // coop: the conversation goes on under a line heard as a listener
+				return;
 		}
 		else
 		{
@@ -637,7 +713,9 @@ void HandleDialogue( )
 			{
 			gpCurrentTalkingFace->uiFlags &= (~FACE_MODAL );
 
-				EndModalTactical( );
+				// coop: no modal tactical; the callback kept for that merc runs
+				if ( !coop::StopTimeQuoteEnded( (UINT16)gpCurrentTalkingFace->ubSoldierID ) )
+					EndModalTactical( );
 
 				ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_TESTVERSION, L"Ending Modal Tactical Quote." );
 
@@ -668,6 +746,28 @@ void HandleDialogue( )
 
 	}
 	
+	// coop: a client's talk on the host
+	if ( gpCurrentTalkingFace == NULL )
+		CoopHearNextLine( );
+	if ( gpCurrentTalkingFace == NULL && !gCoopRemarks.empty() )
+	{
+		for ( size_t i = 0; i < gCoopRemarks.size(); i++ )
+			ghDialogueQ.push( gCoopRemarks[i] );
+		gCoopRemarks.clear();
+		return;
+	}
+	if ( coop::TalkHostLineHeld() )
+		return;
+	while ( coop::TalkHostHears() && !ghDialogueQ.empty() && CoopKeepRemark( ghDialogueQ.front() ) )
+	{
+		gCoopRemarks.push_back( ghDialogueQ.front() );
+		ghDialogueQ.pop();
+		if ( ghDialogueQ.empty() )
+			return;
+	}
+	if ( gpCurrentTalkingFace != NULL && !ghDialogueQ.empty() && CoopNeedsFace( ghDialogueQ.front() ) )
+		return;
+
 #ifdef JA2UB	
 	if ( iQSize == 0 )
 	{
@@ -862,6 +962,13 @@ void HandleDialogue( )
 		gTacticalStatus.ubLastQuoteSaid = (UINT8)QItem.usQuoteNum;
 		gTacticalStatus.ubLastQuoteProfileNUm = (UINT8)QItem.ubCharacterNum;
 				
+		if ( coop::TalkLineStarts( QItem.ubCharacterNum, QItem.usQuoteNum, &QItem.iFaceIndex, &QItem.bUIHandlerID ) ) // coop: an NPC line to every player
+		{
+			if ( QItem.fPauseTime )
+				fWasPausedDuringDialogue = TRUE;
+			return;		// a client's talk: held for its player, heard here from CoopHearNextLine
+		}
+
 		// Flugente: only set up face if we can access correctly
 		if ( QItem.iFaceIndex >= 0 )
 		{
@@ -993,6 +1100,7 @@ void HandleDialogue( )
 			gTacticalStatus.fLockItemLocators = FALSE;
 
 			// Slide to location!
+			if ( !coop::MercCamera( FindSoldierByProfileID( QItem.ubCharacterNum, TRUE ), coop::CAM_SLIDE_GRIDNO, (UINT16)NOBODY, (INT32)QItem.uiSpecialEventData, 0 ) ) // coop: the finder's player's camera
 			SlideToLocation( QItem.uiSpecialEventData );
 
 			// Flugente: only set up face if we can access correctly
@@ -1826,6 +1934,8 @@ BOOLEAN CharacterDialogueWithSpecialEvent( UINT8 ubCharacterNum, UINT16 usQuoteN
 	QItem.uiSpecialEventData2	= uiData2;
 
 	// Add to queue
+	if ( !coop::DialogueQueued( "CharacterDialogueWithSpecialEvent", QItem.ubCharacterNum, QItem.usQuoteNum, QItem.iFaceIndex, QItem.bUIHandlerID,
+		QItem.fFromSoldier, QItem.fDelayed, QItem.uiSpecialEventFlag, QItem.uiSpecialEventData, QItem.uiSpecialEventData2 ) ) return( FALSE ); // coop
 	ghDialogueQ.push(QItem);
 
 	// sevenfm: disable FF for dialogues
@@ -1861,6 +1971,8 @@ BOOLEAN CharacterDialogueWithSpecialEventEx( UINT8 ubCharacterNum, UINT16 usQuot
 	QItem.uiSpecialEventData3	= uiData3;
 
 	// Add to queue
+	if ( !coop::DialogueQueued( "CharacterDialogueWithSpecialEventEx", QItem.ubCharacterNum, QItem.usQuoteNum, QItem.iFaceIndex, QItem.bUIHandlerID,
+		QItem.fFromSoldier, QItem.fDelayed, QItem.uiSpecialEventFlag ) ) return( FALSE ); // coop
 	ghDialogueQ.push(QItem);
 
 	if ( uiFlag & DIALOGUE_SPECIAL_EVENT_PCTRIGGERNPC )
@@ -1892,13 +2004,23 @@ BOOLEAN CharacterDialogue( UINT8 ubCharacterNum, UINT16 usQuoteNum, INT32 iFaceI
 	fPausedTimeDuringQuote = FALSE;
 
 	// Add to queue
+	if ( !coop::DialogueQueued( "CharacterDialogue", QItem.ubCharacterNum, QItem.usQuoteNum, QItem.iFaceIndex, QItem.bUIHandlerID,
+		QItem.fFromSoldier, QItem.fDelayed, QItem.uiSpecialEventFlag ) ) return( FALSE ); // coop
 	ghDialogueQ.push(QItem);
 
 	// Flugente: additional dialogue
 	// in the dialogue screen, only the merc doing the talking may answer
 	if ( bUIHandlerID == DIALOGUE_NPC_UI )
 	{
-		if ( gusSelectedSoldier != NOBODY )
+		// coop: the talking merc is the talker's (gpSrcSoldier), not the host's selected merc; a client runs no reactions
+		extern SOLDIERTYPE *gpSrcSoldier;
+		extern BOOLEAN gfInTalkPanel;
+		if ( coop::IsActive() && gfInTalkPanel && gpSrcSoldier != NULL )
+		{
+			if ( !coop::ClientSkipsHostLogic() )
+				AdditionalTacticalCharacterDialogue_CallsLua( gpSrcSoldier, ADE_DIALOGUE_REACTION, ubCharacterNum, usQuoteNum, ( gMercProfiles[ubCharacterNum].ubMiscFlags & PROFILE_MISC_FLAG_RECRUITED ) ? 1 : 0 );
+		}
+		else if ( gusSelectedSoldier != NOBODY && !coop::ClientSkipsHostLogic() ) // coop
 		{
 			AdditionalTacticalCharacterDialogue_CallsLua( gusSelectedSoldier, ADE_DIALOGUE_REACTION, ubCharacterNum, usQuoteNum, ( gMercProfiles[ubCharacterNum].ubMiscFlags & PROFILE_MISC_FLAG_RECRUITED ) ? 1 : 0 );
 		}
@@ -1947,6 +2069,8 @@ BOOLEAN SnitchCharacterDialogue( UINT8 ubCharacterNum, UINT16 usQuoteNum, INT32 
 	fPausedTimeDuringQuote = FALSE;
 
 	// Add to queue
+	if ( !coop::DialogueQueued( "SnitchCharacterDialogue", QItem.ubCharacterNum, QItem.usQuoteNum, QItem.iFaceIndex, QItem.bUIHandlerID,
+		QItem.fFromSoldier, QItem.fDelayed, QItem.uiSpecialEventFlag ) ) return( FALSE ); // coop
 	ghDialogueQ.push(QItem);
 
 	return( TRUE );
@@ -1973,6 +2097,8 @@ BOOLEAN SpecialCharacterDialogueEvent( UINT32 uiSpecialEventFlag, UINT32 uiSpeci
 	fPausedTimeDuringQuote = FALSE;
 
 	// Add to queue
+	if ( !coop::DialogueQueued( "SpecialCharacterDialogueEvent", QItem.ubCharacterNum, QItem.usQuoteNum, QItem.iFaceIndex, QItem.bUIHandlerID,
+		QItem.fFromSoldier, QItem.fDelayed, QItem.uiSpecialEventFlag ) ) return( FALSE ); // coop
 	ghDialogueQ.push(QItem);
 
 	return( TRUE );
@@ -1999,6 +2125,8 @@ BOOLEAN SpecialCharacterDialogueEventWithExtraParam( UINT32 uiSpecialEventFlag, 
 	fPausedTimeDuringQuote = FALSE;
 
 	// Add to queue
+	if ( !coop::DialogueQueued( "SpecialCharacterDialogueEventWithExtraParam", QItem.ubCharacterNum, QItem.usQuoteNum, QItem.iFaceIndex, QItem.bUIHandlerID,
+		QItem.fFromSoldier, QItem.fDelayed, QItem.uiSpecialEventFlag ) ) return( FALSE ); // coop
 	ghDialogueQ.push(QItem);
 
 	return( TRUE );
@@ -3104,7 +3232,7 @@ void HandleDialogueEnd( FACETYPE *pFace )
 					fTextBoxMouseRegionCreated = FALSE;
 				}
 				// anv: show repair prompt afer Waldo offered repairs
-				if ( gbUIHandlerID == DIALOGUE_EXTERNAL_NPC_UI && gTacticalStatus.ubLastQuoteProfileNUm == WALDO && 
+				if ( gbUIHandlerID == DIALOGUE_EXTERNAL_NPC_UI && gTacticalStatus.ubLastQuoteProfileNUm == WALDO && !coop::TalkListenFace( pFace ) && // coop: not a talk's line
 					( gTacticalStatus.ubLastQuoteSaid == WALDO_REPAIR_PROPOSITION || gTacticalStatus.ubLastQuoteSaid == WALDO_SERIOUS_REPAIR_PROPOSITION ) )
 				{
 					CHAR16	sHelicopterRepairPromptText[ 320 ];
@@ -3157,7 +3285,7 @@ void HandleDialogueEnd( FACETYPE *pFace )
 			case DIALOGUE_NPC_UI:
 
 				// anv: "meet" Waldo when speaking with him first time
-				if ( gTacticalStatus.ubLastQuoteProfileNUm == WALDO && CheckFact( FACT_WALDO_MET, 0 ) == FALSE && gTacticalStatus.ubLastQuoteSaid == 0 )
+				if ( gTacticalStatus.ubLastQuoteProfileNUm == WALDO && CheckFact( FACT_WALDO_MET, 0 ) == FALSE && gTacticalStatus.ubLastQuoteSaid == 0 && !coop::ClientSkipsHostLogic() ) // coop: host logic
 				{
 					AddHistoryToPlayersLog( HISTORY_WALDO, 0, GetWorldTotalMin(), gWorldSectorX, gWorldSectorY );
 					SetFactTrue( FACT_WALDO_MET );
@@ -3203,6 +3331,58 @@ void HandleDialogueEnd( FACETYPE *pFace )
 }
 
 
+
+// The face area of the outside talk box (small faces are 48 x 43).
+#define EXTERN_FACE_WIDTH		48
+#define EXTERN_FACE_HEIGHT		43
+
+// Co-op: shrinks a big face (talk panel size) into the box's face area. Keeps the aspect: the sides are cut when the face
+// is wider, else the bottom more than the top (shoulders, not hair). Each box pixel is the average of the face pixels it
+// covers, so the shrunk face stays smooth; the face's own buffer is redrawn as it talks, so eyes and mouth still move.
+static void ShrinkFaceIntoBox( UINT16 *pDest, UINT32 uiDestPitchBYTES, UINT16 *pSrc, UINT32 uiSrcPitchBYTES, INT32 iDestX, INT32 iDestY,
+	INT32 iSrcW, INT32 iSrcH )
+{
+	const INT32 iW = EXTERN_FACE_WIDTH, iH = EXTERN_FACE_HEIGHT;
+	INT32 iUseW = iSrcW, iUseH = iSrcH, iX0 = 0, iY0 = 0;
+	if ( iSrcW * iH > iSrcH * iW )
+	{
+		iUseW = iSrcH * iW / iH;
+		iX0 = ( iSrcW - iUseW ) / 2;
+	}
+	else
+	{
+		iUseH = iSrcW * iH / iW;
+		iY0 = ( iSrcH - iUseH ) / 3;
+	}
+	const UINT32 uiDestPitch = uiDestPitchBYTES / 2, uiSrcPitch = uiSrcPitchBYTES / 2;
+	for ( INT32 y = 0; y < iH; ++y )
+	{
+		INT32 iSy0 = iY0 + y * iUseH / iH, iSy1 = iY0 + ( y + 1 ) * iUseH / iH;
+		if ( iSy1 <= iSy0 )
+			iSy1 = iSy0 + 1;
+		for ( INT32 x = 0; x < iW; ++x )
+		{
+			INT32 iSx0 = iX0 + x * iUseW / iW, iSx1 = iX0 + ( x + 1 ) * iUseW / iW;
+			if ( iSx1 <= iSx0 )
+				iSx1 = iSx0 + 1;
+			// Each colour's bits are added where they sit (the masks are one run of bits each), then averaged.
+			UINT32 uiR = 0, uiG = 0, uiB = 0, uiN = 0;
+			for ( INT32 sy = iSy0; sy < iSy1; ++sy )
+			{
+				const UINT16 *pRow = pSrc + sy * uiSrcPitch;
+				for ( INT32 sx = iSx0; sx < iSx1; ++sx )
+				{
+					uiR += pRow[ sx ] & gusRedMask;
+					uiG += pRow[ sx ] & gusGreenMask;
+					uiB += pRow[ sx ] & gusBlueMask;
+					++uiN;
+				}
+			}
+			pDest[ ( iDestY + y ) * uiDestPitch + iDestX + x ] =
+				(UINT16)( ( ( uiR / uiN ) & gusRedMask ) | ( ( uiG / uiN ) & gusGreenMask ) | ( ( uiB / uiN ) & gusBlueMask ) );
+		}
+	}
+}
 
 void RenderFaceOverlay( VIDEO_OVERLAY *pBlitter )
 {
@@ -3280,11 +3460,20 @@ void RenderFaceOverlay( VIDEO_OVERLAY *pBlitter )
 		pDestBuf = LockVideoSurface( pBlitter->uiDestBuff, &uiDestPitchBYTES);
 		pSrcBuf = LockVideoSurface( gpCurrentTalkingFace->uiAutoDisplayBuffer, &uiSrcPitchBYTES);
 
+		if ( gpCurrentTalkingFace->usFaceWidth > EXTERN_FACE_WIDTH || gpCurrentTalkingFace->usFaceHeight > EXTERN_FACE_HEIGHT )
+		{
+			// Co-op: a talk listener with only a big face (base JA2's Fatima): shrink it into the box
+			ShrinkFaceIntoBox( (UINT16 *)pDestBuf, uiDestPitchBYTES, (UINT16 *)pSrcBuf, uiSrcPitchBYTES,
+					pBlitter->sX + 14, pBlitter->sY + 6, gpCurrentTalkingFace->usFaceWidth, gpCurrentTalkingFace->usFaceHeight );
+		}
+		else
+		{
 		Blt16BPPTo16BPP((UINT16 *)pDestBuf, uiDestPitchBYTES,
 					(UINT16 *)pSrcBuf, uiSrcPitchBYTES,
 					(INT16)( pBlitter->sX + 14 ), (INT16)( pBlitter->sY + 6 ),
 					0 , 0,
 					gpCurrentTalkingFace->usFaceWidth, gpCurrentTalkingFace->usFaceHeight );
+		}
 
 		UnLockVideoSurface( pBlitter->uiDestBuff );
 		UnLockVideoSurface( gpCurrentTalkingFace->uiAutoDisplayBuffer );
@@ -3651,7 +3840,8 @@ void CheckForStopTimeQuotes( UINT16 usQuoteNum )
 	if ( IsStopTimeQuote( usQuoteNum ) )
 	{
 		// Stop Time, game
-		EnterModalTactical( TACTICAL_MODAL_NOMOUSE );
+		if ( !coop::GameRunsUnderMenus() ) // coop: the quote stops no one; FACE_MODAL still runs its callback
+			EnterModalTactical( TACTICAL_MODAL_NOMOUSE );
 
 		gpCurrentTalkingFace->uiFlags		|= FACE_MODAL;
 
@@ -3662,6 +3852,8 @@ void CheckForStopTimeQuotes( UINT16 usQuoteNum )
 
 void SetStopTimeQuoteCallback( MODAL_HOOK pCallBack )
 {
+	if ( coop::StopTimeQuoteSet( pCallBack ) ) // coop: kept per merc with the trap state
+		return;
 	gModalDoneCallback = pCallBack;
 }
 

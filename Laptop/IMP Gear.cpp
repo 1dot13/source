@@ -763,6 +763,31 @@ void StoreSelectedIMPGear()
 }
 
 
+// coop: the chosen items for the IMP values (IMP Compile Character.cpp ImpValuesFromPages).
+UINT8 IMPGearSelectedList( UINT16 *pusItems, UINT8 *pubNumbers, UINT8 ubMax )
+{
+	UINT8 ubCount = 0;
+	for ( std::map<UINT16, UINT8>::iterator it = gIMPGearSelectedItems.begin( ); it != gIMPGearSelectedItems.end( ) && ubCount < ubMax; ++it )
+	{
+		pusItems[ubCount] = (*it).first;
+		pubNumbers[ubCount] = (*it).second;
+		++ubCount;
+	}
+	return ubCount;
+}
+
+// coop: GetIMPGearCost for given items. The page sums amount x price per pocket while it draws (gIMPGearCost, in
+// RenderIMPGear); the chosen list (StoreSelectedIMPGear) adds the pockets' amounts per item (at least 1), so the sum is
+// the same unless a pocket held an amount of 0.
+INT32 IMPGearCostOf( const UINT16 *pusItems, const UINT8 *pubNumbers, UINT8 ubCount )
+{
+	INT32 cost = 0;
+	for ( UINT8 i = 0; i < ubCount; ++i )
+		cost += pubNumbers[i] * Item[pusItems[i]].usPrice;
+
+	return max( 0, cost - gGameExternalOptions.iIMPProfileCost );
+}
+
 void GiveIMPSelectedGear( MERCPROFILESTRUCT *pProfile )
 {
 	std::map<UINT16, UINT8>::iterator itend = gIMPGearSelectedItems.end( );

@@ -19,6 +19,7 @@
 #ifdef JA2TESTVERSION
 	#include "message.h"
 #endif
+#include "Coop.h" // coop
 
 
 #define		MAX_INTTILE_STACK							10
@@ -206,12 +207,12 @@ void HandleStructChangeFromGridNo( SOLDIERTYPE *pSoldier, INT32 sGridNo )
 	if ( !( pStructure->fFlags & STRUCTURE_OPEN ) )
 	{
 		// Play Opening sound...
-		PlayJA2Sample( GetStructureOpenSound( pStructure, FALSE ), RATE_11025, SoundVolume( HIGHVOLUME, sGridNo ), 1, SoundDir( sGridNo ) );
+		{ if ( !coop::WorldSound( GetStructureOpenSound( pStructure, FALSE ), HIGHVOLUME, sGridNo, "container open" ) ) PlayJA2Sample( GetStructureOpenSound( pStructure, FALSE ), RATE_11025, SoundVolume( HIGHVOLUME, sGridNo ), 1, SoundDir( sGridNo ) ); } // coop: every player hears it
 	}
 	else
 	{
 		// Play Opening sound...
-		PlayJA2Sample( ( GetStructureOpenSound( pStructure, TRUE ) ), RATE_11025, SoundVolume( HIGHVOLUME, sGridNo ), 1, SoundDir( sGridNo ) );
+		{ if ( !coop::WorldSound( GetStructureOpenSound( pStructure, TRUE ), HIGHVOLUME, sGridNo, "container close" ) ) PlayJA2Sample( ( GetStructureOpenSound( pStructure, TRUE ) ), RATE_11025, SoundVolume( HIGHVOLUME, sGridNo ), 1, SoundDir( sGridNo ) ); } // coop: every player hears it
 	}
 
 	// ATE: Don't handle switches!

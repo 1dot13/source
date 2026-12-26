@@ -14,6 +14,7 @@
 	#include "message.h"
 	#include "GameSettings.h"
 	#include "Smell.h"
+#include "Coop.h" // coop
 
 //SB: make size of gpRevealedMap dependable from variable tactical map dimensions
 #define			NUM_REVEALED_BYTES			(WORLD_MAX/8)
@@ -21,6 +22,10 @@
 extern BOOLEAN gfLoadingExitGrids;
 
 BOOLEAN			gfApplyChangesToTempFile = FALSE;
+
+// coop: > 0 while records are written that are no live change of the loaded sector (the load's records saved back,
+// the save's dumps of blood, smell, damage, decals, openables and mine flags): the co-op host does not send them.
+static INT32		giCoopMapRecordsQuiet = 0;
 
 // There are 3200 bytes, and each bit represents the revealed status.
 // 3200 bytes * 8 bits = 25600 map elements
@@ -232,6 +237,9 @@ void	ApplyMapChangesToMapTempFile( BOOLEAN fAddToMap )
 
 BOOLEAN SaveModifiedMapStructToMapTempFile( MODIFY_MAP *pMap, INT16 sSectorX, INT16 sSectorY, INT8 bSectorZ )
 {
+	if ( giCoopMapRecordsQuiet == 0 && sSectorX == gWorldSectorX && sSectorY == gWorldSectorY && bSectorZ == gbWorldSectorZ )
+		coop::MapChangeRecorded( pMap, sizeof( MODIFY_MAP ) ); // coop
+
 	if (g_useSaveCache)
 	{
 		ModifiedMapFile& rMMF = GetOrCreateModifiedMapFile(SF_MAP_MODIFICATIONS_TEMP_FILE_EXISTS, sSectorX, sSectorY, bSectorZ);
@@ -294,6 +302,199 @@ BOOLEAN SaveModifiedMapStructToMapTempFile( MODIFY_MAP *pMap, INT16 sSectorX, IN
 
 
 
+// One record of the map temp file applied to the loaded world, as the load does (moved out of
+// LoadAllMapChangesFromMapTempFileAndApplyThem for co-op, no change in behaviour: a client applies the host's live
+// records with it). TRUE: the record was saved back to the temp file and counts as kept.
+BOOLEAN ApplyMapChangeRecord( MODIFY_MAP *pMap )
+{
+	BOOLEAN	fCounted = FALSE;
+	UINT16	usIndex;
+
+	//Switch on the type that should either be added or removed from the map
+	switch( pMap->ubType )
+	{
+		//If we are adding to the map
+		case SLM_LAND:
+			break;
+		case SLM_OBJECT:
+			GetTileIndexFromTypeSubIndex( pMap->usImageType, pMap->usSubImageIndex, &usIndex );
+
+			AddObjectFromMapTempFileToMap( pMap->usGridNo, usIndex );
+
+			// Save this struct back to the temp file
+			SaveModifiedMapStructToMapTempFile( pMap, gWorldSectorX, gWorldSectorY, gbWorldSectorZ );
+
+			//Since the element is being saved back to the temp file, increment the #
+			fCounted = TRUE;
+
+			break;
+		case SLM_STRUCT:
+			GetTileIndexFromTypeSubIndex( pMap->usImageType, pMap->usSubImageIndex, &usIndex );
+
+			AddStructFromMapTempFileToMap( pMap->usGridNo, usIndex );
+
+			// Save this struct back to the temp file
+			SaveModifiedMapStructToMapTempFile( pMap, gWorldSectorX, gWorldSectorY, gbWorldSectorZ );
+
+			//Since the element is being saved back to the temp file, increment the #
+			fCounted = TRUE;
+			break;
+		case SLM_SHADOW:
+			break;
+		case SLM_MERC:
+			break;
+		case SLM_ROOF:
+			break;
+		case SLM_ONROOF:
+			break;
+		case SLM_TOPMOST:
+			break;
+
+
+		//Remove objects out of the world
+		case SLM_REMOVE_LAND:
+			break;
+		case SLM_REMOVE_OBJECT:
+			break;
+		case SLM_REMOVE_STRUCT:
+
+			// ATE: OK, dor doors, the usIndex can be varied, opened, closed, etc
+			// we MUSTR delete ANY door type on this gridno
+			// Since we can only have one door per gridno, we're safe to do so.....
+			if ( pMap->usImageType >= FIRSTDOOR && pMap->usImageType <= FOURTHDOOR )
+			{
+				// Remove ANY door...
+				RemoveAllStructsOfTypeRange( pMap->usGridNo, FIRSTDOOR, FOURTHDOOR );
+			}
+			else
+			{
+				GetTileIndexFromTypeSubIndex( pMap->usImageType, pMap->usSubImageIndex, &usIndex );
+				RemoveSavedStructFromMap( pMap->usGridNo, usIndex );
+			}
+
+			// Save this struct back to the temp file
+			SaveModifiedMapStructToMapTempFile( pMap, gWorldSectorX, gWorldSectorY, gbWorldSectorZ );
+
+			//Since the element is being saved back to the temp file, increment the #
+			fCounted = TRUE;
+			break;
+		case SLM_REMOVE_SHADOW:
+			break;
+		case SLM_REMOVE_MERC:
+			break;
+		case SLM_REMOVE_ROOF:
+			if ( pMap->usImageType >= FIRSTTEXTURE && pMap->usImageType <= WIREFRAMES )
+			{
+				RemoveAllRoofsOfTypeRange( pMap->usGridNo, FIRSTTEXTURE, WIREFRAMES );
+			}
+			else
+			{
+				GetTileIndexFromTypeSubIndex( pMap->usImageType, pMap->usSubImageIndex, &usIndex );
+
+				RemoveRoofAdjustSavefile( pMap->usGridNo, usIndex );
+			}
+
+			// Save this struct back to the temp file
+			SaveModifiedMapStructToMapTempFile( pMap, gWorldSectorX, gWorldSectorY, gbWorldSectorZ );
+
+			//Since the element is being saved back to the temp file, increment the #
+			fCounted = TRUE;
+			break;
+		case SLM_REMOVE_ONROOF:
+			if ( pMap->usImageType >= FIRSTTEXTURE && pMap->usImageType <= WIREFRAMES )
+			{
+				RemoveAllOnRoofsOfTypeRange( pMap->usGridNo, FIRSTTEXTURE, WIREFRAMES );
+			}
+			else
+			{
+				GetTileIndexFromTypeSubIndex( pMap->usImageType, pMap->usSubImageIndex, &usIndex );
+
+				RemoveOnRoofAdjustSavefile( pMap->usGridNo, usIndex );
+			}
+
+			// Save this struct back to the temp file
+			SaveModifiedMapStructToMapTempFile( pMap, gWorldSectorX, gWorldSectorY, gbWorldSectorZ );
+
+			//Since the element is being saved back to the temp file, increment the #
+			fCounted = TRUE;
+			break;
+		case SLM_REMOVE_TOPMOST:
+			break;
+
+
+		case SLM_BLOOD_SMELL:
+			AddBloodOrSmellFromMapTempFileToMap( pMap );
+			break;
+
+		case SLM_DAMAGED_STRUCT:
+			DamageStructsFromMapTempFile( pMap );
+			break;
+
+		case SLM_EXIT_GRIDS:
+			{
+				EXITGRID ExitGrid;
+				gfLoadingExitGrids = TRUE;
+				ExitGrid.usGridNo = (UINT32)pMap->usHiExitGridNo << 16 | pMap->usSubImageIndex;//dnl ch86 260214 was ExitGrid.usGridNo = pMap->usSubImageIndex;
+				ExitGrid.ubGotoSectorX = (UINT8) pMap->usImageType;
+				ExitGrid.ubGotoSectorY = (UINT8) ( pMap->usImageType >> 8 ) ;
+				ExitGrid.ubGotoSectorZ = pMap->ubExtra;
+
+				AddExitGridToWorld( pMap->usGridNo, &ExitGrid );
+				gfLoadingExitGrids = FALSE;
+
+				// Save this struct back to the temp file
+				SaveModifiedMapStructToMapTempFile( pMap, gWorldSectorX, gWorldSectorY, gbWorldSectorZ );
+
+				//Since the element is being saved back to the temp file, increment the #
+				fCounted = TRUE;
+			}
+			break;
+
+		case SLM_OPENABLE_STRUCT:
+			SetOpenableStructStatusFromMapTempFile( pMap->usGridNo, (BOOLEAN)pMap->usImageType );
+			break;
+
+		case SLM_WINDOW_HIT:
+			if ( ModifyWindowStatus( pMap->usGridNo ) )
+			{
+				// Save this struct back to the temp file
+				SaveModifiedMapStructToMapTempFile( pMap, gWorldSectorX, gWorldSectorY, gbWorldSectorZ );
+
+				//Since the element is being saved back to the temp file, increment the #
+				fCounted = TRUE;
+			}
+			break;
+#ifdef JA2UB				
+		case SLM_REMOVE_EXIT_GRID:
+			//Remove the exit grid
+			RemoveExitGridFromWorld( pMap->usGridNo );
+
+			// Save this struct back to the temp file
+			SaveModifiedMapStructToMapTempFile( pMap, gWorldSectorX, gWorldSectorY, gbWorldSectorZ );
+			break;
+#endif
+// sevenfm
+		case SLM_MINE_PRESENT:
+			AddMineFlagFromMapTempFileToMap( pMap );
+			break;
+
+		case SLM_REMOVE_MINE_PRESENT:
+			RemoveMineFlagFromMap( pMap->usGridNo );
+			break;
+
+		case SLM_DECAL:
+			AddDecalToStructsFromMapTempFile( pMap );
+			break;
+
+		default:
+			AssertMsg( 0, "ERROR!	Map Type not in switch when loading map changes from temp file");
+			break;
+	}
+
+	return( fCounted );
+}
+
+
 BOOLEAN LoadAllMapChangesFromMapTempFileAndApplyThem( )
 {
 	CHAR8		zMapName[ 128 ];
@@ -305,7 +506,6 @@ BOOLEAN LoadAllMapChangesFromMapTempFileAndApplyThem( )
 	UINT32	cnt;
 	MODIFY_MAP *pMap;
 	MODIFY_MAP *pTempArrayOfMaps=NULL;
-	UINT16	usIndex;
 
 	//Convert the current sector location into a file name
 //	GetMapFileName( gWorldSectorX, gWorldSectorY, gbWorldSectorZ, zTempName, FALSE );
@@ -360,6 +560,7 @@ BOOLEAN LoadAllMapChangesFromMapTempFileAndApplyThem( )
 
 	// Begin save cache
 	EnableModifiedFileSetCache(TRUE);
+	giCoopMapRecordsQuiet++; // coop: the records saved back are no live change
 
 	uiNumberOfElements = uiFileSize / sizeof( MODIFY_MAP );
 
@@ -367,186 +568,8 @@ BOOLEAN LoadAllMapChangesFromMapTempFileAndApplyThem( )
 	{
 		pMap = &pTempArrayOfMaps[ cnt ];
 
-		//Switch on the type that should either be added or removed from the map
-		switch( pMap->ubType )
-		{
-			//If we are adding to the map
-			case SLM_LAND:
-				break;
-			case SLM_OBJECT:
-				GetTileIndexFromTypeSubIndex( pMap->usImageType, pMap->usSubImageIndex, &usIndex );
-
-				AddObjectFromMapTempFileToMap( pMap->usGridNo, usIndex );
-
-				// Save this struct back to the temp file
-				SaveModifiedMapStructToMapTempFile( pMap, gWorldSectorX, gWorldSectorY, gbWorldSectorZ );
-
-				//Since the element is being saved back to the temp file, increment the #
-				uiNumberOfElementsSavedBackToFile++;
-
-				break;
-			case SLM_STRUCT:
-				GetTileIndexFromTypeSubIndex( pMap->usImageType, pMap->usSubImageIndex, &usIndex );
-
-				AddStructFromMapTempFileToMap( pMap->usGridNo, usIndex );
-
-				// Save this struct back to the temp file
-				SaveModifiedMapStructToMapTempFile( pMap, gWorldSectorX, gWorldSectorY, gbWorldSectorZ );
-
-				//Since the element is being saved back to the temp file, increment the #
-				uiNumberOfElementsSavedBackToFile++;
-				break;
-			case SLM_SHADOW:
-				break;
-			case SLM_MERC:
-				break;
-			case SLM_ROOF:
-				break;
-			case SLM_ONROOF:
-				break;
-			case SLM_TOPMOST:
-				break;
-
-
-			//Remove objects out of the world
-			case SLM_REMOVE_LAND:
-				break;
-			case SLM_REMOVE_OBJECT:
-				break;
-			case SLM_REMOVE_STRUCT:
-
-				// ATE: OK, dor doors, the usIndex can be varied, opened, closed, etc
-				// we MUSTR delete ANY door type on this gridno
-				// Since we can only have one door per gridno, we're safe to do so.....
-				if ( pMap->usImageType >= FIRSTDOOR && pMap->usImageType <= FOURTHDOOR )
-				{
-					// Remove ANY door...
-					RemoveAllStructsOfTypeRange( pMap->usGridNo, FIRSTDOOR, FOURTHDOOR );
-				}
-				else
-				{
-					GetTileIndexFromTypeSubIndex( pMap->usImageType, pMap->usSubImageIndex, &usIndex );
-					RemoveSavedStructFromMap( pMap->usGridNo, usIndex );
-				}
-
-				// Save this struct back to the temp file
-				SaveModifiedMapStructToMapTempFile( pMap, gWorldSectorX, gWorldSectorY, gbWorldSectorZ );
-
-				//Since the element is being saved back to the temp file, increment the #
-				++uiNumberOfElementsSavedBackToFile;
-				break;
-			case SLM_REMOVE_SHADOW:
-				break;
-			case SLM_REMOVE_MERC:
-				break;
-			case SLM_REMOVE_ROOF:
-				if ( pMap->usImageType >= FIRSTTEXTURE && pMap->usImageType <= WIREFRAMES )
-				{
-					RemoveAllRoofsOfTypeRange( pMap->usGridNo, FIRSTTEXTURE, WIREFRAMES );
-				}
-				else
-				{
-					GetTileIndexFromTypeSubIndex( pMap->usImageType, pMap->usSubImageIndex, &usIndex );
-
-					RemoveRoofAdjustSavefile( pMap->usGridNo, usIndex );
-				}
-
-				// Save this struct back to the temp file
-				SaveModifiedMapStructToMapTempFile( pMap, gWorldSectorX, gWorldSectorY, gbWorldSectorZ );
-
-				//Since the element is being saved back to the temp file, increment the #
-				++uiNumberOfElementsSavedBackToFile;
-				break;
-			case SLM_REMOVE_ONROOF:
-				if ( pMap->usImageType >= FIRSTTEXTURE && pMap->usImageType <= WIREFRAMES )
-				{
-					RemoveAllOnRoofsOfTypeRange( pMap->usGridNo, FIRSTTEXTURE, WIREFRAMES );
-				}
-				else
-				{
-					GetTileIndexFromTypeSubIndex( pMap->usImageType, pMap->usSubImageIndex, &usIndex );
-
-					RemoveOnRoofAdjustSavefile( pMap->usGridNo, usIndex );
-				}
-
-				// Save this struct back to the temp file
-				SaveModifiedMapStructToMapTempFile( pMap, gWorldSectorX, gWorldSectorY, gbWorldSectorZ );
-
-				//Since the element is being saved back to the temp file, increment the #
-				++uiNumberOfElementsSavedBackToFile;
-				break;
-			case SLM_REMOVE_TOPMOST:
-				break;
-
-
-			case SLM_BLOOD_SMELL:
-				AddBloodOrSmellFromMapTempFileToMap( pMap );
-				break;
-
-			case SLM_DAMAGED_STRUCT:
-				DamageStructsFromMapTempFile( pMap );
-				break;
-
-			case SLM_EXIT_GRIDS:
-				{
-					EXITGRID ExitGrid;
-					gfLoadingExitGrids = TRUE;
-					ExitGrid.usGridNo = (UINT32)pMap->usHiExitGridNo << 16 | pMap->usSubImageIndex;//dnl ch86 260214 was ExitGrid.usGridNo = pMap->usSubImageIndex;
-					ExitGrid.ubGotoSectorX = (UINT8) pMap->usImageType;
-					ExitGrid.ubGotoSectorY = (UINT8) ( pMap->usImageType >> 8 ) ;
-					ExitGrid.ubGotoSectorZ = pMap->ubExtra;
-
-					AddExitGridToWorld( pMap->usGridNo, &ExitGrid );
-					gfLoadingExitGrids = FALSE;
-
-					// Save this struct back to the temp file
-					SaveModifiedMapStructToMapTempFile( pMap, gWorldSectorX, gWorldSectorY, gbWorldSectorZ );
-
-					//Since the element is being saved back to the temp file, increment the #
-					uiNumberOfElementsSavedBackToFile++;
-				}
-				break;
-
-			case SLM_OPENABLE_STRUCT:
-				SetOpenableStructStatusFromMapTempFile( pMap->usGridNo, (BOOLEAN)pMap->usImageType );
-				break;
-
-			case SLM_WINDOW_HIT:
-				if ( ModifyWindowStatus( pMap->usGridNo ) )
-				{
-					// Save this struct back to the temp file
-					SaveModifiedMapStructToMapTempFile( pMap, gWorldSectorX, gWorldSectorY, gbWorldSectorZ );
-
-					//Since the element is being saved back to the temp file, increment the #
-					uiNumberOfElementsSavedBackToFile++;
-				}
-				break;
-#ifdef JA2UB				
-			case SLM_REMOVE_EXIT_GRID:
-				//Remove the exit grid
-				RemoveExitGridFromWorld( pMap->usGridNo );
-
-				// Save this struct back to the temp file
-				SaveModifiedMapStructToMapTempFile( pMap, gWorldSectorX, gWorldSectorY, gbWorldSectorZ );
-				break;
-#endif
-// sevenfm
-			case SLM_MINE_PRESENT:
-				AddMineFlagFromMapTempFileToMap( pMap );
-				break;
-
-			case SLM_REMOVE_MINE_PRESENT:
-				RemoveMineFlagFromMap( pMap->usGridNo );
-				break;
-
-			case SLM_DECAL:
-				AddDecalToStructsFromMapTempFile( pMap );
-				break;
-
-			default:
-				AssertMsg( 0, "ERROR!	Map Type not in switch when loading map changes from temp file");
-				break;
-		}
+		if ( ApplyMapChangeRecord( pMap ) )
+			uiNumberOfElementsSavedBackToFile++;
 
 	}
 
@@ -562,6 +585,7 @@ BOOLEAN LoadAllMapChangesFromMapTempFileAndApplyThem( )
 
 	// Flush any open file sets
 	EnableModifiedFileSetCache(FALSE);
+	giCoopMapRecordsQuiet--; // coop
 
 	return( TRUE );
 }
@@ -771,6 +795,7 @@ void RemoveSavedStructFromMap( INT32 uiMapIndex, UINT16 usIndex )
 // sevenfm
 void SaveMineFlagFromMapToTempFile()
 {
+	giCoopMapRecordsQuiet++; // coop: a dump of the save, no live change
 	MODIFY_MAP Map;
 	INT32	cnt;	
 
@@ -784,6 +809,7 @@ void SaveMineFlagFromMapToTempFile()
 			SaveModifiedMapStructToMapTempFile( &Map, gWorldSectorX, gWorldSectorY, gbWorldSectorZ );
 		}
 	}
+	giCoopMapRecordsQuiet--; // coop
 }
 
 void RemoveMineFlagFromMapTempFile( INT32 usGridNo)
@@ -798,6 +824,7 @@ void RemoveMineFlagFromMapTempFile( INT32 usGridNo)
 
 void SaveBloodSmellAndRevealedStatesFromMapToTempFile()
 {
+	giCoopMapRecordsQuiet++; // coop: a dump of the save, no live change
 	MODIFY_MAP Map;
 	INT32	cnt;
 	STRUCTURE * pStructure;
@@ -906,6 +933,7 @@ void SaveBloodSmellAndRevealedStatesFromMapToTempFile()
 			}
 		}
 	}
+	giCoopMapRecordsQuiet--; // coop
 }
 
 

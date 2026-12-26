@@ -25,6 +25,7 @@
 #include "Strategic Movement.h"
 #include <vfs/Core/vfs.h>
 #include <vfs/Core/vfs_profile.h>
+#include "Coop.h" // coop
 
 #ifdef JA2UB
 #include "ub_config.h"
@@ -41,6 +42,7 @@ enum
 {
 	NEW_GAME,
 	NEW_MP_GAME,
+	NEW_COOP_GAME,		// coop: "Coop Campaign", opens the co-op screen
 	LOAD_GAME,
 	PREFERENCES,
 	CREDITS,
@@ -135,6 +137,7 @@ UINT32	MainMenuScreenHandle( )
 	if( gfMainMenuScreenEntry )
 	{
 		InitMainMenu( );
+		coop::MainMenuEntered(); // coop: back to the main menu ends co-op (host: closes it; client: leaves)
 		gfMainMenuScreenEntry = FALSE;
 		gfMainMenuScreenExit = FALSE;
 		guiMainMenuExitScreen = MAINMENU_SCREEN;
@@ -161,6 +164,13 @@ UINT32	MainMenuScreenHandle( )
 
 	EndFrameBufferRender( );
 
+	if ( coop::MainMenuWantsLoad() ) { gbHandledMainMenu = LOAD_GAME; HandleMainMenuInput(); } // coop
+	if ( coop::MainMenuWantsCoopScreen() ) SetMainMenuExitScreen( COOP_SCREEN ); // coop
+	switch ( coop::MainMenuWants() ) // coop: the co-op screen's Host New Game / Load Game take the menu's own paths
+	{
+		case coop::MENU_WANTS_NEW_GAME:		gbHandledMainMenu = NEW_GAME;	HandleMainMenuInput(); break;
+		case coop::MENU_WANTS_LOAD_GAME:	gbHandledMainMenu = LOAD_GAME;	HandleMainMenuInput(); break;
+	}
 	HandleMainMenuKeyboardInput();
 	HandleMainMenuScreen();
 
@@ -529,6 +539,10 @@ void HandleMainMenuInput()
 			InitDependingGameStyleOptions();
 			break;
 
+		case NEW_COOP_GAME: // coop: the co-op screen (host a new game, load one to host, join)
+			SetMainMenuExitScreen( COOP_SCREEN );
+			break;
+
 		case LOAD_GAME:
 			giMAXIMUM_NUMBER_OF_PLAYER_SLOTS = CODE_MAXIMUM_NUMBER_OF_PLAYER_SLOTS;
 			if(is_networked)
@@ -667,6 +681,7 @@ BOOLEAN CreateDestroyMainMenuButtons( BOOLEAN fCreate )
 #endif
 			
 		iMenuImages[ NEW_MP_GAME ] = LoadButtonImage( filenameMP, 0, 0, 1, 2, -1 );
+		iMenuImages[ NEW_COOP_GAME ] = LoadButtonImage( "LOADSCREENS\\titletext_coop.sti", 0, 0, 1, 2, -1 ); // coop
 
 		sSlot = 0;
 		iMenuImages[ LOAD_GAME ] = UseLoadedButtonImage( iMenuImages[ NEW_GAME ] ,6,3,4,5,-1 );
@@ -681,6 +696,7 @@ BOOLEAN CreateDestroyMainMenuButtons( BOOLEAN fCreate )
 			{
 				case NEW_GAME:		gusMainMenuButtonWidths[cnt] = GetWidthOfButtonPic( (UINT16)iMenuImages[cnt], sSlot );	break;
 				case NEW_MP_GAME:	gusMainMenuButtonWidths[cnt] = GetWidthOfButtonPic( (UINT16)iMenuImages[cnt], 0);	break;
+				case NEW_COOP_GAME:	gusMainMenuButtonWidths[cnt] = GetWidthOfButtonPic( (UINT16)iMenuImages[cnt], 0);	break; // coop
 				case LOAD_GAME:		gusMainMenuButtonWidths[cnt] = GetWidthOfButtonPic( (UINT16)iMenuImages[cnt], 3 );			break;
 				case PREFERENCES:	gusMainMenuButtonWidths[cnt] = GetWidthOfButtonPic( (UINT16)iMenuImages[cnt], 7 );			break;
 				case CREDITS:			gusMainMenuButtonWidths[cnt] = GetWidthOfButtonPic( (UINT16)iMenuImages[cnt], 10 );			break;

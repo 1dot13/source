@@ -10,6 +10,7 @@ to call into.
 */
 
 #include "MiniEvents.h"
+#include "Coop.h" // coop
 
 #include "Assignments.h"
 #include "Campaign.h"
@@ -1346,6 +1347,7 @@ namespace MiniEventHelpers
 			merc->bBleeding = 0;
 			SetTimeOfAssignmentChangeForMerc(merc);
 			ChangeSoldiersAssignment(merc, ASSIGNMENT_MINIEVENT);
+			coop::MercSentAway( merc ); // coop: out of the loaded sector
 			
 			// see HandleMiniEventAssignments() in Assignments.cpp for returning merc to normal
 		});
@@ -1509,7 +1511,7 @@ static void QueueNextMiniEvent(UINT32 nextEventId, UINT32 hoursToNextMiniEvent)
 
 // LUA STUFF FOLLOWS
 
-void MiniEventsLua(UINT32 eventId)
+static void CollectEventMercs()
 {
 	gAllMercs.clear();
 
@@ -1528,6 +1530,20 @@ void MiniEventsLua(UINT32 eventId)
 			gAllMercs.push_back(pSoldier);
 		}
 	}
+}
+
+// coop: test aid
+void MiniEventsRunLua( const char *pCode )
+{
+	if ( gLS() == nullptr )
+		return;
+	CollectEventMercs();
+	gLS.EvalString( pCode, strlen( pCode ), "coop" );
+}
+
+void MiniEventsLua(UINT32 eventId)
+{
+	CollectEventMercs();
 
 	if (eventId > 0)
 	{

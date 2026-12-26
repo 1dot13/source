@@ -44,6 +44,7 @@
 #include "ai.h"					// sevenfm
 #include "GameInitOptionsScreen.h"
 #include "renderworld.h"		// added by Flugente for SetRenderFlags( RENDER_FLAG_FULL );
+#include "Coop.h" // coop
 
 //forward declarations of common classes to eliminate includes
 class OBJECTTYPE;
@@ -3335,6 +3336,7 @@ BOOLEAN BulletHitMerc( BULLET * pBullet, STRUCTURE * pStructure, BOOLEAN fIntend
 							{
 								// add blood to wall
 								pStructureForBlood->ubDecalFlag |= STRUCTURE_DECALFLAG_BLOOD;
+								coop::WallBlood( pStructureForBlood ); // coop
 
 								gpWorldLevelData[pStructureForBlood->sGridNo].uiFlags |= MAPELEMENT_STRUCTURE_DAMAGED;
 
@@ -3365,6 +3367,7 @@ BOOLEAN BulletHitMerc( BULLET * pBullet, STRUCTURE * pStructure, BOOLEAN fIntend
 							{
 								// add blood to wall
 								pStructureForBlood->ubDecalFlag |= STRUCTURE_DECALFLAG_BLOOD;
+								coop::WallBlood( pStructureForBlood ); // coop
 
 								gpWorldLevelData[pStructureForBlood->sGridNo].uiFlags |= MAPELEMENT_STRUCTURE_DAMAGED;
 
@@ -3399,6 +3402,7 @@ BOOLEAN BulletHitMerc( BULLET * pBullet, STRUCTURE * pStructure, BOOLEAN fIntend
 					{
 						// add blood to wall
 						pStructureForBlood->ubDecalFlag |= STRUCTURE_DECALFLAG_BLOOD;
+						coop::WallBlood( pStructureForBlood ); // coop
 
 						gpWorldLevelData[pStructureForBlood->sGridNo].uiFlags |= MAPELEMENT_STRUCTURE_DAMAGED;
 
@@ -4716,6 +4720,7 @@ INT8 FireBullet( SoldierID ubFirer, BULLET * pBullet, BOOLEAN fFake )
 			//afp-end
 		}
 
+		coop::BulletFired( pBullet->iBullet ); // coop
 		//DebugMsg(TOPIC_JA2,DBG_LEVEL_3,String("FireBullet: handle flags"));
 		HandleBulletSpecialFlags( pBullet->iBullet );
 
@@ -7029,6 +7034,7 @@ void MoveBullet( INT32 iBullet )
 	SoldierID	lastriotshieldholder = NOBODY;	// added by Flugente
 
 	pBullet = GetBulletPtr( iBullet );
+	if ( coop::ClientMoveBullet( iBullet ) ) return; // coop: a display-only bullet of the host's
 
 	// CHECK MIN TIME ELAPSED
 	uiTime = GetJA2Clock( );

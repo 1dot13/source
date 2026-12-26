@@ -23,6 +23,7 @@
 #include "gamescreen.h"
 #include "Isometric Utils.h"
 #include "math.h"
+#include "Coop.h" // coop
 
 // remember the previous screen
 UINT32 guiMiniGamePreviousScreen = GAME_SCREEN;
@@ -1026,7 +1027,7 @@ UINT32 MiniGame_Handle_Tetris()
 
 									if ( pSoldier )
 									{
-										pSoldier->DoMercBattleSound( BATTLE_SOUND_COOL1 );
+										{ coop::LocalSound coopLocal; pSoldier->DoMercBattleSound( BATTLE_SOUND_COOL1 ); } // coop: local (UI)
 									}
 								}
 								break;
@@ -1110,7 +1111,7 @@ UINT32 MiniGame_Handle_Tetris()
 
 									if ( pSoldier )
 									{
-										pSoldier->DoMercBattleSound( BATTLE_SOUND_CURSE1 );
+										{ coop::LocalSound coopLocal; pSoldier->DoMercBattleSound( BATTLE_SOUND_CURSE1 ); } // coop: local (UI)
 									}
 								}
 							}
@@ -1742,7 +1743,7 @@ UINT32 MiniGame_Handle_Pong()
 
 					if ( pSoldier )
 					{
-						pSoldier->DoMercBattleSound( BATTLE_SOUND_CURSE1 );
+						{ coop::LocalSound coopLocal; pSoldier->DoMercBattleSound( BATTLE_SOUND_CURSE1 ); } // coop: local (UI)
 					}
 				}
 

@@ -39,6 +39,7 @@
 #include <vfs/Core/vfs.h>
 #include <vfs/Core/vfs_file_raii.h>
 #include <vfs/Core/File/vfs_file.h>
+#include "Coop.h" // coop
 
 #define				GAME_SETTINGS_FILE				"Ja2_Settings.ini"
 
@@ -4433,6 +4434,8 @@ BOOLEAN SetMeanwhileSceneSeen( UINT8 ubMeanwhile )
 
 BOOLEAN	CanGameBeSaved()
 {
+	if ( coop::IsClient() ) return( FALSE ); // coop: one campaign, the host's
+
 	//if the iron man mode is on
 	if( gGameOptions.fIronManMode )
 	{

@@ -1,5 +1,6 @@
 ﻿#include "laptop.h"
 #include "email.h"
+#include "Coop.h" // coop
 #include "BufferMan.h"
 #include "Utilities.h"
 #include "WCheck.h"
@@ -903,6 +904,9 @@ void AddEmailMessage(INT32 iMessageOffset, INT32 iMessageLength,STR16 pSubject, 
 	EmailPtr pEmail=pEmailList;
 	EmailPtr pTempEmail=NULL;
 	INT32 iId=0;
+
+	if ( coop::ClientSkipsHostLogicAt( "AddEmailMessage" ) ) // coop: a client's emails are the host's (strategic group)
+		return;
 
 	// run through list of messages, get id of oldest message
 	if(pEmail)
@@ -1930,6 +1934,9 @@ INT32 DisplayEmailMessage(EmailPtr pMail)
 	// reset redraw email message flag
 	fReDrawMessageFlag = FALSE;
 
+	// coop: a client's opening goes to the host (it marks the email read for everyone and runs its events once)
+	coop::EmailOpened( pMail->iId );
+
 	// we KNOW the player is going to "read" this, so mark it as so
 	pMail->fRead=TRUE;
 
@@ -2799,8 +2806,9 @@ void DeleteEmail()
 	if((iDeleteId==-1)||(!fDeleteMailFlag))
 		return;
 	}
-	// remove the message
-	RemoveEmailMessage(iDeleteId);
+	// remove the message (coop: not on a client yet; its list is the host's)
+	if ( !coop::MapActionRefused( "deleting an email" ) )
+		RemoveEmailMessage(iDeleteId);
 
 	// stop displaying message, if so
 	fDisplayMessageFlag = FALSE;
@@ -3261,6 +3269,10 @@ void UpDateMessageRecordList( void )
 
 void HandleAnySpecialEmailMessageEvents(INT32 iMessageId )
 {
+	// coop: on a client the host runs them (CMD_EMAIL_OPENED)
+	if ( coop::ClientSkipsHostLogicAt( "HandleAnySpecialEmailMessageEvents" ) )
+		return;
+
 	// handles any special message events
 #ifdef JA2UB
 	switch( iMessageId )

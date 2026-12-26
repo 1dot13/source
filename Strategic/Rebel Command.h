@@ -181,6 +181,7 @@ BOOLEAN IsWebsiteAvailable();
 BOOLEAN EnterWebsite();
 void ExitWebsite();
 void RenderWebsite();
+void StateChanged(); // coop
 void HandleWebsite();
 
 // admin actions

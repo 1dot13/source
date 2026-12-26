@@ -20,6 +20,7 @@
 	#include "Map Screen Interface Map Inventory.h"	// added by Flugente
 #include "connect.h"
 #include "BufferMan.h"
+#include "Coop.h" // coop
 
 
 #ifdef JA2EDITOR//dnl ch84 290114
@@ -635,6 +636,7 @@ INT32 AddItemToWorld( INT32 sGridNo, OBJECTTYPE *pObject, UINT8 ubLevel, UINT16 
 	gWorldItems[ iItemIndex ].soldierID										= soldierID;
 
 	gWorldItems[ iItemIndex ].object = *pObject;
+	coop::WorldItemAdded( iItemIndex ); // coop
 
 	// Add a bomb reference if needed
 	// Flugente: we can arm bombs in our inventory and then throw them out, which will cause them to be added to the world. Only way to identify those items is via a check for their bDetonatorType
@@ -694,6 +696,7 @@ void RemoveItemFromWorld( INT32 iItemIndex )
 	// remove the appropriate entry from the bomb table
 	if (gWorldItems[ iItemIndex ].fExists)
 	{
+		coop::WorldItemRemoved( iItemIndex ); // coop
 		if (gWorldItems[ iItemIndex ].usFlags & WORLD_ITEM_ARMED_BOMB)
 		{
 			RemoveBombFromWorldByItemIndex( iItemIndex );

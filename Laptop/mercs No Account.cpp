@@ -1,5 +1,6 @@
 	#include "laptop.h"
 	#include "mercs No Account.h"
+#include "Coop.h" // coop
 	#include "mercs.h"
 	#include "Utilities.h"
 	#include "WCheck.h"
@@ -126,6 +127,16 @@ void RenderMercsNoAccount()
 }
 
 
+// coop: BtnOpenAccountBoxButtonCallback's account lines (a co-op host opens the account for a client's order)
+void MercOpenAccount()
+{
+			//open an account
+			LaptopSaveInfo.gubPlayersMercAccountStatus = MERC_ACCOUNT_VALID;
+
+			//Get an account number
+			LaptopSaveInfo.guiPlayersMercAccountNumber = Random( 99999 );
+}
+
 void BtnOpenAccountBoxButtonCallback(GUI_BUTTON *btn,INT32 reason)
 {
 	if(reason & MSYS_CALLBACK_REASON_LBUTTON_DWN )
@@ -140,11 +151,16 @@ void BtnOpenAccountBoxButtonCallback(GUI_BUTTON *btn,INT32 reason)
 		{
 			btn->uiFlags &= (~BUTTON_CLICKED_ON );
 
-			//open an account
-			LaptopSaveInfo.gubPlayersMercAccountStatus = MERC_ACCOUNT_VALID;
+			// coop: a client's order goes to the host; this page goes back to the M.E.R.C. home page as "cancel" does
+			if ( coop::MercAccountRequest( 0, 0, 0 ) )
+			{
+				guiCurrentLaptopMode = LAPTOP_MODE_MERC;
+				gubArrivedFromMercSubSite = MERC_CAME_FROM_ACCOUNTS_PAGE;
+				InvalidateRegion(btn->Area.RegionTopLeftX, btn->Area.RegionTopLeftY, btn->Area.RegionBottomRightX, btn->Area.RegionBottomRightY);
+				return;
+			}
 
-			//Get an account number
-			LaptopSaveInfo.guiPlayersMercAccountNumber = Random( 99999 );
+			MercOpenAccount(); // coop: the two lines moved unchanged into MercOpenAccount (a co-op host runs a client's order with it)
 #ifdef JA2UB
 		//	gusMercVideoSpeckSpeech = SPECK_QUOTE_THANK_PLAYER_FOR_OPENING_ACCOUNT;
 #else

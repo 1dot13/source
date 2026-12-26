@@ -52,6 +52,7 @@
 #else
 #include "Meanwhile.h"
 #endif
+#include "Coop.h" // coop
 
 
 
@@ -796,6 +797,7 @@ void CheckHostileOrSayQuoteList( void )
 
 void HandleSight(SOLDIERTYPE *pSoldier, UINT8 ubSightFlags)
 {
+	if ( coop::ClientSkipsHostLogic() ) return; // coop
 	UINT32 uiLoop;
 	SOLDIERTYPE *pThem;
 	INT8			bTempNewSituation;
@@ -1630,6 +1632,7 @@ void InitOpplistForDoorOpening( void )
 
 void AllTeamsLookForAll(UINT8 ubAllowInterrupts)
 {
+	if ( coop::ClientSkipsHostLogic() ) return; // coop
 	SOLDIERTYPE *pSoldier;
 
 	if ( (gTacticalStatus.uiFlags & LOADING_SAVED_GAME) )
@@ -1742,6 +1745,7 @@ void AllTeamsLookForAll(UINT8 ubAllowInterrupts)
 
 void ManLooksForOtherTeams(SOLDIERTYPE *pSoldier)
 {
+	if ( coop::ClientSkipsHostLogic() ) return; // coop
  UINT32 uiLoop;
  SOLDIERTYPE *pOpponent;
 
@@ -2788,6 +2792,7 @@ if(SEE_MENT)
 				{
 					//SlideTo(0,pOpponent->ubID, pSoldier->ubID, SETLOCATOR);
 					//rain
+					if ( !coop::MercCamera( pSoldier, coop::CAM_SLIDE_SOLDIER, (UINT16)pOpponent->ubID, pOpponent->sGridNo, SETLOCATORFAST ) ) // coop: the seer's player's camera
 					SlideTo(pOpponent->ubID, SETLOCATORFAST);
 					//end rain
 				}
@@ -2861,6 +2866,7 @@ void DecideTrueVisibility(SOLDIERTYPE *pSoldier, UINT8 ubLocate)
 
 void OtherTeamsLookForMan(SOLDIERTYPE *pOpponent)
 {
+	if ( coop::ClientSkipsHostLogic() ) return; // coop
 	UINT32 uiLoop;
 	INT8 bOldOppList;
 	SOLDIERTYPE *pSoldier;
@@ -5531,6 +5537,7 @@ UINT8 DoorOpeningNoise( SOLDIERTYPE *pSoldier )
 
 void MakeNoise(SoldierID ubNoiseMaker, INT32 sGridNo, INT8 bLevel, UINT8 ubTerrType, UINT8 ubVolume, UINT8 ubNoiseType,  STR16 zNoiseMessage )
 {
+	if ( coop::ClientSkipsHostLogic() ) return; // coop
 	EV_S_NOISE	SNoise;
 
 	SNoise.ubNoiseMaker = ubNoiseMaker;
@@ -6716,6 +6723,7 @@ void HearNoise(SOLDIERTYPE *pSoldier, SoldierID ubNoiseMaker, INT32 sGridNo, INT
 void TellPlayerAboutNoise( SOLDIERTYPE *pSoldier, SoldierID ubNoiseMaker, INT32 sGridNo, INT8 bLevel, UINT8 ubVolume, UINT8 ubNoiseType, UINT8 ubNoiseDir, STR16 zNoiseMessage )
 {
 	UINT8 ubVolumeIndex;
+	coop::HeardNoise( pSoldier, ubNoiseMaker, sGridNo, bLevel, ubVolume, ubNoiseType, ubNoiseDir, zNoiseMessage ); // coop
 
 	// CJC: tweaked the noise categories upwards a bit because our movement noises can be louder now.
 	if (ubVolume < 4)

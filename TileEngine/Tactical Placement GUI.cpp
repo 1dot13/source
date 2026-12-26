@@ -34,6 +34,7 @@
 #include "merc entering.h"
 #include "CampaignStats.h"		// added by Flugente
 #include "Rebel Command.h"
+#include "Coop.h" // coop
 
 typedef struct MERCPLACEMENT
 {
@@ -659,13 +660,14 @@ void InitTacticalPlacementGUI()
 				pSoldier->bAssignment != ASSIGNMENT_MINIEVENT &&
 				pSoldier->bAssignment != ASSIGNMENT_REBELCOMMAND &&
 				!( pSoldier->usSoldierFlagMask2 & SOLDIER_CONCEALINSERTION ) &&
-				pSoldier->bAssignment != IN_TRANSIT )
+				pSoldier->bAssignment != IN_TRANSIT &&
+				coop::PlacesHere( pSoldier ) ) // coop: each player places its own mercs
 		{
 			++giPlacements;
 		}
 	}
 	//Allocate the array based on how many mercs there are.
-	gMercPlacement = (MERCPLACEMENT*)MemAlloc( sizeof( MERCPLACEMENT ) * giPlacements );
+	gMercPlacement = (MERCPLACEMENT*)MemAlloc( sizeof( MERCPLACEMENT ) * max( giPlacements, 1 ) ); // coop: a player can have none
 	Assert( gMercPlacement );
 	//Second pass:	Assign the mercs to their respective slots.
 	giPlacements = 0;
@@ -679,6 +681,7 @@ void InitTacticalPlacementGUI()
 				pSoldier->bAssignment != ASSIGNMENT_REBELCOMMAND &&
 				!( pSoldier->usSoldierFlagMask2 & SOLDIER_CONCEALINSERTION ) &&
 				pSoldier->bAssignment != IN_TRANSIT &&
+				coop::PlacesHere( pSoldier ) && // coop
 				!( pSoldier->flags.uiStatusFlags & ( SOLDIER_VEHICLE ) ) ) // ATE Ignore vehicles
 		{
 			// Flugente: if options allow it and we entered this sector - in combat - via helicopter, then allow us free selection of our entry point, and drop us from the helicopter
@@ -804,7 +807,8 @@ void InitTacticalPlacementGUI()
 	}
 
 	if(!is_client)
-		PlaceMercs();//hayden
+		if ( giPlacements > 0 ) // coop: a player with no merc in the battle
+			PlaceMercs();//hayden
 
 	if( gubDefaultButton == GROUP_BUTTON )
 	{
@@ -1548,6 +1552,7 @@ void TacticalPlacementHandle()
 	InputAtom InputEvent;
 
 	EnsureDoneButtonStatus();
+	coop::PlacementFrame(); // coop: the Done button's vote look, other players' pieces
 
 	RenderTacticalPlacementGUI();
 
@@ -1563,6 +1568,8 @@ void TacticalPlacementHandle()
 
 	while (DequeueEvent(&InputEvent) == TRUE)
 	{
+		if ( coop::PlacementKey( InputEvent.usEvent, InputEvent.usParam, InputEvent.usKeyState ) ) // coop: the chat
+			continue;
 		if( InputEvent.usEvent == KEY_DOWN )
 		{
 			switch( InputEvent.usParam )
@@ -1576,7 +1583,7 @@ void TacticalPlacementHandle()
 				case ENTER:
 					if( ButtonList[ iTPButtons[ DONE_BUTTON ] ]->uiFlags & BUTTON_ENABLED )
 					{
-									if(!is_client)KillTacticalPlacementGUI();
+									if(!is_client && !coop::PlacementHoldsDone())KillTacticalPlacementGUI(); // coop: a vote
 									if(is_client)send_donegui(0);
 					}
 					break;
@@ -1695,7 +1702,13 @@ void TacticalPlacementHandle()
 			gfKillTacticalGUI = FALSE;
 			send_donegui(0);
 		}
-		if(!is_client)KillTacticalPlacementGUI();
+		if(!is_client)
+		{
+			if ( coop::PlacementHoldsDone() ) // coop: a vote; the host closes when every player has voted
+				gfKillTacticalGUI = FALSE;
+			else
+				KillTacticalPlacementGUI();
+		}
 	}
 	else if( gfKillTacticalGUI == 2 )
 	{
@@ -1765,7 +1778,9 @@ void KillTacticalPlacementGUI()
 		PickUpMercPiece( i );
 	}
 
-	PrepareLoadedSector();
+	coop::PlacementClosing(); // coop: the host lifts the other players' pieces too (PrepareLoadedSector places every merc)
+	if ( !coop::ClientSkipsHostLogicAt( "PrepareLoadedSector after placement" ) ) // coop: the host's sync brings the sector
+		PrepareLoadedSector();
 	EnableScrollMessages();
 
 	#ifdef JA2BETAVERSION
@@ -1861,6 +1876,8 @@ void DoneOverheadPlacementClickCallback( GUI_BUTTON *btn, INT32 reason )
 
 void SpreadPlacementsCallback ( GUI_BUTTON *btn, INT32 reason )
 {
+	if ( giPlacements == 0 || coop::PlacementLocked() ) // coop: nothing to place, or this player's Done vote stands
+		return;
 	if( reason & MSYS_CALLBACK_REASON_LBUTTON_UP )
 	{
 		gubDefaultButton = SPREAD_BUTTON;
@@ -1875,6 +1892,8 @@ void SpreadPlacementsCallback ( GUI_BUTTON *btn, INT32 reason )
 
 void GroupPlacementsCallback( GUI_BUTTON *btn, INT32 reason )
 {
+	if ( giPlacements == 0 || coop::PlacementLocked() ) // coop: nothing to place, or this player's Done vote stands
+		return;
 	if( reason & MSYS_CALLBACK_REASON_LBUTTON_UP )
 	{
 		if( gubDefaultButton == GROUP_BUTTON )
@@ -1907,6 +1926,8 @@ void GroupPlacementsCallback( GUI_BUTTON *btn, INT32 reason )
 
 void ClearPlacementsCallback( GUI_BUTTON *btn, INT32 reason )
 {
+	if ( giPlacements == 0 || coop::PlacementLocked() ) // coop: nothing to place, or this player's Done vote stands
+		return;
 	if( reason & MSYS_CALLBACK_REASON_LBUTTON_UP )
 	{
 		ButtonList[ iTPButtons[ GROUP_BUTTON ] ]->uiFlags &= ~BUTTON_CLICKED_ON;
@@ -2021,6 +2042,8 @@ void SelectNextUnplacedUnit()
 
 void HandleTacticalPlacementClicksInOverheadMap( MOUSE_REGION *reg, INT32 reason )
 {
+	if ( giPlacements == 0 || coop::PlacementLocked() ) // coop: nothing to place, or this player's Done vote stands
+		return;
 	INT32 i;
 	INT32 sGridNo;
 	BOOLEAN fInvalidArea = FALSE;
@@ -2137,14 +2160,14 @@ void SetCursorMerc( INT8 bPlacementID )
 }
 
 
-void PutDownMercPiece( INT32 iPlacement )
+// The piece's tile search and position (was PutDownMercPiece's body; coop: the host also puts another player's merc down
+// with it). The merc's insertion code and data say where; FALSE: no room found.
+BOOLEAN PutDownSoldierPiece( SOLDIERTYPE *pSoldier )
 {
 	INT32 sGridNo;
 	INT16 sCellX, sCellY;
 	UINT8 ubDirection;
 
-	SOLDIERTYPE *pSoldier;
-	pSoldier = gMercPlacement[ iPlacement ].pSoldier;
 	switch( pSoldier->ubStrategicInsertionCode )
 	{
 		case INSERTION_CODE_NORTH:
@@ -2170,54 +2193,64 @@ void PutDownMercPiece( INT32 iPlacement )
 			break;
 	}
 
+	sGridNo = FindGridNoFromSweetSpot( pSoldier, pSoldier->sInsertionGridNo, 4, &ubDirection );
+	
+	if( TileIsOutOfBounds( sGridNo ) )
+		return FALSE;
+
+	// Flugente: initiate airdrop, place merc on roof if necessary
+	if ((gGameExternalOptions.ubSkyriderHotLZ == HOT_LZ_MAP_CENTER || gGameExternalOptions.ubSkyriderHotLZ == HOT_LZ_ANYWHERE) && pSoldier->usSoldierFlagMask & SOLDIER_AIRDROP )
+	{
+		// hideous hack
+		gfTacticalDoHeliRun = TRUE;
+		SetHelicopterDroppoint(sGridNo);
+
+		pSoldier->usStrategicInsertionData = sGridNo;
+
+		if ( FindStructure( sGridNo, STRUCTURE_NORMAL_ROOF ) != NULL && NewOKDestination( pSoldier, sGridNo, false, 1 ) )
+		{
+			pSoldier->SetSoldierHeight( (FLOAT)58 );
+		}
+	}
+
+	ConvertGridNoToCellXY( sGridNo, &sCellX, &sCellY );
+	
+	FLOAT scX = (FLOAT)sCellX;
+	FLOAT scY = (FLOAT)sCellY;//hayden
+	if (is_networked)
+	{
+		pSoldier->EVENT_SetSoldierPosition( scX, scY );
+	}
+	else
+	{
+		pSoldier->EVENT_SetSoldierPosition( (FLOAT)sCellX, (FLOAT)sCellY );
+	}
+
+	if ( GetEnemyEncounterCode() == ENEMY_AMBUSH_DEPLOYMENT_CODE )
+	{
+		ubDirection = (UINT8)GetDirectionToGridNoFromGridNo( gMapInformation.sCenterGridNo, sGridNo );
+	}
+	pSoldier->EVENT_SetSoldierDirection( ubDirection );
+	ubDirection += 100;
+	pSoldier->ubInsertionDirection = ubDirection;
+	pSoldier->bInSector = TRUE;
+//hayden
+	if(is_client)send_gui_pos(pSoldier, scX, scY);
+	if(is_client)send_gui_dir(pSoldier, ubDirection);
+	return TRUE;
+}
+
+void PutDownMercPiece( INT32 iPlacement )
+{
+	SOLDIERTYPE *pSoldier = gMercPlacement[ iPlacement ].pSoldier;
+
 	if( gMercPlacement[ iPlacement ].fPlaced )
 		PickUpMercPiece( iPlacement );
 
-	sGridNo = FindGridNoFromSweetSpot( pSoldier, pSoldier->sInsertionGridNo, 4, &ubDirection );
-	
-	if(!TileIsOutOfBounds(sGridNo))
+	if( PutDownSoldierPiece( pSoldier ) )
 	{
-		// Flugente: initiate airdrop, place merc on roof if necessary
-		if ((gGameExternalOptions.ubSkyriderHotLZ == HOT_LZ_MAP_CENTER || gGameExternalOptions.ubSkyriderHotLZ == HOT_LZ_ANYWHERE) && pSoldier->usSoldierFlagMask & SOLDIER_AIRDROP )
-		{
-			// hideous hack
-			gfTacticalDoHeliRun = TRUE;
-			SetHelicopterDroppoint(sGridNo);
-
-			pSoldier->usStrategicInsertionData = sGridNo;
-
-			if ( FindStructure( sGridNo, STRUCTURE_NORMAL_ROOF ) != NULL && NewOKDestination( pSoldier, sGridNo, false, 1 ) )
-			{
-				pSoldier->SetSoldierHeight( (FLOAT)58 );
-			}
-		}
-
-		ConvertGridNoToCellXY( sGridNo, &sCellX, &sCellY );
-		
-		FLOAT scX = (FLOAT)sCellX;
-		FLOAT scY = (FLOAT)sCellY;//hayden
-		if (is_networked)
-		{
-			pSoldier->EVENT_SetSoldierPosition( scX, scY );
-		}
-		else
-		{
-			pSoldier->EVENT_SetSoldierPosition( (FLOAT)sCellX, (FLOAT)sCellY );
-		}
-
-		if ( GetEnemyEncounterCode() == ENEMY_AMBUSH_DEPLOYMENT_CODE )
-		{
-			ubDirection = (UINT8)GetDirectionToGridNoFromGridNo( gMapInformation.sCenterGridNo, sGridNo );
-		}
-		pSoldier->EVENT_SetSoldierDirection( ubDirection );
-		ubDirection += 100;
-		pSoldier->ubInsertionDirection = ubDirection;
-
 		gMercPlacement[ iPlacement ].fPlaced = TRUE;
-		gMercPlacement[ iPlacement ].pSoldier->bInSector = TRUE;
-//hayden
-		if(is_client)send_gui_pos(pSoldier, scX, scY);
-		if(is_client)send_gui_dir(pSoldier, ubDirection);
+		coop::PlacementPiece( pSoldier, TRUE ); // coop: to the host (a client) or to every client (the host)
 	}
 }
 
@@ -2226,6 +2259,70 @@ void PickUpMercPiece( INT32 iPlacement )
 	gMercPlacement[ iPlacement ].pSoldier->RemoveSoldierFromGridNo( );
 	gMercPlacement[ iPlacement ].fPlaced = FALSE;
 	gMercPlacement[ iPlacement ].pSoldier->bInSector = FALSE;
+	coop::PlacementPiece( gMercPlacement[ iPlacement ].pSoldier, FALSE ); // coop
+}
+
+// coop: this player's placement entry of that merc, or -1.
+INT32 PlacementIndexOf( SOLDIERTYPE *pSoldier )
+{
+	for ( INT32 i = 0; i < giPlacements; i++ )
+		if ( gMercPlacement[ i ].pSoldier == pSoldier )
+			return i;
+	return -1;
+}
+
+// coop: the host's piece for this player's own merc (the host's tile search saw every merc): the entry follows it.
+void PlacementSetPlaced( INT32 iPlacement, BOOLEAN fPlaced )
+{
+	if ( iPlacement >= 0 && iPlacement < giPlacements )
+		gMercPlacement[ iPlacement ].fPlaced = fPlaced;
+	gfTacticalPlacementGUIDirty = TRUE;
+}
+
+// coop: a merc the host's own placement list does not hold (another player's, unplaced when the placement ends): its
+// insertion code made valid as InitTacticalPlacementGUI does for its own.
+void PlacementFixInsertion( SOLDIERTYPE *pSoldier )
+{
+	if( pSoldier->ubStrategicInsertionCode == INSERTION_CODE_PRIMARY_EDGEINDEX ||
+			pSoldier->ubStrategicInsertionCode == INSERTION_CODE_SECONDARY_EDGEINDEX )
+	{
+		pSoldier->ubStrategicInsertionCode = (UINT8)pSoldier->usStrategicInsertionData;
+	}
+	CheckForValidMapEdge( &pSoldier->ubStrategicInsertionCode );
+}
+
+// coop: the merc takes part in this placement (InitTacticalPlacementGUI's second pass, before the owner check).
+BOOLEAN MercTakesPartInPlacement( SOLDIERTYPE *pSoldier )
+{
+	return pSoldier->bActive && pSoldier->stats.bLife && !pSoldier->flags.fBetweenSectors &&
+		CurrentBattleSectorIs( pSoldier->sSectorX, pSoldier->sSectorY, pSoldier->bSectorZ ) &&
+		pSoldier->bAssignment != ASSIGNMENT_POW &&
+		pSoldier->bAssignment != ASSIGNMENT_MINIEVENT &&
+		pSoldier->bAssignment != ASSIGNMENT_REBELCOMMAND &&
+		!( pSoldier->usSoldierFlagMask2 & SOLDIER_CONCEALINSERTION ) &&
+		pSoldier->bAssignment != IN_TRANSIT &&
+		!( pSoldier->flags.uiStatusFlags & ( SOLDIER_VEHICLE ) );
+}
+
+// coop: every own merc placed (the Done rule).
+BOOLEAN PlacementAllPlaced()
+{
+	for ( INT32 i = 0; i < giPlacements; i++ )
+		if ( !gMercPlacement[ i ].fPlaced )
+			return FALSE;
+	return TRUE;
+}
+
+// coop: the insertion code of this player's placement entry (the side its mercs come in from; the valid area and the
+// edgepoint search read it), 0xFF for none.
+UINT8 PlacementEntryCode( INT32 iPlacement )
+{
+	return ( iPlacement >= 0 && iPlacement < giPlacements ) ? gMercPlacement[ iPlacement ].ubStrategicInsertionCode : 0xFF;
+}
+
+UINT32 PlacementDoneButton()
+{
+	return iTPButtons[ DONE_BUTTON ];
 }
 
 void FastHelpRemovedCallback()

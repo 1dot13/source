@@ -370,6 +370,7 @@ BOOLEAN SelectedGuyInBusyAnimation( );
 void GotoLowerStance( SOLDIERTYPE *pSoldier );
 void GotoHeigherStance( SOLDIERTYPE *pSoldier );
 
+UINT32 JumpOverTo( SOLDIERTYPE *pSoldier, INT32 usMapPos ); // coop
 BOOLEAN IsValidJumpLocation( SOLDIERTYPE *pSoldier, INT32 sGridNo , BOOLEAN fCheckForPath);
 
 void PopupAssignmentMenuInTactical( SOLDIERTYPE *pSoldier );

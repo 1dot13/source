@@ -27,6 +27,7 @@
 #include "finances.h"
 #include "Game Clock.h"
 #include "Animation Data.h"
+#include "Coop.h" // coop
 
 #include "SaveLoadGame.h"
 #include "GameVersion.h"
@@ -524,15 +525,13 @@ void PMCConfirmationCallback( UINT8 val )
 	fPMCContractRedraw = TRUE;
 }
 
-void PMCTeamHireCallback( GUI_BUTTON *btn, INT32 reason )
+// coop: the page's hiring with explicit values, so that the host can run a client's order
+void PMCHireWith( UINT8 ubRegulars, UINT8 ubVeterans, UINT8 ubSector )
 {
-	if ( reason & MSYS_CALLBACK_REASON_LBUTTON_UP )
-	{
-		// only proceed if we selected people
-		if ( pmcdata[0].usToHire || pmcdata[1].usToHire )
-		{
-			AddTransactionToPlayersBook( PMC_CONTRACT, 0, GetWorldTotalMin( ), (-1) * (INT32)(pmcdata[0].usToHire * GetMilitiaCostPMC( REGULAR_MILITIA ) + pmcdata[1].usToHire * GetMilitiaCostPMC( ELITE_MILITIA )) );
-		
+	const INT32 iCost = ubRegulars * GetMilitiaCostPMC( REGULAR_MILITIA ) + ubVeterans * GetMilitiaCostPMC( ELITE_MILITIA );
+
+			AddTransactionToPlayersBook( PMC_CONTRACT, 0, GetWorldTotalMin( ), (-1) * iCost );
+
 			PMCReinforcesHireEvent hiringevent;
 
 			// look for a free ID
@@ -558,14 +557,14 @@ void PMCTeamHireCallback( GUI_BUTTON *btn, INT32 reason )
 			}
 
 			hiringevent.usId = id;
-			hiringevent.usRegulars = pmcdata[0].usToHire;
-			hiringevent.usVeterans = pmcdata[1].usToHire;
-			hiringevent.usSectorToArrive = (UINT8)DropDownTemplate<DROPDOWNNR_PMC_LOCATION>::getInstance( ).GetSelectedEntryKey( );
+			hiringevent.usRegulars = ubRegulars;
+			hiringevent.usVeterans = ubVeterans;
+			hiringevent.usSectorToArrive = ubSector;
 			hiringevent.usTimeToArrive = GetWorldTotalMin() + 1440;
 
 			gPMCData.usRegularsHired += hiringevent.usRegulars;
 			gPMCData.usVeteransHired += hiringevent.usVeterans;
-			gPMCData.usTotalMoneyEarned += pmcdata[0].usToHire * GetMilitiaCostPMC( REGULAR_MILITIA ) + pmcdata[1].usToHire * GetMilitiaCostPMC( ELITE_MILITIA );
+			gPMCData.usTotalMoneyEarned += iCost;
 
 			gPMCHiringEvents.push_back( hiringevent );
 
@@ -573,12 +572,32 @@ void PMCTeamHireCallback( GUI_BUTTON *btn, INT32 reason )
 			UINT32 realarrivaltime = hiringevent.usTimeToArrive - 60 + Random(180);
 			AddStrategicEvent( EVENT_PMC_REINFORCEMENT_ARRIVAL, realarrivaltime, hiringevent.usId );
 		
-			gPMCData.usRegularsAvailable -= pmcdata[0].usToHire;
-			pmcdata[0].usToHire = 0;
+			gPMCData.usRegularsAvailable -= ubRegulars;
+			gPMCData.usVeteransAvailable -= ubVeterans;
+}
 
-			gPMCData.usVeteransAvailable -= pmcdata[1].usToHire;
-			pmcdata[1].usToHire = 0;		
-				
+// coop: the numbers changed under this side's open page (another player hired, the host's hourly update)
+void PMCPageRefresh( BOOLEAN fOrderDone )
+{
+	pmcdata[0].usToHire = fOrderDone ? 0 : min( pmcdata[0].usToHire, gPMCData.usRegularsAvailable );
+	pmcdata[1].usToHire = fOrderDone ? 0 : min( pmcdata[1].usToHire, gPMCData.usVeteransAvailable );
+	fPMCContractRedraw = TRUE;
+}
+
+void PMCTeamHireCallback( GUI_BUTTON *btn, INT32 reason )
+{
+	if ( reason & MSYS_CALLBACK_REASON_LBUTTON_UP )
+	{
+		// only proceed if we selected people
+		if ( pmcdata[0].usToHire || pmcdata[1].usToHire )
+		{
+			const UINT8 ubSector = (UINT8)DropDownTemplate<DROPDOWNNR_PMC_LOCATION>::getInstance( ).GetSelectedEntryKey( );
+			if ( coop::PMCHireRequest( pmcdata[0].usToHire, pmcdata[1].usToHire, ubSector ) ) return; // coop: an order to the host
+
+			PMCHireWith( pmcdata[0].usToHire, pmcdata[1].usToHire, ubSector );
+			pmcdata[0].usToHire = 0;
+			pmcdata[1].usToHire = 0;
+
 			CHAR16 sString[256];
 			swprintf( sString, szPMCWebSite[TEXT_PMC_CONFIRMATION], ((GetWorldTotalMin( ) + 1440) % 1440) / 60, ((GetWorldTotalMin( ) + 1440) % 1440) % 60 );
 

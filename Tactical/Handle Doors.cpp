@@ -36,6 +36,7 @@
 #include "Ja25_Tactical.h"
 #include "Ja25 Strategic Ai.h"
 #endif
+#include "Coop.h" // coop
 
 BOOLEAN gfSetPerceivedDoorState = FALSE;
 
@@ -1266,11 +1267,12 @@ BOOLEAN HandleDoorsOpenClose( SOLDIERTYPE *pSoldier, INT32 sGridNo, STRUCTURE * 
 			}
 
 			// OK, We must know what sound to play, for now use same sound for all doors...
-			PlayJA2Sample(uiSoundID, RATE_11025, SoundVolume(MIDVOLUME, sGridNo), 1, SoundDir(sGridNo));
+			{ if ( !coop::WorldSound( uiSoundID, MIDVOLUME, sGridNo, "door open" ) ) PlayJA2Sample(uiSoundID, RATE_11025, SoundVolume(MIDVOLUME, sGridNo), 1, SoundDir(sGridNo)); } // coop: every player hears it
 		}
 
 		if (((gWorldSectorX == gModSettings.ubInitialPOWSectorX && gWorldSectorY == gModSettings.ubInitialPOWSectorY) ||
-			(gWorldSectorX == gModSettings.ubTixaPrisonSectorX && gWorldSectorY == gModSettings.ubTixaPrisonSectorY)) && gbWorldSectorZ == 0)
+			(gWorldSectorX == gModSettings.ubTixaPrisonSectorX && gWorldSectorY == gModSettings.ubTixaPrisonSectorY)) && gbWorldSectorZ == 0 &&
+			!coop::ClientSkipsHostLogicAt( "DoPOWPathChecks" )) // coop: the prisoners' AI is the host's
 		{
 			DoPOWPathChecks();
 		}
@@ -1393,7 +1395,7 @@ BOOLEAN HandleDoorsOpenClose( SOLDIERTYPE *pSoldier, INT32 sGridNo, STRUCTURE * 
 			}
 
 			// OK, We must know what sound to play, for now use same sound for all doors...
-			PlayJA2Sample(uiSoundID, RATE_11025, SoundVolume(MIDVOLUME, sGridNo), 1, SoundDir(sGridNo));
+			{ if ( !coop::WorldSound( uiSoundID, MIDVOLUME, sGridNo, "door close" ) ) PlayJA2Sample(uiSoundID, RATE_11025, SoundVolume(MIDVOLUME, sGridNo), 1, SoundDir(sGridNo)); } // coop: every player hears it
 		}
 	}
 

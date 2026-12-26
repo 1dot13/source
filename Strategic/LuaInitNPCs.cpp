@@ -93,6 +93,7 @@ extern "C" {
 #include "message.h"
 #include "Town Militia.h"
 #include <language.hpp>
+#include "Coop.h" // coop
 
 extern UINT8	gubWaitingForAllMercsToExitCode;
 
@@ -2698,7 +2699,9 @@ void LuaHandleInteractiveActionResult(INT16 sSectorX, INT16 sSectorY,
 		EvalOverheadScript(_LS);
 	}
 
+	coop::InteractiveResultActor( ubId ); // coop: a screen switch in it goes to that merc's player
 	LuaFunction(_LS, "HandleInteractiveActionResult").Param<int>(sSectorX).Param<int>(sSectorY).Param<int>(bSectorZ).Param<int>(sGridNo).Param<int>(bLevel).Param<int>(ubId.i).Param<int>(usActionType).Param<int>(sLuaactionid).Param<int>(difficulty).Param<int>(skill).Call(10);
+	coop::InteractiveResultActor( NULL ); // coop
 	lua_settop(_LS(), 0);
 }
 
@@ -9269,6 +9272,7 @@ static int l_SetPendingNewScreen(lua_State* L)
 	if (lua_gettop(L))
 	{
 		UINT32 scr = lua_tointeger(L, 1);
+		if ( coop::ScreenForActingPlayer( scr ) ) return 0; // coop: a client's merc's minigame: that player's screen
 		SetPendingNewScreen(scr);
 	}
 
@@ -11432,6 +11436,7 @@ static int l_GetModderLUAFact(lua_State* L)
 
 static int l_SetModderLUAFact(lua_State* L)
 {
+	if ( coop::ClientSkipsHostLogicAt( "SetModderLUAFact" ) ) return 0; // coop: mirrored from the host
 	if (lua_gettop(L) >= 2)
 	{
 		UINT16 num = lua_tointeger(L, 1);
@@ -11568,6 +11573,7 @@ static int l_DisplayPictureTactical(lua_State* L)
 		size_t len = 0;
 		const char* str = lua_tolstring(L, 1, &len);
 		bool stretch = lua_tointeger(L, 2);
+		if ( coop::PictureForActingPlayer( str, stretch ) ) return 0; // coop: a client's merc's picture: that player's screen
 
 		if (guiCurrentScreen == GAME_SCREEN
 			&& (std::strstr(str, ".png") != NULL || std::strstr(str, ".PNG") != NULL))

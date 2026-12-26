@@ -64,6 +64,7 @@
 	#include "Campaign.h"
 	#include "Food.h"	// added by Flugente
 #include <language.hpp>
+#include "Coop.h" // coop
 
 //forward declarations of common classes to eliminate includes
 class OBJECTTYPE;
@@ -1088,7 +1089,7 @@ void UpdateSMPanel( )
 	}
 
 	// CJC Dec 4 2002: or if item pickup menu is up
-	if ( (gTacticalStatus.uiFlags & ENGAGED_IN_CONV) || gfInItemPickupMenu)
+	if ( coop::UIInConversation() || gfInItemPickupMenu) // coop: per player
 	{
 		DisableButton( iSMPanelButtons[ SM_MAP_SCREEN_BUTTON ] );
 	}
@@ -1176,8 +1177,9 @@ void RenderBackpackButtons(int bpAction)
 				RemoveButton( giSMDropPackButton );
 			if(giSMDropPackImages != -1)
 				UnloadButtonImage( giSMDropPackImages );
+			if ( !coop::ClientSkipsHostLogic() ) // coop: a client has the host's flag (state group "pack")
 			gpSMCurrentMerc->flags.DropPackFlag = FALSE;
-			if(gpSMCurrentMerc->inv[BPACKPOCKPOS].exists() == FALSE)
+			if(gpSMCurrentMerc->inv[BPACKPOCKPOS].exists() == FALSE && !coop::ClientSkipsHostLogic())
 			{
 				for(unsigned int wi = 0; wi < guiNumWorldItems; wi++)
 				{
@@ -2465,6 +2467,8 @@ void RenderSMPanel( BOOLEAN *pfDirty )
 	UINT32	cnt;
 	static CHAR16 pStr[ 200 ], pMoraleStr[ 20 ], sTemp[ 20 ];
 
+	coop::EndTurnButtonLook( iSMPanelButtons[ SM_DONE_BUTTON ] ); // coop: pressed while my end-turn vote stands
+
 	if ( gubSelectSMPanelToMerc != NOBODY )
 	{
 		// Give him the panel!
@@ -3308,6 +3312,7 @@ void SMInvClickCamoCallback( MOUSE_REGION * pRegion, INT32 iReason )
 			// We are doing this ourselve, continue
 			if ( gpSMCurrentMerc->stats.bLife >= CONSCIOUSNESS )
 			{
+				if ( coop::UIInvOp( coop::INV_OP_APPLY, gpSMCurrentMerc, 0xFF ) ) return; // coop: a client's item use is a command
 				if ( ApplyConsumable( gpSMCurrentMerc, gpItemPointer, FALSE, TRUE ) )
 				{
 
@@ -3436,6 +3441,75 @@ BOOLEAN UIHandleItemPlacement( UINT8 ubHandPos, UINT16 usOldItemIndex, UINT16 us
 
 //Jenilee
 INT32 iLastHandPos = -1;
+
+// coop (test aid): the key ring popup of the merc the panel shows, opened as its key shortcut opens it
+// (BeginKeyPanelFromKeyShortcut), and a left click on ring position ubPos (KeyRingSlotInvClickCallback, as the popup's
+// region calls it: LBUTTON_DWN): an empty cursor takes that key (BeginKeyRingItemPointer), a key on the cursor is placed
+// there. The popup is closed after (DeleteKeyRingPopup aborts if it is not up). FALSE: no merc's inventory shown, no
+// key ring, a position outside the popup's 28 regions, or the popup did not open.
+void BeginKeyPanelFromKeyShortcut( );
+BOOLEAN KeyRingClickAid( UINT8 ubPos )
+{
+	MOUSE_REGION region;
+
+	if ( gsCurInterfacePanel != SM_PANEL || gpSMCurrentMerc == NULL || gpSMCurrentMerc->pKeyRing == NULL || ubPos >= 28 )
+	{
+		return( FALSE );
+	}
+	BeginKeyPanelFromKeyShortcut( );
+	if ( !gfInKeyRingPopup )
+	{
+		return( FALSE );
+	}
+	memset( &region, 0, sizeof( region ) );
+	region.UserData[ 0 ] = ubPos;
+	KeyRingSlotInvClickCallback( &region, MSYS_CALLBACK_REASON_LBUTTON_DWN );
+	DeleteKeyRingPopup( );
+	return( TRUE );
+}
+
+// coop (test aid): the inventory panel's click on that slot of the merc it shows (SMInvClickCallback, as its
+// mouse region calls it). ubHow: 0 left click, 1 Ctrl+left click, 2 Shift+right click (down, then up), 3 a left
+// click on the merc's body (SMInvClickCamoCallback; the slot is not used). The key is held for that call only.
+// FALSE: the panel shows no merc's inventory, or a right click with the description box open (the engine ignores it).
+BOOLEAN InvPanelClickAid( UINT8 ubSlot, UINT8 ubHow )
+{
+	MOUSE_REGION region;
+
+	if ( gsCurInterfacePanel != SM_PANEL || gpSMCurrentMerc == NULL || ubSlot >= gpSMCurrentMerc->inv.size( ) )
+	{
+		return( FALSE );
+	}
+	// With the description box open, the right click up does nothing (its "if ( !InItemDescriptionBox( ) )"
+	// branch): reported as not clicked (FALSE), not as a click.
+	if ( ubHow == 2 && InItemDescriptionBox( ) )
+	{
+		return( FALSE );
+	}
+	memset( &region, 0, sizeof( region ) );
+	region.UserData[ 0 ] = ubSlot;
+	BOOLEAN fCtrl = gfKeyState[ CTRL ], fShift = gfKeyState[ SHIFT ];
+	gfKeyState[ CTRL ] = ( ubHow == 1 );
+	gfKeyState[ SHIFT ] = ( ubHow == 2 );
+	if ( ubHow == 2 )
+	{
+		SMInvClickCallback( &region, MSYS_CALLBACK_REASON_RBUTTON_DWN );
+		SMInvClickCallback( &region, MSYS_CALLBACK_REASON_RBUTTON_UP );
+	}
+	else if ( ubHow == 3 )
+		SMInvClickCamoCallback( &region, MSYS_CALLBACK_REASON_LBUTTON_DWN );
+	else
+		SMInvClickCallback( &region, MSYS_CALLBACK_REASON_LBUTTON_DWN );
+	gfKeyState[ CTRL ] = fCtrl;
+	gfKeyState[ SHIFT ] = fShift;
+	return( TRUE );
+}
+
+// coop: the slot the inventory panel's move cost counts from (the last pick-up or placement).
+void InvPanelSetLastSlot( INT32 iSlot )
+{
+	iLastHandPos = iSlot;
+}
 
 #define SLOT_NONE		0
 #define SLOT_HANDS		1
@@ -3606,6 +3680,8 @@ void SMInvClickCallback( MOUSE_REGION * pRegion, INT32 iReason )
 		return;
 	}
 
+	if ( coop::TacticalSlotRefused( gpSMCurrentMerc, (UINT8)uiHandPos, iReason ) ) return; // coop: another player's merc's items
+
 	//if we are in the shop keeper interface
 	if( guiTacticalInterfaceFlags & INTERFACE_SHOPKEEP_INTERFACE )
 	{
@@ -3654,6 +3730,7 @@ void SMInvClickCallback( MOUSE_REGION * pRegion, INT32 iReason )
 
 			if ( _KeyDown(CTRL) )
 			{
+				if ( coop::UIInvOp( coop::INV_OP_SORT, gpSMCurrentMerc, (UINT8)uiHandPos ) ) return; // coop: a client's sort is a command
 				CleanUpStack( &( gpSMCurrentMerc->inv[ uiHandPos ] ), NULL );
 				return;
 			}
@@ -3784,6 +3861,8 @@ void SMInvClickCallback( MOUSE_REGION * pRegion, INT32 iReason )
 
 			if ( fOKToGo )
 			{
+				if ( coop::UIInvPlaceBegins( gpSMCurrentMerc, (UINT8)uiHandPos ) ) return; // coop: a client's placement is a command
+
 				usOldItemIndex = gpSMCurrentMerc->inv[ uiHandPos ].usItem;
 				usNewItemIndex = gpItemPointer->usItem;
 
@@ -3795,6 +3874,7 @@ void SMInvClickCallback( MOUSE_REGION * pRegion, INT32 iReason )
 
 				if ( _KeyDown(CTRL) )
 				{
+					if ( coop::UIInvOp( coop::INV_OP_CTRL, gpSMCurrentMerc, (UINT8)uiHandPos ) ) return; // coop: a command
 					if ( gpItemPointer->exists() && gpSMCurrentMerc->inv[ uiHandPos ].exists() )
 					{
 						if ( gpItemPointer->usItem == gpSMCurrentMerc->inv[ uiHandPos ].usItem )
@@ -3906,6 +3986,7 @@ void SMInvClickCallback( MOUSE_REGION * pRegion, INT32 iReason )
 				// try to place the item in the cursor into this inventory slot
 				if ( UIHandleItemPlacement( (UINT8) uiHandPos, usOldItemIndex, usNewItemIndex, fDeductPoints ) )
 				{
+					coop::UIInvPlaced( gpSMCurrentMerc, (UINT8)uiHandPos ); // coop: a client sends the placement
 					iLastHandPos = uiHandPos;//dnl ch66 070913
 					//Jenilee: pay the price
 					//just make sure to handle that if we are putting it back in the SAME slot, the cost should be 0!!!
@@ -4027,6 +4108,7 @@ void SMInvClickCallback( MOUSE_REGION * pRegion, INT32 iReason )
 			{
 				if ( _KeyDown(SHIFT) && gpItemPointer == NULL && Item[gpSMCurrentMerc->inv[ uiHandPos ].usItem].usItemClass == IC_GUN && (gpSMCurrentMerc->inv[ uiHandPos ])[uiHandPos]->data.gun.ubGunShotsLeft > 0 && !ItemIsSingleShotRocketLauncher(gpSMCurrentMerc->inv[ uiHandPos ].usItem) && !( guiTacticalInterfaceFlags & INTERFACE_SHOPKEEP_INTERFACE ) )
 				{
+					if ( coop::UIInvOp( coop::INV_OP_UNLOAD, gpSMCurrentMerc, (UINT8)uiHandPos, (UINT8)uiHandPos ) ) return; // coop: a command (the stack index as the engine passes it)
 					EmptyWeaponMagazine( &(gpSMCurrentMerc->inv[ uiHandPos ]), &gItemPointer, uiHandPos );
 					gpItemPointer = &gItemPointer;
 					gpItemPointerSoldier = gpSMCurrentMerc;
@@ -4092,6 +4174,7 @@ BOOLEAN  ChangeZipperStatus(SOLDIERTYPE *pSoldier, BOOLEAN newStatus)
 			return FALSE;
 	}
 
+	if ( coop::ClientSkipsHostLogic() ) return TRUE; // coop: an inventory click on a client: the host closes it with the move
 	//Opening a pack?
 	if(newStatus)
 	{
@@ -4120,6 +4203,7 @@ BOOLEAN  ChangeZipperStatus(SOLDIERTYPE *pSoldier, BOOLEAN newStatus)
 // CHRISL: Function to adjust droppack packpack button status
 BOOLEAN ChangeDropPackStatus(SOLDIERTYPE *pSoldier, BOOLEAN newStatus)
 {
+	if ( coop::ClientSkipsHostLogic() ) { coop::UIInvKey( coop::INVKEY_BACKPACK, pSoldier, newStatus ); return( FALSE ); } // coop: a client's is a command (CoopInvKeys.cpp)
 	INT16	sAPCost = APBPConstants[AP_BACK_PACK];
 	INT32	iBPCost = APBPConstants[BP_BACK_PACK];
 	INT32	worldKey=1, iRange=0;
@@ -4254,6 +4338,7 @@ void MergeMessageBoxCallBack( UINT8 ubExitValue )
 	{
 		//ADB see what happens here
 		DebugBreakpoint();
+		if ( coop::UIInvOp( coop::INV_OP_MERGE, gpSMCurrentMerc, gubHandPos ) ) return; // coop: a command
 		gpSMCurrentMerc->inv[ gubHandPos ].AttachObject( gpItemPointerSoldier, gpItemPointer, FALSE );
 
 		// re-evaluate repairs
@@ -4268,7 +4353,8 @@ void MergeMessageBoxCallBack( UINT8 ubExitValue )
 	}
 	else
 	{
-		UIHandleItemPlacement( gubHandPos, gusOldItemIndex, gusNewItemIndex, gfDeductPoints );
+		if ( UIHandleItemPlacement( gubHandPos, gusOldItemIndex, gusNewItemIndex, gfDeductPoints ) )
+			coop::UIInvMergeDeclined( gpSMCurrentMerc, gubHandPos ); // coop: a client sends the placement
 	}
 }
 
@@ -4488,6 +4574,7 @@ void BtnDropPackCallback(GUI_BUTTON *btn,INT32 reason)
 	else if(reason & MSYS_CALLBACK_REASON_LBUTTON_UP )
 	{
 		btn->uiFlags &= (~BUTTON_CLICKED_ON );
+		if ( coop::KeyRefused( gpSMCurrentMerc ) ) return; // coop: another player's merc
 		//CHRISL: Added "SHIFT-LMB" option to drop packs for all members of current squad
 		if ( _KeyDown( SHIFT ) )
 		{
@@ -4495,6 +4582,7 @@ void BtnDropPackCallback(GUI_BUTTON *btn,INT32 reason)
 			for( SoldierID x = gTacticalStatus.Team[ OUR_TEAM ].bFirstID; x <= gTacticalStatus.Team[ OUR_TEAM ].bLastID; ++x )
 			{
 				SOLDIERTYPE *pSoldier = x;
+				if ( coop::KeySkipsMerc( pSoldier ) ) continue; // coop: own mercs only
 				/* Is DropPackFlag currently false and is there something in the backpack pocket?  If so, we haven't
 				dropped a pack yet and apparently want to*/
 				if(pSoldier->bAssignment == bAssignment && pSoldier->inv[BPACKPOCKPOS].exists() == true && !pSoldier->flags.DropPackFlag)
@@ -4543,14 +4631,17 @@ void BtnZipperCallback(GUI_BUTTON *btn,INT32 reason)
 	else if(reason & MSYS_CALLBACK_REASON_LBUTTON_UP )
 	{
 		btn->uiFlags &= (~BUTTON_CLICKED_ON );
+		if ( coop::KeyRefused( gpSMCurrentMerc ) ) return; // coop: another player's merc
 		//Are we in combat, do we have a backpack on and is the pack closed? Open it
 		if((gTacticalStatus.uiFlags & INCOMBAT) && gpSMCurrentMerc->inv[BPACKPOCKPOS].exists() == true && !gpSMCurrentMerc->flags.ZipperFlag)
 		{
+			if ( !coop::UIInvKey( coop::INVKEY_ZIPPER, gpSMCurrentMerc, TRUE ) ) // coop: a client's is a command
 			ChangeZipperStatus(gpSMCurrentMerc, TRUE);
 		}
 		//Is the pack open?
 		else if(gpSMCurrentMerc->flags.ZipperFlag)
 		{
+			if ( !coop::UIInvKey( coop::INVKEY_ZIPPER, gpSMCurrentMerc, FALSE ) ) // coop: a client's is a command
 			ChangeZipperStatus(gpSMCurrentMerc, FALSE);
 		}
 		//Are we not in combat?
@@ -5347,6 +5438,8 @@ void RenderTEAMPanel( BOOLEAN fDirty )
 	SOLDIERTYPE		*pSoldier;
 	static				CHAR16		pStr[ 512 ], pMoraleStr[ 20 ], sTemp[ 20 ];
 
+	coop::EndTurnButtonLook( iTEAMPanelButtons[ TEAM_DONE_BUTTON ] ); // coop: pressed while my end-turn vote stands
+
 	if ( fDirty == DIRTYLEVEL2 )
 	{
 		MarkAButtonDirty( iTEAMPanelButtons[ TEAM_DONE_BUTTON ] );
@@ -5884,7 +5977,7 @@ void UpdateTEAMPanel( )
 	DisableButton( iTEAMPanelButtons[ TEAM_MAP_SCREEN_BUTTON ] );
 #else
 
-	if ( gTacticalStatus.uiFlags & ENGAGED_IN_CONV )
+	if ( coop::UIInConversation() ) // coop: per player
 	{
 		DisableButton( iTEAMPanelButtons[ TEAM_MAP_SCREEN_BUTTON ] );
 	}
@@ -6756,6 +6849,7 @@ void TMClickSecondHandInvCallback( MOUSE_REGION * pRegion, INT32 iReason )
 	{
 		if ( ubSoldierID->flags.uiStatusFlags & ( SOLDIER_PASSENGER | SOLDIER_DRIVER ) )
 		{
+			if ( !coop::UIVehicle( ubSoldierID, coop::VEHICLE_OP_EXIT, NULL, 0 ) ) // coop: a client's exit runs on the host
 			ExitVehicle( ubSoldierID );
 		}
 		else if (UsingNewInventorySystem() && !AM_A_ROBOT(ubSoldierID))
@@ -7303,6 +7397,7 @@ void KeyRingItemPanelButtonCallback( MOUSE_REGION * pRegion, INT32 iReason )
 		sWidth = SCREEN_WIDTH;
 		sHeight = ( SCREEN_HEIGHT - ( INV_INTERFACE_START_Y ) );
 		pSoldier = gpSMCurrentMerc;
+		if ( coop::TacticalSlotRefused( pSoldier, 0xFF, iReason ) ) return; // coop: another player's merc's key ring
 	}
 
 	//if we are in the shop keeper interface
@@ -7488,6 +7583,7 @@ void KeyRingSlotInvClickCallback( MOUSE_REGION * pRegion, INT32 iReason )
 				//usOldItemIndex = gpSMCurrentMerc->inv[ uiHandPos ].usItem;
 				//usNewItemIndex = gpItemPointer->usItem;
 
+				if ( coop::UIKeyRingPlace( gpItemPopupSoldier, (UINT8)uiKeyRing ) ) return; // coop: a client's key ring placement is a command
 				if ( gpItemPopupSoldier->pKeyRing[ uiKeyRing ].ubKeyID == INVALID_KEY_NUMBER || gpItemPopupSoldier->pKeyRing[ uiKeyRing ].ubKeyID == (*gpItemPointer)[0]->data.key.ubKeyID)
 				{
 					// Try to place here
@@ -7732,6 +7828,7 @@ void SMInvMoneyButtonCallback( MOUSE_REGION * pRegion, INT32 iReason )
 		//If the current merc is to far away, dont allow anything to be done
 		if( gfSMDisableForItems )
 			return;
+		if ( coop::ShopRefuses( "Using the account's money button" ) ) return; // coop: the money stays with the host
 
 		//if the player has an item in his hand,
 		if( gpItemPointer != NULL )
@@ -7835,6 +7932,8 @@ void AbandonBoxingCallback( UINT8 ubExitValue )
 
 void GoToMapScreenFromTactical( void )
 {
+	if ( coop::TalkRefusesMapScreen() ) return; // coop: another player's talk: refused, a second press ends it
+
 	if ( gTacticalStatus.bBoxingState != NOT_BOXING )
 	{
 		// pop up dialogue asking whether the player wants to abandon the fight

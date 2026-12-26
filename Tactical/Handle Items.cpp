@@ -77,6 +77,7 @@
 #ifdef JA2UB
 #include "Ja25_Tactical.h"
 #endif
+#include "Coop.h" // coop
 
 #define					NUM_ITEMS_LISTED			8
 #define					NUM_ITEM_FLASH_SLOTS	50
@@ -121,9 +122,9 @@ INT32	AddFlashItemSlot( ITEM_POOL *pItemPool, ITEM_POOL_LOCATOR_HOOK Callback, U
 BOOLEAN RemoveFlashItemSlot( ITEM_POOL *pItemPool );
 
 // Disgusting hacks: have to keep track of these values for accesses in callbacks
-static SOLDIERTYPE *	gpTempSoldier;
-static INT32					gsTempGridNo;
-static INT8						bTempFrequency;
+SOLDIERTYPE *	gpTempSoldier; // coop: not static (CoopBox.cpp keeps it per box)
+INT32					gsTempGridNo; // coop: not static
+INT8						bTempFrequency; // coop: not static
 
 void BombMessageBoxCallBack( UINT8 ubExitValue );
 void TacticalFunctionSelectionMessageBoxCallBack( UINT8 ubExitValue );		// Flugente: callback after deciding what tactical function to use
@@ -228,7 +229,46 @@ BOOLEAN	HandleCheckForBadChangeToGetThrough( SOLDIERTYPE *pSoldier, SOLDIERTYPE 
 	return( TRUE );
 }
 
+// Where a merc stands to build on or clear sGridNo: a free neighbour (north, east, south, west, as FindAdjacentGridEx),
+// the one we stand on or else the cheapest to reach; never sGridNo itself. *pubDirection: from that spot to sGridNo.
+static INT32 FindFortificationWorkSpot( SOLDIERTYPE *pSoldier, INT32 sGridNo, UINT8 *pubDirection )
+{
+	static const UINT8 sDirs[4] = { NORTH, EAST, SOUTH, WEST };
+	INT32 sClosest = -1, sCloseGridNo = NOWHERE;
 
+	for ( UINT8 cnt = 0; cnt < 4; ++cnt )
+	{
+		INT32 sSpot = NewGridNo( sGridNo, DirectionInc( sDirs[cnt] ) );
+		if ( sSpot == sGridNo || gubWorldMovementCosts[ sSpot ][ sDirs[cnt] ][ pSoldier->pathing.bLevel ] >= TRAVELCOST_BLOCKED )
+			continue;
+
+		UINT8 ubDir = (UINT8)GetDirectionToGridNoFromGridNo( sSpot, sGridNo );
+		if ( sSpot == pSoldier->sGridNo )
+		{
+			*pubDirection = ubDir;
+			return sSpot;
+		}
+
+		if ( !NewOKDestination( pSoldier, sSpot, TRUE, pSoldier->pathing.bLevel ) )
+			continue;
+
+		INT32 sDistance = PlotPath( pSoldier, sSpot, NO_COPYROUTE, NO_PLOT, TEMPORARY, (INT16)pSoldier->usUIMovementMode, NOT_STEALTH, FORWARD, pSoldier->bActionPoints );
+		if ( sDistance <= 0 )
+			continue;
+
+		if ( ubDir != gfPlotPathEndDirection )
+			sDistance += 4;		// as FindAdjacentGridEx: prefer the spot we arrive at already facing the tile
+
+		if ( sClosest == -1 || sDistance < sClosest )
+		{
+			sClosest = sDistance;
+			sCloseGridNo = sSpot;
+			*pubDirection = ubDir;
+		}
+	}
+
+	return sCloseGridNo;
+}
 
 
 INT32 HandleItem( SOLDIERTYPE *pSoldier, INT32 sGridNo, INT8 bLevel, UINT16 usHandItem, BOOLEAN fFromUI )
@@ -266,6 +306,7 @@ INT32 HandleItem( SOLDIERTYPE *pSoldier, INT32 sGridNo, INT8 bLevel, UINT16 usHa
 		gfShiftBombPlant = TRUE;
 	else
 		gfShiftBombPlant = FALSE;
+	coop::ShiftKeySet( pSoldier, gfShiftBombPlant ); // coop: a client's order: that player's Shift; kept per merc
 
 	// Find soldier flags depend on if it's our own merc firing or a NPC
 	//if ( FindSoldier( sGridNo, &usSoldierIndex, &uiMercFlags, FIND_SOLDIER_GRIDNO )  )
@@ -280,6 +321,7 @@ INT32 HandleItem( SOLDIERTYPE *pSoldier, INT32 sGridNo, INT8 bLevel, UINT16 usHa
 
 			// ATE: Check if we are targeting an interactive tile, and adjust gridno accordingly...
 			pIntNode = GetCurInteractiveTileGridNoAndStructure( &sInteractiveGridNo, &pStructure );
+			if ( coop::HostRunsClientAttack() ) pIntNode = NULL; // coop
 
 			if ( pIntNode != NULL && pTargetSoldier == pSoldier )
 			{
@@ -381,6 +423,7 @@ INT32 HandleItem( SOLDIERTYPE *pSoldier, INT32 sGridNo, INT8 bLevel, UINT16 usHa
 
 	INT32 usMapPos;
 	GetMouseMapPos( &usMapPos );
+	coop::AttackMapPos( usMapPos ); // coop
 
 	// Flugente: interactive actions
 	if ( Item[usHandItem].ubCursor == INVALIDCURS || usHandItem == NONE )
@@ -1242,6 +1285,11 @@ INT32 HandleItem( SOLDIERTYPE *pSoldier, INT32 sGridNo, INT8 bLevel, UINT16 usHa
 			
 		sActionGridNo = FindAdjacentGridEx( pSoldier, sGridNo, &ubDirection, &sAdjustedGridNo, FALSE, FALSE );
 
+		// FindAdjacentGridEx also offers sGridNo itself when it is free (and returns it when we stand there). Work there
+		// can never finish: UpdateMultiTurnAction cancels unless sMTActionGridNo is the tile we face. Stand next to it.
+		if ( sActionGridNo == sGridNo )
+			sActionGridNo = FindFortificationWorkSpot( pSoldier, sGridNo, &ubDirection );
+
 		if ( !TileIsOutOfBounds( sActionGridNo ) )
 		{			
 			// Calculate AP costs...
@@ -1612,9 +1660,16 @@ INT32 HandleItem( SOLDIERTYPE *pSoldier, INT32 sGridNo, INT8 bLevel, UINT16 usHa
 	{
 		STRUCTURE					*pStructure;
 		LEVELNODE					*pIntTile;
+		INT32						sCoopGridNo = sGridNo; // coop
 
 		// Get structure info for in tile!
 		 pIntTile = GetCurInteractiveTileGridNoAndStructure( &sGridNo, &pStructure );
+		if ( coop::HostRunsClientAttack() ) // coop: not the host's mouse: the door the client clicked
+		{
+			pStructure = FindStructure( sCoopGridNo, STRUCTURE_ANYDOOR );
+			sGridNo = sCoopGridNo;
+			pIntTile = pStructure != NULL ? FindLevelNodeBasedOnStructure( sGridNo, pStructure ) : NULL;
+		}
 
 		// We should not have null here if we are given this flag...
 		if ( pIntTile != NULL )
@@ -1682,7 +1737,7 @@ INT32 HandleItem( SOLDIERTYPE *pSoldier, INT32 sGridNo, INT8 bLevel, UINT16 usHa
 			DeductPoints( pSoldier, sAPCost, 0 );
 			if (ItemHasXRay(usHandItem))
 			{
-				PlayJA2Sample( USE_X_RAY_MACHINE, RATE_11025, SoundVolume( HIGHVOLUME, pSoldier->sGridNo ), 1, SoundDir( pSoldier->sGridNo ) );
+				{ if ( !coop::WorldSound( USE_X_RAY_MACHINE, HIGHVOLUME, pSoldier->sGridNo, "x-ray" ) ) PlayJA2Sample( USE_X_RAY_MACHINE, RATE_11025, SoundVolume( HIGHVOLUME, pSoldier->sGridNo ), 1, SoundDir( pSoldier->sGridNo ) ); } // coop: every player hears it
 
 				ActivateXRayDevice( pSoldier );
 				return( ITEM_HANDLE_OK );
@@ -1973,6 +2028,7 @@ INT32 HandleItem( SOLDIERTYPE *pSoldier, INT32 sGridNo, INT8 bLevel, UINT16 usHa
 
 void HandleSoldierDropBomb( SOLDIERTYPE *pSoldier, INT32 sGridNo )
 {
+	coop::ShiftKeyOf( pSoldier, gfShiftBombPlant ); // coop: this merc's order's
 	// Does this have detonator that needs info?
 	if ( HasAttachmentOfClass( &(pSoldier->inv[ HANDPOS ] ), (AC_DETONATOR | AC_REMOTEDET | AC_DEFUSE) ) || ItemIsTripwire((&(pSoldier->inv[ HANDPOS ] ))->usItem) )
 	{
@@ -2046,7 +2102,7 @@ void HandleSoldierDropBomb( SOLDIERTYPE *pSoldier, INT32 sGridNo )
 					// sevenfm: take another item with same id from inventory, only REALTIME
                    HandleTakeNewBombFromInventory(pSoldier, &gTempObject);
 					// sevenfm: change cursor back to action if successfully taken new bomb
-					if ( gfShiftBombPlant && pSoldier->inv[ pSoldier->ubAttackingHand ].exists() )
+					if ( gfShiftBombPlant && pSoldier->inv[ pSoldier->ubAttackingHand ].exists() && !coop::TrapMercIsClients( pSoldier ) ) // coop: not the host's cursor for a client's merc
 						guiPendingOverrideEvent = M_CHANGE_TO_ACTION;
 				}
 
@@ -2255,7 +2311,7 @@ void HandleSoldierThrowItem( SOLDIERTYPE *pSoldier, INT32 sGridNo )
 }
 
 
-void SoldierGiveItem( SOLDIERTYPE *pSoldier, SOLDIERTYPE *pTargetSoldier, OBJECTTYPE *pObject, INT8 bInvPos )
+BOOLEAN SoldierGiveItem( SOLDIERTYPE *pSoldier, SOLDIERTYPE *pTargetSoldier, OBJECTTYPE *pObject, INT8 bInvPos )
 {
 	INT32 sActionGridNo, sAdjustedGridNo;
 	UINT8	ubDirection;
@@ -2270,7 +2326,10 @@ void SoldierGiveItem( SOLDIERTYPE *pSoldier, SOLDIERTYPE *pTargetSoldier, OBJECT
 		// SEND PENDING ACTION
 		pSoldier->aiData.ubPendingAction = MERC_GIVEITEM;
 
-		pSoldier->bPendingActionData5 = bInvPos;
+		// Give fix: SoldierGiveItemFromAnimation erases slot bInvPos after the give. Right only when the object
+		// given is that slot itself (the NPC gives: Interface Dialogue.cpp, LuaInitNPCs.cpp); the item cursor's give
+		// (HandleItemPointerClick) passes a copy of the cursor, whose source slot keeps the rest of its stack.
+		pSoldier->bPendingActionData5 = ( bInvPos != NO_SLOT && pObject == &( pSoldier->inv[ bInvPos ] ) ) ? bInvPos : NO_SLOT;
 		// Copy temp object
 		OBJECTTYPE::CopyToOrCreateAt(&pSoldier->pTempObject, pObject);
 
@@ -2298,11 +2357,11 @@ void SoldierGiveItem( SOLDIERTYPE *pSoldier, SOLDIERTYPE *pTargetSoldier, OBJECT
 		// Set target as engaged!
 		pTargetSoldier->flags.uiStatusFlags |= SOLDIER_ENGAGEDINACTION;
 
-		return;
+		return( TRUE );
 	}
 	else
 	{
-		return;
+		return( FALSE );
 	}
 }
 
@@ -2316,6 +2375,8 @@ BOOLEAN SoldierDropItem( SOLDIERTYPE * pSoldier, OBJECTTYPE * pObj )
 void SoldierPickupItem( SOLDIERTYPE *pSoldier, INT32 iItemIndex, INT32 sGridNo, INT8 bZLevel )
 {
 	INT32 sActionGridNo;
+
+	if ( coop::SoldierPickup( pSoldier, iItemIndex, sGridNo, bZLevel ) ) return; // coop: a client's order goes to the host
 
 	// Remove any previous actions
 	pSoldier->aiData.ubPendingAction		= NO_PENDING_ACTION;
@@ -2367,7 +2428,10 @@ void HandleAutoPlaceFail( SOLDIERTYPE *pSoldier, INT32 iItemIndex, INT32 sGridNo
 	if (pSoldier->bTeam == gbPlayerNum)
 	{
 		// Place it in buddy's hand!
-		if ( gpItemPointer == NULL )
+		INT8 bCoopCursor = coop::ItemToPlayerCursor( pSoldier, &(gWorldItems[ iItemIndex ].object ), TRUE ); // coop: a client's merc: its player's cursor
+		if ( bCoopCursor == 2 ) // coop
+			return; // coop
+		if ( bCoopCursor == 0 && gpItemPointer == NULL ) // coop: not on the host's cursor for a client's merc
 		{
 			InternalBeginItemPointer( pSoldier, &(gWorldItems[ iItemIndex ].object ), NO_SLOT );
 		}
@@ -2401,6 +2465,8 @@ void SoldierGetItemFromWorld( SOLDIERTYPE *pSoldier, INT32 iItemIndex, INT32 sGr
 #ifdef JA2UB
 	UINT16					usItem=0;
 #endif
+
+	if ( coop::PickupFromWorld( pSoldier, iItemIndex, sGridNo, bZLevel, pfSelectionList ) ) return; // coop: a client's menu choice goes to the host
 
 	sAPCost = GetAPsToPickupItem( pSoldier, sGridNo );
 	// OK. CHECK IF WE ARE DOING ALL IN THIS POOL....
@@ -2838,7 +2904,9 @@ void HandleSoldierPickupItem( SOLDIERTYPE *pSoldier, INT32 iItemIndex, INT32 sGr
 						if ( usNum != 0 )
 						{
 							// Freeze guy!
-							pSoldier->flags.fPauseAllAnimation = TRUE;
+							if ( !coop::GameRunsUnderMenus() ) pSoldier->flags.fPauseAllAnimation = TRUE; // coop: the merc is not frozen while the game runs on
+
+							if ( coop::PickupMenuToPlayer( pSoldier, sGridNo, bZLevel ) ) return; // coop: a client's merc: the menu is that player's
 
 							InitializeItemPickupMenu( pSoldier, sGridNo, pItemPool, 0, 0, bZLevel );
 
@@ -2846,6 +2914,7 @@ void HandleSoldierPickupItem( SOLDIERTYPE *pSoldier, INT32 iItemIndex, INT32 sGr
 						}
 						else
 						{
+							coop::PickupFoundNothing( pSoldier, sGridNo ); // coop
 							pSoldier->DoMercBattleSound( BATTLE_SOUND_NOTHING );
 						}
 					}
@@ -2855,6 +2924,7 @@ void HandleSoldierPickupItem( SOLDIERTYPE *pSoldier, INT32 iItemIndex, INT32 sGr
 	}
 	else
 	{
+		coop::PickupFoundNothing( pSoldier, sGridNo ); // coop: "the item is gone"
 		// Say NOTHING quote...
 		pSoldier->DoMercBattleSound( BATTLE_SOUND_NOTHING );
 	}
@@ -2944,12 +3014,16 @@ void RemoveItemGraphicFromWorld( INVTYPE *pItem, INT32 sGridNo, UINT8 ubLevel, L
 // INVENTORY POOL STUFF
 OBJECTTYPE* AddItemToPool( INT32 sGridNo, OBJECTTYPE *pObject, INT8 bVisible, UINT8 ubLevel, UINT16 usFlags, INT8 bRenderZHeightAboveLevel, INT16 soldierID)
 {
-	return InternalAddItemToPool( &sGridNo, pObject, bVisible, ubLevel, usFlags, bRenderZHeightAboveLevel, soldierID, NULL );
+	OBJECTTYPE *pAdded = InternalAddItemToPool( &sGridNo, pObject, bVisible, ubLevel, usFlags, bRenderZHeightAboveLevel, soldierID, NULL );
+	if ( pAdded != NULL ) ItemPickupMenuPoolChanged( sGridNo, ubLevel ); // coop: an open pickup menu there is built again
+	return pAdded;
 }
 
 OBJECTTYPE * AddItemToPoolAndGetIndex( INT32 sGridNo, OBJECTTYPE *pObject, INT8 bVisible, UINT8 ubLevel, UINT16 usFlags, INT8 bRenderZHeightAboveLevel, SoldierID soldierID, INT32 * piItemIndex )
 {
-	return( InternalAddItemToPool( &sGridNo, pObject, bVisible, ubLevel, usFlags, bRenderZHeightAboveLevel, soldierID, piItemIndex ) );
+	OBJECTTYPE *pAdded = InternalAddItemToPool( &sGridNo, pObject, bVisible, ubLevel, usFlags, bRenderZHeightAboveLevel, soldierID, piItemIndex );
+	if ( pAdded != NULL ) ItemPickupMenuPoolChanged( sGridNo, ubLevel ); // coop: an open pickup menu there is built again
+	return( pAdded );
 }
 
 OBJECTTYPE* InternalAddItemToPool( INT32 *psGridNo, OBJECTTYPE *pObject, INT8 bVisible, UINT8 ubLevel, UINT16 usFlags, INT8 bRenderZHeightAboveLevel, SoldierID soldierID, INT32 * piItemIndex )
@@ -3895,6 +3969,8 @@ BOOLEAN RemoveItemFromPool( INT32 sGridNo, INT32 iItemIndex, UINT8 ubLevel )
 
 		RemoveItemFromWorld( iItemIndex );
 
+		ItemPickupMenuPoolChanged( sGridNo, ubLevel ); // coop: an open pickup menu there is built again (it held the freed node)
+
 		return( TRUE );
 	}
 
@@ -4507,6 +4583,7 @@ INT8 GetListMouseHotSpot( INT16 sLargestLineWidth, INT8 bNumItemsListed, INT16 s
 
 void SetItemPoolLocator( ITEM_POOL *pItemPool )
 {
+	coop::ItemPoolLocator( pItemPool ); // coop: the host shows it to the clients too
 	pItemPool->bFlashColor = 59;
 
 	pItemPool->uiTimerID		= AddFlashItemSlot( pItemPool, NULL, 0 );
@@ -4515,6 +4592,7 @@ void SetItemPoolLocator( ITEM_POOL *pItemPool )
 
 void SetItemPoolLocatorWithCallback( ITEM_POOL *pItemPool, ITEM_POOL_LOCATOR_HOOK Callback )
 {
+	coop::ItemPoolLocator( pItemPool ); // coop: the host shows it to the clients too; the callback stays here
 	pItemPool->bFlashColor = 59;
 
 	pItemPool->uiTimerID		= AddFlashItemSlot( pItemPool, Callback, 0 );
@@ -4893,7 +4971,7 @@ void SoldierGiveItemFromAnimation( SOLDIERTYPE *pSoldier )
 	{
 		if ( pSoldier->ubID == gpItemPointerSoldier->ubID )
 		{
-			if ( bInvPos == gbItemPointerSrcSlot && usItemNum == gpItemPointer->usItem	)
+			if ( bInvPos != NO_SLOT && bInvPos == gbItemPointerSrcSlot && usItemNum == gpItemPointer->usItem	)	// give fix: NO_SLOT names no slot
 			{
 				// Remove!!!
 				EndItemPointer( );
@@ -5133,10 +5211,13 @@ void StartBombMessageBox( SOLDIERTYPE * pSoldier, INT32 sGridNo )
 {
 	//DBrot: More Rooms
 	UINT16 usRoom;
+	coop::ShiftKeyOf( pSoldier, gfShiftBombPlant ); // coop: this merc's order's
+	coop::TripwireLast( pSoldier, gubLastTripwire ); // coop: this player's
 
 	// sevenfm: cannot arm already armed bomb (for example, in inventory)
 	if( pSoldier->inv[HANDPOS].fFlags & OBJECT_ARMED_BOMB )
 	{
+		if ( coop::PlayerOKBox( pSoldier, TacticalStr[ ARM_MESSAGE_ALREADY_ARMED ] ) ) return; // coop: on the merc's player's screen
 		DoMessageBox( MSG_BOX_BASIC_STYLE, TacticalStr[ ARM_MESSAGE_ALREADY_ARMED ] , GAME_SCREEN, ( UINT8 )MSG_BOX_FLAG_OK, NULL, NULL );
 		return;
 	}
@@ -5168,7 +5249,7 @@ void StartBombMessageBox( SOLDIERTYPE * pSoldier, INT32 sGridNo )
 		*/
 
 		// PLay sound....
-		PlayJA2Sample( USE_STATUE_REMOTE, RATE_11025, HIGHVOLUME, 1, MIDDLEPAN );
+		{ if ( !coop::WorldSound( USE_STATUE_REMOTE, HIGHVOLUME, pSoldier->sGridNo, "statue remote" ) ) PlayJA2Sample( USE_STATUE_REMOTE, RATE_11025, HIGHVOLUME, 1, MIDDLEPAN ); } // coop: every player hears it
 
 
 		// Check what sector we are in....
@@ -5227,6 +5308,7 @@ void StartBombMessageBox( SOLDIERTYPE * pSoldier, INT32 sGridNo )
 		{
 			// sevenfm: do not allow arming bombs with only REMOTE_DET attached
 //			DoMessageBox( MSG_BOX_BASIC_SMALL_BUTTONS, TacticalStr[ CHOOSE_REMOTE_DEFUSE_FREQUENCY_STR ], GAME_SCREEN, MSG_BOX_FLAG_FOUR_NUMBERED_BUTTONS, BombMessageBoxCallBack, NULL );
+			if ( coop::PlayerOKBox( pSoldier, TacticalStr[ ARM_MESSAGE_NO_DETONATOR ] ) ) return; // coop: on the merc's player's screen
 			DoMessageBox( MSG_BOX_BASIC_STYLE, TacticalStr[ ARM_MESSAGE_NO_DETONATOR ], GAME_SCREEN, ( UINT8 )MSG_BOX_FLAG_OK, NULL, NULL );
 		}
 	}
@@ -5385,6 +5467,7 @@ void UpdateGear()
 		
 	SoldierID									bMercID, bLastTeamID;
 	SOLDIERTYPE*							pSoldier = NULL;
+	coop::GroundChanges coopGround; // coop: items changed on the ground reach the clients
 
 	bMercID = gTacticalStatus.Team[gbPlayerNum].bFirstID;
 	bLastTeamID = gTacticalStatus.Team[gbPlayerNum].bLastID;
@@ -5393,6 +5476,7 @@ void UpdateGear()
 	for ( ; bMercID <= bLastTeamID; ++bMercID )
 	{
 		pSoldier = bMercID;
+		if ( coop::KeySkipsMerc( pSoldier ) ) continue; // coop: the ordering player's own mercs
 		//if the merc is in this sector
 		if ( pSoldier->bActive && pSoldier->bInSector && (pSoldier->sSectorX == gWorldSectorX) && (pSoldier->sSectorY == gWorldSectorY) && (pSoldier->bSectorZ == gbWorldSectorZ) )
 		{
@@ -5562,9 +5646,13 @@ void BombMessageBoxCallBack( UINT8 ubExitValue )
 {
 	if (gpTempSoldier)
 	{
+		coop::ShiftKeyOf( gpTempSoldier, gfShiftBombPlant ); // coop: this merc's order's
 		// sevenfm: remember last tripwire network settings
 		if(ItemIsTripwire(gpTempSoldier->inv[HANDPOS].usItem))
+		{
 			gubLastTripwire = ubExitValue;
+			coop::TripwireChosen( gpTempSoldier, ubExitValue ); // coop: per player
+		}
 
 		if (ItemIsRemoteTrigger(gpTempSoldier->inv[HANDPOS].usItem))
 		{
@@ -5696,7 +5784,7 @@ void BombMessageBoxCallBack( UINT8 ubExitValue )
 						gpWorldLevelData[ gsTempGridNo ].uiFlags |= MAPELEMENT_PLAYER_MINE_PRESENT;
                        HandleTakeNewBombFromInventory(gpTempSoldier, &gTempObject);
 						// sevenfm: change cursor back to action if successfully taken new bomb (also change mode back to action if using tripwire roll)
-						if ( gfShiftBombPlant && gpTempSoldier->inv[ gpTempSoldier->ubAttackingHand ].exists() )
+						if ( gfShiftBombPlant && gpTempSoldier->inv[ gpTempSoldier->ubAttackingHand ].exists() && !coop::TrapMercIsClients( gpTempSoldier ) ) // coop: as above
 							guiPendingOverrideEvent = M_CHANGE_TO_ACTION;
 					}
 					else
@@ -5710,6 +5798,7 @@ void BombMessageBoxCallBack( UINT8 ubExitValue )
 // Flugente: callback after deciding what tactical function to use
 void TacticalFunctionSelectionMessageBoxCallBack( UINT8 ubExitValue )
 {
+	if ( ubExitValue >= 1 && ubExitValue <= 7 && coop::UISkill( gpTempSoldier, coop::SKILL_FUNCTION, 0, NOWHERE, ubExitValue, 0 ) ) return; // coop: a client's choice goes to the host
 	if (gpTempSoldier)
 	{
 		INT32 nextGridNoinSight = NewGridNo( gpTempSoldier->sGridNo, DirectionInc( gpTempSoldier->ubDirection ) );
@@ -6594,6 +6683,12 @@ void MineSpottedDialogueCallBack( void )
 			SetItemPoolLocator( pItemPool );
 
 		AddBlueFlag( gsBoobyTrapGridNo, gbBoobyTrapLevel );
+	} else if ( coop::TrapMercIsClients( gpBoobyTrapSoldier ) ) {
+		// coop: a client's merc: the host player's UI is not locked; the locator goes to everyone (ITEM_LOCATOR) and
+		// the box to the owner at once (DoMessageBox's hook)
+		if( !( playerMine || pItemPool->usFlags & OBJECT_KNOWN_TO_BE_TRAPPED ) )
+			SetItemPoolLocator( pItemPool );
+		DoMessageBox( MSG_BOX_BASIC_STYLE, TacticalStr[ PLACE_BLUE_FLAG_PROMPT ], GAME_SCREEN, ( UINT8 )MSG_BOX_FLAG_YESNO, MineSpottedMessageBoxCallBack, NULL );
 	} else {
 		guiPendingOverrideEvent = LU_BEGINUILOCK;
 
@@ -7169,8 +7264,10 @@ UINT8 StealItems(SOLDIERTYPE* pSoldier,SOLDIERTYPE* pOpponent, UINT8* ubIndexRet
 		return( 1);
 	}
 
+	if ( coop::StealMenuToPlayer( pSoldier, pOpponent, pItemPool ) ) return( ubCount ); // coop: a client's merc: the menu is that player's
+
 	// Freeze guy!
-	pSoldier->flags.fPauseAllAnimation = TRUE;
+	if ( !coop::GameRunsUnderMenus() ) pSoldier->flags.fPauseAllAnimation = TRUE; // coop: the merc is not frozen while the game runs on
 
 	InitializeStealItemPickupMenu( pSoldier, pOpponent, pItemPool, ubCount);
 	guiPendingOverrideEvent = G_GETTINGITEM;
@@ -7209,6 +7306,11 @@ void SoldierStealItemFromSoldier( SOLDIERTYPE *pSoldier, SOLDIERTYPE *pOpponent,
 			}
 			// Increment counter...
 			cnt++;
+			// coop: a pocket chosen with its LBE went along with the LBE: nothing left there
+			if ( fPickup && !pOpponent->inv[pTempItemPool->iItemIndex].exists() )
+			{
+				fPickup = FALSE;
+			}
 			if ( fPickup )
 			{
 				////////////////////////////////////////////////////////////////////
@@ -7218,7 +7320,9 @@ void SoldierStealItemFromSoldier( SOLDIERTYPE *pSoldier, SOLDIERTYPE *pOpponent,
 					if (pSoldier->bActionPoints >= GetBasicAPsToPickupItem( pSoldier ) )
 					{					
 						// Make copy of item
-						gTempObject = pOpponent->inv[pTempItemPool->iItemIndex];
+						// coop: moved, not copied: an LBE takes its pockets' items along (MoveItemToLBEItem); a copy left them
+						// on the victim in pockets no LBE opens (single player too)
+						pOpponent->inv[pTempItemPool->iItemIndex].MoveThisObjectTo( gTempObject, ALL_OBJECTS, pOpponent, pTempItemPool->iItemIndex );
 						if ( ItemIsCool( &gTempObject ) )
 						{
 							fShouldSayCoolQuote = TRUE;
@@ -7243,7 +7347,8 @@ void SoldierStealItemFromSoldier( SOLDIERTYPE *pSoldier, SOLDIERTYPE *pOpponent,
 				else // original code
 				{
 					// Make copy of item
-					gTempObject = pOpponent->inv[pTempItemPool->iItemIndex];
+					// coop: moved, not copied (an LBE takes its pockets' items along; see above)
+					pOpponent->inv[pTempItemPool->iItemIndex].MoveThisObjectTo( gTempObject, ALL_OBJECTS, pOpponent, pTempItemPool->iItemIndex );
 					if ( ItemIsCool( &gTempObject ) )
 					{
 						fShouldSayCoolQuote = TRUE;
@@ -7352,6 +7457,7 @@ BOOLEAN IsStructureDeconstructItem( UINT16 usItem, INT32 sGridNo, SOLDIERTYPE* p
 
 BOOLEAN BuildFortification( INT32 sGridNo, SOLDIERTYPE *pSoldier, OBJECTTYPE *pObj )
 {	
+	coop::ShiftKeyOf( pSoldier, gfShiftBombPlant ); // coop: this merc's order's
 	UINT32				fHeadType;
 	UINT16				usUseIndex;
 	INT16				sUseObjIndex = -1;
@@ -7363,8 +7469,8 @@ BOOLEAN BuildFortification( INT32 sGridNo, SOLDIERTYPE *pSoldier, OBJECTTYPE *pO
 	if ( !pSoldier || !pObj )
 		return FALSE;
 
-	// no building on roofs
-	if( gsInterfaceLevel > 0 )
+	// no building on roofs (the merc's level: the viewer's roof view is no reason to refuse)
+	if( pSoldier->pathing.bLevel > 0 )
 		return FALSE;
 
 	// needs to be a valid location
@@ -7549,8 +7655,8 @@ BOOLEAN RemoveFortification( INT32 sGridNo, SOLDIERTYPE *pSoldier, OBJECTTYPE *p
 	if ( !pSoldier || !pObj )
 		return FALSE;
 
-	// not on roofs
-	if ( gsInterfaceLevel > 0 )
+	// not on roofs (the merc's level: the viewer's roof view is no reason to refuse)
+	if ( pSoldier->pathing.bLevel > 0 )
 		return FALSE;
 
 	// needs to be a valid location
@@ -8512,6 +8618,8 @@ std::set<UINT8> GetStructureConstructDirectionIndizes( INT16 aEntry, BOOLEAN afN
 
 void AddFortificationPlanNode( INT32 sGridNo, INT8 sLevel, INT16 sFortificationStructure, UINT8 usFortificationTileLibraryIndex, BOOLEAN fAdd )
 {
+	if ( coop::UIFortPlanNode( sGridNo, sLevel, sFortificationStructure, usFortificationTileLibraryIndex, fAdd ) ) return; // coop: a client's node goes to the host
+
 	if ( !gWorldSectorX || !gWorldSectorY )
 		return;
 
@@ -8706,6 +8814,7 @@ void AddFortificationPlanNode( INT32 sGridNo, INT8 sLevel, INT16 sFortificationS
 	SaveSectorFortificationPlan( gWorldSectorX, gWorldSectorY, gbWorldSectorZ );
 
 	UpdateFortificationPossibleAmount();
+	coop::FortPlanChanged( "change" ); // coop: the host's plan goes to the clients (one shared plan)
 }
 
 GetAllForticationGridNoResult GetAllForticationGridNo()
@@ -8747,6 +8856,7 @@ void LoadSectorFortificationPlan( INT16 sSectorX, INT16 sSectorY, INT8 sSectorZ 
 {
 	if ( !sSectorX || !sSectorY )
 		return;
+	if ( coop::ClientSkipsHostLogicAt( "LoadSectorFortificationPlan" ) ) return; // coop: a client shows the host's plan (FORT_PLAN), not its own file
 
 	CHAR8	filename[MAX_PATH];
 
@@ -8781,6 +8891,33 @@ void LoadSectorFortificationPlan( INT16 sSectorX, INT16 sSectorY, INT8 sSectorZ 
 	file.close( );
 
 	gSectorFortificationMap[sector] = vec;
+	coop::FortPlanChanged( "load" ); // coop: the host's plan goes to the clients
+}
+
+// coop: the plan of a sector as numbers (5 a node: gridno, level, build, structure, tile index), for FORT_PLAN.
+void CoopGetFortificationPlan( UINT8 ubSector, std::vector<INT32> &aNodes )
+{
+	aNodes.clear();
+	std::map<UINT8, SectorFortificationVector>::const_iterator it = gSectorFortificationMap.find( ubSector );
+	if ( it == gSectorFortificationMap.end() )
+		return;
+	for ( SectorFortificationVector::const_iterator nodeit = it->second.begin(); nodeit != it->second.end(); ++nodeit )
+	{
+		aNodes.push_back( nodeit->sGridNo );
+		aNodes.push_back( nodeit->sLevel );
+		aNodes.push_back( nodeit->fBuild ? 1 : 0 );
+		aNodes.push_back( (INT32)nodeit->structurexmlindex );
+		aNodes.push_back( nodeit->usIndex );
+	}
+}
+
+// coop: a client takes the host's plan of a sector (in memory only: the client's own plan files stay as they are).
+void CoopSetFortificationPlan( UINT8 ubSector, const std::vector<INT32> &aNodes )
+{
+	SectorFortificationVector vec;
+	for ( size_t i = 0; i + 4 < aNodes.size(); i += 5 )
+		vec.push_back( FORTIFICATION_NODE( aNodes[i], (INT8)aNodes[i + 1], aNodes[i + 2] ? TRUE : FALSE, (UINT32)aNodes[i + 3], (UINT8)aNodes[i + 4] ) );
+	gSectorFortificationMap[ubSector] = vec;
 }
 
 void SaveSectorFortificationPlan( INT16 sSectorX, INT16 sSectorY, INT8 sSectorZ )
@@ -8838,6 +8975,7 @@ void UpdateFortificationPossibleAmount()
 {
 	if ( !gWorldSectorX || !gWorldSectorY )
 		return;
+	if ( coop::ClientSkipsHostLogicAt( "UpdateFortificationPossibleAmount" ) ) return; // coop: SECTORINFO is the host's
 
 	// update the sector value of how much can still be built by looping through the plan. Only works in the currently loaded sector
 	UINT8 sector = SECTOR( gWorldSectorX, gWorldSectorY );
@@ -8902,6 +9040,8 @@ void UpdateFortificationPossibleAmount()
 
 void HandleFortificationUpdate()
 {
+	if ( coop::ClientSkipsHostLogicAt( "HandleFortificationUpdate" ) ) return; // coop: the plan is built on the host (one shared plan)
+
 	if ( !gWorldSectorX || !gWorldSectorY )
 		return;
 
@@ -9776,6 +9916,46 @@ void GetEquipmentTemplates()
 	gTemplateVector = get_all_files_names_within_folder( filenamewithpath );
 }
 
+// coop: a template as a flat list (per node: slot, item, ammo item, attachment count,
+// the attachments), for the co-op host to run a player's own template (ApplyEquipmentTemplateFlat).
+static std::vector<UINT16> GearNodesToFlat( const std::vector<GEAR_NODE> &vec )
+{
+	std::vector<UINT16> flat;
+	for ( size_t i = 0; i < vec.size(); ++i )
+	{
+		flat.push_back( (UINT16)(INT16)vec[i].slot );
+		flat.push_back( vec[i].item );
+		flat.push_back( vec[i].ammoitem );
+		flat.push_back( (UINT16)vec[i].attachments.size() );
+		for ( size_t k = 0; k < vec[i].attachments.size(); ++k )
+			flat.push_back( vec[i].attachments[k] );
+	}
+	return flat;
+}
+
+static void ApplyEquipmentTemplate( SOLDIERTYPE* pSoldier, std::vector<GEAR_NODE> vec );
+
+// coop: FALSE: the list could not be read (nothing applied).
+BOOLEAN ApplyEquipmentTemplateFlat( SOLDIERTYPE* pSoldier, const UINT16 *pFlat, UINT32 uiCount )
+{
+	std::vector<GEAR_NODE> vec;
+	for ( UINT32 i = 0; i < uiCount; )
+	{
+		if ( i + 4 > uiCount || i + 4 + pFlat[ i + 3 ] > uiCount )
+			return FALSE;
+		GEAR_NODE node( (INT8)(INT16)pFlat[ i ], pFlat[ i + 1 ], pFlat[ i + 2 ] );
+		for ( UINT16 k = 0; k < pFlat[ i + 3 ]; ++k )
+			node.attachments.push_back( pFlat[ i + 4 + k ] );
+		i += 4 + pFlat[ i + 3 ];
+		if ( node.item >= MAXITEMS || node.ammoitem >= MAXITEMS )
+			return FALSE;
+		vec.push_back( node );
+	}
+	if ( pSoldier != NULL )
+		ApplyEquipmentTemplate( pSoldier, vec );
+	return TRUE;
+}
+
 void ReadEquipmentTable( SOLDIERTYPE* pSoldier, std::string name )
 {
 	// make sure the merc is actually in this sector
@@ -9801,6 +9981,22 @@ void ReadEquipmentTable( SOLDIERTYPE* pSoldier, std::string name )
 		}
 
 		std::vector<GEAR_NODE> vec = LoadEquipmentTemplate(name);
+
+		// coop: the host's code on the shared sector list (a client sends its template)
+		std::vector<UINT16> flat = GearNodesToFlat( vec );
+		if ( coop::UITemplate( pSoldier, flat.empty() ? NULL : &flat[0], (UINT32)flat.size() ) )
+			return;
+
+		ApplyEquipmentTemplate( pSoldier, vec );
+	}
+}
+
+// coop: ReadEquipmentTable's application of the loaded template, unchanged, apart so that
+// the co-op host can run it with a player's template.
+static void ApplyEquipmentTemplate( SOLDIERTYPE* pSoldier, std::vector<GEAR_NODE> vec )
+{
+	{
+		UINT16 color = FONT_MCOLOR_WHITE;
 
 		UINT16 usReloadSound = 0;
 		BOOLEAN attachmentsound = FALSE;
@@ -10389,9 +10585,9 @@ void ReadEquipmentTable( SOLDIERTYPE* pSoldier, std::string name )
 
 		// Immersion, let's play a reload sound
 		if ( usReloadSound != 0 )
-			PlayJA2Sample( usReloadSound, RATE_11025, HIGHVOLUME, 1, MIDDLEPAN );
+			{ if ( !coop::WorldSound( usReloadSound, HIGHVOLUME, pSoldier->sGridNo, "template reload" ) ) PlayJA2Sample( usReloadSound, RATE_11025, HIGHVOLUME, 1, MIDDLEPAN ); } // coop: every player hears it
 		else if ( attachmentsound )
-			PlayJA2Sample( ATTACH_TO_GUN, RATE_11025, HIGHVOLUME, 1, MIDDLEPAN );
+			{ if ( !coop::WorldSound( ATTACH_TO_GUN, HIGHVOLUME, pSoldier->sGridNo, "template attach" ) ) PlayJA2Sample( ATTACH_TO_GUN, RATE_11025, HIGHVOLUME, 1, MIDDLEPAN ); } // coop: every player hears it
 
 		// warn us if we tried to attach something we can't attach
 		if ( attachmenttowarnabout != NOTHING )
@@ -10463,5 +10659,5 @@ void TakePhoto(SOLDIERTYPE* pSoldier, INT32 sGridNo, INT8 bLevel )
 	DeductPoints( pSoldier, APBPConstants[AP_CAMERA], 0, 0 );
 
 	// Play sound
-	PlayJA2SampleFromFile( "Sounds\\camera1.wav", RATE_11025, HIGHVOLUME, 1, MIDDLEPAN );
+	{ if ( !coop::WorldSound( coop::SAMPLE_CAMERA, HIGHVOLUME, pSoldier->sGridNo, "camera" ) ) PlayJA2SampleFromFile( "Sounds\\camera1.wav", RATE_11025, HIGHVOLUME, 1, MIDDLEPAN ); } // coop: every player hears it
 }

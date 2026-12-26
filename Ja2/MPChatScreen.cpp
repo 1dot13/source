@@ -21,6 +21,7 @@
 #include "message.h"
 #include "Utilities.h"
 #include "connect.h"
+#include "Coop.h" // coop
 
 #define		CHATBOX_WIDTH							310 // 350 is the max size, the PrepareMercPopupBox will add the X_MARGIN to both sides
 #define		CHATBOX_Y_MARGIN_NOLOG					25
@@ -674,6 +675,8 @@ UINT32	MPChatScreenHandle( )
 		return( MP_CHAT_SCREEN );
 	}
 
+	coop::GameFrameUnderBox( gChatBox.uiExitScreen ); // coop: the shared game runs and draws under the chat box
+
 
 
 	UnmarkButtonsDirty( );
@@ -726,7 +729,10 @@ UINT32	MPChatScreenHandle( )
 
 	MarkButtonsDirty();
 
-	EnableDisableChatLogScrollButtonsAndRegions();
+	// The scroll buttons exist only with the chat log (DoChatBox creates them under bIncludeChatLog): without it the ids
+	// are a former box's, freed or now another button's (a map screen chat box crashed on a freed one).
+	if ( gIncludeChatLog )
+		EnableDisableChatLogScrollButtonsAndRegions();
 
 	// Render buttons
 	RenderButtons( );

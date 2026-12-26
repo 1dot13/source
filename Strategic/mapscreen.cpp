@@ -97,6 +97,7 @@
 #include "BufferMan.h"
 
 #include "connect.h" //hayden
+#include "Coop.h" // coop
 #include "InterfaceItemImages.h"
 #include <language.hpp>
 
@@ -1015,6 +1016,7 @@ void BeginSellAllCallBack( UINT8 bExitValue )
 		{
 			return;
 		}
+		if ( coop::UISectorKey( coop::INVKEY_SELL_ALL ) ) return; // coop: on the shared list (CoopInvKeys.cpp)
 		for(UINT32 wItem = 0; wItem < pInventoryPoolList.size(); wItem++)	//CHRISL: It's safer to use pInventoryPoolList.size() versus guiNumWorldItems as it avoids any possibility of a vector size error
 		{
 			if(pInventoryPoolList[wItem].object.exists() == true && (pInventoryPoolList[wItem].usFlags & WORLD_ITEM_REACHABLE))
@@ -1074,6 +1076,7 @@ void BeginDeleteAllCallBack( UINT8 bExitValue )
 		}
 	}
 #else
+		if ( coop::UISectorKey( coop::INVKEY_DELETE_ALL ) ) return; // coop: on the shared list (CoopInvKeys.cpp)
 		for(UINT32 i=0; i<pInventoryPoolList.size(); i++)
 			if(pInventoryPoolList[i].object.exists() && (pInventoryPoolList[i].usFlags & WORLD_ITEM_REACHABLE))
 				pInventoryPoolList[i].object.initialize();
@@ -5220,11 +5223,11 @@ UINT32 MapScreenHandle(void)
 #ifdef JA2UB
 			//JA25 UB
 			//Get Jerry Milo to say his opening quote, if he hasnt said it before
-			if( !HasJerryMiloSaidQuoteBefore( MILO_QUOTE__OPENING_GREETING_PART_1 ) )
+			if( !HasJerryMiloSaidQuoteBefore( MILO_QUOTE__OPENING_GREETING_PART_1 ) && !coop::ClientSkipsHostLogicAt( "Jerry's opening quote" ) ) // coop
 				JerryMiloDelayedTalk( MILO_QUOTE__OPENING_GREETING_PART_1, 1100 );
 		}
 		//Should Jerry popup a new quote now
-		else if( DidPlayerInitiallyHaveLessThen6MercsAndNowHaveExactly6AndHasntSaidFullLoadQuote() )
+		else if( DidPlayerInitiallyHaveLessThen6MercsAndNowHaveExactly6AndHasntSaidFullLoadQuote() && !coop::ClientSkipsHostLogicAt( "Jerry's six mercs quote" ) ) // coop
 		{
 			//Get Jerry Milo to say his opening quote
 			JerryMiloDelayedTalk( MILO_QUOTE__ALREADY_HAS_6_MERCS, 500 );
@@ -5450,6 +5453,7 @@ UINT32 MapScreenHandle(void)
 	HandleRebuildingOfMapScreenCharacterList( );
 
 	HandleStrategicTurn( );
+	coop::HostBackgroundTick(); // coop: the loaded sector runs on for the players in tactical
 
 	// Flugente: bandaging during retreat
 	if ( RetreatBandagingPending() )
@@ -5567,7 +5571,7 @@ UINT32 MapScreenHandle(void)
 //	CreateDestroyMovementBox( 0,0,0 );
 
 	// Deque all game events
-	DequeAllGameEvents( TRUE );
+	coop::HostDequeGameEvents(); // coop: DequeAllGameEvents( TRUE ), muted on the away host
 
 	// Handle Interface Stuff
 	SetUpInterface( );
@@ -6430,6 +6434,8 @@ void RenderMapCursorsIndexesAnims( )
 		HandleBlitOfSectorLocatorIcon( gubPBSectorX, gubPBSectorY, gubPBSectorZ, LOCATOR_COLOR_RED );
 	}
 
+	coop::RenderMapPings( ); // coop
+
 	fDrawCursors = CanDrawSectorCursor( );
 
 	// if mouse cursor is over a map sector
@@ -6735,6 +6741,8 @@ UINT32 HandleMapUI( )
 						if ( !(StrategicMap[CALCULATE_STRATEGIC_INDEX( sMapX, sMapY )].usAirType & AIRSPACE_ENEMY_ACTIVE) )
 						{
 							CHAR16 sMsgString[ 128 ], sMsgSubString[ 64 ];
+
+							if ( coop::ArrivalSectorRequest( sMapX, sMapY ) ) { CancelChangeArrivalSectorMode(); return( MAP_SCREEN ); } // coop: an order to the host
 
 							// move the landing zone over here
 							gsMercArriveSectorX = sMapX;
@@ -7750,6 +7758,7 @@ void GetMapKeyboardInput( UINT32 *puiNewEvent )
 					}
 					break;
 				case 'E':
+					if ( coop::UISectorKey( fCtrl ? coop::INVKEY_SECTOR_TO_MERC : fAlt ? coop::INVKEY_PACK_TO_SECTOR : coop::INVKEY_ITEMS_TO_SECTOR ) ) break; // coop: on the shared list (CoopInvKeys.cpp)
 					if(bSelectedInfoChar != -1)
 					{
 						SOLDIERTYPE *pSoldier = gCharactersList[ bSelectedInfoChar ].usSolID;
@@ -7954,6 +7963,7 @@ void GetMapKeyboardInput( UINT32 *puiNewEvent )
 					if ( bSelectedInfoChar != -1 && fShowInventoryFlag && !AM_A_ROBOT( gCharactersList[ bSelectedInfoChar ].usSolID ))
 					{
 						SOLDIERTYPE *pSoldier = gCharactersList[ bSelectedInfoChar ].usSolID;
+						if ( coop::UIInvKey( coop::INVKEY_SWAP_HANDS, pSoldier, 0 ) ) break; // coop: a client's key is a command
 						UINT16 usOldHandItem = pSoldier->inv[HANDPOS].usItem;
 						SwapHandItems( pSoldier );
 						
@@ -8027,6 +8037,7 @@ void GetMapKeyboardInput( UINT32 *puiNewEvent )
 					else if( fCtrl )
 					{
 						// go to LOAD screen
+						if ( coop::ClientRefusesLoad() ) break; // coop
 						gfSaveGame = FALSE;
 						RequestTriggerExitFromMapscreen( MAP_EXIT_TO_LOAD );
 					}
@@ -8426,7 +8437,7 @@ void GetMapKeyboardInput( UINT32 *puiNewEvent )
 							}
 						}
 					}
-					else
+					else if ( !coop::UISectorKey( coop::INVKEY_ALL_TO_SECTOR ) ) // coop: on the shared list (CoopInvKeys.cpp)
 					{
 						if(bSelectedInfoChar != -1)
 						{
@@ -8526,6 +8537,7 @@ void GetMapKeyboardInput( UINT32 *puiNewEvent )
 						{
 							OpenChatMsgBox();
 						}
+						coop::OpenChat(); // coop
 					}
 					break;
 
@@ -9082,11 +9094,16 @@ void PollWheelInMapView(UINT32 *puiNewEvent)
 	GetMousePos(&MousePos);
 	const auto x = MousePos.iX;
 	const auto y = MousePos.iY;
-	if (
+	// Not over the message list: it scrolls itself (above), and a panel rectangle can reach under it
+	// (hovering the messages scrolled them and the mercs).
+	const BOOLEAN fOverMessages = ( gMapMessageRegion.uiFlags & MSYS_MOUSE_IN_AREA ) || ( gMapMessageScrollBarRegion.uiFlags & MSYS_MOUSE_IN_AREA );
+	if ( fOverMessages )
+		_WheelValue = 0;	// used up by the messages: not left for the mercs once the mouse moves on
+	if ( !fOverMessages && (
 		( (UI_CHARINV.Region.x < x && x < (UI_CHARINV.Region.x + UI_CHARINV.Region.width))  && (UI_CHARINV.Region.y < y && y < (UI_CHARINV.Region.y + UI_CHARINV.Region.height)) ) ||
 		((UI_CHARPANEL.Region.x < x && x < (UI_CHARPANEL.Region.x + UI_CHARPANEL.Region.width)) && (UI_CHARPANEL.Region.y < y && y < (UI_CHARPANEL.Region.y + UI_CHARPANEL.Region.height))) ||
 		((UI_CHARLIST.Region.x < x && x < (UI_CHARLIST.Region.x + UI_CHARLIST.Region.width)) && (UI_CHARLIST.Region.y < y && y < (UI_CHARLIST.Region.y + UI_CHARLIST.Region.height)))
-		)
+		) )
 	{
 		const auto Wheelstate = _WheelValue * (gGameSettings.fOptions[TOPTION_INVERT_WHEEL] ? -1 : 1);
 		if (Wheelstate < 0)
@@ -9107,6 +9124,8 @@ void PollLeftButtonInMapView( UINT32 *puiNewEvent )
 {
 	static BOOLEAN	fLBBeenPressedInMapView = FALSE;
 	INT16 sMapX, sMapY;
+
+	if ( coop::PingMapClick( fLBBeenPressedInMapView ) ) return; // coop: Ctrl+Alt+left click is a ping
 
 
 	// if the mouse is currently over the MAP area
@@ -9929,6 +9948,7 @@ void MAPInvClickCamoCallback( MOUSE_REGION *pRegion, INT32 iReason )
 			// We are doing this ourselve, continue
 			if ( pSoldier->stats.bLife >= CONSCIOUSNESS )
 			{
+				if ( coop::UIInvOp( coop::INV_OP_APPLY, pSoldier, 0xFF ) ) return; // coop: a client's item use is a command
 				BOOLEAN bApplyConsumable = ApplyConsumable(pSoldier, gpItemPointer, FALSE, TRUE);
 				if (bApplyConsumable == TRUE)
 				{
@@ -10076,6 +10096,7 @@ void MAPInvClickCallback( MOUSE_REGION *pRegion, INT32 iReason )
 	GetSoldier( &pSoldier, gCharactersList[ bSelectedInfoChar ].usSolID );
 
 	uiHandPos = MSYS_GetRegionUserData( pRegion, 0 );
+	if ( coop::TacticalSlotRefused( pSoldier, (UINT8)uiHandPos, iReason ) ) return; // coop: another player's merc not free here now
 
 	// CHRISL: Are we in combat, wearing a backpack with the zipper closed?  Don't allow access to backpack items
 	if((UsingNewInventorySystem() == true))
@@ -10117,6 +10138,8 @@ void MAPInvClickCallback( MOUSE_REGION *pRegion, INT32 iReason )
 				return;
 			}
 
+			if ( coop::UIMapCtrlPickupRefused( pSoldier, (UINT8)uiHandPos ) ) return; // coop: refused before the take
+
 			/* CHRISL: For New Inventory system.  Are we removing an existing LBE item?  If so, we need to pull
 			all items in the relevant IC Group pockets out of the soldiers inventory and put them into the LBE items
 			inventory. But first, find out if we already have a LBE item inventory for this item and this merc.  If we 
@@ -10147,7 +10170,9 @@ void MAPInvClickCallback( MOUSE_REGION *pRegion, INT32 iReason )
 			iLastHandPos = uiHandPos;
 
 			// pick it up
+			coop::ItemPointerBegins( pSoldier, (UINT8)uiHandPos ); // coop: a client keeps the slot as it was
 			MAPBeginItemPointer( pSoldier, (UINT8)uiHandPos );
+			coop::MapItemPointerBegun( pSoldier, (UINT8)uiHandPos ); // coop
 
 			// remember which gridno the object came from
 			sObjectSourceGridNo = pSoldier->sGridNo;
@@ -10192,8 +10217,11 @@ void MAPInvClickCallback( MOUSE_REGION *pRegion, INT32 iReason )
 				return;
 			}
 
+			if ( coop::UIInvPlaceBegins( pSoldier, (UINT8)uiHandPos ) ) return; // coop: a client's placement is a command
+
 			if ( _KeyDown(CTRL) )
 			{
+				if ( coop::UIInvOp( coop::INV_OP_CTRL, pSoldier, (UINT8)uiHandPos ) ) return; // coop: a command
 				if ( pSoldier->inv[ uiHandPos ].exists() && gpItemPointer->exists() )
 				{
 					if (pSoldier->inv[ uiHandPos ].usItem == gpItemPointer->usItem)
@@ -10367,6 +10395,7 @@ void MAPInvClickCallback( MOUSE_REGION *pRegion, INT32 iReason )
 				{
 					ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, pMessageStrings[ MSG_ITEM_PASSED_TO_MERC ], ShortItemNames[ usNewItemIndex ], pSoldier->name );
 				}
+				coop::UIInvPlaced( pSoldier, (UINT8)uiHandPos ); // coop: a client sends the placement
 
 			}
 		}
@@ -10417,6 +10446,7 @@ void MAPInvClickCallback( MOUSE_REGION *pRegion, INT32 iReason )
 			{
 				if ( _KeyDown(SHIFT) && gpItemPointer == NULL && Item[pSoldier->inv[ uiHandPos ].usItem].usItemClass == IC_GUN && (pSoldier->inv[ uiHandPos ])[uiHandPos]->data.gun.ubGunShotsLeft > 0 && !ItemIsSingleShotRocketLauncher(pSoldier->inv[ uiHandPos ].usItem) )
 				{
+					if ( coop::UIInvOp( coop::INV_OP_UNLOAD, pSoldier, (UINT8)uiHandPos, (UINT8)uiHandPos ) ) return; // coop: a command (the stack index as the engine passes it)
 					EmptyWeaponMagazine( &(pSoldier->inv[ uiHandPos ]), &gItemPointer, uiHandPos );
 					InternalMAPBeginItemPointer( pSoldier );
 				}
@@ -10536,6 +10566,10 @@ void MAPBeginItemPointer( SOLDIERTYPE *pSoldier, UINT8 ubHandPos )
 			PlaceObject( pSoldier, ubHandPos, &gItemPointer );
 			DoMapMessageBox( MSG_BOX_BASIC_STYLE, pMapInventoryErrorString[ 4 ], MAP_SCREEN, MSG_BOX_FLAG_OK, NULL );
 		}
+		else if ( coop::UIMapSlotToSector( pSoldier, ubHandPos, &gItemPointer ) ) // coop: a client's item into the sector is a command
+		{
+			fTeamPanelDirty = TRUE;
+		}
 		else if( AutoPlaceObjectToWorld(pSoldier, &gItemPointer) )
 		{
 			//INVRenderINVPanelItem( pSoldier, uiHandPos, DIRTYLEVEL2);	// redraw the empty slot
@@ -10601,6 +10635,148 @@ void MAPEndItemPointer( )
 	}
 }
 
+
+// coop (test aids): the map screen panel's click on that slot of that merc (MAPInvClickCallback as its mouse
+// region calls it): ubHow 0 left click, 1 Ctrl+left click, 2 Shift+right click (down, then up), 3 a left click on the
+// body (MAPInvClickCamoCallback). The merc is selected and its inventory shown first. 0: not shown yet (the next frame),
+// 1: clicked, -1: that merc's inventory cannot be shown here.
+INT8 MapInvClickAid( SOLDIERTYPE *pSoldier, UINT8 ubSlot, UINT8 ubHow )
+{
+	if ( pSoldier == NULL || ubSlot >= pSoldier->inv.size( ) )
+		return( -1 );
+	INT32 iIndex = -1;
+	for ( INT32 i = 0; i < CODE_MAXIMUM_NUMBER_OF_PLAYER_SLOTS; i++ )
+	{
+		if ( gCharactersList[ i ].fValid && gCharactersList[ i ].usSolID == pSoldier->ubID )
+		{
+			iIndex = i;
+			break;
+		}
+	}
+	if ( iIndex < 0 )
+		return( -1 );
+	if ( bSelectedInfoChar != iIndex || !fShowInventoryFlag )
+	{
+		if ( bSelectedInfoChar != iIndex )
+			ChangeSelectedInfoChar( (INT16)iIndex, TRUE );
+		fShowInventoryFlag = TRUE;
+		fTeamPanelDirty = TRUE;
+		return( 0 );
+	}
+	if ( !MapCharacterHasAccessibleInventory( bSelectedInfoChar ) )
+		return( -1 );
+	MOUSE_REGION region;
+	memset( &region, 0, sizeof( region ) );
+	region.UserData[ 0 ] = ubSlot;
+	BOOLEAN fCtrl = gfKeyState[ CTRL ], fShift = gfKeyState[ SHIFT ];
+	gfKeyState[ CTRL ] = ( ubHow == 1 );
+	gfKeyState[ SHIFT ] = ( ubHow == 2 );
+	if ( ubHow == 2 )
+	{
+		MAPInvClickCallback( &region, MSYS_CALLBACK_REASON_RBUTTON_DWN );
+		MAPInvClickCallback( &region, MSYS_CALLBACK_REASON_RBUTTON_UP );
+	}
+	else if ( ubHow == 3 )
+		MAPInvClickCamoCallback( &region, MSYS_CALLBACK_REASON_LBUTTON_DWN );
+	else
+		MAPInvClickCallback( &region, MSYS_CALLBACK_REASON_LBUTTON_UP );
+	gfKeyState[ CTRL ] = fCtrl;
+	gfKeyState[ SHIFT ] = fShift;
+	return( 1 );
+}
+
+// coop (test aids): the stack popup of that slot (opened as the panels' right click opens it), then a click on
+// object ubObj as its region calls ItemPopupRegionCallback: ubHow 0 left click (take, or place with an item on the
+// cursor), 1 the same (place), 2 Shift+right click (unload). 1: clicked, -1: no popup.
+extern void ItemPopupRegionCallback( MOUSE_REGION * pRegion, INT32 iReason );
+extern BOOLEAN gfItemPopupRegionCallbackEndFix;
+extern UINT32 guiCurrentItemDescriptionScreen;	// Interface Items.cpp (coop test aid below)
+INT8 StackPopupAid( SOLDIERTYPE *pSoldier, UINT8 ubSlot, UINT8 ubObj, UINT8 ubHow )
+{
+	if ( pSoldier == NULL || ubSlot >= pSoldier->inv.size( ) || !pSoldier->inv[ ubSlot ].exists( ) )
+		return( -1 );
+	// As MapInvClickAid, the merc's inventory shown first; and opened only once the map inventory
+	// was drawn (INVRenderINVPanelItem sets guiCurrentItemDescriptionScreen): the popup's close tests it, and with
+	// tactical's value it rebuilt tactical's panel buttons on the map screen (assertion, ImageID -1). A player always
+	// right-clicks an item the map inventory has drawn.
+	if ( guiCurrentScreen == MAP_SCREEN && !InItemStackPopup( ) )
+	{
+		INT32 iIndex = -1;
+		for ( INT32 i = 0; i < CODE_MAXIMUM_NUMBER_OF_PLAYER_SLOTS; i++ )
+			if ( gCharactersList[ i ].fValid && gCharactersList[ i ].usSolID == pSoldier->ubID )
+			{
+				iIndex = i;
+				break;
+			}
+		if ( iIndex < 0 )
+			return( -1 );
+		if ( bSelectedInfoChar != iIndex || !fShowInventoryFlag )
+		{
+			if ( bSelectedInfoChar != iIndex )
+				ChangeSelectedInfoChar( (INT16)iIndex, TRUE );
+			fShowInventoryFlag = TRUE;
+			fTeamPanelDirty = TRUE;
+			return( 0 );
+		}
+		if ( guiCurrentItemDescriptionScreen != MAP_SCREEN )
+		{
+			fTeamPanelDirty = TRUE;
+			return( 0 );
+		}
+	}
+	if ( !InItemStackPopup( ) )
+	{
+		if ( guiCurrentScreen == MAP_SCREEN )
+			InitItemStackPopup( pSoldier, ubSlot, xResOffset, INV_REGION_Y, 261, ( SCREEN_HEIGHT - PLAYER_INFO_Y ) );
+		else
+			return( -1 );		// tactical: the panel opens it with its own coordinates (not needed by the tests)
+		if ( !InItemStackPopup( ) )
+			return( -1 );
+	}
+	MOUSE_REGION region;
+	memset( &region, 0, sizeof( region ) );
+	region.UserData[ 0 ] = ubObj;
+	region.UserData[ 1 ] = ItemSlotLimit( &pSoldier->inv[ ubSlot ], ubSlot, pSoldier );
+	region.UserData[ 2 ] = pSoldier->ubID;
+	region.UserData[ 3 ] = ubSlot;
+	gfItemPopupRegionCallbackEndFix = FALSE;
+	BOOLEAN fShift = gfKeyState[ SHIFT ];
+	gfKeyState[ SHIFT ] = ( ubHow == 2 );
+	ItemPopupRegionCallback( &region, ubHow == 2 ? MSYS_CALLBACK_REASON_RBUTTON_UP : MSYS_CALLBACK_REASON_LBUTTON_DWN );
+	gfKeyState[ SHIFT ] = fShift;
+	if ( InItemStackPopup( ) )
+		DeleteItemStackPopup( );
+	fTeamPanelDirty = TRUE;
+	return( 1 );
+}
+
+// coop (test aid): a click on object ubObj of the open sector stack list (InitSectorStackPopup's
+// regions: 0 the object, 1 the stack size, 2 the merc): ubHow 0 left click (take, or place with an item on the cursor),
+// 1 right click (the object's box), 2 Shift+right click (unload). The list is closed after a take or place (as
+// StackPopupAid; the engine closes it for a box). 1: clicked, -1: no sector stack list open.
+INT8 SectorPopupAid( UINT8 ubObj, UINT8 ubHow )
+{
+	extern OBJECTTYPE *gpItemPopupObject;
+	extern SOLDIERTYPE *gpItemPopupSoldier;
+	if ( !InSectorStackPopup( ) || gpItemPopupObject == NULL || gpItemPopupSoldier == NULL )
+		return( -1 );
+	MOUSE_REGION region;
+	memset( &region, 0, sizeof( region ) );
+	region.UserData[ 0 ] = ubObj;
+	region.UserData[ 1 ] = ItemSlotLimit( gpItemPopupObject, STACK_SIZE_LIMIT );
+	region.UserData[ 2 ] = gpItemPopupSoldier->ubID;
+	region.UserData[ 3 ] = -1;
+	gfItemPopupRegionCallbackEndFix = FALSE;
+	BOOLEAN fShift = gfKeyState[ SHIFT ];
+	gfKeyState[ SHIFT ] = ( ubHow == 2 );
+	ItemPopupRegionCallback( &region, ubHow != 0 ? MSYS_CALLBACK_REASON_RBUTTON_UP : MSYS_CALLBACK_REASON_LBUTTON_DWN );
+	gfKeyState[ SHIFT ] = fShift;
+	if ( ubHow == 0 && InSectorStackPopup( ) )
+		DeleteItemStackPopup( );
+	fTeamPanelDirty = TRUE;
+	fMapPanelDirty = TRUE;
+	return( 1 );
+}
 
 void HandleMapInventoryCursor()
 {
@@ -10813,6 +10989,7 @@ void AbortMovementPlottingMode( void )
 	SetSelectedDestChar( -1 );
 	fPlotForHelicopter = FALSE;
 	
+	if ( fPlotForMilitia && coop::MilitiaPlotAborted( ) ) fPlotForMilitia = FALSE; // coop: the host dissolves the group
 	if ( fPlotForMilitia )
 	{
 		if ( gMilitiaPath[gMilitiaGroupId].sGroupid > -1 )
@@ -10823,9 +11000,9 @@ void AbortMovementPlottingMode( void )
 		MilitiaplotFinish( );
 
 		fPlotForMilitia = FALSE;
-	}
 
-	gMilitiaPath[gMilitiaGroupId].path = NULL;
+		gMilitiaPath[gMilitiaGroupId].path = NULL;
+	}
 
 	// tell player the route was UNCHANGED
 	MapScreenMessage( FONT_MCOLOR_LTYELLOW, MSG_MAP_UI_POSITION_MIDDLE, pMapPlotStrings[ 2 ] );
@@ -11878,6 +12055,7 @@ void TeamListSleepRegionBtnCallBack( MOUSE_REGION *pRegion, INT32 iReason )
 			if ( CanChangeSleepStatusForCharSlot( (INT8) iValue + FIRSTmercTOdisplay ) )
 			{
 				pSoldier = gCharactersList[ iValue + FIRSTmercTOdisplay ].usSolID;
+				if ( coop::UISleep( pSoldier ) ) return; // coop: a client's click goes to the host (CMD_SLEEP); each player's own mercs
 
 				if( pSoldier->flags.fMercAsleep == TRUE )
 				{
@@ -13084,6 +13262,7 @@ void ResetAllSelectedCharacterModes( void )
 
 void UpdatePausedStatesDueToTimeCompression( void )
 {
+	if ( coop::ClientSkipsHostLogicAt( "UpdatePausedStatesDueToTimeCompression" ) ) return; // coop: the host's time
 	// this executes every frame, so keep it optimized for speed!
 
 	// if time is being compressed
@@ -13197,6 +13376,8 @@ BOOLEAN CheckIfClickOnLastSectorInPath( INT16 sX, INT16 sY )
 		// helicopter route confirmed
 		if ( CALCULATE_STRATEGIC_INDEX( sX, sY ) == GetLastSectorOfHelicoptersPath( ) )
 		{
+			if ( coop::HeliRouteConfirm( ) ) { EndConfirmMapMoveMode( ); return( TRUE ); } // coop: a client's route goes to the host
+
 			// WANNE: This check was added in revision 4724, to prevent the loophole for helicopter hovering forever
 			// But is seems, it also causes the bug, that skyrider is stuck in the sector forever (bugzilla #562)
 			// So hopefully, skyrider does not stuck anymore ...
@@ -13222,6 +13403,8 @@ BOOLEAN CheckIfClickOnLastSectorInPath( INT16 sX, INT16 sY )
 		// helicopter route confirmed
 		if ( gMilitiaPath[gMilitiaGroupId].sGroupid > -1 && CALCULATE_STRATEGIC_INDEX(sX, sY) == GetLastSectorOfMilitiaPath( ) )
 		{
+			if ( coop::MilitiaRouteConfirm( ) ) { EndConfirmMapMoveMode( ); return( TRUE ); } // coop: a client's route goes to the host
+
 			// rebuild waypoints
 			ppMovePath = &( gMilitiaPath[gMilitiaGroupId].path );
 
@@ -13262,6 +13445,7 @@ BOOLEAN CheckIfClickOnLastSectorInPath( INT16 sX, INT16 sY )
 		if ( CALCULATE_STRATEGIC_INDEX( sX, sY ) == GetLastSectorIdInCharactersPath( pSoldier ) )
 		{
 			// clicked on last sector, reset plotting mode
+			if ( coop::RouteConfirm() ) { EndConfirmMapMoveMode( ); return( TRUE ); } // coop: a client's route goes to the host
 
 			// if he's IN a vehicle or IS a vehicle
 			if( ( pSoldier->bAssignment == VEHICLE ) || ( pSoldier->flags.uiStatusFlags & SOLDIER_VEHICLE ) )
@@ -14125,6 +14309,7 @@ void HandlePreBattleInterfaceWithInventoryPanelUp( void )
 // this puts anyone who is on NO_ASSIGNMENT onto a free squad
 void UpdateBadAssignments( void )
 {
+	if ( coop::ClientSkipsHostLogicAt( "UpdateBadAssignments" ) ) return; // coop: squads and assignments are the host's
 	UINT32 iCounter;
 
 	for( iCounter = 0; iCounter < giMAXIMUM_NUMBER_OF_PLAYER_SLOTS; iCounter++ )
@@ -15856,6 +16041,8 @@ void CancelPathsOfAllSelectedCharacters()
 	SOLDIERTYPE *pSoldier = NULL;
 	BOOLEAN fSkyriderMsgShown = FALSE;
 
+	if ( coop::RouteCancel() ) return; // coop: a client's cancel goes to the host
+
 	// cancel destination for the clicked and ALL other valid & selected characters with a route set
 	for( bCounter = 0; bCounter < giMAXIMUM_NUMBER_OF_PLAYER_SLOTS; ++bCounter )
 	{
@@ -16123,6 +16310,7 @@ BOOLEAN RequestGiveSkyriderNewDestination( void )
 		gpHelicopterPreviousMercPath = CopyPaths( pVehicleList[ iHelicopterVehicleId ].pMercPath, gpHelicopterPreviousMercPath );
 
 		// affects Skyrider's dialogue
+		if ( !coop::ClientSkipsHostLogicAt( "FACT_SKYRIDER_USED_IN_MAPSCREEN" ) ) // coop: set with the route
 		SetFactTrue( FACT_SKYRIDER_USED_IN_MAPSCREEN );
 
 		return( TRUE );
@@ -16318,7 +16506,7 @@ void RandomAwakeSelectedMercConfirmsStrategicMove( void )
 		// select that merc so that when he speaks we're showing his portrait and not someone else
 		ChangeSelectedInfoChar( ubSelectedMercIndex[ ubChosenMerc ], FALSE );
 
-		ubSelectedMercID[ ubChosenMerc ]->DoMercBattleSound( BATTLE_SOUND_OK1 );
+		{ coop::LocalSound coopLocal; ubSelectedMercID[ ubChosenMerc ]->DoMercBattleSound( BATTLE_SOUND_OK1 ); } // coop: local (UI)
 		//TacticalCharacterDialogue( MercPtrs[ ubSelectedMercID[ ubChosenMerc ] ], ubQuoteNum );
 	}
 }
@@ -16333,6 +16521,7 @@ void DestinationPlottingCompleted( void )
 	SetSelectedDestChar( -1 );
 	giDestHighLine = -1;
 	
+	if ( fPlotForMilitia && coop::MilitiaPlotCompleted( ) ) fPlotForMilitia = FALSE; // coop: the group is the host's
 	// Flugente: add militia from the starting sector to the group
 	if ( fPlotForMilitia )
 	{
@@ -16579,6 +16768,7 @@ void WakeUpAnySleepingSelectedMercsOnFootOrDriving( void )
 
 void HandlePostAutoresolveMessages()
 {
+	if ( coop::ClientSkipsHostLogicAt( "HandlePostAutoresolveMessages" ) ) return; // coop
 	//KM: Autoresolve sets up this global sector value whenever the enemy gains control of a sector.	As soon as
 	//we leave autoresolve and enter mapscreen, then this gets called and handles ownership change for the sector.
 	//It also brings up a dialog stating to the player what happened, however, the internals of those functions
@@ -17335,6 +17525,7 @@ INT32 GetTotalContractExpenses ( void )
 #ifdef JA2UB
 void HandleWhenPlayerHasNoMercsAndNoLaptop()
 {
+	if ( coop::ClientSkipsHostLogicAt( "HandleWhenPlayerHasNoMercsAndNoLaptop" ) ) return; // coop
 	const UINT8	ubNumLoopsToDisplay=50;
 
 	if( gJa25SaveStruct.ubDisplayPlayerLostMsgBox == 0 || 
@@ -17367,6 +17558,8 @@ BOOLEAN RequestGiveMilitiaNewDestination( void )
 		return FALSE;
 	}
 
+	if ( coop::MilitiaPlotOpen( sSelMapX, sSelMapY ) ) return FALSE; // coop: the host makes the group, the drawing starts when it is here
+
 	// if there are no more static militia in this sector, but a group is, select the last group
 	BOOLEAN fGroupAlreadyExists = FALSE;
 	if ( MilitiaInSectorOfRankStationary( sSelMapX, sSelMapY, GREEN_MILITIA ) + MilitiaInSectorOfRankStationary( sSelMapX, sSelMapY, REGULAR_MILITIA ) + MilitiaInSectorOfRankStationary( sSelMapX, sSelMapY, ELITE_MILITIA ) == 0 )
@@ -17375,6 +17568,8 @@ BOOLEAN RequestGiveMilitiaNewDestination( void )
 		if ( GetLastMilitiaGroupInSector( sSelMapX, sSelMapY, groupid ) )
 		{
 			INT16 internalslot = GetMilitiaPathSlot( groupid );
+
+			if ( coop::MilitiaGroupInUse( groupid ) ) return FALSE; // coop: a client draws for it
 
 			if ( internalslot > -1 )
 			{

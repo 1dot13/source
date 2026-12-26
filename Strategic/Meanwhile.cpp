@@ -33,6 +33,7 @@
 	#include "random.h"
 
 #include "GameInitOptionsScreen.h"
+#include "Coop.h" // coop
 
 #define MAX_MEANWHILE_PROFILES	10
 
@@ -316,6 +317,7 @@ void ScheduleMeanwhileEvent( MEANWHILE_DEFINITION *pMeanwhileDef, UINT32 uiTime 
 
 	// set the meanwhile flag for this event
 	SetMeanWhileFlag( pMeanwhileDef->ubMeanwhileID );
+	coop::MeanwhileHostEvent( "scheduled", pMeanwhileDef->ubMeanwhileID, uiTime ); // coop: log only
 
 	// set the id value
 	ubCurrentMeanWhileId = pMeanwhileDef->ubMeanwhileID;
@@ -351,6 +353,7 @@ BOOLEAN BeginMeanwhile( UINT8 ubMeanwhileID )
 	memcpy( &gCurrentMeanwhileDef, &(gMeanwhileDef[ubMeanwhileID]), sizeof( MEANWHILE_DEFINITION ) );
 
 	gfMeanwhileTryingToStart = TRUE;
+	coop::MeanwhileHostEvent( "begins (waits for the box)", ubMeanwhileID, GetWorldTotalMin() ); // coop: log only
 	PauseGame();
 	// prevent anyone from messing with the pause!
 	LockPauseState( 6 );
@@ -388,12 +391,19 @@ void BringupMeanwhileBox( )
 		//DoMessageBox( MSG_BOX_BASIC_STYLE, zStr, guiCurrentScreen, ( UINT8 )MSG_BOX_FLAG_OK, BeginMeanwhileCallBack, NULL );
 		DoMessageBox( MSG_BOX_BASIC_STYLE, zStr, guiCurrentScreen, MSG_BOX_FLAG_OKSKIP, BeginMeanwhileCallBack, NULL );
 	}
+	coop::MeanwhileHostBox(); // coop: the clients learn that the host decides
 }
 
 void CheckForMeanwhileOKStart( )
 {
 	if ( gfMeanwhileTryingToStart )
 	{
+		// coop: the host's scene (a client's sync save can carry the flag); clients see it by the host's sector syncs
+		if ( coop::ClientSkipsHostLogicAt( "CheckForMeanwhileOKStart" ) )
+		{
+			return;
+		}
+
 		// Are we in prebattle interface?
 		if ( IsPreBattleInterfaceActive() )
 		{
@@ -405,7 +415,7 @@ void CheckForMeanwhileOKStart( )
 			return;
 		}
 
-		if ( !DialogueQueueIsEmptyOrSomebodyTalkingNow( ) )
+		if ( !DialogueQueueIsEmptyOrSomebodyTalkingNow( ) || coop::TalkHostHearsMore() ) // coop: a client's talk still heard here
 		{
 			return;
 		}
@@ -910,6 +920,8 @@ void DoneFadeOutMeanwhileOnceDone( )
 		gWorldSectorX = 0;
 		gWorldSectorY = 0;
 		gbWorldSectorZ = -1;
+
+		coop::MeanwhileHostReturnNoWorld(); // coop: no sector load here, so no SECTOR_LOADING: the clients get a sync
 	}
 
 	ChangeSelectedMapSector( gsOldSelectedSectorX, gsOldSelectedSectorY, (INT8) gsOldSelectedSectorZ );

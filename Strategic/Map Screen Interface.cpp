@@ -52,6 +52,7 @@
 
 #include "connect.h"
 #include "BufferMan.h"
+#include "Coop.h" // coop
 
 //forward declarations of common classes to eliminate includes
 class OBJECTTYPE;
@@ -6740,6 +6741,7 @@ void HandleRebuildingOfMapScreenCharacterList( void )
 
 void RequestToggleTimeCompression( void )
 {
+	if ( coop::TimeRequest( coop::TIME_REQ_TOGGLE ) ) return; // coop: a wish in the time vote
 	if( !IsTimeBeingCompressed( ) )
 	{
 		StartTimeCompression();
@@ -6753,6 +6755,7 @@ void RequestToggleTimeCompression( void )
 
 void RequestIncreaseInTimeCompression( void )
 {
+	if ( coop::TimeRequest( coop::TIME_REQ_MORE ) ) return; // coop: a wish in the time vote
 	if ( IsTimeBeingCompressed( ) )
 	{
 		IncreaseGameTimeCompressionRate();
@@ -6772,6 +6775,7 @@ void RequestIncreaseInTimeCompression( void )
 
 void RequestDecreaseInTimeCompression( void )
 {
+	if ( coop::TimeRequest( coop::TIME_REQ_LESS ) ) return; // coop: a wish in the time vote
 	if ( IsTimeBeingCompressed( ) )
 	{
 		DecreaseGameTimeCompressionRate();

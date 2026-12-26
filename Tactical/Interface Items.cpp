@@ -66,6 +66,9 @@
 	#include "random.h"					// added by Flugente
 	#include "Explosion Control.h"		// added by Flugente
 	#include "Sound Control.h"
+	#include "Coop.h" // coop
+	#include <algorithm> // coop
+#include "LaptopSave.h" // coop (test aid MoneyAccountAid)
 
 #include <language.hpp>
 
@@ -222,6 +225,12 @@ extern	UINT32			guiMapInvSecondHandBlockout;
 BOOLEAN				gfStealing = FALSE;
 SOLDIERTYPE			*gpOpponent = NULL;
 
+// coop: the pickup menu while the game runs on under it
+static BOOLEAN				gfPickupMenuPaused = FALSE;		// this menu's open paused the clock and the timers
+static BOOLEAN				gfPickupMenuRebuilding = FALSE;	// closed and opened again for a changed pool: not a cancel
+static std::vector<INT32>	gPickupMenuRows;				// the listed world items, in the menu's order
+static UINT8				gubPickupMenuLevel = 0;			// the pool's map level
+
 MOUSE_REGION				gInvDesc;
 
 OBJECTTYPE		*gpItemPointer = NULL;
@@ -327,6 +336,29 @@ extern BOOLEAN DoesCurrentDealerRefuseToTradeItem( UINT16 usItem );
 // delayed grenade explosion
 BOOLEAN TransformationMenuPopup_DelayedGrenadeExplosion_TestValid(OBJECTTYPE* pObj);
 void TransformationMenuPopup_DelayedGrenadeExplosion();
+
+// coop: the host runs a client's transformation menu option with the menu's own functions, the
+// description box globals set to that client's item and the client's screen (ItemDescHeadlessRun). Headless: no
+// description box, menu or render of the host is touched.
+static BOOLEAN	gfItemDescHeadless = FALSE;
+static UINT32	guiItemDescHeadlessScreen = 0;
+static UINT32 ItemDescScreen( )
+{
+	return( gfItemDescHeadless ? guiItemDescHeadlessScreen : guiCurrentScreen );
+}
+static void TransformPopupHide( )
+{
+	if ( !gfItemDescHeadless && gItemDescTransformPopup != NULL && gfItemDescTransformPopupInitialized == TRUE )
+		gItemDescTransformPopup->hide();
+}
+static void ItemDescBoxDeleteAfterTransform( )
+{
+	if ( gfItemDescHeadless )
+		return;
+	gfSkipDestroyTransformPopup = TRUE;
+	DeleteItemDescriptionBox();
+	gfSkipDestroyTransformPopup = FALSE;
+}
 
 // HEADROCK HAM 5: The maximum number of attachment asterisks shown for an item.
 UINT32 guiAttachmentAsterisks;
@@ -623,6 +655,13 @@ void popupCallbackItem(INT16 itemId){
 
 	// if this is a stack, try to find the least damaged object
 		
+	if( bestStack->ubNumberOfObjects == 1 && coop::UIQuickAttach( bestStack, 0xFF, gubPopupStatusIndex, (INT32)guiPopupItemPos ) )
+	{
+		// coop: the host's code on the shared list (a client's command, the host's own run)
+		gItemDescAttachmentPopups[giActiveAttachmentPopup]->hide();
+		giActiveAttachmentPopup = -1;
+		return;
+	}
 	if( bestStack->ubNumberOfObjects > 1 ){
 
 		UINT8 numObjectsToPlace = 1;
@@ -642,6 +681,13 @@ void popupCallbackItem(INT16 itemId){
 				i++;p++;
 			}
 
+			if ( coop::UIQuickAttach( bestStack, (UINT8)leastDamagedIndex, gubPopupStatusIndex, (INT32)guiPopupItemPos ) )
+			{
+				// coop: as above
+				gItemDescAttachmentPopups[giActiveAttachmentPopup]->hide();
+				giActiveAttachmentPopup = -1;
+				return;
+			}
 			static OBJECTTYPE pObjTmp;
 			pObjTmp.initialize();
 
@@ -1825,7 +1871,9 @@ INT16 pocketTypeInSlot(SOLDIERTYPE *pSoldier, INT16 sPocket){
 static POPUP * sPocketPopup = NULL;
 static BOOL sPocketPopupInitialized = FALSE;
 
-void popupCallbackAmmo(UINT16 item, UINT16 pocket, SOLDIERTYPE* pSoldier ){
+// coop: popupCallbackAmmo's work, apart so that the co-op host can run it for a player (the
+// popup's hide stays in the callback).
+void PocketAmmoFromCrate(UINT16 item, UINT16 pocket, SOLDIERTYPE* pSoldier ){
 
 	if(!(gTacticalStatus.uiFlags & INCOMBAT))
 	{
@@ -1864,7 +1912,6 @@ void popupCallbackAmmo(UINT16 item, UINT16 pocket, SOLDIERTYPE* pSoldier ){
 		} 
 
 		if(!pObj) {
-			sPocketPopup->hide();
 			return;
 		}
 
@@ -1935,20 +1982,25 @@ void popupCallbackAmmo(UINT16 item, UINT16 pocket, SOLDIERTYPE* pSoldier ){
 		if((*pObj)[0]->data.ubShotsLeft < 1)
 			pObj->RemoveObjectsFromStack(1);
 
-		sPocketPopup->hide();
 		return;
 	}
 	else
 	{
 		ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, pMapInventoryErrorString[6] );
 
-		sPocketPopup->hide();
 		return;
 	}
 
 }
 
-void popupCallbackPlaceLeastDamagedFromStack(OBJECTTYPE * pObj, UINT16 pocket, SOLDIERTYPE* pSoldier ){
+void popupCallbackAmmo(UINT16 item, UINT16 pocket, SOLDIERTYPE* pSoldier ){
+	if ( !coop::UIPocketAmmo( item, pocket, pSoldier ) ) // coop: the host's code on the shared list
+		PocketAmmoFromCrate( item, pocket, pSoldier );
+	sPocketPopup->hide();
+}
+
+// coop: popupCallbackPlaceLeastDamagedFromStack's work, apart (as PocketAmmoFromCrate).
+void PocketPlaceFromStack(OBJECTTYPE * pObj, UINT16 pocket, SOLDIERTYPE* pSoldier ){
 
 	// can't be sure enough that it will fit
 	if ( CanItemFitInPosition(pSoldier, pObj, pocket, false) && !pSoldier->inv[pocket].exists() ) {
@@ -1997,10 +2049,41 @@ void popupCallbackPlaceLeastDamagedFromStack(OBJECTTYPE * pObj, UINT16 pocket, S
 				
 	}
 
-	sPocketPopup->hide();
 }
 
 // THE_BOB: quick equip popups
+void popupCallbackPlaceLeastDamagedFromStack(OBJECTTYPE * pObj, UINT16 pocket, SOLDIERTYPE* pSoldier ){
+	if ( !coop::UIPocketFill( pObj, pocket, pSoldier ) ) // coop: the host's code on the shared list
+		PocketPlaceFromStack( pObj, pocket, pSoldier );
+	sPocketPopup->hide();
+}
+
+// coop (test aid): the pocket popup of that empty pocket (as MAPInvClickCallback opens it), then
+// its option: fAmmo FALSE the first stash entry of usItem into the pocket (popupCallbackPlaceLeastDamagedFromStack),
+// TRUE magazines usItem from a stash crate (popupCallbackAmmo). FALSE: no popup or no such entry.
+BOOLEAN PocketPopupAid( SOLDIERTYPE *pSoldier, INT16 sPocket, UINT16 usItem, BOOLEAN fAmmo )
+{
+	if ( pSoldier == NULL || sPocket < 0 || sPocket >= (INT16)pSoldier->inv.size( ) || pSoldier->inv[ sPocket ].exists( ) )
+		return( FALSE );
+	POPUP *pBefore = sPocketPopup;		// createPopupForPocket deletes the old one and makes a new one (never set it NULL here)
+	PocketPopupDefault( pSoldier, sPocket );
+	if ( sPocketPopup == NULL || sPocketPopup == pBefore )
+		return( FALSE );
+	if ( fAmmo )
+	{
+		popupCallbackAmmo( usItem, (UINT16)sPocket, pSoldier );
+		return( TRUE );
+	}
+	for ( UINT32 i = 0; i < pInventoryPoolList.size( ); i++ )
+		if ( pInventoryPoolList[ i ].object.exists( ) && pInventoryPoolList[ i ].object.usItem == usItem )
+		{
+			popupCallbackPlaceLeastDamagedFromStack( &pInventoryPoolList[ i ].object, (UINT16)sPocket, pSoldier );
+			return( TRUE );
+		}
+	sPocketPopup->hide( );
+	return( FALSE );
+}
+
 extern	BOOLEAN CanPlayerUseSectorInventory( SOLDIERTYPE *pSelectedSoldier );
 
 extern  void RenderTeamRegionBackground();
@@ -6065,6 +6148,12 @@ void ItemDescAmmoCallback(GUI_BUTTON *btn,INT32 reason)
 
 		if( guiCurrentItemDescriptionScreen == MAP_SCREEN )
 		{
+			// coop: a client's unload or reload is a command (the box closes on the next frame, CoopItemCmds.cpp)
+			if ( coop::UIInvOp( gpItemPointer != NULL ? coop::INV_OP_RELOAD : coop::INV_OP_UNLOAD, gpItemDescSoldier, ItemDescObjectSlot( ), (UINT8)ubStatusIndex, -1, 0, 1 ) )
+			{
+				btn->uiFlags &= (~BUTTON_CLICKED_ON );
+				return;
+			}
 			//if ( gpItemPointer == NULL && EmptyWeaponMagazine( gpItemDescObject, &gItemPointer, ubStatusIndex ) )
 			EmptyWeaponMagazine( gpItemDescObject, &gTempObject, ubStatusIndex );
 			if(gpItemPointer == NULL)
@@ -6137,6 +6226,13 @@ void ItemDescAmmoCallback(GUI_BUTTON *btn,INT32 reason)
 		}
 		else
 		{
+			// coop: a client's unload or reload is a command; the box closes as below
+			if ( coop::UIInvOp( gpItemPointer != NULL ? coop::INV_OP_RELOAD : coop::INV_OP_UNLOAD, gpItemDescSoldier, ItemDescObjectSlot( ), (UINT8)ubStatusIndex, -1, 0, 1 ) )
+			{
+				fItemDescDelete = TRUE;
+				btn->uiFlags &= (~BUTTON_CLICKED_ON );
+				return;
+			}
 			// Set pointer to item
 			EmptyWeaponMagazine( gpItemDescObject, &gTempObject, ubStatusIndex );
 			if(gpItemPointer == NULL)
@@ -6201,6 +6297,159 @@ void ItemDescAmmoCallback(GUI_BUTTON *btn,INT32 reason)
 }
 
 
+// coop: the slot of the described soldier that holds the described object (0xFF: none, e.g. an item in the
+// world or an attachment's own box).
+UINT8 ItemDescObjectSlot( )
+{
+	if ( gpItemDescSoldier == NULL || gpItemDescObject == NULL || gfItemDescObjectIsAttachment )
+		return( 0xFF );
+	for ( UINT32 i = 0; i < gpItemDescSoldier->inv.size( ) && i < 0xFF; i++ )
+	{
+		if ( &gpItemDescSoldier->inv[ i ] == gpItemDescObject )
+			return( (UINT8)i );
+	}
+	return( 0xFF );
+}
+
+// coop (test aids): open the description box of that slot (as the panel's right click does), and press its
+// parts as their callbacks are called: an attachment position (iPos; ItemDescAttachmentsCallback, button up), the
+// ammo button (ItemDescAmmoCallback, down then up). The position of an attachment item in the box: its index.
+BOOLEAN ItemDescAidOpen( SOLDIERTYPE *pSoldier, UINT8 ubSlot )
+{
+	if ( pSoldier == NULL || ubSlot >= pSoldier->inv.size( ) || !pSoldier->inv[ ubSlot ].exists( ) || InItemDescriptionBox( ) )
+		return( FALSE );
+	return( InitItemDescriptionBox( pSoldier, ubSlot, ITEMDESC_START_X, ITEMDESC_START_Y, 0 ) );
+}
+
+BOOLEAN ItemDescAidAttachClick( INT32 iPos )
+{
+	MOUSE_REGION region;
+	if ( !InItemDescriptionBox( ) || gpItemDescObject == NULL )
+		return( FALSE );
+	memset( &region, 0, sizeof( region ) );
+	region.UserData[ 0 ] = (UINT32)iPos;
+	region.UserData[ 1 ] = gubItemDescStatusIndex;
+	ItemDescAttachmentsCallback( &region, MSYS_CALLBACK_REASON_LBUTTON_UP );
+	return( TRUE );
+}
+
+BOOLEAN ItemDescAidAmmoClick( )
+{
+	if ( !InItemDescriptionBox( ) || gpItemDescObject == NULL || giItemDescAmmoButton < 0 || ButtonList[ giItemDescAmmoButton ] == NULL )
+		return( FALSE );
+	GUI_BUTTON *btn = ButtonList[ giItemDescAmmoButton ];
+	ItemDescAmmoCallback( btn, MSYS_CALLBACK_REASON_LBUTTON_DWN );
+	ItemDescAmmoCallback( btn, MSYS_CALLBACK_REASON_LBUTTON_UP );
+	return( TRUE );
+}
+
+INT32 ItemDescAidAttachmentIndex( UINT16 usItem )
+{
+	if ( !InItemDescriptionBox( ) || gpItemDescObject == NULL || !gpItemDescObject->exists( ) )
+		return( -1 );
+	UINT32 uiCount = (UINT32)(*gpItemDescObject)[ gubItemDescStatusIndex ]->attachments.size( );
+	for ( UINT32 i = 0; i < uiCount; i++ )
+	{
+		OBJECTTYPE *pAttachment = (*gpItemDescObject)[ gubItemDescStatusIndex ]->GetAttachmentAtIndex( (UINT8)i );
+		if ( pAttachment != NULL && pAttachment->exists( ) && pAttachment->usItem == usItem )
+			return( (INT32)i );
+	}
+	return( -1 );
+}
+
+// coop (test aid): the box's quick attachment list (the map screen with the stash shown): the
+// option of item usItem in the list of the first empty attachment position that offers it, as a click on that
+// position (ItemDescAttachmentsCallback sets these three) and then on the option (popupCallbackItem). FALSE: no such
+// option, or no such item in the stash (popupCallbackItem expects one: its option is greyed out otherwise).
+BOOLEAN ItemDescAidQuickAttach( UINT16 usItem )
+{
+	if ( !InItemDescriptionBox( ) || gpItemDescObject == NULL || !gpItemDescObject->exists( ) || gfItemDescObjectIsAttachment )
+		return( FALSE );
+	BOOLEAN fInStash = FALSE;
+	for ( UINT32 i = 0; i < pInventoryPoolList.size( ) && !fInStash; i++ )
+		fInStash = pInventoryPoolList[ i ].object.exists( ) && pInventoryPoolList[ i ].object.usItem == usItem;
+	if ( !fInStash )
+		return( FALSE );
+	for ( size_t i = 0; i < gPopupAttachmentInfos.size( ); i++ )
+	{
+		PopupAttachmentInfo *pInfo = gPopupAttachmentInfos[ i ];
+		if ( pInfo == NULL || pInfo->usAttachment != (INT16)usItem || pInfo->slotCount < 0 || pInfo->slotCount >= MAX_ATTACHMENTS ||
+			gItemDescAttachmentPopups[ pInfo->slotCount ] == NULL )
+			continue;
+		OBJECTTYPE *pAttachment = (*gpItemDescObject)[ gubItemDescStatusIndex ]->GetAttachmentAtIndex( (UINT8)pInfo->slotCount );
+		if ( pAttachment != NULL && pAttachment->exists( ) )
+			continue;
+		giActiveAttachmentPopup = pInfo->slotCount;
+		gubPopupStatusIndex = gubItemDescStatusIndex;
+		guiPopupItemPos = (UINT32)pInfo->slotCount;
+		popupCallbackItem( (INT16)usItem );
+		return( TRUE );
+	}
+	return( FALSE );
+}
+
+// coop (test aid): the open box's attachment of that item opened in its own box, as the
+// attachment's right click does (ItemDescAttachmentsCallback).
+BOOLEAN ItemDescAidOpenAttachment( UINT16 usItem )
+{
+	INT32 iIndex = gfItemDescObjectIsAttachment ? -1 : ItemDescAidAttachmentIndex( usItem );
+	if ( iIndex < 0 )
+		return( FALSE );
+	OBJECTTYPE *pAttachment = (*gpItemDescObject)[ gubItemDescStatusIndex ]->GetAttachmentAtIndex( (UINT8)iIndex );
+	SOLDIERTYPE *pSoldier = gpItemDescSoldier;
+	OBJECTTYPE *pTemp = gpItemDescObject;
+	DeleteItemDescriptionBox( );
+	gpItemDescPrevObject = pTemp;
+	gpItemDescOrigAttachmentObject = pAttachment;
+	gfItemDescObjectIsAttachment = TRUE;
+	return( InternalInitItemDescriptionBox( pAttachment, gsInvDescX, gsInvDescY, 0, pSoldier ) );
+}
+
+void ItemDescAidClose( )
+{
+	if ( InItemDescriptionBox( ) )
+		DeleteItemDescriptionBox( );
+}
+
+// coop (test aid): the description box's money split of that slot, as its buttons and done button do: the
+// amounts set, RemoveMoney, the box closed.
+BOOLEAN MoneySplitAid( SOLDIERTYPE *pSoldier, UINT8 ubSlot, UINT32 uiAmount )
+{
+	if ( InItemDescriptionBox( ) || !ItemDescAidOpen( pSoldier, ubSlot ) )
+		return( FALSE );
+	if ( gpItemDescObject->usItem != MONEY || uiAmount == 0 || uiAmount > gRemoveMoney.uiTotalAmount )
+	{
+		DeleteItemDescriptionBox( );
+		return( FALSE );
+	}
+	gRemoveMoney.uiMoneyRemoving = uiAmount;
+	gRemoveMoney.uiMoneyRemaining = gRemoveMoney.uiTotalAmount - uiAmount;
+	RemoveMoney( );
+	DeleteItemDescriptionBox( );
+	return( TRUE );
+}
+
+// coop (test aid, Part A2): money from the account onto the empty cursor, as the panel's money button opens its box
+// (Interface Panels.cpp: gfAddingMoneyToMercFromPlayersAccount, CreateMoney( balance, &gItemPointer ), the box on it).
+BOOLEAN MoneyAccountAid( SOLDIERTYPE *pSoldier, UINT32 uiAmount )
+{
+	if ( InItemDescriptionBox( ) || gpItemPointer != NULL || pSoldier == NULL || uiAmount == 0 || LaptopSaveInfo.iCurrentBalance <= 0 ||
+		uiAmount > (UINT32)LaptopSaveInfo.iCurrentBalance )
+		return( FALSE );
+	gfAddingMoneyToMercFromPlayersAccount = TRUE;
+	CreateMoney( LaptopSaveInfo.iCurrentBalance, &gItemPointer );
+	if ( !InternalInitItemDescriptionBox( &gItemPointer, ITEMDESC_START_X, ITEMDESC_START_Y, 0, pSoldier ) )
+	{
+		gfAddingMoneyToMercFromPlayersAccount = FALSE;
+		return( FALSE );
+	}
+	gRemoveMoney.uiMoneyRemoving = uiAmount;
+	gRemoveMoney.uiMoneyRemaining = gRemoveMoney.uiTotalAmount - uiAmount;
+	RemoveMoney( );
+	DeleteItemDescriptionBox( );
+	return( TRUE );
+}
+
 //CHRISL: We need to know which item in the stack we're working with.
 void DoAttachment( UINT8 subObject, INT32 iItemPos )
 {
@@ -6254,6 +6503,9 @@ void PermanantAttachmentMessageBoxCallBack( UINT8 ubExitValue )
 {
 	if ( ubExitValue == MSG_BOX_RETURN_YES )
 	{
+		if ( coop::UIInvOp( coop::INV_OP_ATTACH, gpItemDescSoldier, ItemDescObjectSlot( ), gbMessageBoxSubObject, iItemPosition ) ) // coop: a command (the map screen too); the box stays open
+			;
+		else
 		DoAttachment(gbMessageBoxSubObject, iItemPosition);
 	}
 	gbMessageBoxSubObject = 0;
@@ -6322,6 +6574,8 @@ void ItemDescAttachmentsCallback( MOUSE_REGION * pRegion, INT32 iReason )
 					return;
 				}
 
+				if ( coop::UIInvOp( coop::INV_OP_ATTACH, gpItemDescSoldier, ItemDescObjectSlot( ), (UINT8)ubStatusIndex, (INT32)uiItemPos ) ) // coop: a command (the map screen too); the box stays open
+					return;
 				DoAttachment((UINT8)ubStatusIndex, uiItemPos);
 
 				if(gpItemPointer->exists()){
@@ -6366,6 +6620,9 @@ void ItemDescAttachmentsCallback( MOUSE_REGION * pRegion, INT32 iReason )
 			// shadooow: removed checking extra cost for picking up the item
 			if ( pAttachment->exists() && EnoughPoints( gpItemDescSoldier, ( AttachmentAPCost( pAttachment->usItem, gpItemDescObject, gpItemPointerSoldier )), 0, TRUE ) )
 			{
+				if ( coop::UIInvOp( coop::INV_OP_DETACH, gpItemDescSoldier, ItemDescObjectSlot( ), (UINT8)ubStatusIndex, (INT32)uiItemPos, pAttachment->usItem,
+					( guiCurrentItemDescriptionScreen == MAP_SCREEN && _KeyDown( CTRL ) ) ? 1 : 0 ) ) // coop (the box stays open; flag 1: the map screen's Ctrl, into the sector)
+					return;
 				// Flugente: if we are trying to remove the detonators of an armed bomb, auto-fail: it explodes
 				if ( gpItemPointerSoldier && ( (Item[gpItemDescObject->usItem].usItemClass & (IC_BOMB)) && ( ( (*gpItemDescObject)[ubStatusIndex]->data.misc.bDetonatorType == BOMB_TIMED ) || ( (*gpItemDescObject)[ubStatusIndex]->data.misc.bDetonatorType == BOMB_REMOTE ) ) )  )
 				{
@@ -8589,6 +8846,7 @@ void BeginItemPointer( SOLDIERTYPE *pSoldier, UINT8 ubHandPos )
 	{
 		numToMove = 1;
 	}
+	coop::ItemPointerBegins( pSoldier, ubHandPos ); // coop: a client keeps the slot as it was
 	pSoldier->inv[ubHandPos].MoveThisObjectTo(gTempObject, numToMove, pSoldier, ubHandPos);
 
 	if ( gTempObject.exists() == false )
@@ -8603,6 +8861,7 @@ void BeginItemPointer( SOLDIERTYPE *pSoldier, UINT8 ubHandPos )
 	{
 		InternalBeginItemPointer( pSoldier, &gTempObject, ubHandPos );
 	}
+	coop::ItemPointerBegun( pSoldier, ubHandPos ); // coop
 }
 
 
@@ -8616,6 +8875,7 @@ void BeginKeyRingItemPointer( SOLDIERTYPE *pSoldier, UINT8 ubKeyRingPosition )
 		return;
 	}
 
+	coop::KeyRingPointerBegins( pSoldier, ubKeyRingPosition ); // coop: a client keeps the ring position as it was
 	if (_KeyDown( SHIFT ))
 	{
 		// Remove all from soldier's slot
@@ -8637,6 +8897,7 @@ void BeginKeyRingItemPointer( SOLDIERTYPE *pSoldier, UINT8 ubKeyRingPosition )
 		gpItemPointer = &gItemPointer;
 		gpItemPointerSoldier = pSoldier;
 		gbItemPointerSrcSlot = ubKeyRingPosition;
+		coop::KeyRingPointerBegun( pSoldier, ubKeyRingPosition ); // coop: the drag from the key ring
 
 		if ( (guiTacticalInterfaceFlags & INTERFACE_MAPSCREEN ) )
 		{
@@ -9067,6 +9328,8 @@ BOOLEAN IsValidAmmoToReloadRobot( SOLDIERTYPE *pSoldier, OBJECTTYPE *pObject )
 
 BOOLEAN HandleItemPointerClick( INT32 usMapPos )
 {
+	if ( coop::UIItemPointerRefused( gpItemPointerSoldier ) ) return( FALSE ); // coop
+
 	// Determine what to do
 	if ( SelectedGuyInBusyAnimation( ) )
 	{
@@ -9152,6 +9415,8 @@ BOOLEAN HandleItemPointerClick( INT32 usMapPos )
 	// Get Pyth spaces away.....
 	sDist = PythSpacesAway( gpItemPointerSoldier->sGridNo, gusCurMousePos );
 
+	{ BOOLEAN fCoopResult; if ( coop::UIItemPointerClick( gpItemPointerSoldier, usMapPos, fGiveItem ? (SOLDIERTYPE *)ubSoldierID : NULL, gfUIFullTargetFound ? (SOLDIERTYPE *)gusUIFullTargetID : NULL, sDist, fCoopResult ) ) return( fCoopResult ); } // coop: a client's command
+
 
 	if ( fGiveItem )
 	{
@@ -9200,6 +9465,10 @@ BOOLEAN HandleItemPointerClick( INT32 usMapPos )
 			// If we are a robot, check if this is proper item to reload!
 			if ( ubSoldierID->flags.uiStatusFlags & SOLDIER_ROBOT )
 			{
+				// Robot reload fix (single player too): the cursor ends only when the reload
+				// starts; wrong ammo, no tile next to the robot or no source slot keep the item on the cursor
+				// (EndItemPointer below lost it).
+				BOOLEAN fReloadStarted = FALSE;
 				// Check if we can reload robot....
 				if ( IsValidAmmoToReloadRobot( ubSoldierID, &gTempObject ) )
 				{
@@ -9216,8 +9485,10 @@ BOOLEAN HandleItemPointerClick( INT32 usMapPos )
 							// Make a temp object for ammo...
 							OBJECTTYPE::CopyToOrCreateAt( &gpItemPointerSoldier->pTempObject, &gTempObject);
 
-							// Remove from soldier's inv...
-							gpItemPointerSoldier->inv[ gbItemPointerSrcSlot ].RemoveObjectsFromStack(1);
+							// Robot reload fix: no "Remove from soldier's inv" here any more. It paired with
+							// the put-back of the cursor item into its slot above (commented out by CHRISL); without it the
+							// cursor's item is already out of the slot and the removal took one more object of the slot's rest.
+							fReloadStarted = TRUE;
 
 							gpItemPointerSoldier->aiData.sPendingActionData2  = sAdjustedGridNo;
 							gpItemPointerSoldier->aiData.uiPendingActionData1 = gbItemPointerSrcSlot;
@@ -9244,16 +9515,20 @@ BOOLEAN HandleItemPointerClick( INT32 usMapPos )
 
 				}
 
-				gfDontChargeAPsToPickup = FALSE;
-				EndItemPointer( );
+				if ( fReloadStarted )
+				{
+					gfDontChargeAPsToPickup = FALSE;
+					EndItemPointer( );
+				}
 			}
 			else
 			{
 				//if (gbItemPointerSrcSlot != NO_SLOT )
+				// Give fix: without a tile next to the target SoldierGiveItem gives nothing; the item stays on the
+				// cursor (EndItemPointer below lost it).
+				if ( SoldierGiveItem( gpItemPointerSoldier, ubSoldierID, &gTempObject, gbItemPointerSrcSlot ) )
 				{
 					// Give guy this item.....
-					SoldierGiveItem( gpItemPointerSoldier, ubSoldierID, &gTempObject, gbItemPointerSrcSlot );
-
 					gfDontChargeAPsToPickup = FALSE;
 					EndItemPointer( );
 
@@ -10489,6 +10764,19 @@ void ItemDescDoneButtonCallback( GUI_BUTTON *btn, INT32 reason )
 }
 
 
+// coop: the slot of the popup's soldier whose stack the popup shows (0xFF: the sector inventory's popup).
+static UINT8 ItemPopupSlot( )
+{
+	if ( gfInSectorStackPopup || gpItemPopupSoldier == NULL || gpItemPopupObject == NULL )
+		return( 0xFF );
+	for ( UINT32 i = 0; i < gpItemPopupSoldier->inv.size( ) && i < 0xFF; i++ )
+	{
+		if ( &gpItemPopupSoldier->inv[ i ] == gpItemPopupObject )
+			return( (UINT8)i );
+	}
+	return( 0xFF );
+}
+
 void ItemPopupRegionCallback( MOUSE_REGION * pRegion, INT32 iReason )
 {
 	UINT32					uiItemPos;
@@ -10524,6 +10812,13 @@ void ItemPopupRegionCallback( MOUSE_REGION * pRegion, INT32 iReason )
 				swprintf( sString, pMapInventoryErrorString[ 5 ], pSelected->name );
 			}
 			DoMapMessageBox( MSG_BOX_BASIC_STYLE, sString, MAP_SCREEN, MSG_BOX_FLAG_OK, NULL );
+			return;
+		}
+		// coop: a client's click in the stack popup is a command (with the cursor's item) or a drag of that object
+		if ( coop::UIStackPopup( gpItemPointer != NULL ? 0 : 1, gpItemPopupSoldier, ItemPopupSlot( ), (UINT8)uiItemPos ) )
+		{
+			DeleteItemStackPopup( );
+			fTeamPanelDirty = TRUE;
 			return;
 		}
 		//If something in our hand, see if it's ammo and if we are trying to reload a gun
@@ -10615,6 +10910,7 @@ void ItemPopupRegionCallback( MOUSE_REGION * pRegion, INT32 iReason )
 					gpItemPointer = &gItemPointer;
 					gpItemPointerSoldier = gpItemPopupSoldier;
 				}
+				coop::StackPopupTaken( gpItemPopupSoldier, ItemPopupSlot( ), (UINT8)uiItemPos ); // coop: a client's drag of that object
 
 				//if we are in the shop keeper interface
 				if( guiTacticalInterfaceFlags & INTERFACE_SHOPKEEP_INTERFACE )
@@ -10676,6 +10972,7 @@ void ItemPopupRegionCallback( MOUSE_REGION * pRegion, INT32 iReason )
 				{
 					if ( _KeyDown(SHIFT) && gpItemPointer == NULL && Item[gpItemPopupObject->usItem].usItemClass == IC_GUN && (*gpItemPopupObject)[uiItemPos]->data.gun.ubGunShotsLeft > 0 && !ItemIsSingleShotRocketLauncher(gpItemPopupObject->usItem) )
 					{
+						if ( coop::UIStackPopup( 2, gpItemPopupSoldier, ItemPopupSlot( ), (UINT8)uiItemPos ) ) return; // coop: a command
 						EmptyWeaponMagazine( gpItemPopupObject, &gItemPointer, uiItemPos );
 						InternalMAPBeginItemPointer( gpItemPopupSoldier );
 					}
@@ -10687,6 +10984,7 @@ void ItemPopupRegionCallback( MOUSE_REGION * pRegion, INT32 iReason )
 			{
 				if ( _KeyDown(SHIFT) && gpItemPointer == NULL && Item[gpItemPopupObject->usItem].usItemClass == IC_GUN && (*gpItemPopupObject)[uiItemPos]->data.gun.ubGunShotsLeft > 0 && !ItemIsSingleShotRocketLauncher(gpItemPopupObject->usItem) && !( guiTacticalInterfaceFlags & INTERFACE_SHOPKEEP_INTERFACE ) )
 				{
+					if ( coop::UIStackPopup( 2, gpItemPopupSoldier, ItemPopupSlot( ), (UINT8)uiItemPos ) ) return; // coop: a command
 					EmptyWeaponMagazine( gpItemPopupObject, &gItemPointer, uiItemPos );
 					gpItemPointer = &gItemPointer;
 					gpItemPointerSoldier = gpItemPopupSoldier;
@@ -10855,15 +11153,28 @@ BOOLEAN InitializeItemPickupMenu( SOLDIERTYPE *pSoldier, INT32 sGridNo, ITEM_POO
 	//Set item pool value
 	gItemPickupMenu.pItemPool		= pItemPool;
 
+	gfPickupMenuPaused = !coop::GameRunsUnderMenus(); // coop: the game runs on under the menu
+	if ( gfPickupMenuPaused )
+	{
 	InterruptTime();
 	PauseGame();
 	LockPauseState( 18 );
 	// Pause timers as well....
 	PauseTime( TRUE );
+	}
 
 
 	// Alrighty, cancel lock UI if we havn't done so already
 	UnSetUIBusy( pSoldier->ubID );
+
+	// coop: the listed items by world index, for a rebuild when the tile's pool changes (ItemPickupMenuPoolChanged)
+	gPickupMenuRows.clear();
+	gubPickupMenuLevel = pItemPool != NULL ? pItemPool->ubLevel : 0;
+	for ( pTempItemPool = pItemPool; pTempItemPool != NULL; pTempItemPool = pTempItemPool->pNext )
+	{
+		if ( ItemPoolOKForDisplay( pTempItemPool, bZLevel ) )
+			gPickupMenuRows.push_back( pTempItemPool->iItemIndex );
+	}
 
 	// Change to INV panel if not there already...
 	gfSwitchPanel = TRUE;
@@ -11462,14 +11773,19 @@ void RemoveItemPickupMenu( )
 
 	if ( gfInItemPickupMenu )
 	{
+		if ( !gfPickupMenuRebuilding ) coop::PickupMenuClosed( gItemPickupMenu.pSoldier ); // coop: a client cancels a host menu it did not answer
 		gfSMDisableForItems = FALSE;
 
 		HandleAnyMercInSquadHasCompatibleStuff( (INT8) CurrentSquad( ), NULL, TRUE );
 
+		if ( gfPickupMenuPaused ) // coop: only what the open paused
+		{
 		UnLockPauseState();
 		UnPauseGame();
 		// UnPause timers as well....
 		PauseTime( FALSE );
+		}
+		gfPickupMenuPaused = FALSE;
 
 		// Unfreese guy!
 		gItemPickupMenu.pSoldier->flags.fPauseAllAnimation = FALSE;
@@ -11635,7 +11951,11 @@ void ItemPickupOK( GUI_BUTTON *btn, INT32 reason )
 		// OK, pickup item....
 		gItemPickupMenu.fHandled = TRUE;
 
-		if (gfStealing)	//jackaians modif
+		if (gfStealing && coop::StealChoice( gItemPickupMenu.pSoldier, gItemPickupMenu.pItemPool, gItemPickupMenu.pfSelectedArray )) // coop: a client's choice goes to the host
+		{
+			DeletePool(gItemPickupMenu.pItemPool);
+		}
+		else if (gfStealing)	//jackaians modif
 		{
 			usLastItem=gpOpponent->inv[HANDPOS].usItem;
 			SoldierStealItemFromSoldier( gItemPickupMenu.pSoldier,gpOpponent,gItemPickupMenu.pItemPool, ITEM_PICKUP_SELECTION, gItemPickupMenu.sGridNo, gItemPickupMenu.bZLevel, gItemPickupMenu.pfSelectedArray );
@@ -11818,6 +12138,161 @@ void ItemPickMenuMouseClickCallback( MOUSE_REGION * pRegion, INT32 iReason )
 	}
 }
 
+// coop: the pool at the open menu's tile changed (the game runs on under the menu in co-op).
+// The menu keeps pointers into that pool (pItemPool, ItemPoolSlots), so it is built again at once from the pool as it
+// is now, at the same place and page, with the ticks kept on the items still there; closed (a cancel) if none is left.
+// From the end of InternalAddItemToPool's wrappers and RemoveItemFromPool (Handle Items.cpp).
+void ItemPickupMenuPoolChanged( INT32 sGridNo, UINT8 ubLevel )
+{
+	if ( !gfInItemPickupMenu || gfStealing || gfPickupMenuRebuilding || gItemPickupMenu.fHandled )
+		return;
+	if ( sGridNo != gItemPickupMenu.sGridNo || ubLevel != gubPickupMenuLevel )
+		return;
+
+	SOLDIERTYPE			*pSoldier = gItemPickupMenu.pSoldier;
+	INT8				bZLevel = gItemPickupMenu.bZLevel;
+	INT16				sScreenX = gItemPickupMenu.sX - ITEMPICK_START_X_OFFSET;
+	INT16				sScreenY = gItemPickupMenu.sY + gItemPickupMenu.sHeight / 2;
+	INT8				bPage = gItemPickupMenu.bScrollPage;
+	std::vector<INT32>	selected;
+	for ( size_t i = 0; i < gPickupMenuRows.size() && (INT32)i < gItemPickupMenu.ubTotalItems; i++ )
+	{
+		if ( gItemPickupMenu.pfSelectedArray[ i ] )
+			selected.push_back( gPickupMenuRows[ i ] );
+	}
+
+	ITEM_POOL *pItemPool = NULL;
+	if ( !GetItemPool( sGridNo, &pItemPool, ubLevel ) || GetNumOkForDisplayItemsInPool( pItemPool, bZLevel ) == 0 )
+	{
+		RemoveItemPickupMenu( );
+		return;
+	}
+
+	gfPickupMenuRebuilding = TRUE;
+	RemoveItemPickupMenu( );
+	InitializeItemPickupMenu( pSoldier, NOWHERE, pItemPool, sScreenX, sScreenY, bZLevel );	// NOWHERE: at the screen place given
+	gfPickupMenuRebuilding = FALSE;
+	gItemPickupMenu.sGridNo = sGridNo;
+	guiPendingOverrideEvent = G_GETTINGITEM;		// the close asked for the move cursor
+
+	BOOLEAN fAny = FALSE;
+	for ( size_t i = 0; i < gPickupMenuRows.size() && (INT32)i < gItemPickupMenu.ubTotalItems; i++ )
+	{
+		if ( std::find( selected.begin(), selected.end(), gPickupMenuRows[ i ] ) != selected.end() )
+		{
+			gItemPickupMenu.pfSelectedArray[ i ] = TRUE;
+			fAny = TRUE;
+		}
+	}
+	if ( fAny )
+		EnableButton( gItemPickupMenu.iOKButton );
+	if ( bPage > 0 && bPage * NUM_PICKUP_SLOTS < gItemPickupMenu.ubTotalItems )
+		SetupPickupPage( bPage );
+}
+
+// coop: the open pickup or steal menu not answered yet (FALSE: none): its merc, its tile, the steal target (NULL: a
+// pickup menu) and the pool (a steal menu's: the target's slot indices).
+BOOLEAN ItemPickupMenuState( SOLDIERTYPE **ppSoldier, INT32 *psGridNo, SOLDIERTYPE **ppOpponent, ITEM_POOL **ppPool )
+{
+	if ( !gfInItemPickupMenu || gItemPickupMenu.fHandled )
+		return( FALSE );
+	*ppSoldier = gItemPickupMenu.pSoldier;
+	*psGridNo = gItemPickupMenu.sGridNo;
+	*ppOpponent = gfStealing ? gpOpponent : NULL;
+	*ppPool = gItemPickupMenu.pItemPool;
+	return( TRUE );
+}
+
+// coop: close the open menu now as its Cancel button does (the watch in CoopItemCmds.cpp).
+void ItemPickupMenuCancelNow( )
+{
+	if ( !gfInItemPickupMenu )
+		return;
+	gItemPickupMenu.fHandled = TRUE;
+	if ( gfStealing )
+		DeletePool( gItemPickupMenu.pItemPool );
+	RemoveItemPickupMenu( );
+}
+
+// coop (test aid): the open pickup menu's soldier (NULL: no menu, or the steal menu).
+SOLDIERTYPE *ItemPickupMenuSoldier( )
+{
+	return( gfInItemPickupMenu && !gfStealing ? gItemPickupMenu.pSoldier : NULL );
+}
+
+// coop (test aid): answer the open pickup menu as its buttons do: the items at these menu positions selected,
+// then OK (ItemPickupOK's pickup branch); no position selected: Cancel (ItemPickupCancel). FALSE: no such menu open.
+BOOLEAN ItemPickupMenuAnswer( const UINT8 *pubPositions, UINT8 ubCount )
+{
+	INT32	cnt;
+	BOOLEAN	fAny = FALSE;
+
+	if ( ItemPickupMenuSoldier( ) == NULL || gItemPickupMenu.fHandled )
+	{
+		return( FALSE );
+	}
+	for ( cnt = 0; cnt < gItemPickupMenu.ubTotalItems; cnt++ )
+	{
+		gItemPickupMenu.pfSelectedArray[ cnt ] = FALSE;
+	}
+	for ( cnt = 0; cnt < ubCount; cnt++ )
+	{
+		if ( pubPositions[ cnt ] < gItemPickupMenu.ubTotalItems )
+		{
+			gItemPickupMenu.pfSelectedArray[ pubPositions[ cnt ] ] = TRUE;
+			fAny = TRUE;
+		}
+	}
+	gItemPickupMenu.fHandled = TRUE;
+	if ( fAny )
+	{
+		SoldierGetItemFromWorld( gItemPickupMenu.pSoldier, ITEM_PICKUP_SELECTION, gItemPickupMenu.sGridNo, gItemPickupMenu.bZLevel, gItemPickupMenu.pfSelectedArray );
+	}
+	return( TRUE );
+}
+
+// coop (test aid): the open steal menu's answer as its buttons give it (positions in the
+// menu's order; none: Cancel). The OK button's steal branch (ItemPickupOK).
+BOOLEAN ItemPickupMenuStealAnswer( const UINT8 *pubPositions, UINT8 ubCount )
+{
+	INT32	cnt;
+	BOOLEAN	fAny = FALSE;
+	UINT16	usLastItem;
+
+	if ( !gfInItemPickupMenu || !gfStealing || gItemPickupMenu.fHandled )
+	{
+		return( FALSE );
+	}
+	for ( cnt = 0; cnt < gItemPickupMenu.ubTotalItems; cnt++ )
+	{
+		gItemPickupMenu.pfSelectedArray[ cnt ] = FALSE;
+	}
+	for ( cnt = 0; cnt < ubCount; cnt++ )
+	{
+		if ( pubPositions[ cnt ] < gItemPickupMenu.ubTotalItems )
+		{
+			gItemPickupMenu.pfSelectedArray[ pubPositions[ cnt ] ] = TRUE;
+			fAny = TRUE;
+		}
+	}
+	gItemPickupMenu.fHandled = TRUE;
+	if ( fAny && !coop::StealChoice( gItemPickupMenu.pSoldier, gItemPickupMenu.pItemPool, gItemPickupMenu.pfSelectedArray ) )
+	{
+		usLastItem = gpOpponent->inv[HANDPOS].usItem;
+		SoldierStealItemFromSoldier( gItemPickupMenu.pSoldier, gpOpponent, gItemPickupMenu.pItemPool, ITEM_PICKUP_SELECTION, gItemPickupMenu.sGridNo, gItemPickupMenu.bZLevel, gItemPickupMenu.pfSelectedArray );
+		if ( ( gpOpponent->inv[HANDPOS].exists() == false ) && ( usLastItem != NOTHING ) )
+			gpOpponent->ReLoadSoldierAnimationDueToHandItemChange( usLastItem, NOTHING );
+	}
+	DeletePool( gItemPickupMenu.pItemPool );
+	RemoveItemPickupMenu( );		// now: the pool is freed (a client's cancel goes out in PickupMenuClosed)
+	return( TRUE );
+}
+
+UINT8 ItemPickupMenuCount( )
+{
+	return( ItemPickupMenuSoldier( ) != NULL ? gItemPickupMenu.ubTotalItems : 0 );
+}
+
 BOOLEAN HandleItemPickupMenu( )
 {
 
@@ -11994,6 +12469,13 @@ void RemoveMoney()
 
 			return;
 		}
+		// coop: a client's split is a drag from that slot with its amount; refused: nothing moves
+		if ( !( guiTacticalInterfaceFlags & INTERFACE_SHOPKEEP_INTERFACE ) && coop::UIMoneySplitRefused( gpItemDescSoldier, ItemDescObjectSlot( ), gfAddingMoneyToMercFromPlayersAccount, gRemoveMoney.uiMoneyRemoving ) )
+		{
+			gRemoveMoney.uiMoneyRemaining = gRemoveMoney.uiTotalAmount;
+			gRemoveMoney.uiMoneyRemoving = 0;
+			return;
+		}
 		//if we are in the shop keeper interface
 		if( guiTacticalInterfaceFlags & INTERFACE_SHOPKEEP_INTERFACE )
 		{
@@ -12075,6 +12557,7 @@ void RemoveMoney()
 				fMapInventoryItem=TRUE;
 				fTeamPanelDirty=TRUE;
 			}
+			coop::UIMoneySplitDone( gpItemDescSoldier, ItemDescObjectSlot( ), gRemoveMoney.uiMoneyRemoving ); // coop
 
 		}
 	}
@@ -12817,6 +13300,15 @@ BOOLEAN LoadItemCursorFromSavedGame(CHAR8** ppBuffer)
 		return(FALSE);
 	}
 
+	// coop: a client loading the host's game takes no cursor from it (it would be a copy of the host's item)
+	if ( coop::ClientSkipsSavedCursor( SaveStruct.ItemPointerInfo.usItem, SaveStruct.fCursorActive ) )
+	{
+		gpItemPointer = NULL;
+		gpItemPointerSoldier = NULL;
+		gbItemPointerSrcSlot = NO_SLOT;
+		return(TRUE);
+	}
+
 	// Now set things up.....
 	// Copy object
 	gItemPointer = (SaveStruct.ItemPointerInfo);
@@ -12938,11 +13430,16 @@ BOOLEAN InitializeStealItemPickupMenu( SOLDIERTYPE *pSoldier, SOLDIERTYPE *pOppo
 	//Set item pool value
 	gItemPickupMenu.pItemPool	= pItemPool;
 
+	gPickupMenuRows.clear(); // coop: a steal menu lists slots, not world items
+	gfPickupMenuPaused = !coop::GameRunsUnderMenus(); // coop: the game runs on under the menu
+	if ( gfPickupMenuPaused )
+	{
 	InterruptTime();
 	PauseGame();
 	LockPauseState( 18 );
 	// Pause timers as well....
 	PauseTime( TRUE );
+	}
 
 	// Alrighty, cancel lock UI if we havn't done so already
 	UnSetUIBusy( pSoldier->ubID );
@@ -13330,6 +13827,7 @@ void ItemDescTransformRegionCallback( MOUSE_REGION *pRegion, INT32 reason )
 		// A left-click triggers the Transformation Menu. The game scans memory for any Transformations
 		// that can be performed on this item, and creates a menu with all the options listed.
 
+		if ( coop::UITransformMenuRefused( ) ) return; // coop: a client's options go to the host as commands
 		// HEADROCK HAM 5: Disable shopkeeper item transformations entirely. 
 		if( guiTacticalInterfaceFlags & INTERFACE_SHOPKEEP_INTERFACE )
 		{
@@ -13727,10 +14225,7 @@ BOOLEAN TransformationMenuPopup_TestValid(TransformInfoStruct * Transform)
 void TransformationMenuPopup_Arm( OBJECTTYPE* pObj )
 {
 	// sevenfm: hide transformation menu
-	if (gItemDescTransformPopup != NULL && gfItemDescTransformPopupInitialized == TRUE)
-	{
-		gItemDescTransformPopup->hide();
-	}
+	TransformPopupHide( ); // coop: not when headless
 
 	// cant handle item stacks here
 	if (gpItemDescObject->ubNumberOfObjects > 1)
@@ -13739,13 +14234,14 @@ void TransformationMenuPopup_Arm( OBJECTTYPE* pObj )
 	}
 	else
 	{
-		INT8 screen = guiCurrentScreen;
+		INT8 screen = ItemDescScreen( ); // coop: the client's screen when headless
 		if ( screen != GAME_SCREEN && screen != MAP_SCREEN )
 			return;
 
 		// if this is grenade, blow it up, no dialogue settings here
 		if ( Item[pObj->usItem].usItemClass == IC_GRENADE )
 		{
+			if ( coop::UITransformOp( coop::TF_BLOWUP, 0 ) ) return; // coop: a client's option goes to the host
 			// Start reading transformation data with APBP costs.
 			UINT16 usAPCost = APBPConstants[AP_INVENTORY_ARM];
 			INT32 iBPCost   = APBPConstants[BP_INVENTORY_ARM];
@@ -13761,7 +14257,7 @@ void TransformationMenuPopup_Arm( OBJECTTYPE* pObj )
 				DeductPoints( gpItemDescSoldier, (INT16)usAPCost, iBPCost, false );
 			}
 
-			INT8 screen = guiCurrentScreen;
+			INT8 screen = ItemDescScreen( ); // coop
 			if ( screen == GAME_SCREEN )
 			{
 				// ignite explosions manually - this item is not in the WorldBombs-structure, so we can't add it to the queue
@@ -13794,9 +14290,7 @@ void TransformationMenuPopup_Arm( OBJECTTYPE* pObj )
 			DeleteObj( pObj );
 
 			// sevenfm: correctly update interface
-			gfSkipDestroyTransformPopup = TRUE;
-			DeleteItemDescriptionBox();
-			gfSkipDestroyTransformPopup = FALSE;
+			ItemDescBoxDeleteAfterTransform( ); // coop: not when headless
 
 			return;
 		}
@@ -13879,6 +14373,7 @@ BOOLEAN TransformationMenuPopup_Arm_TestValid(OBJECTTYPE * pObj)
 
 void BombInventoryMessageBoxCallBack( UINT8 ubExitValue )
 {
+	if ( coop::UITransformOp( coop::TF_ARM, ubExitValue ) ) return; // coop: a client's answer goes to the host
 	if (gpItemDescSoldier)
 	{
 		// no planting tripwire in our inventory...
@@ -13938,7 +14433,7 @@ void BombInventoryMessageBoxCallBack( UINT8 ubExitValue )
 
 				ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, L"Arming of bomb failed. Resulting explosion damages %s's inventory and health", gpItemDescSoldier->name );
 
-				INT8 screen = guiCurrentScreen;
+				INT8 screen = ItemDescScreen( ); // coop
 				if ( screen == GAME_SCREEN )
 				{
 					// ignite explosions manually - this item is not in the WorldBombs-structure, so we can't add it to the queue
@@ -13953,9 +14448,7 @@ void BombInventoryMessageBoxCallBack( UINT8 ubExitValue )
 				DeleteObj( gpItemDescObject );
 
 				// sevenfm: correctly update interface
-				gfSkipDestroyTransformPopup = TRUE;
-				DeleteItemDescriptionBox();
-				gfSkipDestroyTransformPopup = FALSE;
+				ItemDescBoxDeleteAfterTransform( ); // coop: not when headless
 
 				return;
 			}
@@ -14004,6 +14497,7 @@ void BombInventoryDisArmMessageBoxCallBack( UINT8 ubExitValue )
 	if ( !gpItemDescObject )
 		return;
 
+	if ( ubExitValue == MSG_BOX_RETURN_YES && coop::UITransformOp( coop::TF_DISARM, ubExitValue ) ) return; // coop: to the host
 	if (ubExitValue == MSG_BOX_RETURN_YES)
 	{
 		INT32						iCheckResult;
@@ -14122,12 +14616,12 @@ void BombInventoryDisArmMessageBoxCallBack( UINT8 ubExitValue )
 
 			ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, L"Disarming of bomb failed. Resulting explosion damages %s's inventory and health", gpItemDescSoldier->name );
 
-			if ( guiCurrentScreen == GAME_SCREEN )
+			if ( ItemDescScreen( ) == GAME_SCREEN ) // coop: the client's screen when headless
 			{
 				// ignite explosions manually - this item is not in the WorldBombs-structure, so we can't add it to the queue
 				IgniteExplosion( (*gpItemDescObject)[0]->data.misc.ubBombOwner - 2, gpItemDescSoldier->sX, gpItemDescSoldier->sY, (INT16) (gpWorldLevelData[gpItemDescSoldier->sGridNo].sHeight), gpItemDescSoldier->sGridNo, gpItemDescObject->usItem, gpItemDescSoldier->pathing.bLevel, gpItemDescSoldier->ubDirection, gpItemDescObject );
 			}
-			else if ( guiCurrentScreen == MAP_SCREEN || guiCurrentScreen == MSG_BOX_SCREEN )
+			else if ( ItemDescScreen( ) == MAP_SCREEN || ItemDescScreen( ) == MSG_BOX_SCREEN )
 			{
 				// no explosions in map screen - instead we simply damage the inventory and harm our health
 				gpItemDescSoldier->InventoryExplosion();
@@ -14136,9 +14630,7 @@ void BombInventoryDisArmMessageBoxCallBack( UINT8 ubExitValue )
 			DeleteObj( gpItemDescObject );
 
 			// sevenfm: correctly update interface
-			gfSkipDestroyTransformPopup = TRUE;
-			DeleteItemDescriptionBox();
-			gfSkipDestroyTransformPopup = FALSE;
+			ItemDescBoxDeleteAfterTransform( ); // coop: not when headless
 
 #ifdef JA2TESTVERSION
 			ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, L"Arming failed, explosion here" );
@@ -14201,10 +14693,8 @@ void TransformationMenuPopup_Unjam()
 // carrying soldier's inventory, or into the sector inventory if it is there.
 void TransformationMenuPopup_SplitCrate( UINT16 usMagazineItem )
 {
-	if (gItemDescTransformPopup != NULL && gfItemDescTransformPopupInitialized == TRUE)
-	{
-		gItemDescTransformPopup->hide();
-	}
+	TransformPopupHide( ); // coop: not when headless
+	if ( coop::UITransformOp( coop::TF_CRATE_POOL, usMagazineItem ) ) return; // coop: a client's option goes to the host
 
 	OBJECTTYPE MagazineObject;
 	UINT16 usShotsLeft = (*gpItemDescObject)[gubItemDescStatusIndex]->data.ubShotsLeft;
@@ -14238,19 +14728,15 @@ void TransformationMenuPopup_SplitCrate( UINT16 usMagazineItem )
 
 	OBJECTTYPE *gTempCrate = gpItemDescObject;
 
-	gfSkipDestroyTransformPopup = TRUE;
-	DeleteItemDescriptionBox();
-	gfSkipDestroyTransformPopup = FALSE;
+	ItemDescBoxDeleteAfterTransform( ); // coop: not when headless
 
 	gTempCrate->RemoveObjectAtIndex(gubItemDescStatusIndex);
 }
 
 void TransformationMenuPopup_SplitCrateInInventory( )
 {
-	if (gItemDescTransformPopup != NULL && gfItemDescTransformPopupInitialized == TRUE)
-	{
-		gItemDescTransformPopup->hide();
-	}
+	TransformPopupHide( ); // coop: not when headless
+	if ( coop::UITransformOp( coop::TF_CRATE_INV, 0 ) ) return; // coop: a client's option goes to the host
 
 	OBJECTTYPE MagazineObject;
 	UINT16 usShotsLeft = (*gpItemDescObject)[gubItemDescStatusIndex]->data.ubShotsLeft;
@@ -14410,15 +14896,13 @@ void TransformationMenuPopup_SplitCrateInInventory( )
 	if (usShotsLeft > 0)
 	{
 		(*gpItemDescObject)[gubItemDescStatusIndex]->data.ubShotsLeft = usShotsLeft;
-		RenderItemDescriptionBox();
+		if ( !gfItemDescHeadless ) RenderItemDescriptionBox(); // coop: not when headless
 	}
 	else
 	{
 		OBJECTTYPE *gTempCrate = gpItemDescObject;
 
-		gfSkipDestroyTransformPopup = TRUE;
-		DeleteItemDescriptionBox();
-		gfSkipDestroyTransformPopup = FALSE;
+		ItemDescBoxDeleteAfterTransform( ); // coop: not when headless
 
 		gTempCrate->RemoveObjectAtIndex(gubItemDescStatusIndex);
 		//DeleteObj( gTempCrate );
@@ -14431,10 +14915,8 @@ void TransformFromItemDescBox( TransformInfoStruct * Transform)
 
 	// Hide the Transform Popup menu, we don't need it anymore. It will be destroyed and rebuilt next time we click the
 	// Transformation region anyway.
-	if (gItemDescTransformPopup != NULL && gfItemDescTransformPopupInitialized == TRUE)
-	{
-		gItemDescTransformPopup->hide();
-	}
+	TransformPopupHide( ); // coop: not when headless
+	if ( coop::UITransformOp( coop::TF_TRANSFORM, (INT32)( Transform - &::Transform[0] ) ) ) return; // coop: a client's option goes to the host
 
 	// Record the item's original class. If it's a gun item, we may need to manually delete the 
 	// eject ammo button!
@@ -14443,6 +14925,7 @@ void TransformFromItemDescBox( TransformInfoStruct * Transform)
 
 	// Carry out the transformation on this item, using the data we've received.
 	gpItemDescObject->TransformObject( gpItemDescSoldier, gubItemDescStatusIndex, Transform, gpItemDescPrevObject );
+	if ( gfItemDescHeadless ) return; // coop: the host ran a client's option; that client's box opens again on the result
 
 	// Check to see if we need to manually erase the ammo button.
 	UINT32 uiNewClass = 0;
@@ -14679,10 +15162,8 @@ void TransformationMenuPopup_DelayedGrenadeExplosion()
 	UINT16 usAPCost = APBPConstants[AP_GRENADE_MODE];
 	INT32 iBPCost = 0;
 
-	if (gItemDescTransformPopup != NULL && gfItemDescTransformPopupInitialized == TRUE)
-	{
-		gItemDescTransformPopup->hide();
-	}
+	TransformPopupHide( ); // coop: not when headless
+	if ( coop::UITransformOp( coop::TF_GRENADEMODE, 0 ) ) return; // coop: a client's option goes to the host
 
 	if(EnoughPoints(gpItemDescSoldier, usAPCost, iBPCost, FALSE))
 	{
@@ -14696,9 +15177,91 @@ void TransformationMenuPopup_DelayedGrenadeExplosion()
 		{
 			(*gpItemDescObject)[0]->data.sObjectFlag |= DELAYED_GRENADE_EXPLOSION;
 		}
-		PlayJA2Sample( ATTACH_TO_GUN, RATE_11025, SoundVolume( MIDVOLUME, gpItemDescSoldier->sGridNo ), 1, SoundDir( gpItemDescSoldier->sGridNo ) );
+		{ if ( !coop::WorldSound( ATTACH_TO_GUN, MIDVOLUME, gpItemDescSoldier->sGridNo, "grenade mode" ) ) PlayJA2Sample( ATTACH_TO_GUN, RATE_11025, SoundVolume( MIDVOLUME, gpItemDescSoldier->sGridNo ), 1, SoundDir( gpItemDescSoldier->sGridNo ) ); } // coop: every player hears it
 
-		RenderItemDescriptionBox();
+		if ( !gfItemDescHeadless ) RenderItemDescriptionBox(); // coop: not when headless
 	}	
+}
+
+// coop (test aids): an option of the open box's transformation menu, as the menu runs it after its
+// own refusal check (the left click). ubKind: coop::TF_*; iArg: TF_TRANSFORM the n-th Transform entry of the item (0:
+// the first), TF_CRATE_POOL the magazine item, TF_ARM the timer or frequency box's answer. FALSE: no box or no such entry.
+BOOLEAN ItemDescAidTransform( UINT8 ubKind, INT32 iArg )
+{
+	if ( !InItemDescriptionBox( ) || gpItemDescObject == NULL )
+		return( FALSE );
+	if ( coop::UITransformMenuRefused( ) )
+		return( TRUE );
+	switch ( ubKind )
+	{
+		case coop::TF_TRANSFORM:
+		{
+			INT32 n = 0;
+			for ( UINT32 x = 0; x < MAXITEMS + 1 && Transform[ x ].usItem != (UINT16)-1; ++x )
+				if ( Transform[ x ].usItem == gpItemDescObject->usItem && n++ == iArg )
+				{
+					TransformationMenuPopup_Transform( &Transform[ x ] );
+					return( TRUE );
+				}
+			return( FALSE );
+		}
+		case coop::TF_CRATE_POOL:	TransformationMenuPopup_SplitCrate( (UINT16)iArg ); return( TRUE );
+		case coop::TF_CRATE_INV:	TransformationMenuPopup_SplitCrateInInventory( ); return( TRUE );
+		case coop::TF_BLOWUP:		TransformationMenuPopup_Arm( gpItemDescObject ); return( TRUE );
+		case coop::TF_ARM:			BombInventoryMessageBoxCallBack( (UINT8)iArg ); return( TRUE );
+		case coop::TF_DISARM:		BombInventoryDisArmMessageBoxCallBack( MSG_BOX_RETURN_YES ); return( TRUE );
+		case coop::TF_GRENADEMODE:	TransformationMenuPopup_DelayedGrenadeExplosion( ); return( TRUE );
+	}
+	return( FALSE );
+}
+
+// coop: the host runs a client's transformation menu option on its own copy of the item: the
+// description box globals (and the screen the explosions depend on) set to that item for the call and restored after,
+// headless. pParent: for an attachment, the object it is attached to (pObj: the attachment itself, as the box has it).
+// The answers of the client's own boxes (the stack's yes, the timer or frequency, the disarm's yes) come as iArg.
+BOOLEAN ItemDescHeadlessRun( UINT8 ubKind, INT32 iArg, SOLDIERTYPE *pSoldier, OBJECTTYPE *pObj, UINT8 ubStatusIndex, OBJECTTYPE *pParent, UINT32 uiScreen )
+{
+	if ( pSoldier == NULL || pObj == NULL || gfItemDescHeadless )
+		return( FALSE );
+	OBJECTTYPE	*pOldObject = gpItemDescObject, *pOldPrev = gpItemDescPrevObject, *pOldOrigAttachment = gpItemDescOrigAttachmentObject;
+	BOOLEAN		fOldIsAttachment = gfItemDescObjectIsAttachment;
+	SOLDIERTYPE	*pOldSoldier = gpItemDescSoldier;
+	UINT8		ubOldStatus = gubItemDescStatusIndex;
+
+	gpItemDescObject = pObj;
+	gpItemDescSoldier = pSoldier;
+	gubItemDescStatusIndex = ubStatusIndex;
+	gpItemDescPrevObject = pParent;
+	gfItemDescObjectIsAttachment = pParent != NULL;
+	gpItemDescOrigAttachmentObject = pParent != NULL ? pObj : NULL;
+	gfItemDescHeadless = TRUE;
+	guiItemDescHeadlessScreen = uiScreen;
+
+	BOOLEAN fRun = TRUE;
+	switch ( ubKind )
+	{
+		case coop::TF_TRANSFORM:
+			if ( iArg < 0 || iArg > MAXITEMS || Transform[ iArg ].usItem != pObj->usItem )
+				fRun = FALSE;
+			else
+				TransformFromItemDescBox( &Transform[ iArg ] );
+			break;
+		case coop::TF_CRATE_POOL:		TransformationMenuPopup_SplitCrate( (UINT16)iArg ); break;
+		case coop::TF_CRATE_INV:		TransformationMenuPopup_SplitCrateInInventory( ); break;
+		case coop::TF_BLOWUP:			TransformationMenuPopup_Arm( pObj ); break;
+		case coop::TF_ARM:				BombInventoryMessageBoxCallBack( (UINT8)iArg ); break;
+		case coop::TF_DISARM:			BombInventoryDisArmMessageBoxCallBack( MSG_BOX_RETURN_YES ); break;
+		case coop::TF_GRENADEMODE:		TransformationMenuPopup_DelayedGrenadeExplosion( ); break;
+		default:						fRun = FALSE; break;
+	}
+
+	gfItemDescHeadless = FALSE;
+	gpItemDescObject = pOldObject;
+	gpItemDescPrevObject = pOldPrev;
+	gpItemDescOrigAttachmentObject = pOldOrigAttachment;
+	gfItemDescObjectIsAttachment = fOldIsAttachment;
+	gpItemDescSoldier = pOldSoldier;
+	gubItemDescStatusIndex = ubOldStatus;
+	return( fRun );
 }
 

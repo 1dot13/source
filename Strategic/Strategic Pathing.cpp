@@ -16,6 +16,7 @@
 	#include "Game Event Hook.h"
 	#include "Strategic AI.h"
 	#include "Queen Command.h"		// added by Flugente
+	#include "Coop.h" // coop
 
 
 void AddSectorToFrontOfMercPath( PathStPtr *ppMercPath, UINT8 ubSectorX, UINT8 ubSectorY );
@@ -884,7 +885,7 @@ PathStPtr ClearStrategicPathList( PathStPtr pHeadOfPath, INT16 sMvtGroup )
 	pNode = NULL;
 	pDeleteNode = NULL;
 
-	if( ( sMvtGroup != -1 ) && ( sMvtGroup != 0 ) )
+	if( ( sMvtGroup != -1 ) && ( sMvtGroup != 0 ) && !coop::ClientSkipsHostLogicAt( "ClearStrategicPathList: group waypoints" ) ) // coop: groups are the host's
 	{
 		// clear this groups mvt pathing
 		RemoveGroupWaypoints( ( UINT8 )sMvtGroup );
@@ -1658,6 +1659,8 @@ void RebuildWayPointsForGroupPath( PathStPtr pHeadOfPath, INT16 sMvtGroup )
 		// invalid group...leave
 		return;
 	}
+
+	if ( coop::ClientSkipsHostLogicAt( "RebuildWayPointsForGroupPath" ) ) return; // coop: groups are the host's
 
 	pGroup = GetGroup( ( UINT8 )sMvtGroup );
 

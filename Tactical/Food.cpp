@@ -21,6 +21,7 @@
 	#include "Soldier macros.h"
 	#include "strategicmap.h"
 	#include "DynamicDialogue.h"			// added by Flugente
+#include "Coop.h" // coop
 
 //forward declarations of common classes to eliminate includes
 class OBJECTTYPE;
@@ -832,6 +833,7 @@ void SectorFillCanteens( void )
 	// can be called from a messagebox, thus the check for MSG_BOX_SCREEN
 	if ( (guiCurrentScreen != GAME_SCREEN && guiCurrentScreen != MSG_BOX_SCREEN) || (gTacticalStatus.uiFlags & INCOMBAT) || gTacticalStatus.fEnemyInSector || gusSelectedSoldier == NOBODY )
 		return;
+	coop::GroundChanges coopGround; // coop: a water drum on the ground reaches the clients
 
 	// determine if there are any patches of water in this sector.
 	// If so, fill up all refillable water containers (= canteens) (there is no way to check if this is actually fresh water, we just assume it is)

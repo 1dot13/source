@@ -39,6 +39,7 @@
 #include "Soldier Control.h"
 #include "Weapons.h"
 #include <Font Control.h>
+#include "Coop.h" // coop
 
 
 
@@ -169,6 +170,8 @@ void	QueryRTLeftButton( UINT32 *puiNewEvent )
 	static BOOLEAN	fCanCheckForSpeechAdvance = FALSE;
 	static INT32		sMoveClickGridNo					= 0;
 	SoldierID usSubjectSoldier = gusSelectedSoldier;
+
+	if ( coop::PingTacticalClick( fLeftButtonDown ) ) return; // coop: Ctrl+Alt+left click is a ping
 
 	// LEFT MOUSE BUTTON
 	if ( gViewportRegion.uiFlags & MSYS_MOUSE_IN_AREA )
@@ -656,7 +659,7 @@ void	QueryRTLeftButton( UINT32 *puiNewEvent )
 																				pSoldier->flags.uiStatusFlags |= (SOLDIER_MULTI_SELECTED );
 																				// Say Confimation...
 																				if( !gGameSettings.fOptions[ TOPTION_MUTE_CONFIRMATIONS ] )
-																					pSoldier->DoMercBattleSound( BATTLE_SOUND_ATTN1 );
+																					{ coop::LocalSound coopLocal; pSoldier->DoMercBattleSound( BATTLE_SOUND_ATTN1 ); } // coop: local (UI)
 
 																				// OK, if we have a selected guy.. make him part too....
 																				if ( gusSelectedSoldier != NOBODY )
@@ -690,7 +693,7 @@ void	QueryRTLeftButton( UINT32 *puiNewEvent )
 																			pSoldier->flags.uiStatusFlags |= (SOLDIER_MULTI_SELECTED );
 																			// Say Confimation...
 																			if( !gGameSettings.fOptions[ TOPTION_MUTE_CONFIRMATIONS ] )
-																				pSoldier->DoMercBattleSound( BATTLE_SOUND_ATTN1 );
+																				{ coop::LocalSound coopLocal; pSoldier->DoMercBattleSound( BATTLE_SOUND_ATTN1 ); } // coop: local (UI)
 																		}
 
 																		// OK, if we have a selected guy.. make him part too....
@@ -1857,7 +1860,7 @@ void QueryRTX2Button( UINT32 *puiNewEvent )
 // sevenfm: new mouse commands
 void HandleAltMouseRTWheel(void)
 {
-	if (!(gTacticalStatus.uiFlags & ENGAGED_IN_CONV) &&
+	if (!coop::UIInConversation() && // coop: per player
 		((gsCurInterfacePanel != SM_PANEL) || (ButtonList[iSMPanelButtons[NEXTMERC_BUTTON]]->uiFlags & BUTTON_ENABLED)))
 	{
 		if (gViewportRegion.WheelState > 0)	// wheel up
@@ -2004,7 +2007,7 @@ void HandleMouseRTWheel( void )
 {
 	SoldierID bID;
 	// nothing in hand and either not in SM panel, or the matching button is enabled if we are in SM panel
-	if ( !( gTacticalStatus.uiFlags & ENGAGED_IN_CONV )	&&
+	if ( !coop::UIInConversation()	&& // coop: per player
 		( ( gsCurInterfacePanel != SM_PANEL ) || ( ButtonList[ iSMPanelButtons[ NEXTMERC_BUTTON ] ]->uiFlags & BUTTON_ENABLED ) ) )
 	{
 		if ( gViewportRegion.WheelState > 0 ) //wheel up
@@ -2138,7 +2141,7 @@ void HandleMouseRTX2Button( UINT32 *puiNewEvent )
 		for ( bLoop = gTacticalStatus.Team[gbPlayerNum].bFirstID; bLoop <= gTacticalStatus.Team[gbPlayerNum].bLastID; ++bLoop )
 		{
 			pTeamSoldier = bLoop;
-			if ( OK_CONTROLLABLE_MERC( pTeamSoldier ) && pTeamSoldier->bAssignment == CurrentSquad() )
+			if ( OK_CONTROLLABLE_MERC( pTeamSoldier ) && pTeamSoldier->bAssignment == CurrentSquad() && !coop::OthersMerc( pTeamSoldier ) ) // coop
 			{
 				if ( pTeamSoldier->bStealthMode )
 				{
@@ -2152,7 +2155,7 @@ void HandleMouseRTX2Button( UINT32 *puiNewEvent )
 		for ( bLoop = gTacticalStatus.Team[gbPlayerNum].bFirstID; bLoop <= gTacticalStatus.Team[gbPlayerNum].bLastID; ++bLoop )
 		{
 			pTeamSoldier = bLoop;
-			if ( OK_CONTROLLABLE_MERC( pTeamSoldier ) && pTeamSoldier->bAssignment == CurrentSquad() && !AM_A_ROBOT( pTeamSoldier ) )
+			if ( OK_CONTROLLABLE_MERC( pTeamSoldier ) && pTeamSoldier->bAssignment == CurrentSquad() && !AM_A_ROBOT( pTeamSoldier ) && !coop::OthersMerc( pTeamSoldier ) ) // coop
 			{
 				if ( gpSMCurrentMerc != NULL && bLoop == gpSMCurrentMerc->ubID )
 				{

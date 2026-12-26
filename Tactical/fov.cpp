@@ -26,6 +26,7 @@
 
 #include "connect.h"
 #include "GameSettings.h"
+#include "Coop.h" // coop
 
 /* view directions */
 #define DLEFT			0
@@ -344,6 +345,7 @@ void RevealRoofsAndItems(SOLDIERTYPE *pSoldier, UINT32 itemsToo, BOOLEAN fShowLo
 
 
 	// OK, look for doors
+	if ( !coop::ClientSkipsHostLogic() ) // coop: a client gets the doors' perceived state from the host
 	MercLooksForDoors( pSoldier, TRUE );
 
 
@@ -651,7 +653,7 @@ void RevealRoofsAndItems(SOLDIERTYPE *pSoldier, UINT32 itemsToo, BOOLEAN fShowLo
 
 						// NOTE: don't allow object viewing if gassed XXX
 
-						if (itemsToo && fRevealItems ) // && itemIndex < MAXOBJECTLIST)
+						if (itemsToo && fRevealItems && !coop::ClientSkipsHostLogic() ) // && itemIndex < MAXOBJECTLIST) // coop: item visibility (and the halt on seeing one) from the host
 						{
 							// OK, look for corpses...
 							LookForAndMayCommentOnSeeingCorpse( pSoldier, marker, ubLevel );
@@ -718,6 +720,7 @@ void RevealRoofsAndItems(SOLDIERTYPE *pSoldier, UINT32 itemsToo, BOOLEAN fShowLo
 														 // Turn off item lock for locators...
 														 gTacticalStatus.fLockItemLocators = FALSE;
 														 // Slide to location!
+														if ( !coop::MercCamera( pSoldier, coop::CAM_SLIDE_GRIDNO, (UINT16)NOBODY, marker, 0 ) ) // coop: the finder's player's camera
 														SlideToLocation( marker );
 													}
 												}

@@ -1,4 +1,5 @@
 	#include "Screens.h"
+#include "Coop.h" // coop
 
 int iResolution;		// INI file
 int iPlayIntro;
@@ -73,5 +74,6 @@ Screens GameScreens[MAX_SCREENS] =
 	{ AIViewerScreenInit,					AIViewerScreenHandle,			AIViewerScreenShutdown			},
 #endif
 
-	{ QuestDebugScreenInit,				QuestDebugScreenHandle,		QuestDebugScreenShutdown		}
+	{ QuestDebugScreenInit,				QuestDebugScreenHandle,		QuestDebugScreenShutdown		},
+	{ coop::ScreenInit,						coop::ScreenHandle,						coop::ScreenShutdown				}, // coop
 };

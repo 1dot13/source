@@ -21,6 +21,7 @@
 #include "GameSettings.h"
 #include "LuaInitNPCs.h"
 #include "BufferMan.h"
+#include "Coop.h" // coop
 
 //#define DEBUG_GAME_CLOCK
 
@@ -390,6 +391,7 @@ BOOLEAN DidGameJustStart()
 
 void StopTimeCompression( void )
 {
+	if ( coop::TimeEngineCall( coop::TIME_CALL_STOP, TIME_COMPRESS_X0 ) ) return; // coop: any stop clears the time votes
 	if ( gfTimeCompressionOn )
 	{
 		// change the clock resolution to no time passage, but don't actually change the compress mode (remember it)
@@ -401,6 +403,7 @@ void StopTimeCompression( void )
 void StartTimeCompression( void )
 {
 	DebugMsg (TOPIC_JA2,DBG_LEVEL_3,"StartTimeCompression");
+	if ( coop::TimeEngineCall( coop::TIME_CALL_START, 0 ) ) return; // coop: compression only by the votes
 
 	if ( !gfTimeCompressionOn )
 	{
@@ -520,6 +523,7 @@ void DecreaseGameTimeCompressionRate()
 void SetGameTimeCompressionLevel( UINT32 uiCompressionRate )
 {
 	Assert( uiCompressionRate < NUM_TIME_COMPRESS_SPEEDS );
+	if ( coop::TimeEngineCall( coop::TIME_CALL_LEVEL, uiCompressionRate ) ) return; // coop: compression only by the votes
 
 	if( uiCompressionRate == TIME_COMPRESS_X0 )
 		stopTimeCompressionNextHour = false;
@@ -532,7 +536,7 @@ void SetGameTimeCompressionLevel( UINT32 uiCompressionRate )
 		}
 	}
 
-	if( guiCurrentScreen == MAP_SCREEN )
+	if( guiCurrentScreen == MAP_SCREEN && !coop::BackgroundTimers() ) // coop: the host's map screen runs the sector in real time
 	{
 		if( uiCompressionRate == TIME_COMPRESS_X1 )
 		{
@@ -764,10 +768,14 @@ void UpdateClock()
 	// check game state for pause screen masks
 	CreateDestroyScreenMaskForPauseGame( );
 
+	if ( coop::ClientSkipsHostLogic() ) return; // coop: the host's clock comes by message
+
+
 #ifdef JA2BETAVERSION
 	if( guiCurrentScreen != GAME_SCREEN && guiCurrentScreen != MAP_SCREEN && guiCurrentScreen != AIVIEWER_SCREEN && guiCurrentScreen != GAME_SCREEN )
 #else
-	if( guiCurrentScreen != GAME_SCREEN && guiCurrentScreen != MAP_SCREEN && guiCurrentScreen != GAME_SCREEN )
+	if( guiCurrentScreen != GAME_SCREEN && guiCurrentScreen != MAP_SCREEN && guiCurrentScreen != GAME_SCREEN &&
+		!( ( guiCurrentScreen == LAPTOP_SCREEN || guiCurrentScreen == SHOPKEEPER_SCREEN ) && coop::BackgroundTimers() ) ) // coop: the host's laptop while others play tactical
 #endif
 	{
 		uiLastSecondTime = GetJA2Clock( );
@@ -1039,10 +1047,11 @@ void PauseOfClockBtnCallback( MOUSE_REGION * pRegion, INT32 iReason )
 
 void HandlePlayerPauseUnPauseOfGame( void )
 {
-	if ( gTacticalStatus.uiFlags & ENGAGED_IN_CONV )
+	if ( ( gTacticalStatus.uiFlags & ENGAGED_IN_CONV ) && coop::ConversationPauses() ) // coop: a talk does not pause in co-op, so a player may
 	{
 		return;
 	}
+	if ( coop::PauseRequest() ) return; // coop: a client's pause goes to the host
 
 	// check if the game is paused BY THE PLAYER or not and reverse
 	if( gfGamePaused && gfPauseDueToPlayerGamePause )

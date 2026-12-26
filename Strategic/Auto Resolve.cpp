@@ -63,6 +63,7 @@
 #include "MilitiaIndividual.h"			// added by Flugente
 #include "Rebel Command.h"
 #include "Reinforcement.h"
+#include "Coop.h" // coop
 
 //#define INVULNERABILITY
 
@@ -328,12 +329,17 @@ SOLDIERCELL *gpMercs = NULL;
 SOLDIERCELL *gpCivs = NULL;
 SOLDIERCELL *gpEnemies = NULL;
 
+static BOOLEAN gfCoopView = FALSE; // coop: this screen shows the host's fight (the end of this file)
+static coop::AR_VIEW gCoopView; // coop
+static UINT32 CoopViewHandle(); // coop
+
 //Simple wrappers for autoresolve sounds that are played.
 static void PlayAutoResolveSample( UINT32 usNum, UINT32 usRate, UINT32 ubVolume, UINT32 ubLoops, UINT32 uiPan )
 {
 	if( gpAR->fSound )
 	{
 		PlayJA2Sample( usNum, usRate, ubVolume, ubLoops, uiPan );
+		coop::AutoResolveSound( usNum, "", usRate, ubVolume, ubLoops, uiPan ); // coop
 	}
 }
 
@@ -342,6 +348,7 @@ static void	PlayAutoResolveSampleFromFile( STR8 szFileName, UINT32 usRate, UINT3
 	if( gpAR->fSound )
 	{
 		PlayJA2SampleFromFile( szFileName, usRate, ubVolume, ubLoops, uiPan );
+		coop::AutoResolveSound( 0, szFileName, usRate, ubVolume, ubLoops, uiPan ); // coop
 	}
 }
 
@@ -665,6 +672,7 @@ UINT32 AutoResolveScreenHandle()
 		gfEnteringMapScreen = TRUE;
 		return MAP_SCREEN;
 	}
+	if( gfCoopView ) return CoopViewHandle(); // coop: a client shows the host's fight
 	if( gpAR->fEnteringAutoResolve )
 	{
 		UINT8 *pDestBuf;
@@ -691,6 +699,7 @@ UINT32 AutoResolveScreenHandle()
 		DetermineTeamLeader( TRUE ); //friendly team
 		DetermineTeamLeader( FALSE ); //enemy team
 		CalculateAttackValues();
+		coop::AutoResolveOpened(); // coop: to the clients before the transition holds this loop
 		if( gfExtraBuffer )
 		{
 			DoTransitionFromPreBattleInterfaceToAutoResolve();
@@ -1977,6 +1986,7 @@ void RenderAutoResolve()
 			mprintf( xp, yp, str );
 
 		// Flugente: in any case, reset creature attack variables
+		if( !gfCoopView ) // coop
 		ResetCreatureAttackVariables();
 	}
 
@@ -2185,6 +2195,7 @@ void CreateAutoResolveInterface()
 		}
 	}
 
+	if( !gfCoopView ) { // coop: a client's display copies are made already
 	// 0verhaul:	The following code was modified so that militia bookkeeping could be handled.
 	// In the previous auto-resolve method, promotions were often lost because the sector did not
 	// actually have the militia to be promoted--they came from surrounding sectors.	The
@@ -2400,6 +2411,7 @@ void CreateAutoResolveInterface()
 	{
 		gfBlitBattleSectorLocator = FALSE;
 	}
+	} // coop
 
 	//Build the interface buffer, and blit the "shaded" background.	This info won't
 	//change from now on, but will be used to restore text.
@@ -4825,7 +4837,7 @@ static void AttackTarget( SOLDIERCELL *pAttacker, SOLDIERCELL *pTarget )
 		if( pTarget->pSoldier->stats.bLife >= CONSCIOUSNESS || pTarget->uiFlags & CELL_CREATURE )
 		{
 			if( gpAR->fSound )
-				pTarget->pSoldier->DoMercBattleSound( BATTLE_SOUND_HIT1 );
+				{ coop::LocalSound coopLocal; pTarget->pSoldier->DoMercBattleSound( BATTLE_SOUND_HIT1 ); } // coop: local (autoresolve, not tactical)
 		}
 		if( !(pTarget->uiFlags & CELL_CREATURE) && iNewLife < OKLIFE && pTarget->pSoldier->stats.bLife >= OKLIFE )
 		{
@@ -5062,7 +5074,7 @@ static void TargetHitCallback( SOLDIERCELL *pTarget, INT32 index )
 	if( pTarget->pSoldier->stats.bLife >= CONSCIOUSNESS )
 	{
 		if( gpAR->fSound )
-			pTarget->pSoldier->DoMercBattleSound( BATTLE_SOUND_HIT1 );
+			{ coop::LocalSound coopLocal; pTarget->pSoldier->DoMercBattleSound( BATTLE_SOUND_HIT1 ); } // coop: local (autoresolve, not tactical)
 	}
 
 	if( iNewLife < OKLIFE && pTarget->pSoldier->stats.bLife >= OKLIFE )
@@ -5244,7 +5256,7 @@ static void TargetHitCallback( SOLDIERCELL *pTarget, INT32 index )
 				if ( ARMED_VEHICLE( pTarget->pSoldier ) || ENEMYROBOT( pTarget->pSoldier ) )
 					PlayAutoResolveSample( (UINT8)(S_RAID_TB_BOMB), RATE_11025, 50, 1, MIDDLEPAN );
 				else
-					pTarget->pSoldier->DoMercBattleSound( BATTLE_SOUND_DIE1 );
+					{ coop::LocalSound coopLocal; pTarget->pSoldier->DoMercBattleSound( BATTLE_SOUND_DIE1 ); } // coop: local (autoresolve, not tactical)
 			}
 		}
 		#ifdef INVULNERABILITY
@@ -5369,7 +5381,7 @@ BOOLEAN IsBattleOver()
 			if( iNumInvolvedMercs == 1 && !gpAR->ubAliveCivs )
 			{
 				//Robot is the only one left in battle, so instantly kill him.
-				pRobot->DoMercBattleSound( BATTLE_SOUND_DIE1 );
+				{ coop::LocalSound coopLocal; pRobot->DoMercBattleSound( BATTLE_SOUND_DIE1 ); } // coop: local (autoresolve, not tactical)
 				pRobot->stats.bLife = 0;
 				gpAR->ubAliveMercs--;
 				iNumInvolvedMercs = 0;
@@ -5408,7 +5420,7 @@ BOOLEAN IsBattleOver()
 			{
 				if( gpMercs[ i ].uiFlags & CELL_EPC )
 				{
-					gpMercs[ i ].pSoldier->DoMercBattleSound( BATTLE_SOUND_DIE1 );
+					{ coop::LocalSound coopLocal; gpMercs[ i ].pSoldier->DoMercBattleSound( BATTLE_SOUND_DIE1 ); } // coop: local (autoresolve, not tactical)
 					gpMercs[ i ].pSoldier->stats.bLife = 0;
 					gpMercs[ i ].pSoldier->iHealableInjury = 0; // added by SANDRO
 					--gpAR->ubAliveMercs;
@@ -5424,7 +5436,7 @@ BOOLEAN IsBattleOver()
 					GetEnemyEncounterCode() != BLOODCAT_ATTACK_CODE &&
 					GetEnemyEncounterCode() != ZOMBIE_ATTACK_CODE )
 				{
-					gpEnemies[ i ].pSoldier->DoMercBattleSound( BATTLE_SOUND_LAUGH1 );
+					{ coop::LocalSound coopLocal; gpEnemies[ i ].pSoldier->DoMercBattleSound( BATTLE_SOUND_LAUGH1 ); } // coop: local (autoresolve, not tactical)
 				}
 				else
 				{
@@ -6067,4 +6079,302 @@ BOOLEAN IndividualMilitiaInUse_AutoResolve( UINT32 aMilitiaId )
 		}
 	}
 	return FALSE;
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// coop: the host's autoresolve shown on a client (Coop/CoopAutoResolve.cpp). The host alone fights. The client runs this
+// screen's drawing over display copies: soldiers of its own, in no slot, group or sector. Nothing here changes its game.
+
+// The flags of a cell that travel: what the fighter is, and whether it retreats. The rest is this side's drawing.
+#define COOP_VIEW_FLAGS		( CELL_PLAYER | CELL_ENEMY | CELL_CREATURE | CELL_EPC | CELL_ROBOT | CELL_RETREATING | CELL_RETREATED )
+
+static SOLDIERCELL *CoopViewCell( UINT8 ubSide, UINT16 usIndex )
+{
+	SOLDIERCELL *pCells = ubSide == 0 ? gpMercs : ubSide == 1 ? gpCivs : gpEnemies;
+	return &pCells[ usIndex ];
+}
+
+// Host: the fight as it stands. FALSE: none, or its window is not made yet.
+BOOLEAN AutoResolveGetView( coop::AR_VIEW &view )
+{
+	static const INT32 iSpeed[4] = { PAUSE_BUTTON, PLAY_BUTTON, FAST_BUTTON, FINISH_BUTTON };
+
+	if( !gpAR || gfCoopView || gpAR->fEnteringAutoResolve || gpAR->fExitAutoResolve )
+		return FALSE;
+	view.ubSectorX = gpAR->ubSectorX;
+	view.ubSectorY = gpAR->ubSectorY;
+	view.ubCode = GetEnemyEncounterCode();
+	view.usCount[0] = gpAR->ubMercs;
+	view.usCount[1] = gpAR->ubCivs;
+	view.usCount[2] = gpAR->ubEnemies;
+	view.usAlive[0] = gpAR->ubAliveMercs;
+	view.usAlive[1] = gpAR->ubAliveCivs;
+	view.usAlive[2] = gpAR->ubAliveEnemies;
+	view.ubStatus = (UINT8)gpAR->ubBattleStatus;
+	view.ubSurrender = gpAR->fPendingSurrender ? 1 : 0;
+	view.uiElapsed = gpAR->ubBattleStatus == BATTLE_IN_PROGRESS ? 0 : gpAR->uiTotalElapsedBattleTimeInMilliseconds;
+	view.ubSpeed = 0;
+	for( INT32 i = 0; i < 4; i++ )
+		if( ButtonList[ gpAR->iButton[ iSpeed[i] ] ]->uiFlags & BUTTON_CLICKED_ON )
+			view.ubSpeed |= 1 << i;
+	view.cells.clear();
+	for( UINT8 ubSide = 0; ubSide < 3; ubSide++ )
+	{
+		for( UINT16 i = 0; i < view.usCount[ ubSide ]; i++ )
+		{
+			SOLDIERCELL *pCell = CoopViewCell( ubSide, i );
+			coop::AR_CELL cell;
+			cell.uiFlags = pCell->uiFlags & COOP_VIEW_FLAGS;
+			cell.ubHit = ( pCell->uiFlags & ( CELL_HITBYATTACKER | CELL_HITLASTFRAME ) ) ? 1 : 0;
+			cell.usFace = pCell->usIndex;
+			cell.ubProfile = pCell->pSoldier->ubProfile;
+			cell.ubTeam = (UINT8)pCell->pSoldier->bTeam;
+			cell.bLife = pCell->pSoldier->stats.bLife;
+			cell.bLifeMax = pCell->pSoldier->stats.bLifeMax;
+			cell.bBleeding = pCell->pSoldier->bBleeding;
+			cell.bBreathMax = pCell->pSoldier->bBreathMax;
+			cell.bMorale = pCell->pSoldier->aiData.bMorale;
+			cell.sName = pCell->pSoldier->name;
+			view.cells.push_back( cell );
+		}
+	}
+	return TRUE;
+}
+
+static void CoopViewTakeCell( SOLDIERCELL *pCell, const coop::AR_CELL &cell )
+{
+	SOLDIERTYPE *pSoldier = pCell->pSoldier;
+
+	pCell->uiFlags = ( pCell->uiFlags & ~COOP_VIEW_FLAGS ) | cell.uiFlags | CELL_DIRTY;
+	pSoldier->stats.bLife = cell.bLife;
+	pSoldier->stats.bLifeMax = cell.bLifeMax;
+	pSoldier->bBleeding = cell.bBleeding;
+	pSoldier->bBreathMax = cell.bBreathMax;
+	pSoldier->aiData.bMorale = cell.bMorale;
+}
+
+static void CoopViewTakeState()
+{
+	static const INT32 iSpeed[4] = { PAUSE_BUTTON, PLAY_BUTTON, FAST_BUTTON, FINISH_BUTTON };
+
+	if( gpAR->ubAliveMercs != gCoopView.usAlive[0] || gpAR->ubAliveCivs != gCoopView.usAlive[1] || gpAR->ubAliveEnemies != gCoopView.usAlive[2] ||
+		gpAR->uiTotalElapsedBattleTimeInMilliseconds != gCoopView.uiElapsed )
+		gpAR->fRenderAutoResolve = TRUE;
+	gpAR->ubAliveMercs = gCoopView.usAlive[0];
+	gpAR->ubAliveCivs = gCoopView.usAlive[1];
+	gpAR->ubAliveEnemies = gCoopView.usAlive[2];
+	gpAR->uiTotalElapsedBattleTimeInMilliseconds = gCoopView.uiElapsed;
+	for( INT32 i = 0; i < 4; i++ )
+	{
+		if( gCoopView.ubSpeed & ( 1 << i ) )
+			ButtonList[ gpAR->iButton[ iSpeed[i] ] ]->uiFlags |= BUTTON_CLICKED_ON;
+		else
+			ButtonList[ gpAR->iButton[ iSpeed[i] ] ]->uiFlags &= ~BUTTON_CLICKED_ON;
+	}
+	if( gpAR->fExpanding )
+		return;		// the window opens first: it hides and shows the buttons itself
+	if( gpAR->ubBattleStatus == BATTLE_IN_PROGRESS && gCoopView.ubStatus != BATTLE_IN_PROGRESS )
+	{
+		gpAR->ubBattleStatus = gCoopView.ubStatus;
+		gpAR->fPendingSurrender = FALSE;
+		gpAR->fShowInterface = FALSE;
+		SetupDoneInterface();
+	}
+	else if( gpAR->ubBattleStatus == BATTLE_IN_PROGRESS && ( gpAR->fPendingSurrender ? 1 : 0 ) != gCoopView.ubSurrender )
+	{
+		if( gCoopView.ubSurrender )
+			SetupSurrenderInterface();
+		else
+		{
+			HideSurrenderInterface();
+			gpAR->fShowInterface = TRUE;
+		}
+	}
+}
+
+// The counts, and a display copy of each fighter: what CalculateAutoResolveInfo and the soldier creation give the host.
+static void CoopViewSetUp()
+{
+	gpAR->ubMercs = gCoopView.usCount[0];
+	gpAR->ubCivs = gCoopView.usCount[1];
+	gpAR->ubEnemies = gCoopView.usCount[2];
+	gpAR->iNumMercFaces = gpAR->iActualMercFaces = gpAR->ubMercs;
+	gpAR->fMoraleEventsHandled = TRUE;		// the end of the battle: the host's
+	giMaxMilitiaToRender = 50 - ( ( gpAR->ubMercs + 4 ) / 5 ) * 5;
+	size_t uiCell = 0;
+	for( UINT8 ubSide = 0; ubSide < 3; ubSide++ )
+	{
+		for( UINT16 i = 0; i < gCoopView.usCount[ ubSide ]; i++, uiCell++ )
+		{
+			const coop::AR_CELL &cell = gCoopView.cells[ uiCell ];
+			SOLDIERTYPE *pSoldier = new SOLDIERTYPE;
+			pSoldier->ubProfile = cell.ubProfile;
+			pSoldier->bTeam = (INT8)cell.ubTeam;
+			wcsncpy( pSoldier->name, cell.sName.c_str(), sizeof( pSoldier->name ) / sizeof( pSoldier->name[0] ) - 1 );
+			CoopViewCell( ubSide, i )->pSoldier = pSoldier;
+			CoopViewTakeCell( CoopViewCell( ubSide, i ), cell );
+		}
+	}
+}
+
+static void CoopViewOpen()
+{
+	SGPRect ClipRect;
+	UINT32 uiDestPitchBYTES;
+	UINT8 *pDestBuf;
+	size_t uiCell = 0;
+
+	gpAR->fEnteringAutoResolve = FALSE;
+	ClipRect.iLeft = ClipRect.iTop = 0;
+	ClipRect.iRight = SCREEN_WIDTH;
+	ClipRect.iBottom = SCREEN_HEIGHT;
+	pDestBuf = LockVideoSurface( FRAME_BUFFER, &uiDestPitchBYTES );
+	Blt16BPPBufferShadowRect( (UINT16*)pDestBuf, uiDestPitchBYTES, &ClipRect );
+	UnLockVideoSurface( FRAME_BUFFER );
+	BlitBufferToBuffer( FRAME_BUFFER, guiSAVEBUFFER, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT );
+	KillPreBattleInterface();
+	CoopViewSetUp();
+	CalculateRowsAndColumns();
+	CalculateSoldierCells( FALSE );
+	CreateAutoResolveInterface();
+	for( UINT8 ubSide = 0; ubSide < 3; ubSide++ )
+	{
+		for( UINT16 i = 0; i < gCoopView.usCount[ ubSide ]; i++, uiCell++ )
+		{
+			const coop::AR_CELL &cell = gCoopView.cells[ uiCell ];
+			SOLDIERCELL *pCell = CoopViewCell( ubSide, i );
+			if( ubSide == 0 )
+				MSYS_DisableRegion( pCell->pRegion );
+			else if( cell.uiFlags & CELL_ENEMYROBOT )
+			{
+				VOBJECT_DESC VObjectDesc;
+				VObjectDesc.fCreateFlags = VOBJECT_CREATE_FROMFILE;
+				sprintf( VObjectDesc.ImageFile, "Faces\\65Face\\%02d.sti", gMercProfiles[ ROBOT ].ubFaceIndex );
+				AddVideoObject( &VObjectDesc, &pCell->uiVObjectID );
+			}
+			else
+				pCell->uiVObjectID = gpAR->iFaces;
+			pCell->usIndex = cell.usFace;
+			CoopViewTakeCell( pCell, cell );		// CalculateSoldierCells set the flags from counts that are not here
+		}
+	}
+	if( gfExtraBuffer )
+		DoTransitionFromPreBattleInterfaceToAutoResolve();
+	else
+		gpAR->fExpanding = TRUE;
+	gpAR->fRenderAutoResolve = TRUE;
+}
+
+// RemoveAutoResolveInterface's screen part.
+static void CoopViewRemove( BOOLEAN fOpened )
+{
+	if( fOpened )
+	{
+		MSYS_RemoveRegion( &gpAR->AutoResolveRegion );
+		DeleteVideoObjectFromIndex( gpAR->iPanelImages );
+		DeleteVideoObjectFromIndex( gpAR->iFaces );
+		DeleteVideoObjectFromIndex( gpAR->iIndent );
+		DeleteVideoSurfaceFromIndex( gpAR->iInterfaceBuffer );
+		for( INT32 i = 0; i < gpAR->ubMercs; i++ )
+		{
+			DeleteVideoObjectFromIndex( gpMercs[ i ].uiVObjectID );
+			MSYS_RemoveRegion( gpMercs[ i ].pRegion );
+			MemFree( gpMercs[ i ].pRegion );
+		}
+		for( INT32 i = 0; i < gpAR->ubEnemies; i++ )
+			if( gpEnemies[ i ].uiFlags & CELL_ENEMYROBOT )
+				DeleteVideoObjectFromIndex( gpEnemies[ i ].uiVObjectID );
+		for( INT32 i = 0; i < NUM_AR_BUTTONS; i++ )
+		{
+			UnloadButtonImage( gpAR->iButtonImage[ i ] );
+			RemoveButton( gpAR->iButton[ i ] );
+		}
+		for( UINT8 ubSide = 0; ubSide < 3; ubSide++ )
+			for( UINT16 i = 0; i < gCoopView.usCount[ ubSide ]; i++ )
+				delete CoopViewCell( ubSide, i )->pSoldier;
+	}
+	MemFree( gpAR );		gpAR = NULL;
+	MemFree( gpMercs );		gpMercs = NULL;
+	MemFree( gpCivs );		gpCivs = NULL;
+	MemFree( gpEnemies );	gpEnemies = NULL;
+	gfCoopView = FALSE;
+}
+
+static UINT32 CoopViewHandle()
+{
+	InputAtom InputEvent;
+
+	if( gpAR->fExitAutoResolve )
+	{
+		CoopViewRemove( !gpAR->fEnteringAutoResolve );
+		gfEnteringMapScreen = TRUE;
+		return MAP_SCREEN;
+	}
+	if( gpAR->fEnteringAutoResolve )
+		CoopViewOpen();
+	while( DequeueSpecificEvent( &InputEvent, KEY_DOWN|KEY_UP|KEY_REPEAT ) )
+		;		// the host decides here
+	CoopViewTakeState();
+	for( INT32 i = 0; i < NUM_AR_BUTTONS; i++ )
+		if( ButtonList[ gpAR->iButton[ i ] ]->uiFlags & BUTTON_ENABLED )
+			DisableButton( gpAR->iButton[ i ] );
+	RenderAutoResolve();
+	SaveBackgroundRects();
+	RenderButtons();
+	RenderButtonsFastHelp();
+	ExecuteBaseDirtyRectQueue();
+	EndFrameBufferRender();
+	return AUTORESOLVE_SCREEN;
+}
+
+// Client, on the map screen: opens the window over the host's fight.
+void AutoResolveShowView( const coop::AR_VIEW &view )
+{
+	gCoopView = view;
+	gfCoopView = TRUE;
+	SetEnemyEncounterCode( view.ubCode );
+	EnterAutoResolveMode( view.ubSectorX, view.ubSectorY );
+}
+
+// Client: the newer state; the cells of changed are taken, the others are as before.
+void AutoResolveUpdateView( const coop::AR_VIEW &view, const std::vector<UINT16> &changed )
+{
+	if( !gpAR || !gfCoopView )
+		return;
+	std::vector<BOOLEAN> hit;
+	for( size_t i = 0; i < changed.size(); i++ )
+		hit.push_back( view.cells[ changed[i] ].ubHit && !gCoopView.cells[ changed[i] ].ubHit );
+	gCoopView = view;
+	if( gpAR->fEnteringAutoResolve )
+		return;		// taken when the window opens
+	for( size_t i = 0; i < changed.size(); i++ )
+	{
+		UINT16 usCell = changed[i];
+		UINT8 ubSide = usCell < view.usCount[0] ? 0 : usCell < view.usCount[0] + view.usCount[1] ? 1 : 2;
+		SOLDIERCELL *pCell = CoopViewCell( ubSide, usCell - ( ubSide > 0 ? view.usCount[0] : 0 ) - ( ubSide > 1 ? view.usCount[1] : 0 ) );
+		CoopViewTakeCell( pCell, view.cells[ usCell ] );
+		if( hit[i] )
+			pCell->uiFlags |= CELL_HITBYATTACKER;		// this side's own flash
+	}
+}
+
+void AutoResolveCloseView()
+{
+	if( gpAR && gfCoopView )
+		gpAR->fExitAutoResolve = TRUE;
+}
+
+BOOLEAN AutoResolveViewOpen()
+{
+	return gpAR != NULL && gfCoopView;
+}
+
+void AutoResolvePlayViewSound( UINT32 usNum, const std::string &sFile, UINT32 uiRate, UINT32 uiVolume, UINT32 uiLoops, UINT32 uiPan )
+{
+	if( !AutoResolveViewOpen() )
+		return;
+	if( sFile.empty() )
+		PlayJA2Sample( usNum, uiRate, uiVolume, uiLoops, uiPan );
+	else
+		PlayJA2SampleFromFile( (STR8)sFile.c_str(), uiRate, uiVolume, uiLoops, uiPan );
 }

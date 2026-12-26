@@ -72,6 +72,8 @@ extern UINT32	SoundUnlockSample(STR pFilename);
 extern BOOLEAN	SoundEmptyCache(void);
 
 // Play/service sample functions
+extern UINT32	guiSoundMuted;
+extern BOOLEAN	gfSoundMuteScope;	// coop: the away host's sector sounds are not played
 extern UINT32	SoundPlay(STR pFilename, SOUNDPARMS *pParms);
 extern UINT32	SoundPlayStreamedFile( STR pFilename, SOUNDPARMS *pParms );
 extern UINT32	SoundPlayFromBuffer(const char *name, const void *soundData, UINT32 size, SOUNDPARMS *params);

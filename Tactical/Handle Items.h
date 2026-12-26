@@ -186,7 +186,7 @@ BOOLEAN SoldierDropItem( SOLDIERTYPE * pSoldier, OBJECTTYPE * pObj );
 void HandleSoldierThrowItem( SOLDIERTYPE *pSoldier, INT32 sGridNo );
 BOOLEAN VerifyGiveItem( SOLDIERTYPE *pSoldier, SOLDIERTYPE **ppTargetSoldier );
 void SoldierGiveItemFromAnimation( SOLDIERTYPE *pSoldier );
-void SoldierGiveItem( SOLDIERTYPE *pSoldier, SOLDIERTYPE *pTargetSoldier, OBJECTTYPE *pObject, INT8 bInvPos );
+BOOLEAN SoldierGiveItem( SOLDIERTYPE *pSoldier, SOLDIERTYPE *pTargetSoldier, OBJECTTYPE *pObject, INT8 bInvPos );	// FALSE: no tile next to the target, nothing given
 
 
 void NotifySoldiersToLookforItems( );

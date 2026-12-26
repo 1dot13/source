@@ -11,6 +11,7 @@
 #include "SaveLoadGame.h"
 #include "BufferMan.h"
 #include "GameVersion.h"	// added by Flugente
+#include "Coop.h" // coop
 
 
 //forward declarations of common classes to eliminate includes
@@ -120,6 +121,8 @@ INT32 NewLightEffectInternal( INT32 sGridNo, UINT8 ubDuration, UINT8 ubStartRadi
 
 INT32 NewLightEffect( INT32 sGridNo, UINT8 ubDuration, UINT8 ubStartRadius )
 {
+	if ( coop::ClientSkipsHostLogicAt( "NewLightEffect" ) ) return( -1 ); // coop: the host's lights come as LIGHTS
+
 	INT32 iLightIndex = NewLightEffectInternal( sGridNo, ubDuration, ubStartRadius );
 
 	// Handle sight here....
@@ -198,6 +201,8 @@ void DecayLightEffects( UINT32 uiTime )
 	BOOLEAN	fDelete = FALSE;
 	BOOLEAN fAnyUpdate = FALSE;
 	UINT16	usNumUpdates = 1;
+
+	if ( coop::ClientSkipsHostLogicAt( "DecayLightEffects" ) ) return; // coop: the host's lights come as LIGHTS
 
 	// age all active light effects, deactivate those that are just dispersing
 	for ( cnt = 0; cnt < guiNumLightEffects; ++cnt )
