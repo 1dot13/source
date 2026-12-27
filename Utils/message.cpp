@@ -284,7 +284,10 @@ void SetStringVideoOverlayPosition(	ScrollStringStPtr pStringSt, UINT16 usX, UIN
 		VideoOverlayDesc.sTop				= usY;
 		VideoOverlayDesc.sX					= VideoOverlayDesc.sLeft;
 		VideoOverlayDesc.sY					= VideoOverlayDesc.sTop;
-		UpdateVideoOverlay( &VideoOverlayDesc, pStringSt->iVideoOverlay, FALSE );
+		// Retire a line that has scrolled off the top, but let its queue entry expire normally.
+		if ( !UpdateVideoOverlay( &VideoOverlayDesc, pStringSt->iVideoOverlay, FALSE ) &&
+			VideoOverlayDesc.sTop + GetFontHeight( pStringSt->uiFont ) <= 0 )
+			RemoveStringVideoOverlay( pStringSt );
 	}
 }
 
@@ -542,7 +545,7 @@ void HideMessagesDuringNPCDialogue( void )
 
 	for ( cnt = 0; cnt < ubLines; cnt++ )
 	{
-			if ( gpDisplayList[ cnt ] != NULL )
+			if ( gpDisplayList[ cnt ] != NULL && gpDisplayList[ cnt ]->iVideoOverlay != -1 )
 			{
 				RestoreExternBackgroundRectGivenID( gVideoOverlays[ gpDisplayList[ cnt ]->iVideoOverlay ].uiBackground );
 				UpdateVideoOverlay( &VideoOverlayDesc, gpDisplayList[ cnt ]->iVideoOverlay, FALSE );
