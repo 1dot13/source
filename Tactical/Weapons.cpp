@@ -5585,6 +5585,16 @@ void WeaponHit( SoldierID usSoldierID, UINT16 usWeaponIndex, INT16 sDamage, INT1
 }
 
 
+static void AwardAgilityForMissedShot( SOLDIERTYPE *pAttacker )
+{
+	if ( pAttacker->ubOppNum == NOBODY || pAttacker->bTeam == gbPlayerNum )
+		return;
+
+	SOLDIERTYPE *pTarget = pAttacker->ubOppNum;
+	if ( pTarget->bTeam == gbPlayerNum && pTarget->stats.bLife >= OKLIFE && !pTarget->IsUnconscious() )
+		StatChange( pTarget, AGILAMT, 5, FROM_FAILURE );
+}
+
 void StructureHit( INT32 iBullet, UINT16 usWeaponIndex, INT16 bWeaponStatus, SoldierID ubAttackerID, UINT16 sXPos, INT16 sYPos, INT16 sZPos, UINT16 usStructureID, INT32 iImpact, BOOLEAN fStopped )
 {
 	BOOLEAN			fDoMissForGun = FALSE;
@@ -5627,21 +5637,7 @@ void StructureHit( INT32 iBullet, UINT16 usWeaponIndex, INT16 bWeaponStatus, Sol
 	}
 
 	if ( fStopped && ubAttackerID != NOBODY )
-	{
-		if ( pAttacker->ubOppNum != NOBODY )
-		{
-			// if it was another team shooting at someone under our control
-			if ( pAttacker->bTeam != pAttacker->ubOppNum->bTeam )
-			{
-				// if OPPONENT is under our control
-				if ( pAttacker->ubOppNum->bTeam == gbPlayerNum )
-				{
-					// AGILITY GAIN: Opponent "dodged" a bullet shot at him (it missed)
-					StatChange( pAttacker->ubOppNum, AGILAMT, 5, FROM_FAILURE );
-				}
-			}
-		}
-	}
+		AwardAgilityForMissedShot( pAttacker );
 
 	if ( pBullet )
 	{
@@ -9067,19 +9063,7 @@ void ShotMiss( SoldierID ubAttackerID, INT32 iBullet )
 
 	pAttacker = ubAttackerID;
 
-	if ( pAttacker->ubOppNum != NOBODY )
-	{
-		// if it was another team shooting at someone under our control
-		if ( (pAttacker->bTeam != pAttacker->ubOppNum->bTeam ) )
-		{
-			// if OPPONENT is under our control
-			if (pAttacker->ubOppNum->bTeam == gbPlayerNum )
-			{
-				// AGILITY GAIN: Opponent "dodged" a bullet shot at him (it missed)
-				StatChange( pAttacker->ubOppNum, AGILAMT, 5, FROM_FAILURE );
-			}
-		}
-	}
+	AwardAgilityForMissedShot( pAttacker );
 
 	switch(  Weapon[ ubAttackerID->usAttackingWeapon ].ubWeaponClass )
 	{
