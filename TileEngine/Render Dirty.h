@@ -115,6 +115,7 @@ INT32 RegisterBackgroundRect(UINT32 uiFlags, INT16 *pSaveArea, INT16 sLeft, INT1
 BOOLEAN FreeBackgroundRect(INT32 iIndex);
 BOOLEAN FreeBackgroundRectPending(INT32 iIndex);
 BOOLEAN FreeBackgroundRectType(UINT32 uiFlags);
+BOOLEAN HasPendingBackgroundRestore( const SGPRect &rect );
 BOOLEAN RestoreBackgroundRects(void);
 BOOLEAN SaveBackgroundRects(void);
 BOOLEAN InvalidateBackgroundRects(void);
