@@ -57,7 +57,7 @@ extern BOOLEAN	gfInToc =	FALSE; // symbol already declared globally in AimPolici
 extern UINT8	gubAimHistoryMenuButtonDown=255; // symbol already declared globally in AimPolicies.cpp (jonathanl)
 
 BOOLEAN		gfExitingAimHistory;
-BOOLEAN		AimHistorySubPagesVisitedFlag[ NUM_AIM_HISTORY_PAGES ];
+BOOLEAN		AimHistorySubPagesVisitedFlag[ NUM_AIM_HISTORY_PAGES + 1 ]; // Page 0 is the table of contents.
 
 
 
@@ -118,7 +118,7 @@ void GameInitAimHistory()
 
 void EnterInitAimHistory()
 {
-	memset( &AimHistorySubPagesVisitedFlag, 0, NUM_AIM_HISTORY_PAGES);
+	memset( AimHistorySubPagesVisitedFlag, 0, sizeof( AimHistorySubPagesVisitedFlag ) );
 }
 
 
