@@ -19316,6 +19316,13 @@ BOOLEAN CharacterIsTakingItEasy( SOLDIERTYPE *pSoldier )
 			return( TRUE );
 		}
 
+		// HandleTrainingInSector skips both instructors and students until their assignment counts.
+		if ( ( pSoldier->bAssignment == TRAIN_SELF || pSoldier->bAssignment == TRAIN_BY_OTHER ||
+			   pSoldier->bAssignment == TRAIN_TEAMMATE ) && !EnoughTimeOnAssignment( pSoldier ) )
+		{
+			return( TRUE );
+		}
+
 		// HEADROCK HAM 2.8/HAM 3.6: Trainers whose trainees are all asleep will not become fatigued.
 		if ( pSoldier->bAssignment == TRAIN_TEAMMATE && (gGameExternalOptions.ubSmartTrainingRest == 1 || gGameExternalOptions.ubSmartTrainingRest == 2))
 		{
