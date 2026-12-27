@@ -1724,6 +1724,7 @@ public:
 
 	// UTILITY FUNCTUIONS
 	void MoveMerc( FLOAT dMovementChange, FLOAT dAngle, BOOLEAN fCheckRange );
+	INT32 EffectiveLife() const;
 	INT16 CalcActionPoints( void );
 	BOOLEAN IsActionInterruptable( void );
 	// This function is now obsolete.	Call ReduceAttackBusyCount instead.

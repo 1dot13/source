@@ -6634,7 +6634,7 @@ UINT32 CalcChanceToHitGun(SOLDIERTYPE *pSoldier, INT32 sGridNo, INT16 ubAimTime,
 	INT16	bonusProgression[8] = {500,500,600,600,750,750,750,1000};	//Aiming progression
 	UINT16	usInHand, usShockPenalty, MIN_RANGE_FOR_FULL_COWER, MAX_TARGET_COWERING_PENALTY;
 	UINT16	iBulletsLeft, iTracersFired = 0, iBulletsPerTracer, iBulletsSinceLastTracer=0, iRoundsFiredPreviously;
-	INT8		bBandaged, maxClickBonus = 10, AIM_PENALTY_PER_TARGET_SHOCK;
+	INT8		maxClickBonus = 10, AIM_PENALTY_PER_TARGET_SHOCK;
 	SoldierID	ubTargetID;
 	UINT8 bLightLevel, ubCoweringDivisor, ubAutoPenaltySinceLastTracer = 0;
 	FLOAT	maxBonus, aimTimeBonus, scopeRangeMod = 0.0f, iAimBonus;
@@ -7472,11 +7472,8 @@ UINT32 CalcChanceToHitGun(SOLDIERTYPE *pSoldier, INT32 sGridNo, INT16 ubAimTime,
 	// IF CHANCE EXISTS, BUT SHOOTER IS INJURED
 	if ((iChance > 0) && (pSoldier->stats.bLife < pSoldier->stats.bLifeMax))
 	{
-		// if bandaged, give 1/2 of the bandaged life points back into equation
-		bBandaged = pSoldier->stats.bLifeMax - pSoldier->stats.bLife - pSoldier->bBleeding;
-
 		// injury penalty is based on % damage taken (max 2/3rds chance)
-		iPenalty = (iChance * 2 * (pSoldier->stats.bLifeMax - pSoldier->stats.bLife + (bBandaged / 2))) /
+		iPenalty = (iChance * 2 * (pSoldier->stats.bLifeMax - pSoldier->EffectiveLife())) /
 						(3 * pSoldier->stats.bLifeMax);
 
 		// reduce injury penalty due to merc's experience level (he can take it!)
@@ -9184,7 +9181,6 @@ UINT32 CalcChanceHTH( SOLDIERTYPE * pAttacker,SOLDIERTYPE *pDefender, INT16 ubAi
 		return gGameExternalOptions.ubMinimumCTH;
 
 	UINT16 usInHand;
-	UINT8 ubBandaged;
 	INT32 iAttRating, iDefRating;
 	INT32 iChance;
 
@@ -9314,10 +9310,7 @@ UINT32 CalcChanceHTH( SOLDIERTYPE * pAttacker,SOLDIERTYPE *pDefender, INT16 ubAi
 	// If attacker injured, reduce chance accordingly (by up to 2/3rds)
 	if ((iAttRating > 0) && (pAttacker->stats.bLife < pAttacker->stats.bLifeMax))
 	{
-		// if bandaged, give 1/2 of the bandaged life points back into equation
-		ubBandaged = pAttacker->stats.bLifeMax - pAttacker->stats.bLife - pAttacker->bBleeding;
-
-		iAttRating -= (2 * iAttRating * (pAttacker->stats.bLifeMax - pAttacker->stats.bLife + (ubBandaged / 2))) / (3 * pAttacker->stats.bLifeMax);
+		iAttRating -= (2 * iAttRating * (pAttacker->stats.bLifeMax - pAttacker->EffectiveLife())) / (3 * pAttacker->stats.bLifeMax);
 	}
 
 	// If attacker tired, reduce chance accordingly (by up to 1/2)
@@ -9494,10 +9487,7 @@ UINT32 CalcChanceHTH( SOLDIERTYPE * pAttacker,SOLDIERTYPE *pDefender, INT16 ubAi
 	// If defender injured, reduce chance accordingly (by up to 2/3rds)
 	if ((iDefRating > 0) && (pDefender->stats.bLife < pDefender->stats.bLifeMax))
 	{
-		// if bandaged, give 1/2 of the bandaged life points back into equation
-		ubBandaged = pDefender->stats.bLifeMax - pDefender->stats.bLife - pDefender->bBleeding;
-
-		iDefRating -= (2 * iDefRating * (pDefender->stats.bLifeMax - pDefender->stats.bLife + (ubBandaged / 2))) / (3 * pDefender->stats.bLifeMax);
+		iDefRating -= (2 * iDefRating * (pDefender->stats.bLifeMax - pDefender->EffectiveLife())) / (3 * pDefender->stats.bLifeMax);
 	}
 
 	// If defender tired, reduce chance accordingly (by up to 1/2)
@@ -10240,7 +10230,7 @@ UINT32 CalcThrownChanceToHit(SOLDIERTYPE *pSoldier, INT32 sGridNo, INT16 ubAimTi
 
 	INT32 iChance, iMaxRange, iRange;
 	UINT16	usHandItem;
-	INT8 bPenalty, bBandaged;
+	INT8 bPenalty;
 
 	if ( pSoldier->bWeaponMode == WM_ATTACHED_GL || pSoldier->bWeaponMode == WM_ATTACHED_GL_BURST || pSoldier->bWeaponMode == WM_ATTACHED_GL_AUTO )
 	{
@@ -10463,11 +10453,8 @@ UINT32 CalcThrownChanceToHit(SOLDIERTYPE *pSoldier, INT32 sGridNo, INT16 ubAimTi
 	// IF CHANCE EXISTS, BUT ATTACKER IS INJURED
 	if ((iChance > 0) && (pSoldier->stats.bLife < pSoldier->stats.bLifeMax))
 	{
-		// if bandaged, give 1/2 of the bandaged life points back into equation
-		bBandaged = pSoldier->stats.bLifeMax - pSoldier->stats.bLife - pSoldier->bBleeding;
-
 		// injury penalty is based on % damage taken (max 2/3rds iChance)
-		bPenalty = (2 * iChance * (pSoldier->stats.bLifeMax - pSoldier->stats.bLife + (bBandaged / 2))) /
+		bPenalty = (2 * iChance * (pSoldier->stats.bLifeMax - pSoldier->EffectiveLife())) /
 			 (3 * pSoldier->stats.bLifeMax);
 
 		// for mechanically-fired projectiles, reduce penalty in half
