@@ -438,11 +438,10 @@ BOOLEAN EmptyBackgroundRects(void)
 
 BOOLEAN SaveBackgroundRects(void)
 {
-	UINT32 uiCount, uiDestPitchBYTES, uiSrcPitchBYTES;
-	UINT8	*pDestBuf, *pSrcBuf;
+	UINT32 uiCount, uiSrcPitchBYTES;
+	UINT8	*pSrcBuf;
 
-	pSrcBuf = LockVideoSurface(guiRENDERBUFFER, &uiDestPitchBYTES );
-	pDestBuf = LockVideoSurface(guiSAVEBUFFER, &uiSrcPitchBYTES);
+	pSrcBuf = LockVideoSurface(guiRENDERBUFFER, &uiSrcPitchBYTES );
 
 	for(uiCount=0; uiCount < guiNumBackSaves; uiCount++)
 	{
@@ -453,7 +452,7 @@ BOOLEAN SaveBackgroundRects(void)
 				if ( gBackSaves[uiCount].pSaveArea != NULL )
 				{
 					Blt16BPPTo16BPP((UINT16 *)gBackSaves[uiCount].pSaveArea, gBackSaves[uiCount].sWidth*2,
-							(UINT16 *)pSrcBuf, uiDestPitchBYTES,
+							(UINT16 *)pSrcBuf, uiSrcPitchBYTES,
 							0, 0,
 							gBackSaves[uiCount].sLeft , gBackSaves[uiCount].sTop,
 							gBackSaves[uiCount].sWidth, gBackSaves[uiCount].sHeight);
@@ -463,7 +462,7 @@ BOOLEAN SaveBackgroundRects(void)
 			else if(gBackSaves[uiCount].fZBuffer)
 			{
 				Blt16BPPTo16BPP((UINT16 *)gBackSaves[uiCount].pZSaveArea, gBackSaves[uiCount].sWidth*2,
-							(UINT16 *)gpZBuffer, uiDestPitchBYTES,
+							(UINT16 *)gpZBuffer, uiSrcPitchBYTES,
 							0, 0,
 							gBackSaves[uiCount].sLeft , gBackSaves[uiCount].sTop,
 							gBackSaves[uiCount].sWidth, gBackSaves[uiCount].sHeight);
@@ -479,7 +478,6 @@ BOOLEAN SaveBackgroundRects(void)
 	}
 
 	UnLockVideoSurface(guiRENDERBUFFER);
-	UnLockVideoSurface(guiSAVEBUFFER);
 
 	return(TRUE);
 }
