@@ -899,20 +899,17 @@ void RenderTopmostTacticalInterface( )
 
 	RenderAccumulatedBurstLocations( );
 
-	// Loop through all mercs and make go
+	// Draw the selected and highlighted soldiers last so their labels stay on top.
 	for ( cnt = 0; cnt < guiNumMercSlots; cnt++ )
 	{
 		pSoldier = MercSlots[ cnt ];
 
 		if (pSoldier != NULL )
 		{
-			if ( pSoldier->ubID == gsSelectedGuy && gfUIHandleSelectionAboveGuy )
+			if ( pSoldier->ubID != gusSelectedSoldier &&
+				!( gfUIHandleSelectionAboveGuy && pSoldier->ubID == gsSelectedGuy ) )
 			{
-
-			}
-			else
-			{
-				DrawSelectedUIAboveGuy(pSoldier->ubID);
+				DrawSelectedUIAboveGuy( pSoldier->ubID );
 			}
 
 			DrawCounters( pSoldier );
@@ -924,9 +921,9 @@ void RenderTopmostTacticalInterface( )
 		DrawSelectedUIAboveGuy( gusSelectedSoldier );
 	}
 
-	if ( gfUIHandleSelectionAboveGuy && gsSelectedGuy != NOBODY )
+	if ( gfUIHandleSelectionAboveGuy && gsSelectedGuy != NOBODY && gsSelectedGuy != gusSelectedSoldier )
 	{
-		DrawSelectedUIAboveGuy((UINT16)gsSelectedGuy );
+		DrawSelectedUIAboveGuy( gsSelectedGuy );
 	}
 
 	// HEADROCK HAM 4: The NCTH indicator is now drawn to the FRAMEBUFFER instead of the MOUSEBUFFER. This is
