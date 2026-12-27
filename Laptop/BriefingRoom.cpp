@@ -433,10 +433,10 @@ void GetPlayerKeyBoardInputForBriefingRoomHomePage( void )
 					fNewCharInActivationBriefingRoomString = TRUE;
 					}
 				break;
-				case (( ESC )):
-			HandleLapTopESCKey();		// WANNE: Fix for proper closing of the IMP laptop page
-			LeaveLapTopScreen( );
-				break;
+				case ESC:
+					if ( InputEvent.usEvent == KEY_DOWN )
+						HandleLapTopESCKey( );
+					break;
 				default:
 					if(InputEvent.usEvent == KEY_DOWN || InputEvent.usEvent == KEY_REPEAT )
 					{
