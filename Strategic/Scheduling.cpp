@@ -814,15 +814,31 @@ void AutoProcessSchedule( SCHEDULENODE *pSchedule, INT32 index )
 			pSoldier->aiData.sPatrolGrid[0] = pSchedule->usData1[ index ];
 			break;
 		case SCHEDULE_ACTION_LEAVESECTOR:
-			sGridNo = FindNearestEdgePoint( pSoldier->sGridNo );
-			BumpAnyExistingMerc( sGridNo );
-			ConvertGridNoToCellXY( sGridNo, &sCellX, &sCellY );
-			pSoldier->EVENT_SetSoldierPositionForceDelete( (FLOAT)sCellX, (FLOAT)sCellY );
+			if ( TileIsOutOfBounds( pSoldier->sGridNo ) )
+				break;
 
-			sGridNo = FindNearbyPointOnEdgeOfMap( pSoldier, &bDirection );
-			BumpAnyExistingMerc( sGridNo );
-			ConvertGridNoToCellXY( sGridNo, &sCellX, &sCellY );
-			pSoldier->EVENT_SetSoldierPositionForceDelete( (FLOAT)sCellX, (FLOAT)sCellY );
+			sGridNo = FindNearestEdgePoint( pSoldier->sGridNo );
+			if ( !TileIsOutOfBounds( sGridNo ) )
+			{
+				BumpAnyExistingMerc( sGridNo );
+				ConvertGridNoToCellXY( sGridNo, &sCellX, &sCellY );
+				pSoldier->EVENT_SetSoldierPositionForceDelete( (FLOAT)sCellX, (FLOAT)sCellY );
+
+				sGridNo = FindNearbyPointOnEdgeOfMap( pSoldier, &bDirection );
+			}
+
+			if ( !TileIsOutOfBounds( sGridNo ) )
+			{
+				BumpAnyExistingMerc( sGridNo );
+				ConvertGridNoToCellXY( sGridNo, &sCellX, &sCellY );
+				pSoldier->EVENT_SetSoldierPositionForceDelete( (FLOAT)sCellX, (FLOAT)sCellY );
+			}
+			else
+			{
+				// No usable exit. Keep the last valid return tile but free it while the civilian is away.
+				sGridNo = pSoldier->sGridNo;
+				pSoldier->RemoveSoldierFromGridNo( );
+			}
 
 			// ok, that tells us where the civ will return
 			pSoldier->sOffWorldGridNo = sGridNo;
