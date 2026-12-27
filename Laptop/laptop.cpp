@@ -76,6 +76,7 @@
 	#include "Strategic Status.h"
 	#include "Arms Dealer Init.h"
 	#include "GameSettings.h"
+	#include "input.h"
 	#include "Encyclopedia_new.h"
 	#include "Encyclopedia_Data_new.h"
 	#include "CampaignHistoryMain.h"		// added by Flugente
@@ -5283,6 +5284,33 @@ void HandleLeftButtonUpEvent( void )
 	{
 		fShowBookmarkInfo = FALSE;
 	}
+}
+
+void HandleLaptopPageWheel( MOUSE_REGION *region, INT32 previous, INT32 next, bool active )
+{
+	const INT16 wheel = region->WheelState;
+	if ( !wheel )
+		return;
+
+	ResetWheelState( region );
+	_WheelValue = 0;
+	if ( !active || !( region->uiFlags & MSYS_MOUSE_IN_AREA ) || _LeftButtonDown || _RightButtonDown ||
+		fNewMailFlag || fDeleteMailFlag || fErrorFlag || gfShowBookmarks )
+		return;
+
+	const bool forward = gGameSettings.fOptions[TOPTION_INVERT_WHEEL] ? wheel > 0 : wheel < 0;
+	const INT32 button = forward ? next : previous;
+	GUI_BUTTON *arrow = GetButtonPtr( button );
+	if ( !arrow || !( arrow->uiFlags & BUTTON_ENABLED ) || ( arrow->uiFlags & BUTTON_CLICKED_ON ) || !arrow->ClickCallback )
+		return;
+
+	// Use the same page limits and actions as the arrows. Files and email require both events.
+	arrow->ClickCallback( arrow, MSYS_CALLBACK_REASON_LBUTTON_DWN );
+	arrow->ClickCallback( arrow, MSYS_CALLBACK_REASON_LBUTTON_UP );
+
+	// These handlers run after the laptop has drawn the current frame.
+	if ( fReDrawScreenFlag )
+		fPausedReDrawScreenFlag = TRUE;
 }
 
 void LapTopScreenCallBack(MOUSE_REGION * pRegion, INT32 iReason )

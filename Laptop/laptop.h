@@ -26,6 +26,7 @@ BOOLEAN		LeaveLapTopScreen( );
 void			SetLaptopExitScreen( UINT32 uiExitScreen );
 void			SetLaptopNewGameFlag( );
 void			LapTopScreenCallBack(MOUSE_REGION * pRegion, INT32 iReason );
+void HandleLaptopPageWheel( MOUSE_REGION *region, INT32 previous, INT32 next, bool active );
 void			HandleRightButtonUpEvent( void );
 
 BOOLEAN		DoLapTopMessageBox( UINT8 ubStyle, const STR16 zString, UINT32 uiExitScreen, UINT8 ubFlags, MSGBOX_CALLBACK ReturnCallback );

@@ -498,8 +498,24 @@ void ExitEmail()
 	DestroyMailScreenButtons( );
 }
 
+static void HandleEmailMouseWheel()
+{
+	// The message overlays the inbox. Ignore the rows behind it, including while it closes.
+	const bool listActive = !fDisplayMessageFlag && !fOldDisplayMessageFlag && !fOpenMostRecentUnReadFlag;
+	for ( auto &row : pEmailRegions )
+	{
+		if ( row.WheelState )
+			HandleLaptopPageWheel( &row, giMailPageButtons[1], giMailPageButtons[0], listActive );
+	}
+
+	HandleLaptopPageWheel( &pMailViewMessageRegion, giMailMessageButtons[0], giMailMessageButtons[1],
+		fDisplayMessageFlag && gfPageButtonsWereCreated );
+}
+
 void HandleEmail( void )
 {
+	HandleEmailMouseWheel();
+
 	INT32 iViewerY = 0;
 	static BOOLEAN fEmailListBeenDrawAlready = FALSE;
 	//RenderButtonsFastHelp( );

@@ -141,6 +141,7 @@ UINT16 usProfileIdsForTerroristFiles[]={
 // buttons for next and previous pages
 UINT32 giFilesPageButtons[ 2 ];
 UINT32 giFilesPageButtonsImage[ 2 ];
+static MOUSE_REGION gFileScrollRegion;
 
 
 // the previous and next pages buttons
@@ -560,6 +561,8 @@ void ExitFiles()
 void HandleFiles()
 {
 	CheckForUnreadFiles( );
+	HandleLaptopPageWheel( &gFileScrollRegion, giFilesPageButtons[ PREVIOUS_FILES_PAGE_BUTTON ],
+		giFilesPageButtons[ NEXT_FILES_PAGE_BUTTON ], iHighLightFileLine >= 0 && !fWaitAFrame );
 }
 
 void RenderFiles()
@@ -1861,6 +1864,10 @@ void CreateButtonsForFilesPage( void )
 	SetButtonCursor(giFilesPageButtons[ 0 ], CURSOR_LAPTOP_SCREEN);
 	SetButtonCursor(giFilesPageButtons[ 1 ], CURSOR_LAPTOP_SCREEN);
 
+	MSYS_DefineRegion( &gFileScrollRegion, FILE_VIEWER_X, FILE_VIEWER_Y - 4,
+		FILE_VIEWER_X + 4 + FILE_VIEWER_WIDTH - 1, LAPTOP_SCREEN_LR_Y,
+		MSYS_PRIORITY_HIGH, CURSOR_LAPTOP_SCREEN, MSYS_NO_CALLBACK, LapTopScreenCallBack );
+
 	return;
 }
 
@@ -1868,6 +1875,7 @@ void CreateButtonsForFilesPage( void )
 
 void DeleteButtonsForFilesPage( void )
 {
+	MSYS_RemoveRegion( &gFileScrollRegion );
 
 	// destroy buttons for the files page
 
