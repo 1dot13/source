@@ -8003,6 +8003,8 @@ void MoveBullet( INT32 iBullet )
 		pBullet->sGridNo = MAPROWCOLTOPOS( pBullet->iCurrTileY , pBullet->iCurrTileX );
 		uiTileInc++;
 
+		const FIXEDPT qEntryIncrZ = pBullet->qIncrZ;
+
 		// HEADROCK HAM 5: Ignore if moving a fragment.
 		if(UsingNewCTHSystem() && pBullet->fFragment == false )
 		{
@@ -8044,6 +8046,32 @@ void MoveBullet( INT32 iBullet )
 		if ( pBullet->ubFirerID != NOBODY && pBullet->pFirer->ubTargetID != NOBODY && !(pBullet->pFirer->flags.uiStatusFlags & SOLDIER_ATTACK_NOTICED) && PythSpacesAway( pBullet->sGridNo, pBullet->sTargetGridNo ) <= 3 )
 		{
 			pBullet->pFirer->flags.uiStatusFlags |= SOLDIER_ATTACK_NOTICED;
+		}
+
+		// At tile entry gravity can shorten the next step before we check the roof.
+		// Only handle crossings that the normal entry check will miss.
+		if (!is_networked && (ENABLE_COLLISION) && qEntryIncrZ > 0 && pBullet->qIncrZ < qEntryIncrZ &&
+			!TileIsOutOfBounds( pBullet->sGridNo ))
+		{
+			qWallHeight = gqStandardWallHeight + INT32_TO_FIXEDPT( CONVERT_PIXELS_TO_HEIGHTUNITS( gpWorldLevelData[pBullet->sGridNo].sHeight ) );
+			const FIXEDPT qAboveRoof = pBullet->qCurrZ - qWallHeight;
+			const bool hitOnNextUpdate = pBullet->fCheckForRoof &&
+				(qAboveRoof < pBullet->qIncrZ || (qAboveRoof == 0 && pBullet->qIncrZ < 0));
+			if (qAboveRoof >= 0 && qAboveRoof < qEntryIncrZ && !hitOnNextUpdate &&
+				FindStructure( pBullet->sGridNo, STRUCTURE_ROOF ))
+			{
+				// Trace the incoming segment against the new tile, before rounding the hit.
+				BULLET entry = *pBullet;
+				entry.qCurrX -= entry.qIncrX;
+				entry.qCurrY -= entry.qIncrY;
+				entry.qCurrZ -= qEntryIncrZ;
+				entry.qIncrZ = qEntryIncrZ;
+				if (CheckRisingRoofCrossing( &entry, qWallHeight, &qRoofHitX, &qRoofHitY ) == RisingRoofCrossing::Interior)
+				{
+					stopRisingShot();
+					return;
+				}
+			}
 		}
 	} while( uiTileInc < pBullet->ubTilesPerUpdate );
 	// unless the distance is integral, after the loop there will be a
