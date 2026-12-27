@@ -2938,7 +2938,14 @@ void SaveGameToSlotNum()
 		//Unset the fact that we are saving a game
 		gTacticalStatus.uiFlags &= ~LOADING_SAVED_GAME;
 
-		DoSaveLoadMessageBox( MSG_BOX_BASIC_STYLE, zSaveLoadText[SLG_SAVE_GAME_ERROR], SAVE_LOAD_SCREEN, MSG_BOX_FLAG_OK, NULL);
+		// Clear the selection before a pending Enter release can retry the failed save.
+		gubSaveGameNextPass = 0;
+		DisableSelectedSlot();
+		DisableButton( guiSlgSaveLoadBtn );
+
+		// An overwrite confirmation still owns the message box during its callback.
+		gfFailedToSaveGameWhenInsideAMessageBox = TRUE;
+		return;
 	}
 
 	// gfExitAfterMessageBox = TRUE;
