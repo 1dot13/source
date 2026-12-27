@@ -4959,7 +4959,9 @@ BOOLEAN HandleCheckForExitArrowsInput( BOOLEAN fAdjustConfirm )
 			}
 			else
 			{
-				if ( !GetMouseMapPos( &usMapPos ) )
+				// The mouse may have moved off the exit grid since the cursor was set.
+				EXITGRID ExitGrid;
+				if ( !GetMouseMapPos( &usMapPos ) || !GetExitGrid( usMapPos, &ExitGrid ) )
 				{
 					return( FALSE );
 				}
