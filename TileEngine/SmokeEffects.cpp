@@ -691,10 +691,8 @@ void DecaySmokeEffects( UINT32 uiTime )
 {
 	SMOKEEFFECT *pSmoke;
 	UINT32	cnt, cnt2;
-	BOOLEAN fUpdate = FALSE;
 	BOOLEAN fSpreadEffect;
 	INT8	bLevel;
-	UINT16	usNumUpdates = 1;
 
 	for ( cnt = 0; cnt < guiNumMercSlots; ++cnt )
 	{
@@ -725,6 +723,10 @@ void DecaySmokeEffects( UINT32 uiTime )
 			{
 				bLevel = 0;
 			}
+
+			// Earlier clouds can have more elapsed time than this one.
+			BOOLEAN fUpdate = FALSE;
+			UINT16 usNumUpdates = 1;
 
 			// Do things differently for combat /vs realtime
 			// always try to update during combat
