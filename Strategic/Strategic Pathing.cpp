@@ -1326,61 +1326,26 @@ INT16 GetLastSectorIdInMilitiaGroupPath( UINT8 uGroupId )
 
 PathStPtr CopyPaths( PathStPtr pSourcePath,	PathStPtr pDestPath )
 {
-	PathStPtr pDestNode = pDestPath;
-	PathStPtr pCurNode = pSourcePath;
-	// copies path from source to dest
+	PathStPtr head = ClearStrategicPathList( pDestPath, -1 );
+	Assert( head == NULL );
 
-
-	// NULL out dest path
-	pDestNode = ClearStrategicPathList( pDestNode, -1 );
-	Assert( pDestNode == NULL );
-
-
-	// start list off
-	if ( pCurNode != NULL )
+	PathStPtr tail = NULL;
+	for( const PathSt* src = pSourcePath; src; src = src->pNext )
 	{
-		pDestNode = (PathStPtr) MemAlloc( sizeof( PathSt ) );
+		PathStPtr node = (PathStPtr) MemAlloc( sizeof( PathSt ) );
+		node->uiSectorId = src->uiSectorId;
+		node->uiEta = src->uiEta;
+		node->fSpeed = src->fSpeed;
+		node->pPrev = tail;
+		node->pNext = NULL;
 
-		// set next and prev nodes
-		pDestNode->pPrev = NULL;
-		pDestNode->pNext = NULL;
-
-		// copy sector value and times
-		pDestNode->uiSectorId	= pCurNode->uiSectorId;
-		pDestNode->uiEta			= pCurNode->uiEta;
-		pDestNode->fSpeed			= pCurNode->fSpeed;
-
-		pCurNode = pCurNode->pNext;
+		if( tail )
+			tail->pNext = node;
+		else
+			head = node;
+		tail = node;
 	}
-
-	while( pCurNode != NULL )
-	{
-
-		pDestNode->pNext = (path *) MemAlloc( sizeof( PathSt ) );
-
-		// set next's previous to current
-		pDestNode->pNext->pPrev = pDestNode;
-
-		// set next's next to null
-		pDestNode->pNext->pNext = NULL;
-
-		// increment ptr
-		pDestNode = pDestNode->pNext;
-
-		// copy sector value and times
-		pDestNode->uiSectorId	= pCurNode->uiSectorId;
-		pDestNode->uiEta			= pCurNode->uiEta;
-		pDestNode->fSpeed			= pCurNode->fSpeed;
-
-		pCurNode = pCurNode->pNext;
-	}
-
-
-	// move back to beginning fo list
-	pDestNode = MoveToBeginningOfPathList( pDestNode );
-
-	// return to head of path
-	return ( pDestNode );
+	return head;
 }
 
 INT32 GetStrategicMvtSpeed( SOLDIERTYPE *pCharacter )
