@@ -4380,12 +4380,28 @@ UINT8 SoldierToSoldierBodyPartChanceToGetThrough( SOLDIERTYPE * pStartSoldier, S
 	return( ChanceToGetThrough( pStartSoldier, (FLOAT) sX, (FLOAT) sY, dEndZPos ) );
 }
 
+FLOAT GetTargetZPosFromStructureHeight( INT32 sGridNo, INT8 bLevel, INT8 bCubeLevel )
+{
+	if ( !bCubeLevel )
+	{
+		// Prefer the cube below the top of a tall structure, as for a real shot.
+		bCubeLevel = GetStructureTargetHeight( sGridNo, (BOOLEAN) (bLevel == 1) );
+		if ( bCubeLevel > 1 )
+			--bCubeLevel;
+	}
+
+	// Aim at the center of the selected cube, or just above bare ground.
+	const FLOAT dTargetZ = bCubeLevel
+		? ((FLOAT) (bCubeLevel + bLevel * PROFILE_Z_SIZE) - 0.5f) * HEIGHT_UNITS_PER_INDEX
+		: (FLOAT) (bLevel * PROFILE_Z_SIZE) * HEIGHT_UNITS_PER_INDEX + 1;
+
+	return dTargetZ + CONVERT_PIXELS_TO_HEIGHTUNITS( gpWorldLevelData[sGridNo].sHeight );
+}
+
 UINT8 SoldierToLocationChanceToGetThrough( SOLDIERTYPE * pStartSoldier, INT32 sGridNo, INT8 bLevel, INT8 bCubeLevel, SoldierID ubTargetID )
 {
-	FLOAT			dEndZPos;
 	INT16			sXPos;
 	INT16			sYPos;
-	INT8			bStructHeight;
 	SOLDIERTYPE * pEndSoldier;
 
 	if (pStartSoldier->sGridNo == sGridNo)
@@ -4401,27 +4417,7 @@ UINT8 SoldierToLocationChanceToGetThrough( SOLDIERTYPE * pStartSoldier, INT32 sG
 	}
 	else
 	{
-		if (bCubeLevel)
-		{
-			// fire at the centre of the cube specified
-			dEndZPos = ( ( (FLOAT) (bCubeLevel + bLevel * PROFILE_Z_SIZE) ) - 0.5f) * HEIGHT_UNITS_PER_INDEX;
-		}
-		else
-		{
-			bStructHeight = GetStructureTargetHeight( sGridNo, (BOOLEAN) (bLevel == 1) );
-			if (bStructHeight > 0)
-			{
-				// fire at the centre of the cube of the tallest structure
-				dEndZPos = ((FLOAT) (bStructHeight + bLevel * PROFILE_Z_SIZE) - 0.5f) * HEIGHT_UNITS_PER_INDEX;
-			}
-			else
-			{
-				// fire at 1 unit above the level of the ground
-				dEndZPos = (FLOAT) ((bLevel * PROFILE_Z_SIZE) * HEIGHT_UNITS_PER_INDEX + 1);
-			}
-		}
-
-		dEndZPos += CONVERT_PIXELS_TO_HEIGHTUNITS( gpWorldLevelData[sGridNo].sHeight );
+		const FLOAT dEndZPos = GetTargetZPosFromStructureHeight( sGridNo, bLevel, bCubeLevel );
 		ConvertGridNoToCenterCellXY(sGridNo, &sXPos, &sYPos);
 
 		// set startsoldier's target ID ... need an ID stored in case this
@@ -4466,10 +4462,8 @@ UINT8 AISoldierToSoldierChanceToGetThrough( SOLDIERTYPE * pStartSoldier, SOLDIER
 
 UINT8 AISoldierToLocationChanceToGetThrough( SOLDIERTYPE * pStartSoldier, INT32 sGridNo, INT8 bLevel, INT8 bCubeLevel )
 {
-	FLOAT			dEndZPos;
 	INT16			sXPos;
 	INT16			sYPos;
-	INT8			bStructHeight;
 	SOLDIERTYPE * pEndSoldier;
 
 	UINT16		usTrueState;
@@ -4488,27 +4482,7 @@ UINT8 AISoldierToLocationChanceToGetThrough( SOLDIERTYPE * pStartSoldier, INT32 
 	}
 	else
 	{
-		if (bCubeLevel)
-		{
-			// fire at the centre of the cube specified
-			dEndZPos = ( (FLOAT) (bCubeLevel + bLevel * PROFILE_Z_SIZE) - 0.5f) * HEIGHT_UNITS_PER_INDEX;
-		}
-		else
-		{
-			bStructHeight = GetStructureTargetHeight( sGridNo, (BOOLEAN) (bLevel == 1) );
-			if (bStructHeight > 0)
-			{
-				// fire at the centre of the cube of the tallest structure
-				dEndZPos = ((FLOAT) (bStructHeight + bLevel * PROFILE_Z_SIZE) - 0.5f) * HEIGHT_UNITS_PER_INDEX;
-			}
-			else
-			{
-				// fire at 1 unit above the level of the ground
-				dEndZPos = (FLOAT) ((bLevel * PROFILE_Z_SIZE) * HEIGHT_UNITS_PER_INDEX + 1);
-			}
-		}
-
-		dEndZPos += CONVERT_PIXELS_TO_HEIGHTUNITS( gpWorldLevelData[sGridNo].sHeight );
+		const FLOAT dEndZPos = GetTargetZPosFromStructureHeight( sGridNo, bLevel, bCubeLevel );
 		ConvertGridNoToCenterCellXY(sGridNo, &sXPos, &sYPos);
 
 		// set startsoldier's target ID ... need an ID stored in case this

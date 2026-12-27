@@ -1710,7 +1710,6 @@ void GetTargetWorldPositions( SOLDIERTYPE *pSoldier, INT32 sTargetGridNo, FLOAT 
 	FLOAT								dTargetY;
 	FLOAT								dTargetZ;
 	SOLDIERTYPE*						pTargetSoldier = NULL;
-	INT8								bStructHeight;
 	INT16								sXMapPos, sYMapPos, sX, sY;
 	UINT32							uiRoll;
 	INT8								bTargetCubeLevel = 0;
@@ -1811,33 +1810,7 @@ void GetTargetWorldPositions( SOLDIERTYPE *pSoldier, INT32 sTargetGridNo, FLOAT 
 		// fire at centre of tile
 		dTargetX = (FLOAT) sXMapPos;
 		dTargetY = (FLOAT) sYMapPos;
-		if ( bTargetCubeLevel )
-		{
-			// fire at the centre of the cube specified
-			dTargetZ = ( (FLOAT) (bTargetCubeLevel + bTargetLevel * PROFILE_Z_SIZE) - 0.5f) * HEIGHT_UNITS_PER_INDEX;
-		}
-		else
-		{
-			bStructHeight = GetStructureTargetHeight( sTargetGridNo, (BOOLEAN) (bTargetLevel == 1) );
-			if (bStructHeight > 0)
-			{
-				// fire at the centre of the cube *one below* the tallest of the tallest structure
-				if (bStructHeight > 1)
-				{
-					// reduce target level by 1
-					bStructHeight--;
-				}
-				dTargetZ = ((FLOAT) (bStructHeight + bTargetLevel * PROFILE_Z_SIZE) - 0.5f) * HEIGHT_UNITS_PER_INDEX;
-			}
-			else
-			{
-				// fire at 1 unit above the level of the ground
-				dTargetZ = (FLOAT) (bTargetLevel * PROFILE_Z_SIZE) * HEIGHT_UNITS_PER_INDEX + 1;
-			}
-		}
-
-		// adjust for terrain height
-		dTargetZ += CONVERT_PIXELS_TO_HEIGHTUNITS( gpWorldLevelData[sTargetGridNo].sHeight );
+		dTargetZ = GetTargetZPosFromStructureHeight( sTargetGridNo, bTargetLevel, bTargetCubeLevel );
 	}
 
 	// rftr: unactivated turncoats intentionally try to miss - aim high
