@@ -111,7 +111,6 @@ INT32 iCurrentPage=0;
 FinanceUnitPtr pCurrentFinance=NULL;
 
 // video object id's
-UINT32 guiTITLE;
 UINT32 guiGREYFRAME;
 UINT32 guiTOP;
 UINT32 guiMIDDLE;
@@ -579,11 +578,6 @@ BOOLEAN LoadFinances( void )
 	VOBJECT_DESC	VObjectDesc;
 	// load Finance video objects into memory
 
-	// title bar
-	VObjectDesc.fCreateFlags=VOBJECT_CREATE_FROMFILE;
-	FilenameForBPP("LAPTOP\\programtitlebar.sti", VObjectDesc.ImageFile);
-	CHECKF(AddVideoObject(&VObjectDesc, &guiTITLE));
-
 	// top portion of the screen background
 	VObjectDesc.fCreateFlags=VOBJECT_CREATE_FROMFILE;
 	FilenameForBPP("LAPTOP\\Financeswindow.sti", VObjectDesc.ImageFile);
@@ -615,7 +609,6 @@ void RemoveFinances( void )
 	DeleteVideoObjectFromIndex(guiLINE);
 	DeleteVideoObjectFromIndex(guiLISTCOLUMNS);
 	DeleteVideoObjectFromIndex(guiTOP);
-	DeleteVideoObjectFromIndex(guiTITLE);
 
 
 	return;
@@ -626,9 +619,7 @@ void RenderBackGround( void )
 	// render generic background for Finance system
 	HVOBJECT hHandle;
 
-	// get title bar object
-	GetVideoObject(&hHandle, guiTITLE);
-	BltVideoObject(FRAME_BUFFER, hHandle, 0,TOP_X, TOP_Y - 2, VO_BLT_SRCTRANSPARENCY,NULL);
+	BlitLaptopTitleBar();
 
 	// get and blt the top part of the screen, video object and blt to screen
 	GetVideoObject(&hHandle, guiTOP);

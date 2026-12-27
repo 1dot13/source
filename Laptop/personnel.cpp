@@ -222,7 +222,6 @@ POINT pPersonnelScreenPoints[]=
 
 
 UINT32 guiSCREEN;
-extern UINT32 guiTITLE; // symbol already defined in laptop.cpp (jonathanl)
 UINT32 guiFACE;
 UINT32 guiDEPARTEDTEAM;
 UINT32 guiCURRENTTEAM;
@@ -657,11 +656,6 @@ void LoadPersonnelGraphics( void )
 
 	// load graphics
 
-	// title bar
-	VObjectDesc.fCreateFlags=VOBJECT_CREATE_FROMFILE;
-	FilenameForBPP("LAPTOP\\programtitlebar.sti", VObjectDesc.ImageFile);
-	CHECKV(AddVideoObject(&VObjectDesc, &guiTITLE));
-
 	// the background grpahics
 	VObjectDesc.fCreateFlags=VOBJECT_CREATE_FROMFILE;
 	FilenameForBPP("LAPTOP\\personnelwindow.sti", VObjectDesc.ImageFile);
@@ -682,7 +676,6 @@ void RemovePersonnelGraphics( void )
 	// delete graphics needed for personnel screen
 
 	DeleteVideoObjectFromIndex(guiSCREEN);
-	DeleteVideoObjectFromIndex(guiTITLE);
 	DeleteVideoObjectFromIndex(guiPersonnelInventory);
 	DeleteVideoObjectFromIndex(guiQMark);
 }
@@ -693,9 +686,7 @@ void RenderPersonnel( void )
 	// re-renders personnel screen
 	// render main background
 
-	// blit title
-	GetVideoObject(&hHandle, guiTITLE);
-	BltVideoObject( FRAME_BUFFER, hHandle, 0,LAPTOP_SCREEN_UL_X, LAPTOP_SCREEN_UL_Y - 2, VO_BLT_SRCTRANSPARENCY,NULL );
+	BlitLaptopTitleBar();
 
 	// blit screen
 	GetVideoObject(&hHandle, guiSCREEN);
