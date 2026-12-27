@@ -194,21 +194,19 @@ void DecayLightEffects( UINT32 uiTime )
 {
 	LIGHTEFFECT *pLight;
 	UINT32 cnt, cnt2;
-	BOOLEAN fUpdate = FALSE;
-	BOOLEAN	fDelete = FALSE;
 	BOOLEAN fAnyUpdate = FALSE;
-	UINT16	usNumUpdates = 1;
 
 	// age all active light effects, deactivate those that are just dispersing
 	for ( cnt = 0; cnt < guiNumLightEffects; ++cnt )
 	{
 		pLight = &gLightEffectData[ cnt ];
 
-		fDelete = FALSE;
-
 		if ( pLight->fAllocated )
 		{
-			usNumUpdates = 1;
+			// A later effect can be younger than the one before it.
+			BOOLEAN fUpdate = FALSE;
+			BOOLEAN fDelete = FALSE;
+			UINT16 usNumUpdates = 1;
 
 			// Do things differently for combat /vs realtime
 			// always try to update during combat
