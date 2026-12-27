@@ -4019,7 +4019,7 @@ void CalculateAttackValues()
 												pSoldier->stats.bMedical +
 												pSoldier->aiData.bMorale;
 		//100 team leadership adds a bonus of 10%
-		usBonus = 100 + gpAR->ubPlayerLeadership/10;// + sOutnumberBonus;
+		usBonus = 100 + gpAR->ubEnemyLeadership/10;// + sOutnumberBonus;
 		//bExpLevel adds a bonus of 7% per level after 2, level 1 soldiers get a 7% decrease
 		//usBonus += 7 * (pSoldier->stats.bExpLevel-2);
 		// SANDRO - STOMP traits - Squadleaders bonus to effective level
