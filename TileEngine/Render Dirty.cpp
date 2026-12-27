@@ -293,6 +293,19 @@ void SetBackgroundRectFilled( UINT32 uiBackgroundID )
 
 }
 
+BOOLEAN HasPendingBackgroundRestore( const SGPRect &rect )
+{
+	for( UINT32 i = 0; i < guiNumBackSaves; ++i )
+	{
+		const BACKGROUND_SAVE &save = gBackSaves[i];
+		if( save.fFilled && !save.fDisabled &&
+			save.sLeft < rect.iRight && save.sRight > rect.iLeft &&
+			save.sTop < rect.iBottom && save.sBottom > rect.iTop )
+			return TRUE;
+	}
+	return FALSE;
+}
+
 BOOLEAN RestoreBackgroundRects(void)
 {
 	UINT32 uiCount, uiDestPitchBYTES, uiSrcPitchBYTES;

@@ -227,6 +227,8 @@ UINT32	OptionsScreenHandle()
 		GetOptionsScreenUserInput();
 	}
 
+	// Check for restores that may cover a slider before the background list is cleared.
+	PrepareSliderRedraw( gfRedrawOptionsScreen );
 	RestoreBackgroundRects();
 
 	HandleOptionsScreen();
