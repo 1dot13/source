@@ -390,7 +390,7 @@ void RenderRadarScreen( )
 	if( AreInMeanwhile( ) == TRUE )
 	{
 		// in a meanwhile, don't render any map
-		fImageLoaded = FALSE;
+		ClearOutRadarMapImage();
 	}
 #endif
 	if ( fInterfacePanelDirty == DIRTYLEVEL2 && fImageLoaded )
