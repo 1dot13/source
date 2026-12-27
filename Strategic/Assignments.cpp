@@ -6103,7 +6103,9 @@ void HandleTrainingInSector( INT16 sMapX, INT16 sMapY, INT8 bZ )
 					// now finally train the grunt
 					// HEADROCK HAM B2.8: A new trainer/student synch system allows students to rest while
 					// their trainer is asleep. If this happens, the student should not train on their own!
-					if (gGameExternalOptions.ubSmartTrainingRest == 0 || gGameExternalOptions.ubSmartTrainingRest == 2)
+					// Solo practice never needs an instructor, regardless of the previous student's partner.
+					if ( pStudent->bAssignment == TRAIN_SELF ||
+						 gGameExternalOptions.ubSmartTrainingRest == 0 || gGameExternalOptions.ubSmartTrainingRest == 2 )
 					{
 						TrainSoldierWithPts( pStudent, sTotalTrainingPts );
 					}
