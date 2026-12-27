@@ -151,7 +151,7 @@ void HandleTacticalEndTurn( )
 {
 	SOLDIERTYPE		*pSoldier;
 	UINT32				uiTime;
-	static UINT32 uiTimeSinceLastStrategicUpdate = 0;
+	static UINT32 uiLastCrowCheck = 0;
 
 	// OK, Do a number of things here....
 	// Every few turns......
@@ -159,15 +159,16 @@ void HandleTacticalEndTurn( )
 	SetFastForwardMode(FALSE); // Cancel FF at end of battle
 	SetClockSpeedPercent(gGameExternalOptions.fClockSpeedPercent);	// sevenfm: set default clock speed
 
-	// Get time elasped
 	uiTime = GetWorldTotalSeconds( );
 
-	if ( ( uiTimeSinceLastStrategicUpdate - uiTime ) > 1200 )
+	// Loading an earlier save can move the clock behind the last crow check.
+	if ( uiTime < uiLastCrowCheck )
+		uiLastCrowCheck = uiTime;
+
+	if ( uiTime - uiLastCrowCheck > 1200 )
 	{
 		HandleRottingCorpses( );
-		//DecayTacticalMoraleModifiers();
-
-	uiTimeSinceLastStrategicUpdate = uiTime;
+		uiLastCrowCheck = uiTime;
 	}
 
 	DecayBombTimers( );
