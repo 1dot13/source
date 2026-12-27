@@ -1733,6 +1733,13 @@ INT32 FindNearbyDarkerSpot(SOLDIERTYPE *pSoldier)
 
 #define MINIMUM_REQUIRED_STATUS 70
 
+static INT32 RelativeWeaponValue( UINT16 usCandidate, UINT16 usCurrent, INT32 iWeight )
+{
+	// A weapon can have zero deadliness, e.g. pepper spray.
+	const INT32 iCurrentRating = Weapon[usCurrent].ubDeadliness;
+	return iWeight * Weapon[usCandidate].ubDeadliness / max( 1, iCurrentRating );
+}
+
 INT8 SearchForItems( SOLDIERTYPE * pSoldier, INT8 bReason, UINT16 usItem )
 {
 	DebugMsg(TOPIC_JA2AI,DBG_LEVEL_3,String("SearchForItems"));
@@ -1901,7 +1908,7 @@ INT8 SearchForItems( SOLDIERTYPE * pSoldier, INT8 bReason, UINT16 usItem )
 								}
 								else
 								{
-									iTempValue = (*pObj)[0]->data.gun.ubGunShotsLeft * Weapon[pObj->usItem].ubDeadliness / Weapon[usItem].ubDeadliness;
+									iTempValue = RelativeWeaponValue( pObj->usItem, usItem, (*pObj)[0]->data.gun.ubGunShotsLeft );
 								}
 							}
 							else if (ValidAmmoType( usItem, pObj->usItem ) )
@@ -1947,7 +1954,7 @@ INT8 SearchForItems( SOLDIERTYPE * pSoldier, INT8 bReason, UINT16 usItem )
 									DebugAI(AI_MSG_INFO, pSoldier, String("compare with gun in hand"));
 									if (Weapon[pObj->usItem].ubDeadliness > Weapon[pSoldier->inv[HANDPOS].usItem].ubDeadliness)
 									{
-										iTempValue = 100 * Weapon[pObj->usItem].ubDeadliness / Weapon[pSoldier->inv[HANDPOS].usItem].ubDeadliness;
+										iTempValue = RelativeWeaponValue( pObj->usItem, pSoldier->inv[HANDPOS].usItem, 100 );
 									}
 									else
 									{
@@ -1998,14 +2005,7 @@ INT8 SearchForItems( SOLDIERTYPE * pSoldier, INT8 bReason, UINT16 usItem )
 									DebugAI(AI_MSG_INFO, pSoldier, String("compare with weapon in hand"));
 									if (Weapon[pObj->usItem].ubDeadliness > Weapon[pSoldier->inv[HANDPOS].usItem].ubDeadliness)
 									{
-										if ((Weapon[pSoldier->inv[HANDPOS].usItem].ubDeadliness != NULL) && (Weapon[pSoldier->inv[HANDPOS].usItem].ubDeadliness > 0))
-										{
-											iTempValue = 100 * Weapon[pObj->usItem].ubDeadliness / Weapon[pSoldier->inv[HANDPOS].usItem].ubDeadliness;
-										}
-										else
-										{
-											iTempValue = 100 * Weapon[pObj->usItem].ubDeadliness;
-										}
+										iTempValue = RelativeWeaponValue( pObj->usItem, pSoldier->inv[HANDPOS].usItem, 100 );
 									}
 									else
 									{
