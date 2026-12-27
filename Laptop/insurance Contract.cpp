@@ -1794,7 +1794,7 @@ BOOLEAN AreAnyAimMercsOnTeam( )
 	for( ; Soldier <= gTacticalStatus.Team[ gbPlayerNum ].bLastID; ++Soldier)
 	{
 		//check to see if any of the mercs are AIM mercs
-		if( Soldier->ubWhatKindOfMercAmI == MERC_TYPE__AIM_MERC )
+		if( Soldier->bActive && Soldier->ubWhatKindOfMercAmI == MERC_TYPE__AIM_MERC )
 		{
 			return TRUE;
 		}
