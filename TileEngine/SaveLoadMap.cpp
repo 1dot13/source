@@ -2,6 +2,7 @@
 	#include "SaveLoadMap.h"
 	#include "Overhead.h"
 	#include "FileMan.h"
+	#include "sgp_auto_memory.h"
 	#include "Tactical Save.h"
 	#include "DEBUG.H"
 	#include "worldman.h"
@@ -304,7 +305,6 @@ BOOLEAN LoadAllMapChangesFromMapTempFileAndApplyThem( )
 	UINT32	uiNumberOfElementsSavedBackToFile = 0;	// added becuase if no files get saved back to disk, the flag needs to be erased
 	UINT32	cnt;
 	MODIFY_MAP *pMap;
-	MODIFY_MAP *pTempArrayOfMaps=NULL;
 	UINT16	usIndex;
 
 	//Convert the current sector location into a file name
@@ -334,26 +334,24 @@ BOOLEAN LoadAllMapChangesFromMapTempFileAndApplyThem( )
 
 	//Get the size of the file
 	uiFileSize = FileGetSize( hFile );
-
-
-	//Allocate memory for the buffer
-	pTempArrayOfMaps = (MODIFY_MAP *) MemAlloc( uiFileSize );
-	if( pTempArrayOfMaps == NULL )
+	if( !uiFileSize )
 	{
-		Assert( 0 );
+		FileClose( hFile );
 		return( TRUE );
 	}
 
-	//Read the map temp file into a buffer
-	FileRead( hFile, pTempArrayOfMaps, uiFileSize, &uiNumBytesRead );
-	if( uiNumBytesRead != uiFileSize )
+	sgp::AutoMMArray<MODIFY_MAP> pTempArrayOfMaps( uiFileSize );
+	if( !pTempArrayOfMaps )
 	{
 		FileClose( hFile );
+		Assert( 0 );
 		return( FALSE );
 	}
 
-	//Close the file
+	const BOOLEAN readOK = FileRead( hFile, pTempArrayOfMaps(), uiFileSize, &uiNumBytesRead );
 	FileClose( hFile );
+	if( !readOK || uiNumBytesRead != uiFileSize )
+		return( FALSE );
 
 	//Delete the file
 	FileDelete( zMapName );
@@ -555,10 +553,6 @@ BOOLEAN LoadAllMapChangesFromMapTempFileAndApplyThem( )
 	{
 		ReSetSectorFlag( gWorldSectorX, gWorldSectorY, gbWorldSectorZ, SF_MAP_MODIFICATIONS_TEMP_FILE_EXISTS );
 	}
-
-	//Free the memory used for the temp array
-	MemFree( pTempArrayOfMaps );
-	pTempArrayOfMaps = NULL;
 
 	// Flush any open file sets
 	EnableModifiedFileSetCache(FALSE);
@@ -1292,7 +1286,6 @@ BOOLEAN RemoveGraphicFromTempFile( INT32 uiMapIndex, UINT16 usIndex, INT16 sSect
 	CHAR8		zMapName[ 128 ];
 	HWFILE	hFile;
 	UINT32	uiNumBytesRead;
-	MODIFY_MAP *pTempArrayOfMaps=NULL;
 	MODIFY_MAP *pMap;
 	UINT32	uiFileSize;
 	UINT32	uiNumberOfElements;
@@ -1328,25 +1321,24 @@ BOOLEAN RemoveGraphicFromTempFile( INT32 uiMapIndex, UINT16 usIndex, INT16 sSect
 
 	//Get the size of the temp file
 	uiFileSize = FileGetSize( hFile );
-
-	//Allocate memory for the buffer
-	pTempArrayOfMaps = (MODIFY_MAP *) MemAlloc( uiFileSize );
-	if( pTempArrayOfMaps == NULL )
-	{
-		Assert( 0 );
-		return( FALSE );
-	}
-
-	//Read the map temp file into a buffer
-	FileRead( hFile, pTempArrayOfMaps, uiFileSize, &uiNumBytesRead );
-	if( uiNumBytesRead != uiFileSize )
+	if( !uiFileSize )
 	{
 		FileClose( hFile );
 		return( FALSE );
 	}
 
-	//Close the file
+	sgp::AutoMMArray<MODIFY_MAP> pTempArrayOfMaps( uiFileSize );
+	if( !pTempArrayOfMaps )
+	{
+		FileClose( hFile );
+		Assert( 0 );
+		return( FALSE );
+	}
+
+	const BOOLEAN readOK = FileRead( hFile, pTempArrayOfMaps(), uiFileSize, &uiNumBytesRead );
 	FileClose( hFile );
+	if( !readOK || uiNumBytesRead != uiFileSize )
+		return( FALSE );
 
 	//Delete the file
 	FileDelete( zMapName );
