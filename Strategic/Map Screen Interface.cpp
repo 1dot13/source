@@ -1828,7 +1828,7 @@ void FreeLeaveListSlot( UINT32 uiSlotIndex )
 	while( pCurrent )
 	{
 		pTemp = pCurrent->pNext;
-		MemFree( pCurrent );
+		delete pCurrent;
 		pCurrent = pTemp;
 	}
 
@@ -6945,10 +6945,7 @@ BOOLEAN SaveLeaveItemList( HWFILE hFile )
 BOOLEAN LoadLeaveItemList(CHAR8** ppBuffer)
 {
 	INT32 iCounter = 0;
-	MERC_LEAVE_ITEM* pCurrentItem;
-	MERC_LEAVE_ITEM* pItem;
 	UINT32 uiCount = 0;
-	UINT32	uiNumBytesRead = 0;
 	BOOLEAN	fNodeExists = FALSE;
 	UINT32	uiSubItem;
 
@@ -6981,44 +6978,24 @@ BOOLEAN LoadLeaveItemList(CHAR8** ppBuffer)
 				return(FALSE);
 			}
 
-			// allocate space
-			gpLeaveListHead[iCounter] = new MERC_LEAVE_ITEM;
-			if ( gpLeaveListHead[iCounter] == NULL )
-			{
-				return(FALSE);
-			}
-
-			pCurrentItem = gpLeaveListHead[iCounter];
-
+			MERC_LEAVE_ITEM** ppNext = &gpLeaveListHead[iCounter];
 			for ( uiSubItem = 0; uiSubItem < uiCount; uiSubItem++ )
 			{
-				// allocate space
-				pItem = new MERC_LEAVE_ITEM;
+				MERC_LEAVE_ITEM* pItem = new MERC_LEAVE_ITEM;
 				if ( pItem == NULL )
 				{
 					return(FALSE);
 				}
 
-				// Load the items
 				if ( !pItem->Load(ppBuffer) )
 				{
+					delete pItem;
 					return(FALSE);
 				}
 
-
 				pItem->pNext = NULL;
-
-				//add the node to the list
-				if ( uiSubItem == 0 )
-				{
-					gpLeaveListHead[iCounter] = pItem;
-					pCurrentItem = gpLeaveListHead[iCounter];
-				}
-				else
-				{
-					pCurrentItem->pNext = pItem;
-					pCurrentItem = pCurrentItem->pNext;
-				}
+				*ppNext = pItem;
+				ppNext = &pItem->pNext;
 			}
 		}
 	}
