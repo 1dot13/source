@@ -2,6 +2,7 @@
 	#include "SaveLoadMap.h"
 	#include "Overhead.h"
 	#include "FileMan.h"
+	#include "sgp_auto_memory.h"
 	#include "Tactical Save.h"
 	#include "DEBUG.H"
 	#include "worldman.h"
@@ -1481,114 +1482,69 @@ void SetOpenableStructStatusFromMapTempFile( INT32 uiMapIndex, BOOLEAN fOpened )
 
 BOOLEAN ChangeStatusOfOpenableStructInUnloadedSector( UINT16 usSectorX, UINT16 usSectorY, INT8 bSectorZ, INT32 usGridNo, BOOLEAN fChangeToOpen )
 {
-//	STRUCTURE * pStructure;
-//	MODIFY_MAP Map;
-	CHAR8		zMapName[ 128 ];
-	HWFILE	hFile;
-	UINT32	uiNumBytesRead;
-	UINT32	uiNumBytesWritten;
-	UINT32	uiFileSize;
-	UINT32	uiNumberOfElements;
-	UINT32	cnt;
-	MODIFY_MAP *pMap;
-	MODIFY_MAP *pTempArrayOfMaps=NULL;
-//	UINT16	usIndex;
-
-
-	//Convert the current sector location into a file name
-//	GetMapFileName( usSectorX, usSectorY, bSectorZ, zTempName, FALSE );
-
-	//add the 'm' for 'Modifed Map' to the front of the map name
-//	sprintf( zMapName, "%s\\m_%s", MAPS_DIR, zTempName);
-
+	CHAR8 zMapName[128];
 	GetMapTempFileName( SF_MAP_MODIFICATIONS_TEMP_FILE_EXISTS, zMapName, usSectorX, usSectorY, bSectorZ );
+	if (!FileExists( zMapName ))
+		return TRUE;
 
-	//Check to see if the file exists
-	if( !FileExists( zMapName ) )
+	HWFILE hFile = FileOpen( zMapName, FILE_ACCESS_READ | FILE_OPEN_EXISTING, FALSE );
+	if (!hFile)
+		return FALSE;
+
+	// Clear the handle before calling FileClose, which can itself throw.
+	const auto closeFile = [&hFile]()
 	{
-		//If the file doesnt exists, its no problem.
-		return( TRUE );
-	}
+		const HWFILE handle = hFile;
+		hFile = 0;
+		FileClose( handle );
+	};
 
-	//Open the file for reading
-	hFile = FileOpen( zMapName, FILE_ACCESS_READ | FILE_OPEN_EXISTING, FALSE );
-	if( hFile == 0 )
+	try
 	{
-		//Error opening map modification file,
-		return( FALSE );
-	}
-
-	//Get the size of the file
-	uiFileSize = FileGetSize( hFile );
-
-
-	//Allocate memory for the buffer
-	pTempArrayOfMaps = (MODIFY_MAP *) MemAlloc( uiFileSize );
-	if( pTempArrayOfMaps == NULL )
-	{
-		Assert( 0 );
-		return( TRUE );
-	}
-
-	//Read the map temp file into a buffer
-	FileRead( hFile, pTempArrayOfMaps, uiFileSize, &uiNumBytesRead );
-	if( uiNumBytesRead != uiFileSize )
-	{
-		FileClose( hFile );
-		MemFree( pTempArrayOfMaps);
-		return( FALSE );
-	}
-
-	//Close the file
-	FileClose( hFile );
-
-	//Delete the file
-	FileDelete( zMapName );
-
-	uiNumberOfElements = uiFileSize / sizeof( MODIFY_MAP );
-
-	//loop through all the array elements to
-	for( cnt=0; cnt< uiNumberOfElements; cnt++ )
-	{
-		pMap = &pTempArrayOfMaps[ cnt ];
-
-		//if this element is of the same type
-		if( pMap->ubType == SLM_OPENABLE_STRUCT )
+		const UINT32 size = FileGetSize( hFile );
+		if (size < sizeof( MODIFY_MAP ))
 		{
-			//if its on the same gridno
-			if( pMap->usGridNo == usGridNo )
-			{
-				//Change to the desired settings
-				pMap->usImageType = fChangeToOpen;
-
-				break;
-			}
+			closeFile();
+			return TRUE;
 		}
-	}
 
-	//Open the file for writing
-	hFile = FileOpen( zMapName, FILE_ACCESS_WRITE | FILE_OPEN_ALWAYS, FALSE );
-	if( hFile == 0 )
+		// Keep every byte, including any incomplete record at the end.
+		sgp::AutoMMArray<MODIFY_MAP> maps( size );
+		UINT32 bytesRead = 0;
+		const bool readOK = maps() && FileRead( hFile, maps(), size, &bytesRead );
+		closeFile();
+		if (!readOK || bytesRead != size)
+			return FALSE;
+
+		const UINT32 count = size / sizeof( MODIFY_MAP );
+		for (UINT32 i = 0; i < count; ++i)
+		{
+			MODIFY_MAP &map = maps[i];
+			if (map.ubType != SLM_OPENABLE_STRUCT || map.usGridNo != usGridNo)
+				continue;
+			if (map.usImageType == fChangeToOpen)
+				return TRUE;
+
+			// Update only the first match. The file size stays the same.
+			map.usImageType = fChangeToOpen;
+			hFile = FileOpen( zMapName, FILE_ACCESS_WRITE | FILE_OPEN_ALWAYS, FALSE );
+			if (!hFile)
+				return FALSE;
+
+			UINT32 bytesWritten = 0;
+			const bool writeOK = FileSeek( hFile, 0, FILE_SEEK_FROM_START ) &&
+				FileWrite( hFile, maps(), size, &bytesWritten );
+			closeFile();
+			return writeOK && bytesWritten == size;
+		}
+		return TRUE;
+	}
+	catch (...)
 	{
-		//Error opening map modification file,
-		MemFree( pTempArrayOfMaps);
-		return( FALSE );
+		if (hFile)
+			closeFile();
+		throw;
 	}
-
-	//Write the map temp file into a buffer
-	FileWrite( hFile, pTempArrayOfMaps, uiFileSize, &uiNumBytesWritten );
-	if( uiNumBytesWritten != uiFileSize )
-	{
-		FileClose( hFile );
-		MemFree( pTempArrayOfMaps);
-		return( FALSE );
-	}
-
-	FileClose( hFile );
-
-	MemFree( pTempArrayOfMaps);
-
-	return( TRUE );
 }
 
 #ifdef JA2UB
