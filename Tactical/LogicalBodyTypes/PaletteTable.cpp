@@ -49,44 +49,36 @@ PaletteTable::~PaletteTable() {
 	}
 }
 
-bool PaletteTable::CreateSGPPaletteFromActFile(SGPPaletteEntry *pPalette, std::string fileName) {
-	HWFILE hFileHandle;
-	UINT32 cnt;
-	char* colFileName = new char[fileName.size() + 1];
-	strcpy(colFileName, fileName.c_str());
-	if (!FileExists(colFileName)) {
-		DebugMsg( TOPIC_JA2, DBG_LEVEL_3, "Cannot find COL file");
-		return false;
-	}
-	if ((hFileHandle = FileOpen(colFileName, FILE_ACCESS_READ, FALSE)) == 0) {
-		DebugMsg(TOPIC_JA2, DBG_LEVEL_3, "Cannot open COL file");
-		return false;
-	}
-	for (cnt = 0; cnt < 256; cnt++) {
-		FileRead(hFileHandle, &pPalette[cnt].peRed, sizeof(UINT8), NULL);
-		FileRead(hFileHandle, &pPalette[cnt].peGreen, sizeof(UINT8), NULL);
-		FileRead(hFileHandle, &pPalette[cnt].peBlue, sizeof(UINT8), NULL);
-	}
-	FileClose(hFileHandle);
-	delete[] colFileName;
-	return true;
-}
-
 bool PaletteTable::Load(std::string fileName) {
 	INT32 iWhich;
 	INT32 cnt;
-	SGPPaletteEntry	Temp8BPPPalette[256];
 
-	if (this->p8BPPPalette != NULL) {
-		MemFree(this->p8BPPPalette);
-		this->p8BPPPalette = NULL;
-	}
-	this->p8BPPPalette = (SGPPaletteEntry*)MemAlloc(sizeof(SGPPaletteEntry) * 256);
-	memset(this->p8BPPPalette, 0, sizeof(SGPPaletteEntry) * 256);
-	if (CreateSGPPaletteFromActFile(Temp8BPPPalette, (CHAR8*)fileName.c_str())) {
-		memcpy(this->p8BPPPalette, Temp8BPPPalette, sizeof(this->p8BPPPalette) * 256);
-	} else {
+	if (!FileExists(fileName.data())) {
+		DebugMsg(TOPIC_JA2, DBG_LEVEL_3, "Cannot find palette file");
 		return false;
+	}
+	HWFILE file = FileOpen(fileName.data(), FILE_ACCESS_READ, FALSE);
+	if (!file) {
+		DebugMsg(TOPIC_JA2, DBG_LEVEL_3, "Cannot open palette file");
+		return false;
+	}
+
+	// Body-type ACT and STP files store raw RGB triples without a COL header.
+	constexpr UINT32 colorCount = 256;
+	BYTE colors[colorCount][3];
+	const BOOLEAN complete = FileRead(file, colors, sizeof(colors), NULL);
+	FileClose(file);
+	if (!complete) {
+		DebugMsg(TOPIC_JA2, DBG_LEVEL_3, "Cannot read palette file");
+		return false;
+	}
+
+	if (!this->p8BPPPalette) {
+		this->p8BPPPalette = (SGPPaletteEntry*)MemAlloc(sizeof(SGPPaletteEntry) * colorCount);
+		if (!this->p8BPPPalette) return false;
+	}
+	for (UINT32 i = 0; i < colorCount; ++i) {
+		this->p8BPPPalette[i] = { colors[i][0], colors[i][1], colors[i][2], 0 };
 	}
 
 	if (this->p16BPPPalette != NULL ) {
