@@ -22,9 +22,6 @@ public:
 	~PaletteTable(void);
 	bool Load(std::string fileName);
 
-private:
-	bool CreateSGPPaletteFromActFile(SGPPaletteEntry *pPalette, std::string fileName);
-
 };
 
 }

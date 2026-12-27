@@ -1,3 +1,4 @@
+#include <memory>
 #include "PaletteDB.h"
 
 namespace LogicalBodyTypes {
@@ -37,9 +38,9 @@ void XMLCALL PaletteDB::StartElementHandle(void* userData, const XML_Char* name,
 				XML_Char const* aName = GetAttribute("name", atts);
 				XML_Char const* aFileName = GetAttribute("filename", atts);
 				if (aFileName == NULL || aName == NULL) throw XMLParseException("Mandatory attribute missing!", name, data->pParser);
-				PaletteTable* paletteTable = new PaletteTable();
+				auto paletteTable = std::make_unique<PaletteTable>();
 				if (!paletteTable->Load(aFileName)) throw XMLParseException("Palette table could not be loaded from the specified file!", name, data->pParser);
-				Instance().AddPaletteTable(aName, paletteTable);
+				if (Instance().AddPaletteTable(aName, paletteTable.get())) paletteTable.release();
 				break;
 			}
 		default:
