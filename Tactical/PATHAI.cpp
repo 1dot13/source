@@ -2122,6 +2122,13 @@ void ShutDownPathAI(void)
 	MemFree(trailTree);
 }
 
+// PythSpacesAway truncates the distance, so a radius of r includes distances below r + 1.
+static bool WithinPathRadius( INT32 origin, INT32 destination, INT32 radius )
+{
+	const INT32 limit = radius + 1;
+	return PythSpacesAwaySquared( origin, destination ) < limit * limit;
+}
+
 ///////////////////////////////////////////////////////////////////////
 //	FINDBESTPATH													/
 ////////////////////////////////////////////////////////////////////////
@@ -2787,7 +2794,7 @@ if(!GridNoOnVisibleWorldTile(iDestination))
 			{
 				if ( gfNPCCircularDistLimit )
 				{
-					if (PythSpacesAway( iOrigination, newLoc) > gubNPCDistLimit)
+					if ( !WithinPathRadius( iOrigination, newLoc, gubNPCDistLimit ) )
 					{
 						goto NEXTDIR;
 					}
@@ -3425,7 +3432,7 @@ if(!GridNoOnVisibleWorldTile(iDestination))
 
 			if ( fCloseGoodEnough )
 			{
-				if ( PythSpacesAway( newLoc, sDestination ) <= sClosePathLimit )
+				if ( WithinPathRadius( newLoc, sDestination, sClosePathLimit ) )
 				{
 					// stop the path here!
 					iDestination = newLoc;
