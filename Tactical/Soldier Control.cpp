@@ -8579,10 +8579,7 @@ BOOLEAN SOLDIERTYPE::CreateSoldierPalettes( void )
 	INT32 iWhich;
 	INT32 cnt;
 	INT8	bBodyTypePalette;
-	SGPPaletteEntry							Temp8BPPPalette[256];
-
-	//NT32 uiCount;
-	//PPaletteEntry Pal[256];
+	constexpr size_t paletteBytes = sizeof( SGPPaletteEntry ) * 256;
 
 	if ( this->p8BPPPalette != NULL )
 	{
@@ -8590,11 +8587,10 @@ BOOLEAN SOLDIERTYPE::CreateSoldierPalettes( void )
 		this->p8BPPPalette = NULL;
 	}
 
-	// Allocate mem for new palette
-	this->p8BPPPalette = (SGPPaletteEntry *)MemAlloc( sizeof(SGPPaletteEntry)* 256 );
-	memset( this->p8BPPPalette, 0, sizeof(SGPPaletteEntry)* 256 );
-
+	// Keep an owned palette for color substitutions and shade generation.
+	this->p8BPPPalette = (SGPPaletteEntry *)MemAlloc( paletteBytes );
 	CHECKF( this->p8BPPPalette != NULL );
+	memset( this->p8BPPPalette, 0, paletteBytes );
 
 	// --- TAKE FROM CURRENT ANIMATION HVOBJECT!
 	usAnimSurface = GetSoldierAnimationSurface( this, this->usAnimState );
@@ -8609,7 +8605,7 @@ BOOLEAN SOLDIERTYPE::CreateSoldierPalettes( void )
 		if ( usPaletteAnimSurface != INVALID_ANIMATION_SURFACE )
 		{
 			// Use palette from HVOBJECT, then use substitution for pants, etc
-			memcpy( this->p8BPPPalette, gAnimSurfaceDatabase[usPaletteAnimSurface].hVideoObject->pPaletteEntry, sizeof(this->p8BPPPalette) * 256 );
+			memcpy( this->p8BPPPalette, gAnimSurfaceDatabase[usPaletteAnimSurface].hVideoObject->pPaletteEntry, paletteBytes );
 
 			// Substitute based on head, etc
 			SetPaletteReplacement( this->p8BPPPalette, this->HeadPal );
@@ -8618,24 +8614,10 @@ BOOLEAN SOLDIERTYPE::CreateSoldierPalettes( void )
 			SetPaletteReplacement( this->p8BPPPalette, this->SkinPal );
 		}
 	}
-	else if ( bBodyTypePalette == 0 )
+	else if ( bBodyTypePalette == 0 || !CreateSGPPaletteFromCOLFile( this->p8BPPPalette, zColFilename ) )
 	{
-		// Use palette from hvobject
-		memcpy( this->p8BPPPalette, gAnimSurfaceDatabase[usAnimSurface].hVideoObject->pPaletteEntry, sizeof(this->p8BPPPalette) * 256 );
-	}
-	else
-	{
-		// Use col file
-		if ( CreateSGPPaletteFromCOLFile( Temp8BPPPalette, zColFilename ) )
-		{
-			// Copy into palette
-			memcpy( this->p8BPPPalette, Temp8BPPPalette, sizeof(this->p8BPPPalette) * 256 );
-		}
-		else
-		{
-			// Use palette from hvobject
-			memcpy( this->p8BPPPalette, gAnimSurfaceDatabase[usAnimSurface].hVideoObject->pPaletteEntry, sizeof(this->p8BPPPalette) * 256 );
-		}
+		// Use the current animation if no COL file was requested or it failed to load.
+		memcpy( this->p8BPPPalette, gAnimSurfaceDatabase[usAnimSurface].hVideoObject->pPaletteEntry, paletteBytes );
 	}
 
 	if ( this->p16BPPPalette != NULL )
