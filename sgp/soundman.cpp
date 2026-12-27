@@ -1596,6 +1596,7 @@ UINT32 uiSoundID;
 	if(pSoundList[uiChannel].uiFMODChannel==-1)
 	{
 		FSOUND_Stream_Close(pSoundList[uiChannel].hStream);
+		memset(&pSoundList[uiChannel], 0, sizeof(SOUNDTAG));
 		SoundLog((CHAR8 *)String(" ERROR in SoundStartSample(): %s", FMOD_ErrorString(FSOUND_GetError()) ));
 		return(SOUND_ERROR);
 	}
@@ -1731,6 +1732,7 @@ UINT32 uiSoundID;
 	if(pSoundList[uiChannel].uiFMODChannel==-1)
 	{
 		FSOUND_Stream_Close(pSoundList[uiChannel].hStream);
+		memset(&pSoundList[uiChannel], 0, sizeof(SOUNDTAG));
 		SoundLog((CHAR8 *)String(" ERROR in SoundStartOpenedStream(): %s ('%s')", FMOD_ErrorString(FSOUND_GetError()), pName));
 		return(SOUND_ERROR);
 	}
