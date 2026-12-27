@@ -174,41 +174,24 @@ BOOLEAN GameEventsPending( UINT32 uiAdjustment )
 //returns TRUE if any events were deleted
 BOOLEAN DeleteEventsWithDeletionPending()
 {
-	STRATEGICEVENT *curr, *prev, *temp;
 	BOOLEAN fEventDeleted = FALSE;
-	//ValidateGameEvents();
-	curr = gpEventList;
-	prev = NULL;
-	while( curr )
+
+	// Each link points to the current event, including the link at the head of the queue.
+	for( STRATEGICEVENT** link = &gpEventList; *link; )
 	{
-		//ValidateGameEvents();
-		if( curr->ubFlags & SEF_DELETION_PENDING )
+		STRATEGICEVENT* const event = *link;
+		if( event->ubFlags & SEF_DELETION_PENDING )
 		{
-			if( prev )
-			{ //deleting node in middle
-				prev->next = curr->next;
-				temp = curr;
-				curr = curr->next;
-				MemFree( temp );
-				fEventDeleted = TRUE;
-				//ValidateGameEvents();
-				continue;
-			}
-			else
-			{ //deleting head
-				gpEventList = gpEventList->next;
-				temp = curr;
-				prev = NULL;
-				curr = curr->next;
-				MemFree( temp );
-				fEventDeleted = TRUE;
-				//ValidateGameEvents();
-				continue;
-			}
+			*link = event->next;
+			MemFree( event );
+			fEventDeleted = TRUE;
 		}
-		prev = curr;
-		curr = curr->next;
+		else
+		{
+			link = &event->next;
+		}
 	}
+
 	gfEventDeletionPending = FALSE;
 	return fEventDeleted;
 }
@@ -586,38 +569,22 @@ BOOLEAN AddPeriodStrategicEventUsingSecondsWithOffset( UINT8 ubCallbackID, UINT3
 
 void DeleteAllStrategicEventsOfType( UINT8 ubCallbackID )
 {
-	STRATEGICEVENT	*curr, *prev, *temp;
-	prev = NULL;
-	curr = gpEventList;
-	while( curr )
+	for( STRATEGICEVENT** link = &gpEventList; *link; )
 	{
-		if( curr->ubCallbackID == ubCallbackID && !(curr->ubFlags & SEF_DELETION_PENDING) )
+		STRATEGICEVENT* const event = *link;
+		if( event->ubCallbackID == ubCallbackID && !(event->ubFlags & SEF_DELETION_PENDING) )
 		{
-			if( gfPreventDeletionOfAnyEvent )
+			if( !gfPreventDeletionOfAnyEvent )
 			{
-				curr->ubFlags |= SEF_DELETION_PENDING;
-				gfEventDeletionPending = TRUE;
-				prev = curr;
-				curr = curr->next;
+				*link = event->next;
+				MemFree( event );
 				continue;
 			}
-			//Detach the node
-			if( prev )
-				prev->next = curr->next;
-			else
-				gpEventList = curr->next;
 
-			//isolate and remove curr
-			temp = curr;
-			curr = curr->next;
-			MemFree( temp );
-			//ValidateGameEvents();
+			event->ubFlags |= SEF_DELETION_PENDING;
+			gfEventDeletionPending = TRUE;
 		}
-		else
-		{	//Advance all the nodes
-			prev = curr;
-			curr = curr->next;
-		}
+		link = &event->next;
 	}
 }
 
@@ -640,36 +607,23 @@ void DeleteAllStrategicEvents()
 //no events were found or if the event wasn't deleted due to delete lock,
 BOOLEAN DeleteStrategicEvent( UINT8 ubCallbackID, UINT32 uiParam )
 {
-	STRATEGICEVENT *curr, *prev;
-	curr = gpEventList;
-	prev = NULL;
-	while( curr )
-	{ //deleting middle
-		if( curr->ubCallbackID == ubCallbackID && curr->uiParam == uiParam )
+	for( STRATEGICEVENT** link = &gpEventList; *link; link = &(*link)->next )
+	{
+		STRATEGICEVENT* const event = *link;
+		if( event->ubCallbackID != ubCallbackID || event->uiParam != uiParam ||
+			(event->ubFlags & SEF_DELETION_PENDING) )
+			continue;
+
+		if( gfPreventDeletionOfAnyEvent )
 		{
-			if( !(curr->ubFlags & SEF_DELETION_PENDING) )
-			{
-				if( gfPreventDeletionOfAnyEvent )
-				{
-					curr->ubFlags |= SEF_DELETION_PENDING;
-					gfEventDeletionPending = TRUE;
-					return FALSE;
-				}
-				if( prev )
-				{
-					prev->next = curr->next;
-				}
-				else
-				{
-					gpEventList = gpEventList->next;
-				}
-				MemFree( curr );
-				//ValidateGameEvents();
-				return TRUE;
-			}
+			event->ubFlags |= SEF_DELETION_PENDING;
+			gfEventDeletionPending = TRUE;
+			return FALSE;
 		}
-		prev = curr;
-		curr = curr->next;
+
+		*link = event->next;
+		MemFree( event );
+		return TRUE;
 	}
 	return FALSE;
 }
