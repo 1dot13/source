@@ -477,9 +477,9 @@ void GetPlayerKeyBoardInputForIMPBeginScreen( void )
 				}
 				fNewCharInString = TRUE;
 				break;
-			case (( ESC )):
-				HandleLapTopESCKey();	// WANNE: Fix for proper closing of the IMP laptop page
-				LeaveLapTopScreen( );
+			case ESC:
+				if ( InputEvent.usEvent == KEY_DOWN )
+					HandleLapTopESCKey( );
 				break;
 			case (( TAB )):
 				// tab hit, increment to next selection box
