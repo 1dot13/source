@@ -201,6 +201,11 @@ void RenderTacticalInterfaceWhileScrolling( )
 
 }
 
+// Save the marker that was actually added. Cursor and interface state can change before reset.
+static INT32 gsMoveMarkerGrid = NOWHERE;
+static UINT16 gusMoveMarkerIndex;
+static BOOLEAN gfMoveMarkerOnRoof;
+
 void SetUpInterface( )
 {
 	SOLDIERTYPE								*pSoldier;
@@ -308,34 +313,23 @@ void SetUpInterface( )
 
 	}
 
-	if ( gfUIHandleShowMoveGrid )
+	if ( gfUIHandleShowMoveGrid && gusSelectedSoldier != NOBODY &&
+		gusSelectedSoldier->sGridNo != gsUIHandleShowMoveGridLocation &&
+		!TileIsOutOfBounds( gsUIHandleShowMoveGridLocation ) )
 	{
-		if ( gusSelectedSoldier != NOBODY )
+		const INT32 grid = gsUIHandleShowMoveGridLocation;
+		const UINT16 cursor = gfUIHandleShowMoveGrid == 2 ? FIRSTPOINTERS4 :
+			gusSelectedSoldier->bStealthMode ? FIRSTPOINTERS9 : FIRSTPOINTERS2;
+		const UINT16 index = GetSnapCursorIndex( cursor );
+		const BOOLEAN roof = gsInterfaceLevel == I_ROOF_LEVEL;
+		if ( roof ? AddOnRoofToHead( grid, index ) : AddTopmostToHead( grid, index ) )
 		{
-			if ( gusSelectedSoldier->sGridNo != gsUIHandleShowMoveGridLocation )
-			{
-				if ( gfUIHandleShowMoveGrid == 2 )
-				{
-					AddTopmostToHead( gsUIHandleShowMoveGridLocation, GetSnapCursorIndex( FIRSTPOINTERS4 ) );
-					gpWorldLevelData[gsUIHandleShowMoveGridLocation].pTopmostHead->ubShadeLevel=DEFAULT_SHADE_LEVEL;
-					gpWorldLevelData[gsUIHandleShowMoveGridLocation].pTopmostHead->ubNaturalShadeLevel=DEFAULT_SHADE_LEVEL;
-				}
-				else
-				{
-					if ( gusSelectedSoldier->bStealthMode )
-					{
-						AddTopmostToHead( gsUIHandleShowMoveGridLocation, GetSnapCursorIndex( FIRSTPOINTERS9 ) );
-						gpWorldLevelData[gsUIHandleShowMoveGridLocation].pTopmostHead->ubShadeLevel=DEFAULT_SHADE_LEVEL;
-						gpWorldLevelData[gsUIHandleShowMoveGridLocation].pTopmostHead->ubNaturalShadeLevel=DEFAULT_SHADE_LEVEL;
-					}
-					else
-					{
-						AddTopmostToHead( gsUIHandleShowMoveGridLocation, GetSnapCursorIndex( FIRSTPOINTERS2 ) );
-						gpWorldLevelData[gsUIHandleShowMoveGridLocation].pTopmostHead->ubShadeLevel=DEFAULT_SHADE_LEVEL;
-						gpWorldLevelData[gsUIHandleShowMoveGridLocation].pTopmostHead->ubNaturalShadeLevel=DEFAULT_SHADE_LEVEL;
-					}
-				}
-			}
+			LEVELNODE* node = roof ? gpWorldLevelData[grid].pOnRoofHead : gpWorldLevelData[grid].pTopmostHead;
+			node->ubShadeLevel = DEFAULT_SHADE_LEVEL;
+			node->ubNaturalShadeLevel = DEFAULT_SHADE_LEVEL;
+			gsMoveMarkerGrid = grid;
+			gusMoveMarkerIndex = index;
+			gfMoveMarkerOnRoof = roof;
 		}
 	}
 
@@ -374,6 +368,16 @@ void ResetInterface( )
 	CreateDestroyMilitiaControlPopUpBoxes( );
 
 
+	// HideUICursor can also remove pointers on this tile.
+	if ( !TileIsOutOfBounds( gsMoveMarkerGrid ) )
+	{
+		if ( gfMoveMarkerOnRoof )
+			RemoveOnRoof( gsMoveMarkerGrid, gusMoveMarkerIndex );
+		else
+			RemoveTopmost( gsMoveMarkerGrid, gusMoveMarkerIndex );
+	}
+	gsMoveMarkerGrid = NOWHERE;
+
 	HideUICursor( );
 
 	ResetPhysicsTrajectoryUI( );
@@ -391,17 +395,6 @@ void ResetInterface( )
 			RemoveObject( gsSelectedGridNo, GOODRING1 );
 
 		}
-	}
-
-	if ( gfUIHandleShowMoveGrid )
-	{
-		RemoveTopmost( gsUIHandleShowMoveGridLocation, FIRSTPOINTERS4	);
-		RemoveTopmost( gsUIHandleShowMoveGridLocation, FIRSTPOINTERS9	);
-		RemoveTopmost( gsUIHandleShowMoveGridLocation, FIRSTPOINTERS2 );
-		RemoveTopmost( gsUIHandleShowMoveGridLocation, FIRSTPOINTERS13 );
-		RemoveTopmost( gsUIHandleShowMoveGridLocation, FIRSTPOINTERS15 );
-		RemoveTopmost( gsUIHandleShowMoveGridLocation, FIRSTPOINTERS19 );
-		RemoveTopmost( gsUIHandleShowMoveGridLocation, FIRSTPOINTERS20 );
 	}
 
 	if ( fInterfacePanelDirty )
