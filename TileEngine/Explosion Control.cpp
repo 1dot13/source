@@ -42,6 +42,7 @@
 #include "Luaglobal.h"
 #include "Item Statistics.h"
 #include "BufferMan.h"
+#include <vector>
 
 
 #ifdef JA2UB
@@ -1364,12 +1365,10 @@ void ExplosiveDamageGridNo( INT32 sGridNo, INT16 sWoundAmt, UINT32 uiDist,
 	STRUCTURE			*pCurrent, *pNextCurrent, *pStructure;
 	STRUCTURE 			*pBaseStructure;
 	INT16				sDesiredLevel;
-	DB_STRUCTURE_TILE	**ppTile = NULL;
 	UINT8				ubLoop, ubLoop2;
 	INT32				sNewGridNo, sNewGridNo2, sBaseGridNo = NOWHERE;
 	BOOLEAN				fToBreak = FALSE;
 	BOOLEAN				fMultiStructure = FALSE;
-	UINT8				ubNumberOfTiles = 0xff;
 	BOOLEAN				fMultiStructSpecialFlag = FALSE;
 	BOOLEAN				fExplodeDamageReturn = FALSE;
 
@@ -1401,26 +1400,11 @@ void ExplosiveDamageGridNo( INT32 sGridNo, INT16 sWoundAmt, UINT32 uiDist,
 				// ATE: Set hit points to zero....
 				pBaseStructure->ubHitPoints = 0;
 			}
-			
-			if ( pBaseStructure->pDBStructureRef )
-			{
-				ubNumberOfTiles = pBaseStructure->pDBStructureRef->pDBStructure->ubNumberOfTiles;
-				ppTile = (DB_STRUCTURE_TILE **)MemAlloc( sizeof( DB_STRUCTURE_TILE* ) * ubNumberOfTiles );
-
-				memcpy( ppTile, pBaseStructure->pDBStructureRef->ppTile, sizeof( DB_STRUCTURE_TILE* ) * ubNumberOfTiles );
-			}
-			else
-			{
-				ubNumberOfTiles = 0;
-				ppTile = 0;
-			}
 		}
 		else
 		{
 			fMultiStructure = FALSE;
 			sBaseGridNo = 0;
-			ubNumberOfTiles = 0;
-			ppTile = 0;
 		}
 
 		pNextCurrent = pCurrent->pNext;
@@ -1429,6 +1413,17 @@ void ExplosiveDamageGridNo( INT32 sGridNo, INT16 sWoundAmt, UINT32 uiDist,
 		// Check level!
 		if (pCurrent->sCubeOffset == sDesiredLevel )
 		{
+			// Damage can remove the base structure. Only nearby multi-tile
+			// damage needs the tile pointers after that call.
+			std::vector<DB_STRUCTURE_TILE*> tiles;
+			if ( fMultiStructure && !fOnlyWalls && uiDist <= 1 && pBaseStructure->pDBStructureRef )
+			{
+				const auto *ref = pBaseStructure->pDBStructureRef;
+				const UINT8 count = ref->pDBStructure->ubNumberOfTiles;
+				if ( count )
+					tiles.assign( ref->ppTile, ref->ppTile + count );
+			}
+
 			fExplodeDamageReturn = ExplosiveDamageStructureAtGridNo( pCurrent, &pNextCurrent,	sGridNo, sWoundAmt, uiDist, pfRecompileMovementCosts, fOnlyWalls, 0, ubOwner, bLevel, ubReason );
 
 			// Are we overwriting damage due to multi-tile...?
@@ -1465,18 +1460,14 @@ void ExplosiveDamageGridNo( INT32 sGridNo, INT16 sWoundAmt, UINT32 uiDist,
 				// ATE: Don't after first attack...
 				if ( uiDist > 1 )
 				{
-					if ( pBaseStructure )
-					{
-						MemFree( ppTile );
-					}
 					return;
 				}
 
 				{
 
-					for ( ubLoop = BASE_TILE; ubLoop < ubNumberOfTiles; ubLoop++)
+					for ( ubLoop = BASE_TILE; ubLoop < tiles.size(); ubLoop++)
 					{
-						sNewGridNo = AddPosRelToBase(sBaseGridNo, ppTile[ubLoop]);
+						sNewGridNo = AddPosRelToBase(sBaseGridNo, tiles[ubLoop]);
 						// look in adjacent tiles
 						for ( ubLoop2 = 0; ubLoop2 < NUM_WORLD_DIRECTIONS; ubLoop2++ )
 						{
@@ -1518,11 +1509,6 @@ void ExplosiveDamageGridNo( INT32 sGridNo, INT16 sWoundAmt, UINT32 uiDist,
 					break;
 				}
 			}
-		}
-
-		if ( pBaseStructure )
-		{
-			MemFree( ppTile );
 		}
 
 		pCurrent = pNextCurrent;
