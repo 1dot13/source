@@ -1075,12 +1075,8 @@ BOOLEAN TurnSoldierIntoCorpse( SOLDIERTYPE *pSoldier, BOOLEAN fRemoveMerc, BOOLE
 	if( pSoldier->bTeam == ENEMY_TEAM )
 		Corpse.ubAIWarningValue = 20;
 
-	// This should free up ABC for death codes
-	if ( gAnimControl[ pSoldier->usAnimState ].uiFlags & ANIM_ATTACK )
-	{
-		DebugAttackBusy( "%%%%%%%%% Freeing up attacker because soldier became a corpse.\n");
-		ReduceAttackBusyCount( );
-	}
+	// There may be no further animation transition for this soldier.
+	UpdateSoldierAttackWait( pSoldier, (gAnimControl[pSoldier->usAnimState].uiFlags & ANIM_ATTACK) != 0, false );
 
 	//if we are to call TacticalRemoveSoldier after adding the corpse
 	if( fRemoveMerc )

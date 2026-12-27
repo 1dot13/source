@@ -5821,7 +5821,7 @@ INT8 FireFragmentGivenTarget( SoldierID ubOwner, FLOAT dStartX, FLOAT dStartY, F
 
 	ubImpact =(UINT8) Explosive[Item[usExplosiveItem].ubClassIndex].ubFragDamage;
 
-	iBullet = CreateBullet( ubOwner, false, usBulletFlags, usExplosiveItem );
+	iBullet = CreateBullet( ubOwner, false, usBulletFlags, usExplosiveItem, true );
 	if (iBullet == -1)
 	{
 		//DebugMsg( TOPIC_JA2, DBG_LEVEL_3, String("Failed to create bullet") );
@@ -5829,8 +5829,6 @@ INT8 FireFragmentGivenTarget( SoldierID ubOwner, FLOAT dStartX, FLOAT dStartY, F
 		return( FALSE );
 	}
 	pBullet = GetBulletPtr( iBullet );
-
-	pBullet->fFragment = true;
 
 	// Set HitBy to 1, these are completely unaimed after all.
 	pBullet->sHitBy	= 100;
@@ -6069,7 +6067,7 @@ INT8 FireBulletGivenTargetTrapOnly( SOLDIERTYPE* pThrower, OBJECTTYPE* pObj, INT
 	// GET BULLET
 	for (ubLoop = 0; ubLoop < ubShots; ++ubLoop)
 	{
-		iBullet = CreateBullet( NOBODY, FALSE, usBulletFlags, usItem );
+		iBullet = CreateBullet( NOBODY, FALSE, usBulletFlags, usItem, true );
 		if (iBullet == -1)
 		{
 			//DebugMsg( TOPIC_JA2, DBG_LEVEL_3, String("Failed to create bullet") );
@@ -6116,9 +6114,6 @@ INT8 FireBulletGivenTargetTrapOnly( SOLDIERTYPE* pThrower, OBJECTTYPE* pObj, INT
 			}
 		}
 
-		// Flugente: we have to set this, otherwise the gun that fired this shot wont be found in WeaponHit()
-		pBullet->fFragment = true;
-		
 		//zilpin: pellet spread patterns externalized in XML
 		//Now the first shot will use the pattern, as well.
 		//Single shot weapons will still be stuck with straight-ahead only, though.
@@ -6629,7 +6624,7 @@ INT8 FireBulletGivenTarget_NoObjectNoSoldier( UINT16 usItem, UINT8 ammotype, UIN
 	// GET BULLET
 	for ( ubLoop = 0; ubLoop < ubShots; ++ubLoop )
 	{
-		iBullet = CreateBullet( NOBODY, FALSE, usBulletFlags, usItem );
+		iBullet = CreateBullet( NOBODY, FALSE, usBulletFlags, usItem, true );
 		if ( iBullet == -1 )
 		{
 			//DebugMsg( TOPIC_JA2, DBG_LEVEL_3, String("Failed to create bullet") );
@@ -6675,9 +6670,6 @@ INT8 FireBulletGivenTarget_NoObjectNoSoldier( UINT16 usItem, UINT8 ammotype, UIN
 				pBullet->fCheckForRoof = FALSE;
 			}
 		}
-
-		// Flugente: we have to set this, otherwise the gun that fired this shot wont be found in WeaponHit()
-		pBullet->fFragment = true;
 
 		//zilpin: pellet spread patterns externalized in XML
 		//Now the first shot will use the pattern, as well.

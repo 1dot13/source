@@ -493,6 +493,9 @@ void HandleSoldierAI( SOLDIERTYPE *pSoldier ) // FIXME - this function is named 
 	// if this NPC is getting hit, abort
 	if (pSoldier->flags.fGettingHit)
 	{
+#ifdef DEBUG_ATTACKBUSY
+		TraceBlockedAttack( pSoldier, true );
+#endif
 		return;
 	}
 
@@ -713,6 +716,9 @@ void HandleSoldierAI( SOLDIERTYPE *pSoldier ) // FIXME - this function is named 
 	// when a gun is fired in real-time and an enemy sees it.  Delay the AI until that action is done.
 	if ( gTacticalStatus.ubAttackBusyCount > 0 )
 	{
+#ifdef DEBUG_ATTACKBUSY
+		TraceBlockedAttack( pSoldier, false );
+#endif
 		return;
 	}
 
@@ -979,7 +985,7 @@ void EndAIDeadlock(void)
 				DebugMsg( TOPIC_JA2, DBG_LEVEL_3, String( "Number of bullets in the air is %ld", guiNumBullets ) );
 
 				DebugMsg( TOPIC_JA2, DBG_LEVEL_3, String("Setting attack busy count to 0 from deadlock break" ) );
-				gTacticalStatus.ubAttackBusyCount = 0;
+				ResetAttackBusyCount();
 
 				EndAIGuysTurn(pSoldier);
 				bFound = TRUE;

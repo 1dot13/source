@@ -552,13 +552,8 @@ void GenerateExplosionFromExplosionPointer( EXPLOSIONTYPE *pExplosion )
 
 	strcpy( AniParams.zCachedFile, gExpAniData[ ubTypeID ].zBlastFilename ); // Lesh: edit this line
 
-	// A little safety here, for just in case.	If it fails to create an explosion tile, don't increase the attack busy count.
-	// But if it succeeds, do it here.	Don't futz with the count in other locations when it can be centralized!
-	if (CreateAnimationTile( &AniParams ) )
-	{
-		gTacticalStatus.ubAttackBusyCount++;
-		DebugAttackBusy( String( "Explosion started.	Incrementing attack busy, now %d\n", gTacticalStatus.ubAttackBusyCount ) );
-	}
+	if (ANITILE* tile = CreateAnimationTile( &AniParams ))
+		BeginAttackWait( AttackWait::Explosion, tile, ubOwner.i, pExplosion->iID );
 
 	//	set light source for flashbangs.... or...
 	if ( pExplosion->Params.ubTypeID == FLASHBANG_EXP )
@@ -3975,7 +3970,6 @@ void CheckAndFireTripwireGun( OBJECTTYPE* pObj, INT32 sGridNo, INT8 bLevel, Sold
 	// if the gun has ammo and is not jammed, fire it
 	if ( (*pObj)[0]->data.gun.ubGunShotsLeft > 0 && (*pObj)[0]->data.gun.bGunAmmoStatus > 0 )
 	{
-		// Increment attack counter...
 		if (gubElementsOnExplosionQueue == 0)
 		{
 			// single explosion, disable sight until the end, and set flag
@@ -3986,8 +3980,10 @@ void CheckAndFireTripwireGun( OBJECTTYPE* pObj, INT32 sGridNo, INT8 bLevel, Sold
 
 		FireFragmentsTrapGun( ubId, sGridNo, 0, pObj, ubDirection );
 
-		// this is important... if not set, the game will remain in a loop
-		gTacticalStatus.ubAttackBusyCount = 0;
+		// Single-player trap shots never acquire a bullet wait. Other
+		// attacks (including the triggering explosion) can still be active.
+		if (is_networked)
+			ResetAttackBusyCount();
 	}
 				
 	// add this gun to the floor

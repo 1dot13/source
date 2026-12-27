@@ -2558,6 +2558,9 @@ BOOLEAN SOLDIERTYPE::DeleteSoldier( void )
 
 	if ( this != NULL )
 	{
+		CancelAttackWait( AttackWait::Animation, this );
+		CancelAttackWait( AttackWait::Suppression, this );
+
 		//if(this->pBackGround!=NULL)
 		//MemFree(this->pBackGround);
 
@@ -4227,30 +4230,9 @@ BOOLEAN SOLDIERTYPE::EVENT_InitNewSoldierAnim( UINT16 usNewState, UINT16 usStart
 	// Handle cleanup stuff for getting hit.  Shouldn't this be part of the animation script?
 	CheckForFreeupFromHit( this, uiOldAnimFlags, uiNewAnimFlags, this->usOldAniState, usNewState );
 
-	// Perform attack busy stuff
-	if ( this->usOldAniState != this->usAnimState )
-	{
-		if ( uiNewAnimFlags & ANIM_ATTACK ) {
-			gTacticalStatus.ubAttackBusyCount++;
-			DebugAttackBusy( String( "**** Attack animation transfer to %s for %d.\nABC now %d\n", gAnimControl[usNewState].zAnimStr, this->ubID.i, gTacticalStatus.ubAttackBusyCount ) );
-		} else if (uiOldAnimFlags & ANIM_ATTACK || this->flags.fChangingStanceDueToSuppression ) {
-			DebugAttackBusy( String( "**** Transfer to %s for %d.\n", gAnimControl[usNewState].zAnimStr, this->ubID.i ) );
-		}
-		if ( uiOldAnimFlags & ANIM_ATTACK ) {
-			DebugAttackBusy( String( "**** Attack animation transfer from %s for %d.  Reducing ABC.\n", gAnimControl[this->usOldAniState].zAnimStr, this->ubID.i ) );
-			ReduceAttackBusyCount( );
-		} else if (uiNewAnimFlags & ANIM_ATTACK  || this->flags.fChangingStanceDueToSuppression ) {
-			DebugAttackBusy( String( "**** Transfer from %s for %d\n", gAnimControl[this->usOldAniState].zAnimStr, this->ubID.i ) );
-		}
-	}
-
-	if ( this->flags.fChangingStanceDueToSuppression )
-	{
-		this->flags.fChangingStanceDueToSuppression = FALSE;
-		DebugMsg( TOPIC_JA2, DBG_LEVEL_3, String( "@@@@@@@ Freeing up attacker - end of suppression stance change" ) );
-		DebugAttackBusy( String( "@@@@@@@ Freeing up attacker - end of suppression stance change for %d\n", this->ubID.i ) );
-		ReduceAttackBusyCount( );
-	}
+	const bool changedState = this->usOldAniState != this->usAnimState;
+	UpdateSoldierAttackWait( this, changedState && (uiOldAnimFlags & ANIM_ATTACK),
+		changedState && (uiNewAnimFlags & ANIM_ATTACK) );
 
 	this->sZLevelOverride = -1;
 

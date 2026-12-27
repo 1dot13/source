@@ -83,8 +83,9 @@ typedef struct
 
 extern UINT32 guiNumBullets;
 
-INT32	CreateBullet( SoldierID ubFirerID, BOOLEAN fFake, UINT16 usFlags,UINT16 fromItem );
-void	RemoveBullet( INT32 iBullet );
+INT32	CreateBullet( SoldierID ubFirerID, BOOLEAN fFake, UINT16 usFlags, UINT16 fromItem, bool fragment = false );
+void	SetBulletMissAnimation( INT32 iBullet, const ANITILE* animation );
+void	RemoveBullet( INT32 iBullet, const ANITILE* animation = nullptr );
 void	StopBullet( INT32 iBullet );
 void	UpdateBullets( );
 BULLET *GetBulletPtr( INT32 iBullet );

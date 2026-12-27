@@ -3,6 +3,7 @@
 
 #include <string.h>
 #include <stdio.h>
+#include "AttackBusy.h"
 #include "Soldier Control.h"
 #include <EditorMercs.h>
 #include "Soldier Find.h"
@@ -279,7 +280,19 @@ void HandlePlayerServices( SOLDIERTYPE *pTeamSoldier );
 void SetEnemyPresence( );
 void CycleThroughKnownEnemies( BOOLEAN backward = FALSE );
 BOOLEAN CheckForEndOfCombatMode( BOOLEAN fIncrementTurnsNotSeen );
+// Only the matching object can release a named wait. Restored objects
+// retain their completion callback without incrementing the loaded count.
+void BeginAttackWait( AttackWait kind, const void* owner, unsigned actor, int slot, bool restored = false );
+void EndAttackWait( AttackWait kind, const void* owner );
+void CancelAttackWait( AttackWait kind, const void* owner );
+void UpdateSoldierAttackWait( SOLDIERTYPE* soldier, bool oldAttack, bool newAttack );
+void ResetAttackBusyCount();
+void ResetAttackBusyCountAfterLoad();
+void BeginLegacyAttack();
 SOLDIERTYPE * FreeUpAttacker( );
+#ifdef DEBUG_ATTACKBUSY
+void TraceBlockedAttack( const SOLDIERTYPE* soldier, bool gettingHit );
+#endif
 BOOLEAN PlayerTeamFull( );
 void SetActionToDoOnceMercsGetToLocation( UINT8 ubActionCode, UINT8 uiNumMercsWaiting, UINT32 uiData1, UINT32 uiData2, UINT32 uiData3 );
 void ResetAllMercSpeeds( );

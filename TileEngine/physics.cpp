@@ -289,12 +289,8 @@ INT32	CreatePhysicalObject( OBJECTTYPE *pGameObj, real dLifeLength, real xPos, r
 
 	PhysicsDebugMsg( String( "NewPhysics Object")	);
 
-	// If this is a real object being created, then increase the ABC
 	if (!fTestObject)
-	{
-		gTacticalStatus.ubAttackBusyCount++;
-		DebugAttackBusy( String( "@@@@@@@ Increasing attacker busy count..., PHYSICS OBJECT effect started.	Now %d\n", gTacticalStatus.ubAttackBusyCount) );
-	}
+		BeginAttackWait( AttackWait::ThrownObject, pObject, ubOwner.i, iObjectIndex );
 
 	return( iObjectIndex );
 }
@@ -345,6 +341,8 @@ void RemoveAllPhysicsObjects( )
 		// CHECK FOR ALLOCATED
 		if( ObjectSlots[ cnt ].fAllocated )
 		{
+			if (!ObjectSlots[cnt].fTestObject)
+				CancelAttackWait( AttackWait::ThrownObject, &ObjectSlots[cnt] );
 			PhysicsDeleteObject( &(ObjectSlots[ cnt ]) );
 		}
 	}
@@ -575,9 +573,7 @@ BOOLEAN	PhysicsUpdateLife( REAL_OBJECT *pObject, real DeltaTime )
 				PlayJA2Sample( THROW_IMPACT_2, RATE_11025, SoundVolume( MIDVOLUME, pObject->sGridNo ), 1, SoundDir( pObject->sGridNo ) );
 			}
 
-			DebugMsg( TOPIC_JA2, DBG_LEVEL_3, String("@@@@@@@ Reducing attacker busy count..., PHYSICS OBJECT DONE effect gone off") );
-			DebugAttackBusy( "@@@@@@@ PHYSICS OBJECT effect finished\n" );
-			ReduceAttackBusyCount( );
+			EndAttackWait( AttackWait::ThrownObject, pObject );
 
 			// ATE: Handle end of animation...
 			if ( pObject->fCatchAnimOn )
@@ -1118,8 +1114,6 @@ BOOLEAN	PhysicsCheckForCollisions( REAL_OBJECT *pObject, INT32 *piCollisionID )
 						Explosive[Item[pObject->Obj.usItem].ubClassIndex].ubType == EXPLOSV_STUN ||
 						Explosive[Item[pObject->Obj.usItem].ubClassIndex].ubType == EXPLOSV_FLASHBANG))
 					{
-						gTacticalStatus.ubAttackBusyCount++;
-						DebugAttackBusy( String( "Incrementing attack busy because of delayed water explosion. Now %d\n", gTacticalStatus.ubAttackBusyCount ) );
 						AniParams.ubKeyFrame1				= 11;
 						AniParams.uiKeyFrame1Code			= ANI_KEYFRAME_CHAIN_WATER_EXPLOSION;
 						AniParams.uiUserData					= pObject->Obj.usItem;
@@ -1128,12 +1122,22 @@ BOOLEAN	PhysicsCheckForCollisions( REAL_OBJECT *pObject, INT32 *piCollisionID )
 
 					pNode = CreateAnimationTile( &AniParams );
 
-					// Adjust for absolute positioning
-					pNode->pLevelNode->uiFlags |= LEVELNODE_USEABSOLUTEPOS;
+					if (pNode)
+					{
+						if (pNode->uiKeyFrame1Code == ANI_KEYFRAME_CHAIN_WATER_EXPLOSION)
+							BeginAttackWait( AttackWait::WaterDelay, pNode, pObject->ubOwner.i, sGridNo );
 
-					pNode->pLevelNode->sRelativeX	= (INT16)pObject->Position.x;
-					pNode->pLevelNode->sRelativeY	= (INT16)pObject->Position.y;
-					pNode->pLevelNode->sRelativeZ	= (INT16)CONVERT_HEIGHTUNITS_TO_PIXELS( (INT16)pObject->Position.z );
+						pNode->pLevelNode->uiFlags |= LEVELNODE_USEABSOLUTEPOS;
+						pNode->pLevelNode->sRelativeX = (INT16)pObject->Position.x;
+						pNode->pLevelNode->sRelativeY = (INT16)pObject->Position.y;
+						pNode->pLevelNode->sRelativeZ = (INT16)CONVERT_HEIGHTUNITS_TO_PIXELS( (INT16)pObject->Position.z );
+					}
+					else if (AniParams.uiKeyFrame1Code == ANI_KEYFRAME_CHAIN_WATER_EXPLOSION)
+					{
+						// No ripple to deliver the key frame.
+						IgniteExplosion( pObject->ubOwner, (INT16)pObject->Position.x, (INT16)pObject->Position.y,
+							0, sGridNo, pObject->Obj.usItem, 0 );
+					}
 
 					// sevenfm: also play sound
 					UINT16 usItem = pObject->Obj.usItem;
@@ -1310,6 +1314,9 @@ BOOLEAN PhysicsMoveObject( REAL_OBJECT *pObject )
 	// CHECK FOR RANGE< IF INVALID, REMOVE!
 	if ( sNewGridNo == -1 )
 	{
+		// This exit bypasses PhysicsUpdateLife, including its completion.
+		if (!pObject->fTestObject && !is_networked)
+			EndAttackWait( AttackWait::ThrownObject, pObject );
 		PhysicsDeleteObject( pObject );
 		return( FALSE );
 	}
@@ -2888,6 +2895,8 @@ BOOLEAN	LoadPhysicsTableFromSavedGame(CHAR8** ppBuffer)
 		ObjectSlots[usCnt].pNode = NULL;
 		ObjectSlots[usCnt].pShadow = NULL;
 		ObjectSlots[usCnt].iID = usCnt;
+		if (!ObjectSlots[usCnt].fTestObject)
+			BeginAttackWait( AttackWait::ThrownObject, &ObjectSlots[usCnt], ObjectSlots[usCnt].ubOwner.i, usCnt, true );
 	}
 
 	return(TRUE);

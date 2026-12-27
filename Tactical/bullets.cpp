@@ -12,6 +12,7 @@
 	#include "FileMan.h"
 	#include "lighting.h"
 #include "BufferMan.h"
+#include "connect.h"
 
 // Defines
 // HEADROCK HAM 5: Increasing... with the hope of making spectacular fragmenting explosives.
@@ -20,6 +21,9 @@
 
 // GLOBAL FOR FACES LISTING
 BULLET	gBullets[ NUM_BULLET_SLOTS ];
+// A stopped bullet can outlive its flight. Its miss tile can also outlive
+// the bullet slot, e.g. when changing sectors. Keep this link out of saves.
+static const ANITILE* missAnimations[NUM_BULLET_SLOTS];
 UINT32	guiNumBullets = 0;
 BOOLEAN	fTracer = FALSE;
 
@@ -61,7 +65,7 @@ static void RecountBullets(void)
 }
 
 
-INT32	CreateBullet( SoldierID ubFirerID, BOOLEAN fFake, UINT16 usFlags,UINT16 fromItem )
+INT32	CreateBullet( SoldierID ubFirerID, BOOLEAN fFake, UINT16 usFlags, UINT16 fromItem, bool fragment )
 {
 	INT32			iBulletIndex;
 	BULLET		*pBullet;
@@ -80,6 +84,8 @@ INT32	CreateBullet( SoldierID ubFirerID, BOOLEAN fFake, UINT16 usFlags,UINT16 fr
 	pBullet->usFlags		= usFlags;
 	pBullet->usLastStructureHit = 0;
 	pBullet->fromItem = fromItem;
+	pBullet->fFragment = fragment;
+	missAnimations[iBulletIndex] = nullptr;
 
 	if (fFake)
 	{
@@ -88,13 +94,10 @@ INT32	CreateBullet( SoldierID ubFirerID, BOOLEAN fFake, UINT16 usFlags,UINT16 fr
 	else
 	{
 		pBullet->fReal = TRUE;
-//		gBullets[ iBullet ].pFirer->bBulletsLeft++;
-		// HEADROCK HAM 5: Do not create for explosives.
-		if (!(Item[fromItem].usItemClass & IC_EXPLOSV))
-		{
-			gTacticalStatus.ubAttackBusyCount++;
-		}
-		DebugAttackBusy( String( "Creating a new bullet for %d.	ABC now %d\n", ubFirerID.i, gTacticalStatus.ubAttackBusyCount) );
+		// Trap guns and other shooterless shots are fragments too. Decide
+		// ownership at allocation, before any impact can finish the shot.
+		if ((!fragment || is_networked) && !(Item[fromItem].usItemClass & IC_EXPLOSV))
+			BeginAttackWait( AttackWait::Bullet, pBullet, ubFirerID.i, iBulletIndex );
 	}
 
 	//afp-start each bullet carry its tail
@@ -167,9 +170,20 @@ void HandleBulletSpecialFlags( INT32 iBulletIndex )
 }
 
 
-void RemoveBullet( INT32 iBullet )
+void SetBulletMissAnimation( INT32 iBullet, const ANITILE* animation )
 {
-	CHECKV( iBullet < NUM_BULLET_SLOTS );
+	CHECKV( iBullet >= 0 && iBullet < NUM_BULLET_SLOTS );
+	missAnimations[iBullet] = animation;
+}
+
+void RemoveBullet( INT32 iBullet, const ANITILE* animation )
+{
+	CHECKV( iBullet >= 0 && iBullet < NUM_BULLET_SLOTS );
+	if (!gBullets[iBullet].fAllocated || gBullets[iBullet].fToDelete)
+		return;
+	if (animation && missAnimations[iBullet] != animation)
+		return;
+	missAnimations[iBullet] = nullptr;
 
 	//afp-start
 	// remove any tail first if exists
@@ -180,28 +194,14 @@ void RemoveBullet( INT32 iBullet )
 			gBullets[iBullet].pNodes[i] = NULL;
 		}
 	//afp-end
-	// decrease soldier's bullet count
-
 	if (gBullets[ iBullet ].fReal)
 	{
 		// set to be deleted at next update
 		gBullets[ iBullet ].fToDelete = TRUE;
 
-		// decrement reference to bullet in the firer
-//		gBullets[ iBullet ].pFirer->bBulletsLeft--;
-//		DebugMsg( TOPIC_JA2, DBG_LEVEL_3, String("!!!!!!! Ending bullet, bullets left %d", gBullets[ iBullet ].pFirer->bBulletsLeft ) );
-//		DebugAttackBusy( String( "Deleting a bullet for %d.	Total count now %d\n", gBullets[ iBullet].ubFirerID, gBullets[ iBullet ].pFirer->bBulletsLeft) );
-		// Nah, just decrement the attack busy count and be done with it
-		DebugAttackBusy( String( "Deleting a bullet for %d.\n", gBullets[ iBullet].ubFirerID.i ) );
-		// HEADROCK HAM 5: Fragments do not need reducing.
-		if (gBullets[iBullet].fFragment == false)
-		{
-			ReduceAttackBusyCount( );
-		}
+		if (!gBullets[iBullet].fFragment)
+			EndAttackWait( AttackWait::Bullet, &gBullets[iBullet] );
 
-		// if ( gBullets[ iBullet ].usFlags & ( BULLET_FLAG_KNIFE ) )
-		// {
-		// Delete ani tile
 		if ( gBullets[ iBullet ].pAniTile != NULL )
 		{
 			DeleteAniTile( gBullets[ iBullet ].pAniTile );
@@ -209,15 +209,11 @@ void RemoveBullet( INT32 iBullet )
 		}
 
 		// Delete shadow
-		// if ( gBullets[ iBullet ].usFlags & ( BULLET_FLAG_KNIFE ) )
-		// {
 		if ( gBullets[ iBullet ].pShadowAniTile != NULL )
 		{
 			DeleteAniTile( gBullets[ iBullet ].pShadowAniTile );
 			gBullets[ iBullet ].pShadowAniTile = NULL;
 		}
-//	}
-//		}
 	}
 	else
 	{
@@ -602,6 +598,7 @@ BOOLEAN LoadBulletStructureFromSavedGame(CHAR8** ppBuffer)
 
 	//make sure the bullets are not allocated
 	memset(gBullets, 0, NUM_BULLET_SLOTS * sizeof(BULLET));
+	memset(missAnimations, 0, sizeof(missAnimations));
 
 	//Load the number of Bullets in the array
 	if (!LoadDataFromBuffer(&guiNumBullets, *ppBuffer, sizeof(UINT32), "BULLET amount"))
@@ -624,6 +621,8 @@ BOOLEAN LoadBulletStructureFromSavedGame(CHAR8** ppBuffer)
 		gBullets[usCnt].pAniTile = NULL;
 		gBullets[usCnt].pShadowAniTile = NULL;
 		gBullets[usCnt].iBullet = usCnt;
+		if (gBullets[usCnt].fReal && !gBullets[usCnt].fToDelete && !gBullets[usCnt].fFragment)
+			BeginAttackWait( AttackWait::Bullet, &gBullets[usCnt], gBullets[usCnt].ubFirerID.i, usCnt, true );
 
 		HandleBulletSpecialFlags(gBullets[usCnt].iBullet);
 	}

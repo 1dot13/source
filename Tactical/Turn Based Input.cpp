@@ -2051,7 +2051,7 @@ void GetKeyboardInput( UINT32 *puiNewEvent )
 							EndAIDeadlock();
 
 							// Decrease global busy	counter...
-							gTacticalStatus.ubAttackBusyCount = 0;
+							ResetAttackBusyCount();
 #ifdef DEBUG_ATTACKBUSY
 							OutputDebugString( "Resetting attack busy due to keyboard interrupt.\n");
 #endif
@@ -6339,7 +6339,7 @@ void EscapeUILock( )
 	UnSetUIBusy( gusSelectedSoldier );
 
 	// Decrease global busy	counter...
-	gTacticalStatus.ubAttackBusyCount = 0;
+	ResetAttackBusyCount();
 #ifdef DEBUG_ATTACKBUSY
 	OutputDebugString( "Resetting attack busy due to escape of UI lock.\n");
 #endif

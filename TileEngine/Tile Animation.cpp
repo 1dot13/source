@@ -13,6 +13,7 @@
 #include "Bullets.h"
 #include "LightEffects.h"
 #include "SmokeEffects.h"
+#include "connect.h"
 
 
 ANITILE					*pAniTileHead = NULL;
@@ -392,22 +393,16 @@ void DeleteAniTile( ANITILE *pAniTile )
 						gTacticalStatus.uiFlags &= (~DISALLOW_SIGHT);
 					}
 
-					// Freeup attacker from explosion
-					DebugMsg( TOPIC_JA2, DBG_LEVEL_3, String("@@@@@@@ Reducing attacker busy count..., EXPLOSION effect gone off") );
-					DebugAttackBusy( "@@@@@@@ EXPLOSION effect finished.\n");
-					ReduceAttackBusyCount( );
-
+					EndAttackWait( AttackWait::Explosion, pAniNode );
 				}
 
+				// A ripple can be deleted before reaching its detonation frame.
+				if (pAniNode->uiKeyFrame1Code == ANI_KEYFRAME_CHAIN_WATER_EXPLOSION && !is_networked)
+					EndAttackWait( AttackWait::WaterDelay, pAniNode );
 
 				if ( pAniNode->uiFlags & ANITILE_RELEASE_ATTACKER_WHEN_DONE )
 				{
-					// First delete the bullet!
-					RemoveBullet( pAniNode->uiUserData3 );
-
-					// 0verhaul:	Removed because it's handled by RemoveBullet.
-					// DebugMsg( TOPIC_JA2, DBG_LEVEL_3, String("@@@@@@@ Freeing up attacker - miss finished animation") );
-					// FreeUpAttacker( (UINT8) pAniNode->ubAttackerMissed );
+					RemoveBullet( pAniNode->uiUserData3, pAniNode );
 				}
 			}
 			else
@@ -532,9 +527,11 @@ void UpdateAniTiles( )
 
 						case ANI_KEYFRAME_CHAIN_WATER_EXPLOSION:
 
+							// Disarm the tile before ignition, but keep the wait until
+							// the explosion has had a chance to acquire its own.
+							pNode->uiKeyFrame1Code = ANI_KEYFRAME_NO_CODE;
 							IgniteExplosion( pNode->ubUserData2, pNode->pLevelNode->sRelativeX, pNode->pLevelNode->sRelativeY, 0, pNode->sGridNo, (UINT16)( pNode->uiUserData ), 0 );
-							DebugAttackBusy( "Reducing attack busy from water explosion delay.\n");
-							ReduceAttackBusyCount( );
+							EndAttackWait( AttackWait::WaterDelay, pNode );
 							break;
 
 						case ANI_KEYFRAME_DO_SOUND:

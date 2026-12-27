@@ -169,6 +169,7 @@ BOOLEAN checkBonusMilitia;
 //BOOLEAN airstrikeavailable;
 
 TacticalStatusType  gTacticalStatus;
+static AttackBusyCount attackBusy( gTacticalStatus.ubAttackBusyCount );
 
 extern void RecalculateOppCntsDueToNoLongerNeutral( SOLDIERTYPE * pSoldier );
 extern void SetSoldierAniSpeed( SOLDIERTYPE *pSoldier );
@@ -656,6 +657,7 @@ BOOLEAN InitOverhead( )
         MercSlots[cnt] = NULL;
     }
     memset( &gTacticalStatus, 0, sizeof( TacticalStatusType ) );
+    ResetAttackBusyCount();
     UINT8 maxteams;
     if (!is_networked)
         maxteams = MAXTEAMS_SP;
@@ -9152,8 +9154,7 @@ static void HandleSuppressionFire( SoldierID ubTargetedMerc, SoldierID ubCausedA
                 // ATE: Turn off non-interrupt flag ( this NEEDS to be done! )
                 pSoldier->flags.fInNonintAnim = FALSE;
                 pSoldier->flags.fRTInNonintAnim = FALSE;
-                gTacticalStatus.ubAttackBusyCount++;
-                DebugAttackBusy( String( "Attack busy %d due to suppression fire on %d\n", gTacticalStatus.ubAttackBusyCount, pSoldier->ubID.i ));
+                BeginAttackWait( AttackWait::Suppression, pSoldier, pSoldier->ubID.i, ubNewStance );
 
 				// sevenfm: switch scope mode as alt holding can only be used in standing stance
 				if (pSoldier->bScopeMode == USE_ALT_WEAPON_HOLD)
@@ -9165,10 +9166,19 @@ static void HandleSuppressionFire( SoldierID ubTargetedMerc, SoldierID ubCausedA
 				pSoldier->CancelDrag();
 
                 DebugMsg(TOPIC_JA2,DBG_LEVEL_3,String("HandleSuppressionFire: change stance"));
+                const UINT16 oldState = pSoldier->usAnimState;
                 pSoldier->ChangeSoldierStance( ubNewStance );
 
-                pSoldier->flags.fChangingStanceDueToSuppression = TRUE;
-                pSoldier->flags.fDontChargeAPsForStanceChange = TRUE;
+                if (is_networked || pSoldier->usAnimState != oldState)
+                {
+                    pSoldier->flags.fChangingStanceDueToSuppression = TRUE;
+                    pSoldier->flags.fDontChargeAPsForStanceChange = TRUE;
+                }
+                else
+                {
+                    // A rejected stance has no animation exit to release it.
+                    CancelAttackWait( AttackWait::Suppression, pSoldier );
+                }
             }
 
 			// sevenfm: update suppression, AP values for displaying above soldier
@@ -9474,7 +9484,7 @@ BOOLEAN ProcessImplicationsOfPCAttack( SOLDIERTYPE * pSoldier, SOLDIERTYPE ** pp
     return( fEnterCombat );
 }
 
-static SOLDIERTYPE *InternalReduceAttackBusyCount( )
+static SOLDIERTYPE *FinalizeAttack()
 {
     // Strange as this may seem, this function returns a pointer to
     // the *target* in case the target has changed sides as a result
@@ -9484,38 +9494,6 @@ static SOLDIERTYPE *InternalReduceAttackBusyCount( )
     BOOLEAN     fEnterCombat = FALSE;
     SoldierID   ubID;
 
-
-    //  if ((gTacticalStatus.uiFlags & TURNBASED) && (gTacticalStatus.uiFlags & INCOMBAT))
-    //  {
-
-    if ( gTacticalStatus.ubAttackBusyCount == 0 )
-    {
-        // ATE: We have a problem here... if testversion, report error......
-        // But for all means.... DON'T wrap!
-        if ( (gTacticalStatus.uiFlags & INCOMBAT) )
-        {
-            DebugMsg( TOPIC_JA2, DBG_LEVEL_3, String("!!!!!!! &&&&&&& Problem with attacker busy count decrementing past 0.... preventing wrap-around." ) );
-#ifdef JA2BETAVERSION
-            if(!is_networked)ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_BETAVERSION, L"Attack busy problem. Save, exit and send debug.txt + save file to Sir-Tech." );
-            DebugAttackBusy( "Attack Busy Problem\n");
-            //cheap hack to suppress message in MP - hayden.
-#endif
-        }
-    }
-    else
-    {
-        gTacticalStatus.ubAttackBusyCount--;
-    }
-
-    DebugAttackBusy( String( "New attack busy %d\n", gTacticalStatus.ubAttackBusyCount));
-
-    DebugMsg( TOPIC_JA2, DBG_LEVEL_3, String("!!!!!!! Ending attack, attack count now %d", gTacticalStatus.ubAttackBusyCount) );
-    //  }
-
-    if (gTacticalStatus.ubAttackBusyCount > 0)
-    {
-        return( NULL );
-    }
 
     // I'm going to go out on   limb here and decide that from this point on we really care about the current soldier who
     // started this chain of events.    So we'll grab that one instead of relying on the correct one passed in.
@@ -9896,22 +9874,136 @@ static SOLDIERTYPE *InternalReduceAttackBusyCount( )
     return( pTarget );
 }
 
-SOLDIERTYPE * ReduceAttackBusyCount( )
+
+#ifdef DEBUG_ATTACKBUSY
+static unsigned attackEvent;
+static const char* WaitName( AttackWait kind )
 {
-    // 0verhaul:    This is now a simple subroutine.
-    return InternalReduceAttackBusyCount( );
+    switch (kind)
+    {
+        case AttackWait::Bullet:       return "bullet removal";
+        case AttackWait::Animation:    return "attack animation exit";
+        case AttackWait::Suppression:  return "suppression stance exit";
+        case AttackWait::ThrownObject: return "physics object removal";
+        case AttackWait::Explosion:    return "explosion tile removal";
+        case AttackWait::WaterDelay:   return "water explosion key frame";
+    }
+    return "unknown";
 }
 
-SOLDIERTYPE * FreeUpAttacker( )
+void TraceBlockedAttack( const SOLDIERTYPE* soldier, bool gettingHit )
 {
-    // Okay, so the objective here is not to simply decrease the ABC, but to twiddle it and see what
-    // falls out.   So there's an increase followed immediately by a decrease.
-    // If the ABC is 0 at this point, such as an aborted action might give, this will finalize the
-    // action and allow the soldier to try something else.
-    DebugMsg( TOPIC_JA2, DBG_LEVEL_3, String("FreeUpAttacker") );
-    DebugAttackBusy( "Freeing up attacker\n");
-    gTacticalStatus.ubAttackBusyCount++;
-    return( ReduceAttackBusyCount( ) );
+    // One snapshot per change, not one per AI update.
+    static unsigned lastEvent;
+    static const SOLDIERTYPE* lastSoldier;
+    static bool lastHit;
+    if (lastEvent == attackEvent && lastSoldier == soldier && lastHit == gettingHit)
+        return;
+
+    lastEvent = attackEvent;
+    lastSoldier = soldier;
+    lastHit = gettingHit;
+    DebugAttackBusy( String( "AI %d blocked by %s after event %u, animation %d, busy %d\n",
+        soldier->ubID.i, gettingHit ? "hit reaction" : "attack waits", attackEvent,
+        soldier->usAnimState, gTacticalStatus.ubAttackBusyCount ) );
+    for (const auto& wait : attackBusy.pending())
+    {
+        DebugAttackBusy( String( "  awaiting %s, actor %u, slot %d, owner %p%s\n",
+            WaitName(wait.kind), wait.actor, wait.slot, wait.owner, wait.counted ? "" : " (restored)" ) );
+    }
+}
+#endif
+
+// During teardown or inside HandleSuppressionFire the caller, not this
+// cancellation, decides whether the attack should be finalized.
+void CancelAttackWait( AttackWait kind, const void* owner )
+{
+    if (!is_networked)
+    {
+        attackBusy.finish(kind, owner);
+        DebugAttackBusy( String( "[%u] Cancel %s, owner %p, busy %d\n",
+            ++attackEvent, WaitName(kind), owner, gTacticalStatus.ubAttackBusyCount ) );
+    }
+}
+
+void ResetAttackBusyCount()
+{
+    DebugAttackBusy( String( "[%u] Reset attack waits (%d)\n", ++attackEvent, gTacticalStatus.ubAttackBusyCount ) );
+    attackBusy.reset();
+}
+
+void ResetAttackBusyCountAfterLoad()
+{
+    DebugAttackBusy( String( "[%u] Reset attack waits after load\n", ++attackEvent ) );
+    attackBusy.resetAfterLoad();
+}
+
+void BeginLegacyAttack()
+{
+    attackBusy.beginLegacy();
+}
+
+void BeginAttackWait( AttackWait kind, const void* owner, unsigned actor, int slot, bool restored )
+{
+    if (is_networked)
+    {
+        if (!restored)
+            BeginLegacyAttack();
+        return;
+    }
+    attackBusy.begin(kind, owner, actor, slot, restored);
+    DebugAttackBusy( String( "[%u] Awaiting %s, actor %u, slot %d, owner %p, busy %d\n",
+        ++attackEvent, WaitName(kind), actor, slot, owner, gTacticalStatus.ubAttackBusyCount ) );
+}
+
+static bool ReleaseAttackWait( AttackWait kind, const void* owner )
+{
+    if (is_networked)
+        return attackBusy.finishLegacy();
+    const bool ready = attackBusy.finish(kind, owner);
+    DebugAttackBusy( String( "[%u] End %s, owner %p, busy %d\n",
+        ++attackEvent, WaitName(kind), owner, gTacticalStatus.ubAttackBusyCount ) );
+    return ready;
+}
+
+void EndAttackWait( AttackWait kind, const void* owner )
+{
+    if (ReleaseAttackWait(kind, owner))
+        FinalizeAttack();
+}
+
+void UpdateSoldierAttackWait( SOLDIERTYPE* soldier, bool oldAttack, bool newAttack )
+{
+    if (newAttack)
+        BeginAttackWait( AttackWait::Animation, soldier, soldier->ubID.i, soldier->usAnimState );
+
+    // Detach both old waits before finalizing. Suppression can start
+    // another stance change on this soldier inside FinalizeAttack.
+    bool ready = false;
+    if (oldAttack && (!newAttack || is_networked))
+        ready = ReleaseAttackWait( AttackWait::Animation, soldier );
+
+    if (soldier->flags.fChangingStanceDueToSuppression)
+    {
+        soldier->flags.fChangingStanceDueToSuppression = FALSE;
+        if (ReleaseAttackWait( AttackWait::Suppression, soldier ))
+            ready = true;
+    }
+
+    if (ready)
+        FinalizeAttack();
+}
+
+SOLDIERTYPE * ReduceAttackBusyCount()
+{
+    return attackBusy.finishLegacy() ? FinalizeAttack() : NULL;
+}
+
+SOLDIERTYPE * FreeUpAttacker()
+{
+    // An aborted action can request completion without owning a wait.
+    DebugAttackBusy( "Freeing up attacker\n" );
+    return gTacticalStatus.ubAttackBusyCount == 0 ? FinalizeAttack() : NULL;
 }
 
 
@@ -11264,7 +11356,7 @@ static void PrisonerSurrenderMessageBoxCallBack( UINT8 ubExitValue )
 		}
     }
 
-    ReduceAttackBusyCount( );
+    FreeUpAttacker();
 }
 
 // Flugente: disguised mercs can distract enemies by talking to them. In order to display that, we sometimes display excerpts of their 'chats'

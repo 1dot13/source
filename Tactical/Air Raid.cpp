@@ -635,7 +635,7 @@ static void BeginDive( )
 	gubAirRaidMode = AIR_RAID_DIVING;
 
 	// Increment attacker bust count....
-	gTacticalStatus.ubAttackBusyCount++;
+	BeginLegacyAttack();
 	DebugMsg( TOPIC_JA2, DBG_LEVEL_3, String("!!!!!!! Starting attack BEGIN DIVE %d", gTacticalStatus.ubAttackBusyCount) );
 	DebugAttackBusy( String("!!!!!!! Starting attack BEGIN DIVE %d", gTacticalStatus.ubAttackBusyCount) );
 
@@ -990,7 +990,7 @@ static void DoBombing(	)
 						{
 							fLocate = TRUE;
 							// Increase attacker busy...
-							gTacticalStatus.ubAttackBusyCount++;
+							BeginLegacyAttack();
 							DebugMsg( TOPIC_JA2, DBG_LEVEL_3, String("!!!!!!! Starting attack AIR RAID ( bombs away ), attack count now %d", gTacticalStatus.ubAttackBusyCount) );
 							DebugAttackBusy( String("!!!!!!! Starting attack AIR RAID ( bombs away ), attack count now %d", gTacticalStatus.ubAttackBusyCount) );
 						}
@@ -1273,7 +1273,7 @@ BOOLEAN HandleAirRaidEndTurn( UINT8 ubTeam )
 	//gTacticalStatus.ubAttackBusyCount = 0;
 
 	// Increment attacker bust count....
-	gTacticalStatus.ubAttackBusyCount++;
+	BeginLegacyAttack();
 	DebugMsg( TOPIC_JA2, DBG_LEVEL_3, String("!!!!!!! Starting attack AIR RAID, attack count now %d", gTacticalStatus.ubAttackBusyCount) );
 	DebugAttackBusy( String("!!!!!!! Starting attack AIR RAID, attack count now %d\n", gTacticalStatus.ubAttackBusyCount) );
 
