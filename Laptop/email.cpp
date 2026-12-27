@@ -2492,9 +2492,8 @@ void BtnPreviousEmailPageCallback(GUI_BUTTON *btn,INT32 reason)
 
 			btn->uiFlags&=~(BUTTON_CLICKED_ON);
 
-			fReDraw=TRUE;
-			RenderEmail();
 			MarkButtonsDirty( );
+			fReDrawScreenFlag = TRUE;
 		}
 	}
 	else if (reason & MSYS_CALLBACK_REASON_RBUTTON_UP)
