@@ -689,8 +689,8 @@ void CreateCurrentTacticalPanelButtons( )
 
 void SetCurrentInterfacePanel( UINT8 ubNewPanel )
 {
+	ShutdownCurrentPanel( ); // before the number changes: it frees the panel of that number
 	if ( coop::NoTacticalPanelNow() ) { gsCurInterfacePanel = ubNewPanel; return; } // coop: no tactical buttons on the map screen
-	ShutdownCurrentPanel( );
 
 	// INit new panel
 	gsCurInterfacePanel = ubNewPanel;
