@@ -661,10 +661,33 @@ BOOLEAN EnterHelpScreen()
 	return( TRUE );
 }
 
+static void HandleHelpScreenMouseWheel()
+{
+	// Help is modal. Consume the wheel here so it cannot reach the underlying screen.
+	const INT32 wheel = _WheelValue;
+	_WheelValue = 0;
+	if ( !wheel || gfHelpScreenExit || gfScrollBoxIsScrolling ||
+		gHelpScreen.ubHelpScreenDirty == HLP_SCRN_DRTY_LVL_REFRESH_ALL )
+		return;
+
+	// Include the text and scrollbar, but leave the page buttons and footer alone.
+	const INT32 top = gHelpScreen.usScreenLocY + HLP_SCRN__SCROLL_UP_ARROW_Y;
+	const INT32 bottom = gHelpScreen.usScreenLocY + gHelpScreen.usScreenHeight - HELP_SCREEN_SHOW_HELP_AGAIN_REGION_OFFSET_Y;
+	if ( !_gusMouseInside( gHelpScreen.usLeftMarginPosX, top, gHelpScreenScrollArea.RegionBottomRightX, bottom - 1 ) )
+		return;
+
+	const INT32 lines = wheel * ( gGameSettings.fOptions[TOPTION_INVERT_WHEEL] ? 3 : -3 );
+	const INT32 first = gHelpScreen.iLineAtTopOfTextBuffer;
+	if ( ( lines < 0 && first > 0 ) ||
+		( lines > 0 && first + HLP_SCRN__MAX_NUMBER_DISPLAYED_LINES_IN_BUFFER < gHelpScreen.usTotalNumberOfLinesInBuffer ) )
+		ChangeTopLineInTextBufferByAmount( lines );
+}
+
 void HandleHelpScreen()
 {
 	//if any of the possible screens need to have a some code done every loop..	its done in here
 	SpecialHandlerCode();
+	HandleHelpScreenMouseWheel();
 
 	if( gfScrollBoxIsScrolling )
 	{
