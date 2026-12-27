@@ -3,6 +3,8 @@
 	#include "Sys Globals.h"
 
 #include "XML.h"
+#include "Tile Surface.h"
+#include <memory>
 
 TILE_IMAGERY				*gTileSurfaceArray[ NUMBEROFTILETYPES ];
 UINT8								gbDefaultSurfaceUsed[ NUMBEROFTILETYPES ];
@@ -11,7 +13,6 @@ UINT8								gbSameAsDefaultSurfaceUsed[ NUMBEROFTILETYPES ];
 TILE_IMAGERY *LoadTileSurface(	STR8	cFilename )
 {
 	// Add tile surface
-	PTILE_IMAGERY	pTileSurf = NULL;
 	VOBJECT_DESC	VObjectDesc;
 	HVOBJECT		hVObject;
 	HIMAGE				hImage;
@@ -19,7 +20,6 @@ TILE_IMAGERY *LoadTileSurface(	STR8	cFilename )
 	SGPFILENAME						cAdditionalPropertiesFilename;
 	SGPFILENAME						cCommonAdditionalPropertiesFilename;
 	STR										cEndOfName;
-	STRUCTURE_FILE_REF *	pStructureFileRef;
 	BOOLEAN								fOk;
 
 
@@ -45,6 +45,11 @@ TILE_IMAGERY *LoadTileSurface(	STR8	cFilename )
 		return( NULL );
 	}
 
+	// Keep the acquired resources owned while structure and XML loading can still fail.
+	std::unique_ptr<image_type, decltype(&DestroyImage)> image( hImage, DestroyImage );
+	std::unique_ptr<SGPVObject, decltype(&DeleteVideoObject)> video( hVObject, DeleteVideoObject );
+	std::unique_ptr<STRUCTURE_FILE_REF, decltype(&FreeStructureFile)> structure( nullptr, FreeStructureFile );
+
 	// Load structure data, if any.
 	// Start by hacking the image filename into that for the structure data
 	strcpy( cStructureFilename, cFilename );
@@ -61,30 +66,22 @@ TILE_IMAGERY *LoadTileSurface(	STR8	cFilename )
 	strcat( cStructureFilename, STRUCTURE_FILE_EXTENSION );
 	if (FileExists( cStructureFilename ))
 	{
-		pStructureFileRef = LoadStructureFile( cStructureFilename );
-		if (pStructureFileRef == NULL || hVObject->usNumberOfObjects != pStructureFileRef->usNumberOfStructures)
+		structure.reset( LoadStructureFile( cStructureFilename ) );
+		if (!structure || hVObject->usNumberOfObjects != structure->usNumberOfStructures)
 		{
-			DestroyImage( hImage );
-			DeleteVideoObject( hVObject );
 			SET_ERROR(	"Structure file error: %s", cStructureFilename );
 			return( NULL );
 		}
 
 		DebugMsg( TOPIC_JA2, DBG_LEVEL_3, cStructureFilename );
 
-		fOk = AddZStripInfoToVObject( hVObject, pStructureFileRef, FALSE, 0 );
+		fOk = AddZStripInfoToVObject( hVObject, structure.get(), FALSE, 0 );
 		if (fOk == FALSE)
 		{
-			DestroyImage( hImage );
-			DeleteVideoObject( hVObject );
 			SET_ERROR(	"ZStrip creation error: %s", cStructureFilename );
 			return( NULL );
 		}
 
-	}
-	else
-	{
-		pStructureFileRef = NULL;
 	}
 
 	// anv: load additional tile properties, if any.
@@ -122,13 +119,14 @@ TILE_IMAGERY *LoadTileSurface(	STR8	cFilename )
 	}
 
 
-	pTileSurf = (PTILE_IMAGERY) MemAlloc( sizeof( TILE_IMAGERY ) );
+	std::unique_ptr<TILE_IMAGERY, decltype(&DeleteTileSurface)> pTileSurf(
+		static_cast<TILE_IMAGERY *>( MemAlloc( sizeof( TILE_IMAGERY ) ) ), DeleteTileSurface );
+	if (!pTileSurf)
+		return NULL;
 
-	// Set all values to zero
-	memset( pTileSurf, 0, sizeof( TILE_IMAGERY ) );
-
-	pTileSurf->vo									= hVObject;
-	pTileSurf->pStructureFileRef	= pStructureFileRef;
+	memset( pTileSurf.get(), 0, sizeof( TILE_IMAGERY ) );
+	pTileSurf->vo = video.release();
+	pTileSurf->pStructureFileRef = structure.release();
 
 	pTileSurf->ubTerrainID = zAdditionalTileProperties.ubTerrainID;
 
@@ -145,6 +143,7 @@ TILE_IMAGERY *LoadTileSurface(	STR8	cFilename )
 
 	pTileSurf->uiAdditionalFlags = zAdditionalTileProperties.uiAdditionalFlags;
 
+	const STRUCTURE_FILE_REF *pStructureFileRef = pTileSurf->pStructureFileRef;
 	if (pStructureFileRef && pStructureFileRef->pAuxData != NULL)
 	{
 		pTileSurf->pAuxData = pStructureFileRef->pAuxData;
@@ -155,39 +154,29 @@ TILE_IMAGERY *LoadTileSurface(	STR8	cFilename )
 		// Valid auxiliary data, so make a copy of it for TileSurf
 		pTileSurf->pAuxData = (AuxObjectData *) MemAlloc( hImage->uiAppDataSize );
 		if ( pTileSurf->pAuxData == NULL)
-		{
-			DestroyImage( hImage );
-			DeleteVideoObject( hVObject );
 			return( NULL );
-		}
 		memcpy( pTileSurf->pAuxData, hImage->pAppData, hImage->uiAppDataSize );
 	}
 	else
 	{
 		pTileSurf->pAuxData = NULL;
 	}
-	// the hImage is no longer needed
-	DestroyImage( hImage );
 
-	return( pTileSurf );
+	return pTileSurf.release();
 }
 
 
 void DeleteTileSurface( PTILE_IMAGERY	pTileSurf )
 {
+	// The surface owns the image copy even if a JSD exists without auxiliary data.
+	if (pTileSurf->pAuxData && (!pTileSurf->pStructureFileRef ||
+		pTileSurf->pAuxData != pTileSurf->pStructureFileRef->pAuxData))
+	{
+		MemFree( pTileSurf->pAuxData );
+	}
 	if ( pTileSurf->pStructureFileRef != NULL )
 	{
 		FreeStructureFile( pTileSurf->pStructureFileRef );
-	}
-	else
-	{
-		// If a structure file exists, it will free the auxdata.
-		// Since there is no structure file in this instance, we
-		// free it ourselves.
-		if (pTileSurf->pAuxData != NULL)
-		{
-			MemFree( pTileSurf->pAuxData );
-		}
 	}
 
 	DeleteVideoObject( pTileSurf->vo );
