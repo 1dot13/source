@@ -2027,6 +2027,31 @@ static void HandleLocateToGuyAsHeWalks( SOLDIERTYPE *pSoldier )
     }
 }
 
+static void HandleAISpottedMine( SOLDIERTYPE *pSoldier, INT32 sMineGridNo, BOOLEAN *pfKeepMoving )
+{
+    if (TileIsOutOfBounds(sMineGridNo))
+        return;
+
+    pSoldier->EVENT_StopMerc( pSoldier->sGridNo, pSoldier->ubDirection );
+    *pfKeepMoving = FALSE;
+
+    // Pathfinding and adjacent mine checks use the spotter's side.
+    gpWorldLevelData[ sMineGridNo ].uiFlags |= pSoldier->bSide == 0 ?
+        MAPELEMENT_PLAYER_MINE_PRESENT : MAPELEMENT_ENEMY_MINE_PRESENT;
+
+    SetNewSituation( pSoldier );
+    ActionDone( pSoldier );
+
+    if (gGameExternalOptions.fMilitiaPlaceBlueFlags && pSoldier->bTeam == MILITIA_TEAM && pSoldier->bSide == 0)
+    {
+        ITEM_POOL *pItemPool = NULL;
+        if (GetItemPool( sMineGridNo, &pItemPool, 0 ))
+            SetItemPoolLocator( pItemPool );
+
+        AddBlueFlag( sMineGridNo, 1 );
+    }
+}
+
 //#pragma optimize("gpt",on)
   //  __forceinline
 BOOLEAN HandleGotoNewGridNo( SOLDIERTYPE *pSoldier, BOOLEAN *pfKeepMoving, BOOLEAN fInitialMove, UINT16 usAnimState )
@@ -2278,40 +2303,8 @@ BOOLEAN HandleGotoNewGridNo( SOLDIERTYPE *pSoldier, BOOLEAN *pfKeepMoving, BOOLE
             }
         }
         else
-        {           
-            if (!TileIsOutOfBounds(sMineGridNo))
-            {
-                pSoldier->EVENT_StopMerc( pSoldier->sGridNo, pSoldier->ubDirection );
-                (*pfKeepMoving) = FALSE;
-
-                if (pSoldier->bSide != 0)
-                {
-                    gpWorldLevelData[ sMineGridNo ].uiFlags |= MAPELEMENT_ENEMY_MINE_PRESENT;
-                }
-                else
-                {
-                    gpWorldLevelData[ sMineGridNo ].uiFlags |= MAPELEMENT_PLAYER_MINE_PRESENT;
-                }
-
-                // better stop and reconsider what to do...
-                SetNewSituation( pSoldier );
-                ActionDone( pSoldier );
-                // HEADROCK HAM 3.6: Militia can now place flags when they spot landmines.
-                if (gGameExternalOptions.fMilitiaPlaceBlueFlags &&
-                        pSoldier->bTeam == MILITIA_TEAM)
-                {
-                    // This line causes the screen to focus on the gridno if it is not currently visible. 
-                    // Is it desirable when militia spot mines? Probably not. Turned off for now.
-                    //LocateGridNo( sMineGridNo );
-
-                    // Flash gridno
-                    ITEM_POOL *pItemPool = NULL;
-                    GetItemPool( sMineGridNo, &pItemPool, 0 );
-                    SetItemPoolLocator( pItemPool );
-                    // Add flag
-                    AddBlueFlag(sMineGridNo,1);
-                }
-            }
+        {
+            HandleAISpottedMine( pSoldier, sMineGridNo, pfKeepMoving );
         }
     }
 
@@ -2984,19 +2977,8 @@ BOOLEAN HandleAtNewGridNo( SOLDIERTYPE *pSoldier, BOOLEAN *pfKeepMoving )
             }
         }
         else
-        {           
-            if (!TileIsOutOfBounds(sMineGridNo))
-            {
-
-                pSoldier->EVENT_StopMerc( pSoldier->sGridNo, pSoldier->ubDirection );
-                (*pfKeepMoving) = FALSE;
-
-                gpWorldLevelData[ sMineGridNo ].uiFlags |= MAPELEMENT_ENEMY_MINE_PRESENT;
-
-                // better stop and reconsider what to do...
-                SetNewSituation( pSoldier );
-                ActionDone( pSoldier );
-            }
+        {
+            HandleAISpottedMine( pSoldier, sMineGridNo, pfKeepMoving );
         }
     }
 
