@@ -3829,6 +3829,75 @@ static BOOLEAN PositionAllowsHit(BULLET * pBullet, STRUCTURE *	pStructure)
 	return fPositionAllowsHit;
 }
 
+enum class RisingRoofCrossing { Legacy, Clear, Interior };
+
+static RisingRoofCrossing CheckRisingRoofCrossing( BULLET *pBullet, FIXEDPT qWallHeight, FIXEDPT *pqHitX = NULL, FIXEDPT *pqHitY = NULL )
+{
+	// Restrict the new collision to ordinary single-player gunfire from below.
+	if (is_networked || pBullet->qIncrZ <= 0 ||
+		pBullet->fFragment || !pBullet->pFirer || pBullet->ubFirerID == NOBODY ||
+		(pBullet->usFlags & ~(BULLET_FLAG_BUCKSHOT | BULLET_FLAG_TRACER)) ||
+		Item[pBullet->fromItem].usItemClass != IC_GUN ||
+		Weapon[pBullet->fromItem].ubWeaponClass < HANDGUNCLASS ||
+		Weapon[pBullet->fromItem].ubWeaponClass > SHOTGUNCLASS)
+	{
+		return RisingRoofCrossing::Legacy;
+	}
+
+	SOLDIERTYPE *pFirer = pBullet->pFirer;
+	OBJECTTYPE *pWeapon = pFirer->GetUsedWeapon( &pFirer->inv[pFirer->ubAttackingHand] );
+	if (!pWeapon || !pWeapon->exists() || pWeapon->usItem != pBullet->fromItem)
+		return RisingRoofCrossing::Legacy;
+
+	const auto &ammo = AmmoTypes[(*pWeapon)[0]->data.gun.ubGunAmmoType];
+	if (ammo.highExplosive || ammo.explosionSize || ammo.monsterSpit)
+		return RisingRoofCrossing::Legacy;
+
+	if (pBullet->qCurrZ >= qWallHeight)
+	{
+		// Keep the normal entry check. On raised ground the endpoint flag can
+		// be off even when the shot reached this roof during the entry step.
+		if (!pBullet->fReal || pBullet->fCheckForRoof || pBullet->iLoop <= 1)
+			return RisingRoofCrossing::Legacy;
+
+		// After bullet drop the previous slope cannot be recovered here.
+		if (UsingNewCTHSystem() ?
+			PythSpacesAway( pFirer->sGridNo, pBullet->sGridNo ) * CELL_X_SIZE > pBullet->iRange * gGameCTHConstants.RANGE_COEFFICIENT :
+			pBullet->iLoop > pBullet->iRange * 2)
+			return RisingRoofCrossing::Legacy;
+
+		// Crossing an empty tile can skip one sample on the next tile's edge.
+		const bool skippedEdge = FIXEDPT_TO_TILE_NUM( pBullet->qCurrX - pBullet->qIncrX ) == pBullet->iCurrTileX &&
+			FIXEDPT_TO_TILE_NUM( pBullet->qCurrY - pBullet->qIncrY ) == pBullet->iCurrTileY;
+		if (pBullet->qCurrZ - pBullet->qIncrZ * (skippedEdge ? 2 : 1) >= qWallHeight)
+			return RisingRoofCrossing::Legacy;
+	}
+
+	// A step can leave the tile before or after it crosses the roof plane.
+	// Keep the coordinates relative to this tile and scaled by the positive
+	// vertical increment so division cannot round a crossing onto an edge.
+	const FIXEDPT qWidth = INT32_TO_FIXEDPT( CELL_X_SIZE );
+	const FIXEDPT qHeight = INT32_TO_FIXEDPT( CELL_Y_SIZE );
+	const FIXEDPT qLeft = qWidth * pBullet->iCurrTileX;
+	const FIXEDPT qTop = qHeight * pBullet->iCurrTileY;
+	const FIXEDPT qRise = qWallHeight - pBullet->qCurrZ;
+	const FIXEDPT qStep = pBullet->qIncrZ;
+	const FIXEDPT x = (pBullet->qCurrX - qLeft) * qStep + pBullet->qIncrX * qRise;
+	const FIXEDPT y = (pBullet->qCurrY - qTop) * qStep + pBullet->qIncrY * qRise;
+	if (x < 0 || x > qWidth * qStep || y < 0 || y > qHeight * qStep)
+		return RisingRoofCrossing::Clear;
+	if (x == 0 || x == qWidth * qStep || y == 0 || y == qHeight * qStep)
+		return RisingRoofCrossing::Legacy;
+
+	if (pqHitX && pqHitY)
+	{
+		// BulletHitStructure rounds to the nearest cell. Keep the impact in this tile.
+		*pqHitX = qLeft + __min( x / qStep, INT32_TO_FIXEDPT( CELL_X_SIZE - 1 ) );
+		*pqHitY = qTop + __min( y / qStep, INT32_TO_FIXEDPT( CELL_Y_SIZE - 1 ) );
+	}
+	return RisingRoofCrossing::Interior;
+}
+
 UINT8 CalcChanceToGetThrough( BULLET * pBullet )
 {
 	FIXEDPT	qLandHeight;
@@ -4037,6 +4106,18 @@ UINT8 CalcChanceToGetThrough( BULLET * pBullet )
 			pStructure = pStructure->pNext;
 		}
 
+		RisingRoofCrossing risingRoof = pRoofStructure ?
+			CheckRisingRoofCrossing( pBullet, qWallHeight ) : RisingRoofCrossing::Legacy;
+		if (risingRoof == RisingRoofCrossing::Clear && UsingNewCTHSystem())
+		{
+			// Keep the original estimate if this step count already caused drop
+			// but MoveBullet still uses the original slope on this tile.
+			const FLOAT dropRange = pBullet->iRange * gGameCTHConstants.RANGE_COEFFICIENT;
+			if (pBullet->iLoop > (INT32)dropRange &&
+				PythSpacesAway( pBullet->pFirer->sGridNo, iGridNo ) * CELL_X_SIZE <= dropRange)
+				risingRoof = RisingRoofCrossing::Legacy;
+		}
+
 		// record old tile location for loop purposes
 		iOldTileX = pBullet->iCurrTileX;
 		iOldTileY = pBullet->iCurrTileY;
@@ -4213,7 +4294,11 @@ UINT8 CalcChanceToGetThrough( BULLET * pBullet )
 					{
 						qLastZ = pBullet->qCurrZ;
 						pBullet->qCurrZ += pBullet->qIncrZ;
-						if ( (qLastZ > qWallHeight && pBullet->qCurrZ < qWallHeight) || (qLastZ < qWallHeight && pBullet->qCurrZ > qWallHeight))
+						const bool reachedInterior = risingRoof == RisingRoofCrossing::Interior &&
+							pBullet->qCurrZ == qWallHeight && pBullet->iLoop <= pBullet->iDistanceLimit;
+						if ((qLastZ > qWallHeight && pBullet->qCurrZ < qWallHeight) ||
+							(qLastZ < qWallHeight && risingRoof != RisingRoofCrossing::Clear &&
+							 (pBullet->qCurrZ > qWallHeight || reachedInterior)))
 						{
 							// hit roof!
 							//pBullet->iImpactReduction += CTGTHandleBulletStructureInteraction( pBullet, pRoofStructure );
@@ -4241,6 +4326,16 @@ UINT8 CalcChanceToGetThrough( BULLET * pBullet )
 				pBullet->iCurrTileY = FIXEDPT_TO_INT32( pBullet->qCurrY ) / CELL_Y_SIZE;
 			}
 		} while( (pBullet->iLoop < pBullet->iDistanceLimit) && (pBullet->iCurrTileX == iOldTileX) && (pBullet->iCurrTileY == iOldTileY));
+
+		// FireBullet starts at the muzzle with iLoop == 1. Check the last
+		// segment to a rooftop target without advancing past the target.
+		if (risingRoof == RisingRoofCrossing::Interior && fIntended &&
+			pBullet->iLoop == pBullet->iDistanceLimit &&
+			pBullet->iCurrTileX == iOldTileX && pBullet->iCurrTileY == iOldTileY &&
+			pBullet->qCurrZ < qWallHeight && pBullet->qCurrZ + pBullet->qIncrZ >= qWallHeight)
+		{
+			return( 0 );
+		}
 
 		if ( pBullet->iCurrTileX < 0 || pBullet->iCurrTileX >= WORLD_COLS || pBullet->iCurrTileY < 0 || pBullet->iCurrTileY >= WORLD_ROWS )
 		{
@@ -7092,6 +7187,18 @@ void MoveBullet( INT32 iBullet )
 			sDesiredLevel = 1;
 		}
 
+		// This contact belongs to the current tile only.
+		bool fHitRoofFromBelow = false;
+		FIXEDPT qRoofHitX = 0, qRoofHitY = 0;
+		const auto stopRisingShot = [&]()
+		{
+			pBullet->qCurrX = qRoofHitX;
+			pBullet->qCurrY = qRoofHitY;
+			pBullet->qCurrZ = qWallHeight;
+			StopBullet( pBullet->iBullet );
+			BulletHitStructure( pBullet, INVALID_STRUCTURE_ID, 0, qRoofHitX, qRoofHitY, qWallHeight, TRUE );
+		};
+
 		// assemble list of structures we might hit!
 		iNumLocalStructures = 0;
 		pStructure = pMapElement->pStructureHead;
@@ -7191,8 +7298,13 @@ void MoveBullet( INT32 iBullet )
 			}
 			else if (pStructure->fFlags & STRUCTURE_ROOF)
 			{
-				// only consider roofs if the flag is set; don't add them to the array since they
-				// are a special case
+				// The endpoint flag uses absolute heights and can miss a roof on raised ground.
+				fHitRoofFromBelow = CheckRisingRoofCrossing( pBullet, qWallHeight, &qRoofHitX, &qRoofHitY ) == RisingRoofCrossing::Interior;
+				if (fHitRoofFromBelow && pBullet->qCurrZ >= qWallHeight)
+				{
+					stopRisingShot();
+					return;
+				}
 				if (pBullet->fCheckForRoof)
 				{
 					pRoofStructure = pStructure;
@@ -7409,7 +7521,7 @@ void MoveBullet( INT32 iBullet )
 				}
 			}
 			// check for the existence of structures
-			if (iNumLocalStructures == 0 && !pRoofStructure)
+			if (iNumLocalStructures == 0 && !pRoofStructure && !fHitRoofFromBelow)
 			{	// no structures in this tile, AND THAT INCLUDES ROOFS! :-)
 				// new system; figure out how many steps until we cross the next edge
 				// and then fast forward that many steps.
@@ -7806,6 +7918,12 @@ void MoveBullet( INT32 iBullet )
 				iOldCubesZ = pBullet->iCurrCubesZ;
 				do
 				{
+					if (fHitRoofFromBelow && pBullet->qCurrZ + pBullet->qIncrZ >= qWallHeight)
+					{
+						stopRisingShot();
+						return;
+					}
+
 					pBullet->qCurrX += pBullet->qIncrX;
 					pBullet->qCurrY += pBullet->qIncrY;
 //no hit on lan//pRoofStructure//hayden
