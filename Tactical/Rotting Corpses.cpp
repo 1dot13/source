@@ -722,9 +722,9 @@ BOOLEAN CreateCorpsePalette( ROTTING_CORPSE *pCorpse )
 {
 	CHAR8	zColFilename[ 100 ];
 	INT8	bBodyTypePalette;
-	SGPPaletteEntry							Temp8BPPPalette[ 256 ];
+	constexpr size_t paletteBytes = sizeof( SGPPaletteEntry ) * 256;
 
-	pCorpse->p8BPPPalette = (SGPPaletteEntry *) MemAlloc( sizeof( SGPPaletteEntry ) * 256 );
+	pCorpse->p8BPPPalette = (SGPPaletteEntry *) MemAlloc( paletteBytes );
 
 	CHECKF( pCorpse->p8BPPPalette != NULL );
 
@@ -761,35 +761,19 @@ BOOLEAN CreateCorpsePalette( ROTTING_CORPSE *pCorpse )
 		bBodyTypePalette = 1;
 	}
 
-	if ( bBodyTypePalette == -1	)
+	// Keep an owned copy for substitutions, the default palette and missing COL files.
+	if ( bBodyTypePalette <= 0 || !CreateSGPPaletteFromCOLFile( pCorpse->p8BPPPalette, zColFilename ) )
 	{
-		// Use palette from HVOBJECT, then use substitution for pants, etc
-		memcpy( pCorpse->p8BPPPalette, gpTileCache[ pCorpse->iCachedTileID ].pImagery->vo->pPaletteEntry, sizeof( pCorpse->p8BPPPalette ) * 256 );
+		memcpy( pCorpse->p8BPPPalette, gpTileCache[ pCorpse->iCachedTileID ].pImagery->vo->pPaletteEntry, paletteBytes );
+	}
 
+	if ( bBodyTypePalette == -1 )
+	{
 		// Substitute based on head, etc
 		SetPaletteReplacement( pCorpse->p8BPPPalette, pCorpse->def.HeadPal );
 		SetPaletteReplacement( pCorpse->p8BPPPalette, pCorpse->def.VestPal );
 		SetPaletteReplacement( pCorpse->p8BPPPalette, pCorpse->def.PantsPal );
 		SetPaletteReplacement( pCorpse->p8BPPPalette, pCorpse->def.SkinPal );
-	}
-	else if ( bBodyTypePalette == 0 )
-	{
-		// Use palette from hvobject
-		memcpy( pCorpse->p8BPPPalette, gpTileCache[ pCorpse->iCachedTileID ].pImagery->vo->pPaletteEntry, sizeof( pCorpse->p8BPPPalette ) * 256 );
-	}
-	else
-	{
-		// Use col file
-		if ( CreateSGPPaletteFromCOLFile( Temp8BPPPalette, zColFilename ) )
-		{
-			// Copy into palette
-			memcpy( pCorpse->p8BPPPalette,		Temp8BPPPalette, sizeof( pCorpse->p8BPPPalette ) * 256 );
-		}
-		else
-		{
-			// Use palette from hvobject
-			memcpy( pCorpse->p8BPPPalette, gpTileCache[ pCorpse->iCachedTileID ].pImagery->vo->pPaletteEntry, sizeof( pCorpse->p8BPPPalette ) * 256 );
-		}
 	}
 
 	// -- BUILD 16BPP Palette from this
