@@ -227,6 +227,8 @@ UINT32 guiDEPARTEDTEAM;
 UINT32 guiCURRENTTEAM;
 UINT32 guiPersonnelInventory;
 UINT32 guiQMark;
+static UINT32 guiPersonnelPicBorder;
+static UINT32 guiPersonnelAtmPanel;
 
 INT32 giPersonnelButton[6];
 INT32 giPersonnelButtonImage[6];
@@ -678,6 +680,17 @@ void RemovePersonnelGraphics( void )
 	DeleteVideoObjectFromIndex(guiSCREEN);
 	DeleteVideoObjectFromIndex(guiPersonnelInventory);
 	DeleteVideoObjectFromIndex(guiQMark);
+
+	if (guiPersonnelPicBorder)
+	{
+		DeleteVideoObjectFromIndex(guiPersonnelPicBorder);
+		guiPersonnelPicBorder = 0;
+	}
+	if (guiPersonnelAtmPanel)
+	{
+		DeleteVideoObjectFromIndex(guiPersonnelAtmPanel);
+		guiPersonnelAtmPanel = 0;
+	}
 }
 
 void RenderPersonnel( void )
@@ -5502,23 +5515,20 @@ BOOLEAN DisplayHighLightBox( void )
 		}
 	}
 
-	// bounding
-	VOBJECT_DESC VObjectDesc;
-	UINT32 uiBox = 0;
-	HVOBJECT hHandle;
-	VObjectDesc.fCreateFlags=VOBJECT_CREATE_FROMFILE;
-	FilenameForBPP("LAPTOP\\PicBorde.sti", VObjectDesc.ImageFile);
-	CHECKF(AddVideoObject(&VObjectDesc, &uiBox));
+	if (!guiPersonnelPicBorder)
+	{
+		VOBJECT_DESC VObjectDesc;
+		VObjectDesc.fCreateFlags = VOBJECT_CREATE_FROMFILE;
+		FilenameForBPP("LAPTOP\\PicBorde.sti", VObjectDesc.ImageFile);
+		CHECKF(AddVideoObject(&VObjectDesc, &guiPersonnelPicBorder));
+	}
 
-	// blit it
-	GetVideoObject(&hHandle, uiBox);
+	HVOBJECT hHandle;
+	CHECKF(GetVideoObject(&hHandle, guiPersonnelPicBorder));
 	if (fCurrentTeamMode)
 		BltVideoObject(FRAME_BUFFER, hHandle, 0,( INT16 ) ( SMALL_PORTRAIT_START_X+ ( (currentTeamIndex-currentTeamFirstIndex) % PERSONNEL_PORTRAIT_NUMBER_WIDTH ) * SMALL_PORT_WIDTH - 2 ), ( INT16 ) ( SMALL_PORTRAIT_START_Y + ( (currentTeamIndex-currentTeamFirstIndex) / PERSONNEL_PORTRAIT_NUMBER_WIDTH ) * SMALL_PORT_HEIGHT - 3 ), VO_BLT_SRCTRANSPARENCY,NULL);
 	else
 		BltVideoObject(FRAME_BUFFER, hHandle, 0,( INT16 ) ( SMALL_PORTRAIT_START_X+ ( iCurrentPersonSelectedId % PERSONNEL_PORTRAIT_NUMBER_WIDTH ) * SMALL_PORT_WIDTH - 2 ), ( INT16 ) ( SMALL_PORTRAIT_START_Y + ( iCurrentPersonSelectedId / PERSONNEL_PORTRAIT_NUMBER_WIDTH ) * SMALL_PORT_HEIGHT - 3 ), VO_BLT_SRCTRANSPARENCY,NULL);
-
-	// deleteit
-	DeleteVideoObjectFromIndex( uiBox );
 
 	return ( TRUE );
 }
@@ -5638,28 +5648,18 @@ INT32 GetIdOfFirstDisplayedMerc( )
 
 BOOLEAN RenderAtmPanel( void )
 {
+	if (!guiPersonnelAtmPanel)
+	{
+		VOBJECT_DESC VObjectDesc;
+		VObjectDesc.fCreateFlags = VOBJECT_CREATE_FROMFILE;
+		FilenameForBPP("LAPTOP\\AtmButtons.sti", VObjectDesc.ImageFile);
+		CHECKF(AddVideoObject(&VObjectDesc, &guiPersonnelAtmPanel));
+	}
 
-	VOBJECT_DESC VObjectDesc;
-	UINT32 uiBox = 0;
 	HVOBJECT hHandle;
-
-	// just show basic panel
-	// bounding
-	VObjectDesc.fCreateFlags=VOBJECT_CREATE_FROMFILE;
-	FilenameForBPP("LAPTOP\\AtmButtons.sti", VObjectDesc.ImageFile);
-	CHECKF(AddVideoObject(&VObjectDesc, &uiBox));
-
-	GetVideoObject(&hHandle, uiBox);
+	CHECKF(GetVideoObject(&hHandle, guiPersonnelAtmPanel));
 	BltVideoObject(FRAME_BUFFER, hHandle, 0,( INT16 ) ( ATM_UL_X ), ( INT16 ) ( ATM_UL_Y ), VO_BLT_SRCTRANSPARENCY,NULL);
-
-	// blit it
-	GetVideoObject(&hHandle, uiBox);
 	BltVideoObject(FRAME_BUFFER, hHandle, 1,( INT16 ) ( ATM_UL_X + 1 ), ( INT16 ) ( ATM_UL_Y + 18), VO_BLT_SRCTRANSPARENCY,NULL);
-
-
-	DeleteVideoObjectFromIndex( uiBox );
-
-	//DisplayAmountOnCurrentMerc( );
 
 	// create destroy
 	CreateDestroyStartATMButton( );
