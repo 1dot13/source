@@ -276,7 +276,6 @@ UINT32					guiUIInterfaceBusyTime = 0;
 UINT32	gfTacticalForceNoCursor = FALSE;
 LEVELNODE				*gpInvTileThatCausedMoveConfirm = NULL;
 BOOLEAN					gfResetUIMovementOptimization = FALSE;
-BOOLEAN					gfResetUIItemCursorOptimization = FALSE;
 BOOLEAN					gfBeginVehicleCursor = FALSE;
 INT32					gsOutOfRangeGridNo = NOWHERE;
 SoldierID				gubOutOfRangeMerc = NOBODY;
@@ -6774,13 +6773,6 @@ INT8 UIHandleInteractiveTilesAndItemsOnTerrain( SOLDIERTYPE *pSoldier, INT32 usM
 	BOOLEAN						fPoolContainsHiddenItems = FALSE;
 	SOLDIERTYPE		*pTSoldier;
 	
-	if ( gfResetUIItemCursorOptimization )
-	{
-		gfResetUIItemCursorOptimization = FALSE;
-		fOverPool = FALSE;
-		fOverEnemy = FALSE;
-	}
-
 	GetCursorMovementFlags( &uiCursorFlags );
 
 	// Default gridno to mouse pos
