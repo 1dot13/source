@@ -2390,12 +2390,6 @@ INT8 AimMemberHireMerc()
 	HireMercStruct.ubInsertionCode	= INSERTION_CODE_ARRIVING_GAME;
 
 	HireMercStruct.fCopyProfileItemsOver = gfBuyEquipment;
-	//if the players is buying the equipment
-	if( gfBuyEquipment )
-	{
-		gMercProfiles[ ubCurrentSoldier ].usOptionalGearCost = 0;
-		gMercProfiles[ ubCurrentSoldier ].ubMiscFlags |= PROFILE_MISC_FLAG_ALREADY_USED_ITEMS;
-	}
 
 		//If 1 day
 	if( gubContractLength == AIM_CONTRACT_LENGTH_ONE_DAY)
@@ -2441,6 +2435,12 @@ INT8 AimMemberHireMerc()
 
 	sSoldierID->bTypeOfLastContract = bTypeOfContract;
 
+	// Keep the gear available if the hire failed, e.g. because the team was full.
+	if( gfBuyEquipment )
+	{
+		gMercProfiles[ ubCurrentSoldier ].usOptionalGearCost = 0;
+		gMercProfiles[ ubCurrentSoldier ].ubMiscFlags |= PROFILE_MISC_FLAG_ALREADY_USED_ITEMS;
+	}
 
 	//add an entry in the finacial page for the hiring of the merc
 	AddTransactionToPlayersBook(HIRED_MERC, ubCurrentSoldier, GetWorldTotalMin(), -( giContractAmount - gMercProfiles[gbCurrentSoldier].sMedicalDepositAmount ) );
