@@ -650,10 +650,10 @@ BOOLEAN RemoveSoldierFromHelicopter( SOLDIERTYPE *pSoldier )
 
 
 
-BOOLEAN HandleHeliEnteringSector( INT16 sX, INT16 sY )
+BOOLEAN HandleHeliEnteringSector( INT16 sX, INT16 sY, BOOLEAN fNeverLeft )
 {
 	// check for SAM attack upon the chopper.	If it's destroyed by the attack, do nothing else here
-	if( HandleSAMSiteAttackOfHelicopterInSector( sX, sY ) == TRUE )
+	if( !fNeverLeft && HandleSAMSiteAttackOfHelicopterInSector( sX, sY ) == TRUE )
 	{
 		// destroyed
 		return( TRUE );
@@ -663,7 +663,7 @@ BOOLEAN HandleHeliEnteringSector( INT16 sX, INT16 sY )
 	UINT8 ubNumEnemies = NumNonPlayerTeamMembersInSector( sX, sY, ENEMY_TEAM );
 
 	// any baddies?
-	if( ubNumEnemies > 0 )
+	if( !fNeverLeft && ubNumEnemies > 0 )
 	{
 		// if the player didn't know about these prior to the chopper's arrival
 		if( WhatPlayerKnowsAboutEnemiesInSector( sX, sY ) == KNOWS_NOTHING )
@@ -694,16 +694,20 @@ BOOLEAN HandleHeliEnteringSector( INT16 sX, INT16 sY )
 	}
 
 
-	// player pays for travel if Skyrider is NOT returning to base (even if empty while scouting/going for pickup)
-	if ( fHeliReturnStraightToBase == FALSE || gGameExternalOptions.fHelicopterReturnToBaseIsNotFree )
+	if( fNeverLeft )
 	{
-		// charge cost for flying another sector
-		iTotalAccumulatedCostByPlayer += GetCostOfPassageForHelicopter( sX, sY );
+		// Reset the previous hover timer without counting a sector we never flew.
+		uiStartHoverTime = 0;
 	}
+	else
+	{
+		if( !fHeliReturnStraightToBase || gGameExternalOptions.fHelicopterReturnToBaseIsNotFree )
+		{
+			iTotalAccumulatedCostByPlayer += GetCostOfPassageForHelicopter( sX, sY );
+		}
 
-	// accumulate distance travelled
-	AddSectorToHelicopterDistanceTravelled( );
-
+		AddSectorToHelicopterDistanceTravelled( );
+	}
 
 	// check if heli has any real path left
 	if( EndOfHelicoptersPath( ) )
