@@ -24,6 +24,7 @@
 #define	ADJUST_Y_FOR_HEIGHT( pos, y )				( y -= gpWorldLevelData[ pos ].sHeight )					
 
 
+extern INT16 DirIncrementer[ NUM_WORLD_DIRECTIONS ];
 extern UINT8 gOppositeDirection[ NUM_WORLD_DIRECTIONS ];
 extern UINT8 gTwoCCDirection[ NUM_WORLD_DIRECTIONS ];
 extern UINT8 gTwoCDirection[ NUM_WORLD_DIRECTIONS ];
@@ -50,8 +51,14 @@ void ConvertGridNoToCenterCellXY( const INT32 sGridNo, INT16 *sXPos, INT16 *sYPo
 
 // GRID NO MANIPULATION FUNCTIONS
 INT32 NewGridNo(INT32 sGridNo, INT16 sDirInc);
-INT16 DirectionInc(UINT8 ubDirection);
 INT32 OutOfBounds(INT32 sGridNo, INT32 sProposedGridNo);
+
+inline INT16 DirectionInc(UINT8 ubDirection)
+{
+	if (ubDirection > NORTHWEST)
+		ubDirection = NORTH;
+	return DirIncrementer[ubDirection];
+}
 
 //Lalien: This function should be used to check if the tile is not inside map array,
 //        it will return FALSE if the tile index is NOWHERE (-1) too.
