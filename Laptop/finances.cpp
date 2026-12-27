@@ -125,11 +125,10 @@ BOOLEAN fInFinancialMode=FALSE;
 extern BOOLEAN fMapScreenBottomDirty;
 
 
-// the last page loaded
-UINT32 guiLastPageLoaded = 0;
-
-// the last page altogether
-UINT32 guiLastPageInRecordsList = 0;
+// The file starts with a balance, followed by packed records (no structure padding).
+static constexpr UINT32 FINANCE_HEADER_SIZE = sizeof(INT32);
+static constexpr UINT32 FINANCE_RECORD_SIZE = 2 * sizeof(UINT8) + sizeof(UINT32) + 2 * sizeof(INT32);
+static UINT32 guiFinanceRecordCount = 0;
 
 // finance screen buttons
 INT32 giFinanceButton[4];
@@ -157,17 +156,14 @@ void BtnFinanceFirstLastPageCallBack(GUI_BUTTON *btn,INT32 reason);
 void BtnFinanceDisplayPrevPageCallBack(GUI_BUTTON *btn,INT32 reason);
 void CreateFinanceButtons( void );
 void DestroyFinanceButtons( void );
-void IncrementCurrentPageFinancialDisplay( void );
 void ProcessTransactionString(STR16 pString, FinanceUnitPtr pFinance);
 void DisplayFinancePageNumberAndDateRange( void );
 void GetBalanceFromDisk( void );
 BOOLEAN WriteBalanceToDisk( void );
 BOOLEAN AppendFinanceToEndOfFile( FinanceUnitPtr pFinance );
-UINT32 ReadInLastElementOfFinanceListAndReturnIdNumber( void );
-void SetLastPageInRecords( void );
-BOOLEAN LoadInRecords( UINT32 uiPage );
-BOOLEAN LoadPreviousPage( void );
-BOOLEAN LoadNextPage( void );
+static UINT32 GetFinanceRecordCount();
+static INT32 LastFinancePage();
+static void SetFinancePage( INT32 page );
 
 INT32 GetPreviousBalanceToDate( void );
 INT32 GetPreviousDaysIncome( void );
@@ -230,16 +226,15 @@ UINT32 AddTransactionToPlayersBook (UINT8 ubCode, UINT8 ubSecondCode, UINT32 uiD
 	// append to end of file
 	AppendFinanceToEndOfFile( pFinance );
 
-	// set number of pages
-	SetLastPageInRecords( );
-
 	if( !fInFinancialMode )
 	{
 		ClearFinanceList( );
 	}
 	else
 	{
-		SetFinanceButtonStates( );
+		// Appending used the list for the new transaction. Restore the visible page.
+		guiFinanceRecordCount = GetFinanceRecordCount();
+		SetFinancePage(iCurrentPage);
 
 		// force update
 		fPausedReDrawScreenFlag = TRUE;
@@ -471,24 +466,8 @@ void EnterFinances()
  // set the fact we are in the financial display system
 
 	fInFinancialMode=TRUE;
-	// build finances list
-	//OpenAndReadFinancesFile( );
-
-	// reset page we are on
-	iCurrentPage = LaptopSaveInfo.iCurrentFinancesPage;
-
-
 	// get the balance
 	GetBalanceFromDisk( );
-
-	// clear the list
-	ClearFinanceList( );
-
-	// force redraw of the entire screen
-	fReDrawScreenFlag=TRUE;
-
-	// set number of pages
-	SetLastPageInRecords( );
 
 	// load graphics into memory
 	LoadFinances( );
@@ -496,8 +475,8 @@ void EnterFinances()
 	// create buttons
 	CreateFinanceButtons( );
 
-	// set button state
-	SetFinanceButtonStates( );
+	guiFinanceRecordCount = GetFinanceRecordCount();
+	SetFinancePage(LaptopSaveInfo.iCurrentFinancesPage);
 
 	// draw finance
 	RenderFinances( );
@@ -1184,8 +1163,6 @@ UINT32 ProcessAndEnterAFinacialRecord( UINT8 ubCode, UINT32 uiDate, INT32 iAmoun
 	else
 	{
 		// alloc space
-		// HEADROCK HAM 3.6: Fix by Warmsteel to prevent repetitive entries on finance list. Next line commented out.
-		// uiId = ReadInLastElementOfFinanceListAndReturnIdNumber( );
 		pFinance = (FinanceUnitPtr) MemAlloc(sizeof(FinanceUnit));
 
 		// setup info passed
@@ -1252,123 +1229,34 @@ void DestroyFinanceButtons( void )
 		UnloadButtonImage( giFinanceButtonImage[ uiCnt ] );
 	}
 }
+
 void BtnFinanceDisplayPrevPageCallBack(GUI_BUTTON *btn,INT32 reason)
 {
-
-	if(reason & MSYS_CALLBACK_REASON_LBUTTON_UP )
+	if (reason & MSYS_CALLBACK_REASON_LBUTTON_UP)
 	{
-
-		btn->uiFlags&=~(BUTTON_CLICKED_ON);
-
-		// if greater than page zero, we can move back, decrement iCurrentPage counter
-		LoadPreviousPage( );
-		pCurrentFinance=pFinanceListHead;
-
-		// set button state
-	SetFinanceButtonStates( );
-		fReDrawScreenFlag=TRUE;
+		btn->uiFlags &= ~BUTTON_CLICKED_ON;
+		if (iCurrentPage > 0)
+			SetFinancePage(iCurrentPage - 1);
 	}
-
 }
 
 void BtnFinanceDisplayNextPageCallBack(GUI_BUTTON *btn,INT32 reason)
 {
-	if(reason & MSYS_CALLBACK_REASON_LBUTTON_UP )
+	if (reason & MSYS_CALLBACK_REASON_LBUTTON_UP)
 	{
-	 btn->uiFlags&=~(BUTTON_CLICKED_ON);
-		// increment currentPage
-		//IncrementCurrentPageFinancialDisplay( );
-	 LoadNextPage( );
-
-		// set button state
-	SetFinanceButtonStates( );
-
-		pCurrentFinance=pFinanceListHead;
-		// redraw screen
-		fReDrawScreenFlag=TRUE;
+		btn->uiFlags &= ~BUTTON_CLICKED_ON;
+		if (iCurrentPage < LastFinancePage())
+			SetFinancePage(iCurrentPage + 1);
 	}
 }
 
 void BtnFinanceFirstLastPageCallBack(GUI_BUTTON *btn,INT32 reason)
 {
-	if(reason & MSYS_CALLBACK_REASON_LBUTTON_UP )
+	if (reason & MSYS_CALLBACK_REASON_LBUTTON_UP)
 	{
-		UINT32	uiButton = MSYS_GetBtnUserData( btn, 0 );
-
-		btn->uiFlags&=~(BUTTON_CLICKED_ON);
-
-		//if its the first page button
-		if( uiButton == 0 )
-		{
-			iCurrentPage = 0;
-			LoadInRecords( iCurrentPage );
-		}
-
-		//else its the last page button
-		else
-		{
-			LoadInRecords( guiLastPageInRecordsList + 1 );
-
-			iCurrentPage = guiLastPageInRecordsList + 1;
-		}
-
-		// set button state
-		SetFinanceButtonStates( );
-
-		pCurrentFinance=pFinanceListHead;
-		// redraw screen
-		fReDrawScreenFlag=TRUE;
+		btn->uiFlags &= ~BUTTON_CLICKED_ON;
+		SetFinancePage(MSYS_GetBtnUserData(btn, 0) == 0 ? 0 : LastFinancePage());
 	}
-}
-
-
-void IncrementCurrentPageFinancialDisplay( void )
-{
-	// run through list, from pCurrentFinance, to NUM_RECORDS_PER_PAGE +1 FinancialUnits
-	FinanceUnitPtr pTempFinance=pCurrentFinance;
-	BOOLEAN fOkToIncrementPage=FALSE;
-	INT32 iCounter=0;
-
-	// on the overview page, simply set iCurrent to head of list, and page to 1
-	if(iCurrentPage==0)
-	{
-
-		pCurrentFinance=pFinanceListHead;
-		iCurrentPage=1;
-
-		return;
-	}
-
-	// no list, we are on page 2
-	if( pTempFinance == NULL )
-	{
-		iCurrentPage = 2;
-		return;
-	}
-
-	// haven't reached end of list and not yet at beginning of next page
-	while( ( pTempFinance )&&( ! fOkToIncrementPage ) )
-	{
-	// found the next page,	first record thereof
-		if(iCounter==NUM_RECORDS_PER_PAGE+1)
-		{
-			fOkToIncrementPage=TRUE;
-		pCurrentFinance=pTempFinance->Next;
-		}
-
-		//next record
-		pTempFinance=pTempFinance->Next;
-	iCounter++;
-	}
-
-	// if ok to increment, increment
-	if(fOkToIncrementPage)
-	{
-		iCurrentPage++;
-
-	}
-
-	return;
 }
 
 void ProcessTransactionString(STR16 pString, FinanceUnitPtr pFinance)
@@ -1556,7 +1444,7 @@ void DisplayFinancePageNumberAndDateRange( void )
 		pCurrentFinance = pFinanceListHead;
 	if( !pCurrentFinance )
 		{
-	 swprintf( sString, L"%s %d / %d",pFinanceHeaders[5], iCurrentPage + 1 , guiLastPageInRecordsList + 2 );
+			swprintf( sString, L"%s %d / %d", pFinanceHeaders[5], iCurrentPage + 1, LastFinancePage() + 1 );
 	mprintf( PAGE_NUMBER_X, PAGE_NUMBER_Y, sString );
 		return;
 		}
@@ -1572,7 +1460,7 @@ void DisplayFinancePageNumberAndDateRange( void )
 
 	// get the last page
 
-	swprintf( sString, L"%s %d / %d",pFinanceHeaders[5], iCurrentPage + 1 , guiLastPageInRecordsList + 2 );
+	swprintf( sString, L"%s %d / %d", pFinanceHeaders[5], iCurrentPage + 1, LastFinancePage() + 1 );
 	mprintf( PAGE_NUMBER_X, PAGE_NUMBER_Y, sString );
 
 	// reset shadow
@@ -1679,235 +1567,67 @@ BOOLEAN AppendFinanceToEndOfFile( FinanceUnitPtr pFinance )
 	return( TRUE );
 }
 
-UINT32 ReadInLastElementOfFinanceListAndReturnIdNumber( void )
+static UINT32 GetFinanceRecordCount()
 {
-	// this function will read in the last unit in the finance list, to grab it's id number
-
-
-	HWFILE hFileHandle;
-	INT32 iFileSize = 0;
-
-	// no file, return
-	if ( ! (FileExists( FINANCES_DATA_FILE ) ) )
+	if (!FileExists(FINANCES_DATA_FILE))
 		return 0;
 
-	// open file
- 	hFileHandle=FileOpen( FINANCES_DATA_FILE,( FILE_OPEN_EXISTING |	FILE_ACCESS_READ ), FALSE );
-
-	// failed to get file, return
-	if(!hFileHandle)
-	{
-		// close file
-		FileClose( hFileHandle );
-
+	HWFILE file = FileOpen(FINANCES_DATA_FILE, FILE_OPEN_EXISTING | FILE_ACCESS_READ, FALSE);
+	if (!file)
 		return 0;
-	}
 
-	// make sure file is more than balance size + length of 1 record - 1 byte
-	if ( FileGetSize( hFileHandle ) < sizeof( INT32 ) + sizeof( UINT32 ) + sizeof( UINT8 )+ sizeof(UINT8) + sizeof( INT32 )	)
-	{
-		FileClose( hFileHandle );
+	const UINT32 size = FileGetSize(file);
+	FileClose(file);
+	if (size < FINANCE_HEADER_SIZE)
 		return 0;
-	}
 
-	// size is?
-	iFileSize = FileGetSize( hFileHandle );
-
-	// done with file, close it
-	FileClose( hFileHandle );
-
-	// file size -1 / sizeof record in bytes is id
-	return ( (	iFileSize - 1 ) / ( sizeof( INT32 ) + sizeof( UINT32 ) + sizeof( UINT8 )+ sizeof(UINT8) + sizeof( INT32 )) );
-
+	return (size - FINANCE_HEADER_SIZE) / FINANCE_RECORD_SIZE;
 }
 
-void SetLastPageInRecords( void )
+static INT32 LastFinancePage()
 {
-	// grabs the size of the file and interprets number of pages it will take up
-	HWFILE hFileHandle;
+	// Page zero is the summary. Each page after it has at least one full record.
+	return (guiFinanceRecordCount + NUM_RECORDS_PER_PAGE - 1) / NUM_RECORDS_PER_PAGE;
+}
 
-	// no file, return
-	if ( ! (FileExists( FINANCES_DATA_FILE ) ) )
+static void LoadFinancePage( INT32 page )
+{
+	HWFILE file = FileOpen(FINANCES_DATA_FILE, FILE_OPEN_EXISTING | FILE_ACCESS_READ, FALSE);
+	if (!file)
 		return;
 
-	// open file
- 	hFileHandle=FileOpen( FINANCES_DATA_FILE,( FILE_OPEN_EXISTING |	FILE_ACCESS_READ ), FALSE );
-
-	// failed to get file, return
-	if(!hFileHandle)
+	const UINT32 first = (page - 1) * NUM_RECORDS_PER_PAGE;
+	if (FileSeek(file, FINANCE_HEADER_SIZE + first * FINANCE_RECORD_SIZE, FILE_SEEK_FROM_START))
 	{
-		LaptopSaveInfo.iCurrentBalance = 0;
-
-		return;
-	}
-
-	// make sure file is more than 0 length
-	if ( FileGetSize( hFileHandle ) == 0 )
-	{
-	FileClose( hFileHandle );
-	guiLastPageInRecordsList = 1;
-		return;
-	}
-
-
-	// done with file, close it
-	FileClose( hFileHandle );
-
-	guiLastPageInRecordsList = ( ReadInLastElementOfFinanceListAndReturnIdNumber( ) - 1 )/ NUM_RECORDS_PER_PAGE;
-
-	return;
-}
-
-
-BOOLEAN LoadPreviousPage( void )
-{
-
-	// clear out old list of records, and load in previous page worth of records
-	ClearFinanceList( );
-
-	// load previous page
-	if( ( iCurrentPage == 1 )||( iCurrentPage == 0 ) )
-	{
-		iCurrentPage = 0;
-		return ( FALSE );
-	}
-
-	// now load in previous page's records, if we can
-	if ( LoadInRecords( iCurrentPage - 1 ) )
-	{
-		iCurrentPage--;
-		return ( TRUE );
-	}
-	else
-	{
-	LoadInRecords( iCurrentPage );
-		return ( FALSE );
-	}
-}
-
-BOOLEAN LoadNextPage( void )
-{
-
-	// clear out old list of records, and load in previous page worth of records
-	ClearFinanceList( );
-
-
-
-	// now load in previous page's records, if we can
-	if ( LoadInRecords( iCurrentPage + 1 ) )
-	{
-		iCurrentPage++;
-	return ( TRUE );
-	}
-	else
-	{
-		LoadInRecords( iCurrentPage );
-	return ( FALSE );
-	}
-
-}
-
-BOOLEAN LoadInRecords( UINT32 uiPage )
-{
-	// loads in records belogning, to page uiPage
-	// no file, return
-	BOOLEAN fOkToContinue=TRUE;
-	INT32 iCount =0;
-	HWFILE hFileHandle;
-	UINT8 ubCode, ubSecondCode;
-	INT32 iBalanceToDate;
-	UINT32 uiDate;
-	INT32 iAmount;
-	INT32 iBytesRead=0;
-	UINT32 uiByteCount=0;
-
-	// check if bad page
-	if( uiPage == 0 )
-	{
-		return ( FALSE );
-	}
-
-
-	if ( ! (FileExists( FINANCES_DATA_FILE ) ) )
-		return( FALSE );
-
-	// open file
- 	hFileHandle=FileOpen( FINANCES_DATA_FILE,( FILE_OPEN_EXISTING |	FILE_ACCESS_READ ), FALSE );
-
-	// failed to get file, return
-	if(!hFileHandle)
-	{
-		// close file
-		FileClose( hFileHandle );
-
-		return( FALSE );
-	}
-
-	// make sure file is more than 0 length
-	if ( FileGetSize( hFileHandle ) == 0 )
-	{
-	FileClose( hFileHandle );
-		return( FALSE );
-	}
-
-	// is the file long enough?
-	if( ( FileGetSize( hFileHandle ) - sizeof( INT32 ) - 1) / ( NUM_RECORDS_PER_PAGE * ( sizeof( INT32 ) + sizeof( UINT32 ) + sizeof( UINT8 )+ sizeof(UINT8) + sizeof( INT32 ))	) + 1 < uiPage )
-	{
-		// nope
-		FileClose( hFileHandle );
-	return( FALSE );
-	}
-
-	FileSeek( hFileHandle, sizeof( INT32 ) + ( uiPage - 1 ) * NUM_RECORDS_PER_PAGE * ( sizeof( INT32 )+ sizeof( UINT32 ) + sizeof( UINT8 )+ sizeof(UINT8) + sizeof( INT32)), FILE_SEEK_FROM_START );
-
-	uiByteCount = sizeof( INT32 )+( uiPage - 1 ) * NUM_RECORDS_PER_PAGE * ( sizeof( INT32 ) + sizeof( UINT32 ) + sizeof( UINT8 )+ sizeof(UINT8)	+ sizeof( INT32 ) );
-	// file exists, read in data, continue until end of page
-	while( ( iCount < NUM_RECORDS_PER_PAGE )&&( fOkToContinue ) &&( uiByteCount < FileGetSize( hFileHandle ) ) )
-	{
-
-		// read in data
-		FileRead( hFileHandle, &ubCode, sizeof(UINT8), (UINT32 *)&iBytesRead );
-		FileRead( hFileHandle, &ubSecondCode, sizeof(UINT8), (UINT32 *)&iBytesRead );
-		FileRead( hFileHandle, &uiDate, sizeof(UINT32), (UINT32 *)&iBytesRead );
-		FileRead( hFileHandle, &iAmount, sizeof(INT32), (UINT32 *)&iBytesRead );
-		FileRead( hFileHandle, &iBalanceToDate, sizeof(INT32), (UINT32 *)&iBytesRead );
-
-		AssertMsg( iBytesRead, "Failed To Read Data Entry");
-
-		// WANNE: Do not add the fix + 1 day here, because otherwise we have a day + 1 offset 
-		// WANNE: Fix uiDate (add 1 day!)!
-		//uiDate += 1500;
-
-		// add transaction
-		ProcessAndEnterAFinacialRecord(ubCode, uiDate, iAmount, ubSecondCode, iBalanceToDate);
-
-		// increment byte counter
-		uiByteCount += sizeof( INT32 ) + sizeof( UINT32 ) + sizeof( UINT8 )+ sizeof(UINT8) + sizeof( INT32 );
-
-		// we've overextended our welcome, and bypassed end of file, get out
-		if( uiByteCount >=	FileGetSize( hFileHandle ) )
+		for (UINT32 i = first; i < guiFinanceRecordCount && i < first + NUM_RECORDS_PER_PAGE; ++i)
 		{
-			// not ok to continue
-			fOkToContinue = FALSE;
+			UINT8 code, secondCode;
+			UINT32 date;
+			INT32 amount, balance;
+			if (!FileRead(file, &code, sizeof(code), NULL) ||
+				!FileRead(file, &secondCode, sizeof(secondCode), NULL) ||
+				!FileRead(file, &date, sizeof(date), NULL) ||
+				!FileRead(file, &amount, sizeof(amount), NULL) ||
+				!FileRead(file, &balance, sizeof(balance), NULL))
+				break;
+
+			ProcessAndEnterAFinacialRecord(code, date, amount, secondCode, balance);
 		}
-
-		iCount++;
 	}
+	FileClose(file);
+}
 
-	// close file
-	FileClose( hFileHandle );
+static void SetFinancePage( INT32 page )
+{
+	ClearFinanceList();
+	if (page > 0 && page <= LastFinancePage())
+		LoadFinancePage(page);
 
-	// check to see if we in fact have a list to display
-	if( pFinanceListHead == NULL )
-	{
-		// got no records, return false
-		return( FALSE );
-	}
-
-	// set up current finance
+	// Show the summary if the saved page no longer exists or could not be read.
+	iCurrentPage = pFinanceListHead ? page : 0;
 	pCurrentFinance = pFinanceListHead;
-
-	return( TRUE );
+	SetFinanceButtonStates();
+	fReDrawScreenFlag = TRUE;
 }
 
 INT32 GetPreviousBalanceToDate( void )
@@ -2350,12 +2070,8 @@ void SetFinanceButtonStates( void )
 		EnableButton( giFinanceButton[FIRST_PAGE_BUTTON] );
 	}
 
-	if( LoadNextPage( ) )
+	if (iCurrentPage < LastFinancePage())
 	{
-		// decrement page
-		LoadPreviousPage( );
-
-
 		// enable buttons
 		EnableButton( giFinanceButton[ NEXT_PAGE_BUTTON ] );
 		EnableButton( giFinanceButton[ LAST_PAGE_BUTTON ] );
