@@ -5308,7 +5308,6 @@ BOOLEAN IsBattleOver()
 	INT32 iNumMercsRetreated = 0;
 	INT32 iNumInvolvedMilitia = 0;
 	INT32 iNumMilitiaRetreated = 0;
-	BOOLEAN fOnlyEPCsLeft = TRUE;
 
 	if( gpAR->ubBattleStatus != BATTLE_IN_PROGRESS )
 		return TRUE;
@@ -5319,7 +5318,6 @@ BOOLEAN IsBattleOver()
 		{
 			if( !(gpMercs[ i ].uiFlags & CELL_EPC) )
 			{
-				fOnlyEPCsLeft = FALSE;
 				++iNumInvolvedMercs;
 			}
 		}
@@ -5353,7 +5351,8 @@ BOOLEAN IsBattleOver()
 			gpAR->usPlayerAttack -= gpAR->pRobotCell->usAttack;
 			gpAR->pRobotCell->usAttack = 0;
 
-			if( iNumInvolvedMercs == 1 && !gpAR->ubAliveCivs )
+			if ( iNumInvolvedMercs == 1 && !gpAR->ubAliveCivs &&
+				pRobot->stats.bLife && !( gpAR->pRobotCell->uiFlags & CELL_RETREATED ) )
 			{
 				//Robot is the only one left in battle, so instantly kill him.
 				pRobot->DoMercBattleSound( BATTLE_SOUND_DIE1 );
@@ -5388,20 +5387,17 @@ BOOLEAN IsBattleOver()
 	{
 		//DEFEAT
 
-		if( fOnlyEPCsLeft )
-			{
-			//Kill the EPCs.
-			for( i = 0; i < gpAR->ubMercs; ++i )
-			{
-				if( gpMercs[ i ].uiFlags & CELL_EPC )
-				{
-					gpMercs[ i ].pSoldier->DoMercBattleSound( BATTLE_SOUND_DIE1 );
-					gpMercs[ i ].pSoldier->stats.bLife = 0;
-					gpMercs[ i ].pSoldier->iHealableInjury = 0; // added by SANDRO
-					--gpAR->ubAliveMercs;
-				}
-			}
+		// Only escorts can still be alive here. Dead escorts were already counted.
+		for ( i = 0; i < gpAR->ubMercs; ++i )
+		{
+			if ( !( gpMercs[ i ].uiFlags & CELL_EPC ) || !gpMercs[ i ].pSoldier->stats.bLife )
+				continue;
+
+			gpMercs[ i ].pSoldier->DoMercBattleSound( BATTLE_SOUND_DIE1 );
+			gpMercs[ i ].pSoldier->stats.bLife = 0;
+			gpMercs[ i ].pSoldier->iHealableInjury = 0;
 		}
+		gpAR->ubAliveMercs = 0;
 
 		for( i = 0; i < gpAR->ubEnemies; ++i )
 		{
