@@ -365,7 +365,7 @@ void DisplayEmploymentinformation( SoldierID iId, INT32 iSlot );
 
 
 
-// AIM merc:	Returns the amount of time left on mercs contract
+// AIM merc or Slay: Returns the amount of time left on the contract
 // MERC merc: Returns the amount of time the merc has worked
 // IMP merc:	Returns the amount of time the merc has worked
 // else:			returns -1
@@ -6173,21 +6173,22 @@ void DisplayEmploymentinformation( SoldierID iId, INT32 iSlot )
 				UINT32 days = iTimeLeftOnContract / uiMinutesInDay;
 				UINT32 hours = (iTimeLeftOnContract % uiMinutesInDay) / 60;
 
-				// if there is going to be a both days and hours left on the contract
-				if( days > 0)
+				// For NPC Slay iTotalContractLength counts days served. Only show a total for AIM.
+				CHAR16 sTotalLength[50] = L"";
+				if( pSoldier->ubWhatKindOfMercAmI == MERC_TYPE__AIM_MERC )
 				{
-					swprintf( sString, L"%d%s %d%s / %d%s", days, gpStrategicString[STR_PB_DAYS_ABBREVIATION], hours, gpStrategicString[STR_PB_HOURS_ABBREVIATION], pSoldier->iTotalContractLength, gpStrategicString[STR_PB_DAYS_ABBREVIATION] );
-					mprintf( x, y, pPersonnelScreenStrings[PRSNL_TXT_CURRENT_CONTRACT] );
+					swprintf( sTotalLength, L" / %d%s", pSoldier->iTotalContractLength, gpStrategicString[STR_PB_DAYS_ABBREVIATION] );
 				}
 
-				//else there is under a day left
+				if( days > 0 )
+				{
+					swprintf( sString, L"%d%s %d%s%s", days, gpStrategicString[STR_PB_DAYS_ABBREVIATION], hours, gpStrategicString[STR_PB_HOURS_ABBREVIATION], sTotalLength );
+				}
 				else
 				{
-					//DEF: removed 2/7/99
-					swprintf(sString, L"%d%s / %d%s", hours, gpStrategicString[ STR_PB_HOURS_ABBREVIATION ], pSoldier->iTotalContractLength, gpStrategicString[ STR_PB_DAYS_ABBREVIATION ]);
-					mprintf( x, y, pPersonnelScreenStrings[PRSNL_TXT_CURRENT_CONTRACT] );
+					swprintf( sString, L"%d%s%s", hours, gpStrategicString[STR_PB_HOURS_ABBREVIATION], sTotalLength );
 				}
-
+				mprintf( x, y, pPersonnelScreenStrings[PRSNL_TXT_CURRENT_CONTRACT] );
 			}
 			else
 			{
@@ -6504,7 +6505,7 @@ DEF:3/19/99:
 	}
 }
 
-// AIM merc:	Returns the amount of time left on mercs contract
+// AIM merc or Slay: Returns the amount of time left on the contract
 // MERC merc: Returns the amount of time the merc has worked
 // IMP merc:	Returns the amount of time the merc has worked
 // else:			returns -1
@@ -6512,7 +6513,7 @@ INT32 CalcTimeLeftOnMercContract( SOLDIERTYPE *pSoldier )
 {
 	INT32 iTimeLeftOnContract = -1;
 
-	if(pSoldier->ubWhatKindOfMercAmI == MERC_TYPE__AIM_MERC)
+	if( pSoldier->ubWhatKindOfMercAmI == MERC_TYPE__AIM_MERC || pSoldier->ubProfile == SLAY )
 	{
 		iTimeLeftOnContract = pSoldier->iEndofContractTime-GetWorldTotalMin();
 
