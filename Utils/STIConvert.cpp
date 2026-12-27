@@ -1,4 +1,6 @@
 	#include <stdio.h>
+	#include <cstdint>
+	#include <vector>
 	#include <stdlib.h>
 	#include <string.h>
 	#include "types.h"
@@ -12,7 +14,7 @@
 	#include "WCheck.h"
 
 //CONVERT_TO_16_BIT
-BOOLEAN ConvertToETRLE( UINT8 ** ppDest, UINT32 * puiDestLen, UINT8 ** ppSubImageBuffer, UINT16 * pusNumberOfSubImages, UINT8 * p8BPPBuffer, UINT16 usWidth, UINT16 usHeight, UINT32 fFlags );
+static BOOLEAN ConvertToETRLE( std::vector<UINT8>& output, std::vector<STCISubImage>& subImages, UINT8 * p8BPPBuffer, UINT16 usWidth, UINT16 usHeight, UINT32 fFlags );
 
 #define CONVERT_ADD_APPDATA										0x0001
 #define CONVERT_ADD_JA2DATA										0x0003
@@ -97,8 +99,8 @@ void ConvertRGBDistribution555To565( UINT16 * p16BPPData, UINT32 uiNumberOfPixel
 void WriteSTIFile( INT8 *pData, SGPPaletteEntry *pPalette, INT16 sWidth, INT16 sHeight,	STR cOutputName, UINT32 fFlags, UINT32 uiAppDataSize )
 {
 	UINT32							uiOriginalSize;
-	UINT8 *							pOutputBuffer = NULL;
-	UINT32							uiCompressedSize;
+	std::vector<UINT8> output;
+	std::vector<STCISubImage> subImages;
 
 	STCIHeader					Header;
 	UINT32							uiLoop;
@@ -106,12 +108,6 @@ void WriteSTIFile( INT8 *pData, SGPPaletteEntry *pPalette, INT16 sWidth, INT16 s
 
 	SGPPaletteEntry *		pSGPPaletteEntry;
 	STCIPaletteElement	STCIPaletteEntry;
-
-	STCISubImage *			pSubImageBuffer = NULL;
-	UINT16							usNumberOfSubImages;
-	UINT32							uiSubImageBufferSize=0;
-
-	//UINT16							usLoop;
 
 	memset( &Header, 0, STCI_HEADER_SIZE );
 	memset( &Image, 0, sizeof( image_type ));
@@ -142,14 +138,12 @@ void WriteSTIFile( INT8 *pData, SGPPaletteEntry *pPalette, INT16 sWidth, INT16 s
 
 	if ((Header.fFlags & STCI_INDEXED) && (fFlags & CONVERT_ETRLE_COMPRESS))
 	{
-		if( !ConvertToETRLE( &pOutputBuffer, &uiCompressedSize, (UINT8 **) &pSubImageBuffer, &usNumberOfSubImages, (UINT8 *)pData, sWidth, sHeight, fFlags ) )
-		{
-			pOutputBuffer = NULL;//dnl ch49 061009 pOutputBuffer already MemFree this buffer
-		}
-		uiSubImageBufferSize = (UINT32) usNumberOfSubImages * STCI_SUBIMAGE_SIZE;
+		// Finish the conversion before replacing an existing radar map.
+		if ( sWidth <= 0 || sHeight <= 0 || !ConvertToETRLE( output, subImages, (UINT8 *)pData, sWidth, sHeight, fFlags ) )
+			return;
 
-		Header.Indexed.usNumberOfSubImages = usNumberOfSubImages;
-		Header.uiStoredSize = uiCompressedSize;
+		Header.Indexed.usNumberOfSubImages = static_cast<UINT16>( subImages.size() );
+		Header.uiStoredSize = static_cast<UINT32>( output.size() );
 		Header.fFlags |= STCI_ETRLE_COMPRESSED;
 	}
 
@@ -175,12 +169,15 @@ void WriteSTIFile( INT8 *pData, SGPPaletteEntry *pPalette, INT16 sWidth, INT16 s
 				FileWrite(hFile, &STCIPaletteEntry, STCI_PALETTE_ELEMENT_SIZE, NULL);
 			}
 		}
-		if(Header.fFlags & STCI_ETRLE_COMPRESSED)
-			FileWrite(hFile, pSubImageBuffer, uiSubImageBufferSize, NULL);
+		if ( !subImages.empty() )
+			FileWrite( hFile, subImages.data(), Header.Indexed.usNumberOfSubImages * STCI_SUBIMAGE_SIZE, NULL );
 	}
 	// Write file data
 	if(Header.fFlags & STCI_ZLIB_COMPRESSED || Header.fFlags & STCI_ETRLE_COMPRESSED)
-		FileWrite(hFile, pOutputBuffer, Header.uiStoredSize, NULL);
+	{
+		if ( !output.empty() )
+			FileWrite( hFile, output.data(), Header.uiStoredSize, NULL );
+	}
 	else
 		FileWrite(hFile, Image.pImageData, Header.uiStoredSize, NULL);
 	// Write app-specific data (blanked to 0)
@@ -193,8 +190,6 @@ void WriteSTIFile( INT8 *pData, SGPPaletteEntry *pPalette, INT16 sWidth, INT16 s
 	else
 		FileWrite(hFile, Image.pAppData, Header.uiAppDataSize, NULL);
 	FileClose(hFile);
-	if(pOutputBuffer != NULL)
-		MemFree(pOutputBuffer);
 }
 
 
@@ -217,69 +212,53 @@ BOOLEAN CheckForDataInRows( INT16 * psXValue, INT16 sXIncrement, UINT8 * p8BPPBu
 BOOLEAN CheckForDataInCols( INT16 * psXValue, INT16 sXIncrement, UINT8 * p8BPPBuffer, UINT16 usWidth, UINT16 usHeight, STCISubImage * pSubImage );
 UINT8 * CheckForDataInRowOrColumn( UINT8 * pPixel, UINT16 usIncrement, UINT16 usNumberOfPixels );
 
-BOOLEAN ConvertToETRLE( UINT8 ** ppDest, UINT32 * puiDestLen, UINT8 ** ppSubImageBuffer, UINT16 * pusNumberOfSubImages, UINT8 * p8BPPBuffer, UINT16 usWidth, UINT16 usHeight, UINT32 fFlags )
+static BOOLEAN ConvertToETRLE( std::vector<UINT8>& output, std::vector<STCISubImage>& subImages, UINT8 * p8BPPBuffer, UINT16 usWidth, UINT16 usHeight, UINT32 fFlags )
 {
 	INT16						sCurrX;
 	INT16						sCurrY;
 	INT16						sNextX;
 	INT16						sNextY;
 	UINT8 *					pOutputNext;
-	UINT8 *					pTemp;
 	BOOLEAN					fContinue = TRUE;
-	BOOLEAN					fOk = TRUE;
 	BOOLEAN					fStore;
 	BOOLEAN					fNextExists;
-	STCISubImage *	pCurrSubImage;
+	STCISubImage		current = {};
 	STCISubImage		TempSubImage;
 	UINT32					uiSubImageCompressedSize;
 	UINT32					uiSpaceLeft;
 
 	// worst-case situation	estimate
 	uiSpaceLeft = (UINT32) usWidth * (UINT32) usHeight * 3;
-	*ppDest = (UINT8 *) MemAlloc( uiSpaceLeft );
-	CHECKF( *ppDest );
-	*puiDestLen = uiSpaceLeft;
-
-	pOutputNext = *ppDest;
+	output.resize( uiSpaceLeft );
+	pOutputNext = output.data();
 
 	if (fFlags & CONVERT_ETRLE_COMPRESS_SINGLE)
 	{
 		// there are no walls in this image, but we treat it as a "subimage" for
 		// the purposes of calling the compressor
 
-		// we want a 1-element SubImage array for this...
-		// allocate!
-		*pusNumberOfSubImages = 1;
-		*ppSubImageBuffer = (UINT8 *) MemAlloc( STCI_SUBIMAGE_SIZE );
-		if (!(*ppSubImageBuffer))
-		{
-			MemFree( *ppDest );
-			return( FALSE );
-		}
-		pCurrSubImage = (STCISubImage *) *ppSubImageBuffer;
-		pCurrSubImage->sOffsetX = 0;
-		pCurrSubImage->sOffsetY = 0;
-		pCurrSubImage->usWidth = usWidth;
-		pCurrSubImage->usHeight = usHeight;
+		current.sOffsetX = 0;
+		current.sOffsetY = 0;
+		current.usWidth = usWidth;
+		current.usHeight = usHeight;
 		if (!(fFlags & CONVERT_ETRLE_NO_SUBIMAGE_SHRINKING))
 		{
-			if (!(DetermineSubImageUsedSize( p8BPPBuffer, usWidth, usHeight, pCurrSubImage )))
+			if (!(DetermineSubImageUsedSize( p8BPPBuffer, usWidth, usHeight, &current )))
 			{
-				MemFree( *ppDest );
 				return( FALSE );
 			}
 		}
-		uiSubImageCompressedSize = ETRLECompressSubImage( pOutputNext, uiSpaceLeft, p8BPPBuffer, usWidth, usHeight, pCurrSubImage );
+		uiSubImageCompressedSize = ETRLECompressSubImage( pOutputNext, uiSpaceLeft, p8BPPBuffer, usWidth, usHeight, &current );
 		if (uiSubImageCompressedSize == 0)
 		{
-			MemFree( *ppDest );
 			return( FALSE );
 		}
 		else
 		{
-			pCurrSubImage->uiDataOffset = 0;
-			pCurrSubImage->uiDataLength = uiSubImageCompressedSize;
-			*puiDestLen = uiSubImageCompressedSize;
+			current.uiDataOffset = 0;
+			current.uiDataLength = uiSubImageCompressedSize;
+			subImages.push_back( current );
+			output.resize( uiSubImageCompressedSize );
 			return( TRUE );
 		}
 	}
@@ -288,48 +267,30 @@ BOOLEAN ConvertToETRLE( UINT8 ** ppDest, UINT32 * puiDestLen, UINT8 ** ppSubImag
 		// skip any initial wall bytes to find the first subimage
 		if (!GoPastWall( &sCurrX, &sCurrY, usWidth, usHeight, p8BPPBuffer, 0, 0 ))
 		{ // no subimages!
-			MemFree( *ppDest );
 			return( FALSE );
 		}
-		*ppSubImageBuffer = NULL;
-		*pusNumberOfSubImages = 0;
-
 		while (fContinue)
 		{
-			// allocate more memory for SubImage structures, and set the current pointer to the last one
-			pTemp = (UINT8 *) MemRealloc( *ppSubImageBuffer, (*pusNumberOfSubImages + 1) * STCI_SUBIMAGE_SIZE );
-			if (pTemp == NULL)
-			{
-				fOk = FALSE;
-				break;
-			}
-			else
-			{
-				*ppSubImageBuffer = pTemp;
-			}
-			pCurrSubImage = (STCISubImage *) (*ppSubImageBuffer + (*pusNumberOfSubImages) * STCI_SUBIMAGE_SIZE);
-
-			pCurrSubImage->sOffsetX = sCurrX;
-			pCurrSubImage->sOffsetY = sCurrY;
+			current.sOffsetX = sCurrX;
+			current.sOffsetY = sCurrY;
 			// determine the subimage's full size
-			if (!DetermineSubImageSize( p8BPPBuffer, usWidth, usHeight, pCurrSubImage ))
+			if (!DetermineSubImageSize( p8BPPBuffer, usWidth, usHeight, &current ))
 			{
-				fOk = FALSE;
-				break;
+				return FALSE;
 			}
-			if (*pusNumberOfSubImages == 0 && pCurrSubImage->usWidth == usWidth && pCurrSubImage->usHeight == usHeight)
+			if (subImages.empty() && current.usWidth == usWidth && current.usHeight == usHeight)
 			{
 				printf( "\tWarning: no walls (subimage delimiters) found.\n" );
 			}
 
-			memcpy( &TempSubImage, pCurrSubImage, STCI_SUBIMAGE_SIZE );
+			TempSubImage = current;
 			if (DetermineSubImageUsedSize( p8BPPBuffer, usWidth, usHeight, &TempSubImage))
 			{
 				// image has nontransparent data; we definitely want to store it
 				fStore = TRUE;
 				if (!(fFlags & CONVERT_ETRLE_NO_SUBIMAGE_SHRINKING))
 				{
-					memcpy( pCurrSubImage, &TempSubImage, STCI_SUBIMAGE_SIZE );
+					current = TempSubImage;
 				}
 			}
 			else if (fFlags & CONVERT_ETRLE_DONT_SKIP_BLANKS)
@@ -357,21 +318,22 @@ BOOLEAN ConvertToETRLE( UINT8 ** ppDest, UINT32 * puiDestLen, UINT8 ** ppSubImag
 			if (fStore)
 			{
 				// we want to store this subimage!
-				uiSubImageCompressedSize = ETRLECompressSubImage( pOutputNext, uiSpaceLeft, p8BPPBuffer, usWidth, usHeight, pCurrSubImage );
+				uiSubImageCompressedSize = ETRLECompressSubImage( pOutputNext, uiSpaceLeft, p8BPPBuffer, usWidth, usHeight, &current );
 				if (uiSubImageCompressedSize == 0)
 				{
-					fOk = FALSE;
-					break;
+					return FALSE;
 				}
-				pCurrSubImage->uiDataOffset = (*puiDestLen - uiSpaceLeft);
-				pCurrSubImage->uiDataLength = uiSubImageCompressedSize;
+				current.uiDataOffset = static_cast<UINT32>( output.size() ) - uiSpaceLeft;
+				current.uiDataLength = uiSubImageCompressedSize;
 				// this is a cheap hack; the sOffsetX and sOffsetY values have been used
 				// to store the location of the subimage within the whole image.	Now
 				// we want the offset within the subimage, so, we subtract the coordatines
 				// for the upper-left corner of the subimage.
-				pCurrSubImage->sOffsetX -= sCurrX;
-				pCurrSubImage->sOffsetY -= sCurrY;
-				(*pusNumberOfSubImages)++;
+				current.sOffsetX -= sCurrX;
+				current.sOffsetY -= sCurrY;
+				if ( subImages.size() == UINT16_MAX )
+					return FALSE;
+				subImages.push_back( current );
 				pOutputNext += uiSubImageCompressedSize;
 				uiSpaceLeft -= uiSubImageCompressedSize;
 			}
@@ -379,20 +341,8 @@ BOOLEAN ConvertToETRLE( UINT8 ** ppDest, UINT32 * puiDestLen, UINT8 ** ppSubImag
 			fContinue = GoToNextSubImage( &sCurrX, &sCurrY, p8BPPBuffer, usWidth, usHeight, sCurrX, sCurrY );
 		}
 	}
-	if (fOk)
-	{
-		*puiDestLen -= uiSpaceLeft;
-		return( TRUE );
-	}
-	else
-	{
-		MemFree( *ppDest );
-		if (*ppSubImageBuffer != NULL)
-		{
-			MemFree( *ppSubImageBuffer );
-		}
-		return( FALSE );
-	}
+	output.resize( output.size() - uiSpaceLeft );
+	return TRUE;
 }
 
 UINT32 ETRLECompressSubImage( UINT8 * pDest, UINT32 uiDestLen, UINT8 * p8BPPBuffer, UINT16 usWidth, UINT16 usHeight, STCISubImage * pSubImage )
