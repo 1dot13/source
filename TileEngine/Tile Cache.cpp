@@ -33,16 +33,17 @@ BOOLEAN InitTileCache(	)
 	}
 
 	guiCurTileCacheSize = 0;
-
+	guiNumTileCacheStructs = 0;
+	giDefaultStructIndex = -1;
 
 	// OK, look for JSD files in the tile cache directory and
 	// load any we find....
 	if( GetFileFirst("TILECACHE\\*.jsd", &FileInfo) )
 	{
-		while( GetFileNext(&FileInfo) )
+		do
 		{
 			sFiles++;
-		}
+		} while( GetFileNext(&FileInfo) );
 		GetFileClose(&FileInfo);
 	}
 
@@ -51,14 +52,12 @@ BOOLEAN InitTileCache(	)
 	{
 		cnt = 0;
 
-		guiNumTileCacheStructs = sFiles;
-
 		gpTileCacheStructInfo = (TILE_CACHE_STRUCT *)MemAlloc( sizeof( TILE_CACHE_STRUCT ) * sFiles );
 
 		// Loop through and set filenames
 		if( GetFileFirst("TILECACHE\\*.jsd", &FileInfo) )
 		{
-			while( GetFileNext(&FileInfo) )
+			do
 			{
 				sprintf( gpTileCacheStructInfo[ cnt ].Filename, "TILECACHE\\%s", FileInfo.zFileName );
 
@@ -68,20 +67,23 @@ BOOLEAN InitTileCache(	)
 				// Load struc data....
 				gpTileCacheStructInfo[ cnt ].pStructureFileRef = LoadStructureFile( gpTileCacheStructInfo[ cnt ].Filename );
 
-#ifdef JA2TESTVERSION
 				if ( gpTileCacheStructInfo[ cnt ].pStructureFileRef == NULL )
 				{
+#ifdef JA2TESTVERSION
 					SET_ERROR(	"Cannot load tilecache JSD: %s", gpTileCacheStructInfo[ cnt ].Filename );
-				}
 #endif
-		if ( _stricmp( gpTileCacheStructInfo[ cnt ].zRootName, "l_dead1" ) == 0 )
-		{
-			giDefaultStructIndex = cnt;
-		}
+					continue;
+				}
+
+				if ( _stricmp( gpTileCacheStructInfo[ cnt ].zRootName, "l_dead1" ) == 0 )
+				{
+					giDefaultStructIndex = cnt;
+				}
 
 				cnt++;
-			}
+			} while( GetFileNext(&FileInfo) );
 			GetFileClose(&FileInfo);
+			guiNumTileCacheStructs = cnt;
 		}
 	}
 
