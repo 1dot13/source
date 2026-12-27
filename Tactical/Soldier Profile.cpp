@@ -19,6 +19,7 @@
 	#include "Soldier Add.h"
 	#include "opplist.h"
 	#include "Weapons.h"
+	#include "Items.h"
 	#include "Strategic Town Loyalty.h"
 	#include "Squads.h"
 	#include "Quests.h"
@@ -1568,6 +1569,16 @@ SOLDIERTYPE *ChangeSoldierTeam( SOLDIERTYPE *pSoldier, UINT8 ubTeam )
 
 	sOldGridNo = pSoldier->sGridNo;
 
+	// Save camouflage before removal, in case the soldier slot is reused.
+	const INT8 jungle = pSoldier->bCamo;
+	const INT8 urban = pSoldier->urbanCamo;
+	const INT8 desert = pSoldier->desertCamo;
+	const INT8 snow = pSoldier->snowCamo;
+	const INT8 wornJungle = pSoldier->wornCamo;
+	const INT8 wornUrban = pSoldier->wornUrbanCamo;
+	const INT8 wornDesert = pSoldier->wornDesertCamo;
+	const INT8 wornSnow = pSoldier->wornSnowCamo;
+
 	// Remove him from the game!
 	InternalTacticalRemoveSoldier( ubID, FALSE );
 
@@ -1621,19 +1632,23 @@ SOLDIERTYPE *ChangeSoldierTeam( SOLDIERTYPE *pSoldier, UINT8 ubTeam )
 		// added by SANDRO - insta-healable injury zero on soldier creation
 		pNewSoldier->iHealableInjury = pSoldier->iHealableInjury; 
 		
-		// WANNE: Fix a vanilla bug: When a soldier changed team (e.g. getting hostile), he lost his camouflage.
-		// Fixed by Tron (Stracciatella): Revision: 7055
-		pNewSoldier->bCamo													= pSoldier->bCamo;
-		if (pNewSoldier->bCamo != 0)
-		{
-			pNewSoldier->CreateSoldierPalettes();
-		}
+		// Stracciatella r7055. 1.13 also tracks other terrain types and worn bonuses.
+		const bool restoreCamo = !is_networked && (
+			jungle || urban || desert || snow || wornJungle || wornUrban || wornDesert || wornSnow ||
+			pNewSoldier->bCamo || pNewSoldier->urbanCamo || pNewSoldier->desertCamo || pNewSoldier->snowCamo ||
+			pNewSoldier->wornCamo || pNewSoldier->wornUrbanCamo || pNewSoldier->wornDesertCamo || pNewSoldier->wornSnowCamo );
+		const bool hadStealthPalette = !is_networked && GetWornStealth( pNewSoldier ) >= 50;
 
 		// 0verhaul:  Need to pass certain flags over.  COWERING is one of them.  Others to be determined.
 		
 		// copy uiStatusFlags, etc. - hayden :)
 		if (is_networked)
 		{
+			// Keep the existing multiplayer transfer and palette timing.
+			pNewSoldier->bCamo = pSoldier->bCamo;
+			if ( pNewSoldier->bCamo != 0 )
+				pNewSoldier->CreateSoldierPalettes();
+
 			pNewSoldier->flags.uiStatusFlags = pSoldier->flags.uiStatusFlags;
 			pNewSoldier->ubProfile = pSoldier->ubProfile;
 		}
@@ -1674,6 +1689,26 @@ SOLDIERTYPE *ChangeSoldierTeam( SOLDIERTYPE *pSoldier, UINT8 ubTeam )
 					}
 				}
 			}
+		}
+
+		if ( restoreCamo )
+		{
+			// Inventory placement can update worn bonuses. Some soldiers also have
+			// camouflage granted at creation that cannot be derived from their gear.
+			pNewSoldier->bCamo = jungle;
+			pNewSoldier->urbanCamo = urban;
+			pNewSoldier->desertCamo = desert;
+			pNewSoldier->snowCamo = snow;
+			pNewSoldier->wornCamo = wornJungle;
+			pNewSoldier->wornUrbanCamo = wornUrban;
+			pNewSoldier->wornDesertCamo = wornDesert;
+			pNewSoldier->wornSnowCamo = wornSnow;
+		}
+
+		// Stealth gear takes priority over camouflage in GetBodyTypePaletteSubstitutionCode.
+		if ( !is_networked && ( restoreCamo || hadStealthPalette != ( GetWornStealth( pNewSoldier ) >= 50 ) ) )
+		{
+			pNewSoldier->CreateSoldierPalettes();
 		}
 
 		// OK, loop through all active merc slots, change
