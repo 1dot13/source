@@ -7,15 +7,6 @@
 #include "himage.h"
 #include "Quantize.h"
 #include "Quantize Wrap.h"
-#include "phys math.h"
-
-typedef struct
-{
-	UINT8	r;
-	UINT8	g;
-	UINT8	b;
-
-} RGBValues;
 
 
 BOOLEAN	QuantizeImage( UINT8 *pDest, UINT8 *pSrc, INT16 sWidth, INT16 sHeight, SGPPaletteEntry *pPalette )
@@ -43,54 +34,29 @@ BOOLEAN	QuantizeImage( UINT8 *pDest, UINT8 *pSrc, INT16 sWidth, INT16 sHeight, S
 
 void MapPalette( UINT8 *pDest, UINT8 *pSrc, INT16 sWidth, INT16 sHeight, INT16 sNumColors, SGPPaletteEntry *pTable )
 {
-	INT32 cX, cY, cnt, bBest;
-	real					dLowestDist;
-	real					dCubeDist;
-	vector_3			vTableVal, vSrcVal, vDiffVal;
-	UINT8					*pData;
-	RGBValues			*pRGBData;
-
-	pRGBData = (RGBValues*)pSrc;
-
-	for ( cX = 0; cX < sWidth; cX++ )
+	const UINT8 *pixel = pSrc;
+	for (INT32 y = 0; y < sHeight; ++y)
 	{
-		for ( cY = 0; cY < sHeight; cY++ )
+		for (INT32 x = 0; x < sWidth; ++x, pixel += 3)
 		{
-				// OK, FOR EACH PALETTE ENTRY, FIND CLOSEST
-				bBest					= 0;
-				dLowestDist		= (float)9999999;
-				pData					= &(pSrc[ ( cY * sWidth ) + cX ]);
-
-				for ( cnt = 0; cnt < sNumColors; cnt++ )
+			// Squared RGB distances preserve the ordering without a square root per color.
+			INT32 bestDistance = 3 * 255 * 255 + 1;
+			UINT8 best = 0;
+			for (INT32 i = 0; i < sNumColors; ++i)
+			{
+				const INT32 dr = pixel[0] - pTable[i].peRed;
+				const INT32 dg = pixel[1] - pTable[i].peGreen;
+				const INT32 db = pixel[2] - pTable[i].peBlue;
+				const INT32 distance = dr * dr + dg * dg + db * db;
+				if (distance < bestDistance)
 				{
-					vSrcVal.x		= pRGBData[ ( cY * sWidth ) + cX ].r;
-					vSrcVal.y		= pRGBData[ ( cY * sWidth ) + cX ].g;
-					vSrcVal.z		= pRGBData[ ( cY * sWidth ) + cX ].b;
-
-					vTableVal.x = pTable[ cnt ].peRed;
-					vTableVal.y = pTable[ cnt ].peGreen;
-					vTableVal.z = pTable[ cnt ].peBlue;
-
-					// Get Dist
-					vDiffVal = VSubtract( &vSrcVal, &vTableVal );
-
-					// Get mag dist
-					dCubeDist = VGetLength( &(vDiffVal) );
-
-					if ( dCubeDist < dLowestDist )
-					{
-						dLowestDist = dCubeDist;
-						bBest = cnt;
-					}
+					bestDistance = distance;
+					best = static_cast<UINT8>(i);
+					if (distance == 0)
+						break;
 				}
-
-				// Now we have the lowest value
-				// Set into dest
-				pData = &(pDest[ ( cY * sWidth ) + cX ]);
-
-				//Set!
-				*pData = (UINT8)bBest;
+			}
+			*pDest++ = best;
 		}
 	}
-
 }
