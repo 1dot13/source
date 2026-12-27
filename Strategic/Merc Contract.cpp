@@ -26,6 +26,7 @@
 	#include "Text.h"
 	#include "Strategic Status.h"
 	#include "insurance Contract.h"
+	#include "message.h"
 	#include "Vehicles.h"
 	#include "email.h"
 	#include "Map Screen Helicopter.h"
@@ -400,7 +401,8 @@ BOOLEAN	MercContractHandling( SOLDIERTYPE	*pSoldier, UINT8 ubDesiredAction )
 
 		HandleImportantMercQuote( pSoldier, QUOTE_ACCEPT_CONTRACT_RENEWAL );
 
-		if( iCostOfInsurance > LaptopSaveInfo.iCurrentBalance )
+		// The renewal charge is posted after this prompt.
+		if( iCostOfInsurance > LaptopSaveInfo.iCurrentBalance - iContractCharge )
 		{
 			// no can afford
 			HandleNotifyPlayerCantAffordInsurance( );
@@ -1517,6 +1519,11 @@ void HandleNotifyPlayerCantAffordInsurance( void )
 
 void HandleNotifyPlayerCanAffordInsurance( SOLDIERTYPE *pSoldier, UINT8 ubLength, INT32 iCost )
 {
+	// Group renewals can offer insurance while the previous prompt is still open.
+	// DoMessageBox rejects a second dialog. Keep the visible offer's callback data.
+	if( gMsgBox.BackRegion.uiFlags & MSYS_REGION_EXISTS )
+		return;
+
 	CHAR16 sString[ 128 ];
 
 	swprintf( sString, zMarksMapScreenText[ 10 ], pSoldier->GetName(), FormatMoney(iCost).data(), ubLength );
@@ -1538,7 +1545,12 @@ void ExtendMercInsuranceContractCallBack( UINT8 bExitValue )
 {
 	if( bExitValue == MSG_BOX_RETURN_YES )
 	{
-		PurchaseOrExtendInsuranceForSoldier( gpInsuranceSoldier, gubContractLength );
+		// Group renewals can spend more money before this answer arrives.
+		// The current message box is still closing, so report a shortfall in the map log.
+		if( CalculateInsuranceContractCost( gubContractLength, gpInsuranceSoldier->ubProfile ) > LaptopSaveInfo.iCurrentBalance )
+			MapScreenMessage( FONT_MCOLOR_LTRED, MSG_INTERFACE, zMarksMapScreenText[ 9 ] );
+		else
+			PurchaseOrExtendInsuranceForSoldier( gpInsuranceSoldier, gubContractLength );
 	}
 
 	// OK, handle ending of renew session
