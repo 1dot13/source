@@ -133,6 +133,7 @@ UINT32 guiLastPageInRecordsList = 0;
 // finance screen buttons
 INT32 giFinanceButton[4];
 INT32 giFinanceButtonImage[4];
+static MOUSE_REGION gFinanceScrollRegion;
 
 // internal functions
 UINT32 ProcessAndEnterAFinacialRecord( UINT8 ubCode, UINT32 uiDate, INT32 iAmount, UINT8 ubSecondCode, INT32 iBalanceToDate);
@@ -535,7 +536,8 @@ void ExitFinances( void )
 
 void HandleFinances( void )
 {
-
+	HandleLaptopPageWheel( &gFinanceScrollRegion, giFinanceButton[ PREV_PAGE_BUTTON ],
+		giFinanceButton[ NEXT_PAGE_BUTTON ], fInFinancialMode );
 }
 
 void RenderFinances( void )
@@ -1229,12 +1231,17 @@ void CreateFinanceButtons( void )
 	SetButtonCursor(giFinanceButton[1], CURSOR_LAPTOP_SCREEN);
 	SetButtonCursor(giFinanceButton[2], CURSOR_LAPTOP_SCREEN);
 	SetButtonCursor(giFinanceButton[3], CURSOR_LAPTOP_SCREEN);
+
+	MSYS_DefineRegion( &gFinanceScrollRegion, TOP_X + 8, TOP_Y + 53, TOP_X + 8 + 482 - 1, LAPTOP_SCREEN_LR_Y,
+		MSYS_PRIORITY_HIGH, CURSOR_LAPTOP_SCREEN, MSYS_NO_CALLBACK, LapTopScreenCallBack );
 	return;
 }
 
 
 void DestroyFinanceButtons( void )
 {
+	MSYS_RemoveRegion( &gFinanceScrollRegion );
+
 	UINT32 uiCnt;
 
 	for( uiCnt=0; uiCnt<4; uiCnt++ )
