@@ -1671,7 +1671,8 @@ BOOLEAN StandardInterruptConditionsMet( SOLDIERTYPE * pSoldier, SoldierID ubOppo
 		// the selected character, ie. his friends...
 		if ( pOpponent->bTeam == gbPlayerNum )
 		{
-			if ((ubOpponentID != gusSelectedSoldier) && (pSoldier->bSide != gusSelectedSoldier->bSide))
+			if ( gusSelectedSoldier == NOBODY ||
+				 (ubOpponentID != gusSelectedSoldier && pSoldier->bSide != gusSelectedSoldier->bSide) )
 			{
 				return( FALSE );
 			}
