@@ -96,9 +96,7 @@ void FilenameForBPP(STR pFilename, STR pDestination)
 
 BOOLEAN CreateSGPPaletteFromCOLFile( SGPPaletteEntry *pPalette, SGPFILENAME ColFile )
 {
-	HWFILE	 hFileHandle;
-	BYTE			bColHeader[ 8 ];
-	UINT32		cnt;
+	HWFILE hFileHandle;
 
 	//See if files exists, if not, return error
 	if ( !FileExists( ColFile ) )
@@ -116,19 +114,25 @@ BOOLEAN CreateSGPPaletteFromCOLFile( SGPPaletteEntry *pPalette, SGPFILENAME ColF
 		return( FALSE );
 	}
 
-	// Skip header
-	FileRead( hFileHandle, bColHeader, sizeof( bColHeader ) , NULL);
-
-	// Read in a palette entry at a time
-	for ( cnt = 0; cnt < 256; cnt++ )
+	// A COL file starts with an eight-byte header and 256 RGB triples.
+	constexpr UINT32 headerBytes = 8;
+	constexpr UINT32 colorCount = 256;
+	BYTE data[ headerBytes + colorCount * 3 ];
+	const BOOLEAN complete = FileRead( hFileHandle, data, sizeof( data ), NULL );
+	FileClose( hFileHandle );
+	if ( !complete )
 	{
-	FileRead( hFileHandle, &pPalette[ cnt ].peRed, sizeof( UINT8 ) , NULL);
-	FileRead( hFileHandle, &pPalette[ cnt ].peGreen, sizeof( UINT8 ) , NULL);
-	FileRead( hFileHandle, &pPalette[ cnt ].peBlue, sizeof( UINT8 ) , NULL);
+		DebugMsg( TOPIC_JA2, DBG_LEVEL_3, "Cannot read COL palette" );
+		return( FALSE );
 	}
 
-	// Close file
-	FileClose( hFileHandle );
+	const BYTE *rgb = data + headerBytes;
+	for ( UINT32 i = 0; i < colorCount; ++i )
+	{
+		pPalette[ i ].peRed   = *rgb++;
+		pPalette[ i ].peGreen = *rgb++;
+		pPalette[ i ].peBlue  = *rgb++;
+	}
 
 	return( TRUE );
 }
