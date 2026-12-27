@@ -368,6 +368,7 @@ BOOLEAN RestoreBackgroundRects(void)
 BOOLEAN EmptyBackgroundRects(void)
 {
 	UINT32 uiCount;
+	UINT32 newEnd = 0;
 
 	for(uiCount=0; uiCount < guiNumBackSaves; uiCount++)
 	{
@@ -396,8 +397,6 @@ BOOLEAN EmptyBackgroundRects(void)
 				gBackSaves[uiCount].fFreeMemory=FALSE;
 				gBackSaves[uiCount].fFilled=FALSE;
 				gBackSaves[uiCount].pSaveArea=NULL;
-
-				RecountBackgrounds();
 			}
 		}
 
@@ -427,11 +426,15 @@ BOOLEAN EmptyBackgroundRects(void)
 			gBackSaves[uiCount].fFilled=FALSE;
 			gBackSaves[uiCount].pSaveArea=NULL;
 			gBackSaves[uiCount].fPendingDelete = FALSE;
-
-			RecountBackgrounds();
 		}
+
+		// Keep IDs stable and retain any unfilled buffer awaiting deferred cleanup.
+		const BACKGROUND_SAVE& rect = gBackSaves[uiCount];
+		if (rect.fAllocated || (rect.fFreeMemory && (rect.pSaveArea || rect.fZBuffer)))
+			newEnd = uiCount + 1;
 	}
 
+	guiNumBackSaves = newEnd;
 	return(TRUE);
 }
 
