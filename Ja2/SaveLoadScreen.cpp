@@ -2886,24 +2886,14 @@ void MoveSelectionUpOrDown( BOOLEAN fUp )
 		}
 		else
 		{
-			//if there is no selected slot, move the selected slot to the first slot
-			if( gbSelectedSaveLocation == -1 )
+			for( i=gbSelectedSaveLocation+1; i<NUM_SLOT; i++)
 			{
-				ClearSelectedSaveSlot();
-
-				SetSelection( 0 );
-			}
-			else
-			{
-				for( i=gbSelectedSaveLocation+1; i<NUM_SLOT; i++)
+				if( gbSaveGameArray[VAL_SLOT_START + i] )
 				{
-					if( gbSaveGameArray[VAL_SLOT_START + i] )
-					{
-						ClearSelectedSaveSlot();
+					ClearSelectedSaveSlot();
 
-						SetSelection( (UINT8)i );
-						break;
-					}
+					SetSelection( (UINT8)i );
+					break;
 				}
 			}
 		}
