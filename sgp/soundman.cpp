@@ -6,6 +6,7 @@
 * Derek Beland, May 28, 1997
 *
 *********************************************************************************/
+	#include <memory>
 	#include <stdio.h>
 	#include <string.h>
 	#include "soundman.h"
@@ -1239,9 +1240,12 @@ UINT32 SoundGetCached(STR pFilename)
 {
 UINT32 uiCount;
 
+	if(pFilename[0] == '\0')
+		return NO_SAMPLE;
+
 	for(uiCount=0; uiCount < SOUND_MAX_CACHED; uiCount++)
 	{
-		if(_stricmp(pSampleList[uiCount].pName, pFilename)==0)
+		if((pSampleList[uiCount].uiFlags & SAMPLE_ALLOCATED) && _stricmp(pSampleList[uiCount].pName, pFilename)==0)
 			return(uiCount);
 	}
 
@@ -1265,11 +1269,15 @@ HWFILE	hFile;
 UINT32	uiSize, uiSample;
 BOOLEAN fRemoved;
 
+	if(pFilename[0] == '\0')
+		return NO_SAMPLE;
+
 	if((hFile=FileOpen(pFilename, FILE_ACCESS_READ, FALSE))!=0)
 	{
 		uiSize=FileGetSize(hFile);
 		if(uiSize == 0)
 		{
+			FileClose(hFile);
 			return NO_SAMPLE;
 		}
 
@@ -1302,20 +1310,24 @@ BOOLEAN fRemoved;
 			return(NO_SAMPLE);
 		}
 
-		memset(&pSampleList[uiSample], 0, sizeof(SAMPLETAG));
-
-		if((pSampleList[uiSample].pData=MemAlloc(uiSize))==NULL)
+		// FileRead can fail or throw. Keep ownership local until the whole sample is available.
+		auto freeData = [](PTR data) { MemFree(data); };
+		std::unique_ptr<void, decltype(freeData)> data(MemAlloc(uiSize), freeData);
+		if(!data)
 		{
 			SoundLog((CHAR8 *)String("	ERROR in SoundLoadDisk(): Trying to play '%s', memory allocation failed", pFilename ) );
 			FileClose(hFile);
 			return(NO_SAMPLE);
 		}
 
-		guiSoundMemoryUsed+=uiSize;
-
-		FileRead(hFile, pSampleList[uiSample].pData, uiSize, NULL);
+		const BOOLEAN readComplete = FileRead(hFile, data.get(), uiSize, NULL);
 		FileClose(hFile);
+		if(!readComplete)
+			return NO_SAMPLE;
 
+		memset(&pSampleList[uiSample], 0, sizeof(SAMPLETAG));
+		pSampleList[uiSample].pData=data.release();
+		guiSoundMemoryUsed+=uiSize;
 		strcpy(pSampleList[uiSample].pName, pFilename);
 		_strupr(pSampleList[uiSample].pName);
 		pSampleList[uiSample].uiSize=uiSize;
