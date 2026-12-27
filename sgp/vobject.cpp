@@ -689,7 +689,10 @@ HVOBJECT CreateVideoObject( VOBJECT_DESC *VObjectDesc )
 			{
 					MemFree( hVObject );
 					DbgMessage( TOPIC_VIDEOOBJECT, DBG_LEVEL_2, "Invalid Image format given." );
-					DestroyImage( hImage );
+					if ( VObjectDesc->fCreateFlags & VOBJECT_CREATE_FROMFILE )
+					{
+						DestroyImage( hImage );
+					}
 					return( NULL );
 			}
 

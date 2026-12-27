@@ -135,6 +135,7 @@ BOOLEAN LoadCursorData(UINT32 uiCursorIndex)
 
 				if ( !AddVideoObject( &VideoObjectDescription, &( gpCursorFileDatabase[ pCurImage->uiFileIndex ].uiIndex) ) )
 				{
+					DestroyImage( hImage );
 					return( FALSE );
 				}
 
