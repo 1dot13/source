@@ -63,8 +63,7 @@ void DeleteAnimationCache( SoldierID usSoldierID, AnimationSurfaceCacheType *pAn
 BOOLEAN GetCachedAnimationSurface( SoldierID usSoldierID, AnimationSurfaceCacheType *pAnimCache, UINT16 usSurfaceIndex, UINT16 usCurrentAnimation )
 {
 	UINT8			cnt;
-	UINT8			ubLowestIndex = 0;
-	INT16		sMostHits = (INT16)32000;
+	UINT8			ubLowestIndex = pAnimCache->ubCacheSize;
 	UINT16		usCurrentAnimSurface;
 
 	// Check to see if surface exists already
@@ -84,9 +83,8 @@ BOOLEAN GetCachedAnimationSurface( SoldierID usSoldierID, AnimationSurfaceCacheT
 	{
 		AnimDebugMsg( String( "Anim Cache: Determining Bump Candidate ( Soldier %d )", usSoldierID ) );
 
-		// Determine exisiting surface used by merc
+		// Gear or injury can change the selected surface while the old one is still displayed.
 		usCurrentAnimSurface = DetermineSoldierAnimationSurface( usSoldierID, usCurrentAnimation );
-		// If the surface we are going to bump is our existing animation, reject it as a candidate
 
 		// If we get here, we need to remove an animation, pick the best one
 		// Loop through and pick one with lowest cache hits
@@ -94,21 +92,20 @@ BOOLEAN GetCachedAnimationSurface( SoldierID usSoldierID, AnimationSurfaceCacheT
 		{
 			AnimDebugMsg( String( "Anim Cache: Slot %d Hits %d ( Soldier %d )", cnt, pAnimCache->sCacheHits[ cnt ], usSoldierID ) );
 
-			if ( pAnimCache->usCachedSurfaces[ cnt ] == usCurrentAnimSurface )
+			if ( pAnimCache->usCachedSurfaces[ cnt ] == usCurrentAnimSurface ||
+				 pAnimCache->usCachedSurfaces[ cnt ] == usSoldierID->usAnimSurface )
 			{
 				AnimDebugMsg( String( "Anim Cache: REJECTING Slot %d EXISTING ANIM SURFACE ( Soldier %d )", cnt, usSoldierID ) );
 			}
-			else
+			else if ( ubLowestIndex == pAnimCache->ubCacheSize ||
+					  pAnimCache->sCacheHits[ cnt ] < pAnimCache->sCacheHits[ ubLowestIndex ] )
 			{
-				if ( pAnimCache->sCacheHits[ cnt ] < sMostHits )
-				{
-						sMostHits = pAnimCache->sCacheHits[ cnt ];
-						ubLowestIndex = cnt;
-				}
+				ubLowestIndex = cnt;
 			}
 		}
 
 		// Bump off lowest index
+		CHECKF( ubLowestIndex < pAnimCache->ubCacheSize );
 		AnimDebugMsg( String( "Anim Cache: Bumping %d ( Soldier %d )", ubLowestIndex, usSoldierID ) );
 		UnLoadAnimationSurface( usSoldierID, pAnimCache->usCachedSurfaces[ ubLowestIndex ] );
 
