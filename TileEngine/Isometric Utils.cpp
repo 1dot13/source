@@ -1016,43 +1016,11 @@ INT16 CardinalSpacesAway(INT32 sOrigin, INT32 sDest)
 
 INT8 FindNumTurnsBetweenDirs( INT8 sDir1, INT8 sDir2 )
 {
-	INT16 sDirection;
-	INT16 sNumTurns = 0;
+	if ( sDir1 < NORTH || sDir1 >= NUM_WORLD_DIRECTIONS || sDir2 < NORTH || sDir2 >= NUM_WORLD_DIRECTIONS )
+		return 0;
 
-	sDirection = sDir1;
-
-	do
-	{
-		sDirection = sDirection + QuickestDirection( sDir1, sDir2 );
-
-		if ( sDirection > NORTHWEST )
-		{
-			sDirection = NORTH;
-		}
-		else
-		{
-			if ( sDirection < NORTH )
-			{
-				sDirection = NORTHWEST;
-			}
-		}
-
-		if ( sDirection == sDir2 )
-		{
-			break;
-		}
-
-		sNumTurns++;
-
-		// SAFEGUARD ! - if we (somehow) do not get to were we want!
-		if ( sNumTurns > 100 )
-		{
-			sNumTurns = 0;
-			break;
-		}
-	} while( TRUE );
-
-	return( (INT8)sNumTurns );
+	const int steps = abs( sDir1 - sDir2 );
+	return static_cast<INT8>( steps <= NUM_WORLD_DIRECTIONS / 2 ? steps : NUM_WORLD_DIRECTIONS - steps );
 }
 
 
