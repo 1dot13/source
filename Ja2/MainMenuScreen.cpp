@@ -1,5 +1,6 @@
 #include "sgp.h"
 #include "screenids.h"
+#include "Sys Globals.h"
 #include "Timer Control.h"
 #include "sysutil.h"
 #include "Cursors.h"
@@ -96,9 +97,34 @@ UINT32	MainMenuScreenInit( )
 	return( TRUE );
 }
 
+static bool gfMainMenuButtonsDirty = false;
+
+static bool MainMenuButtonsNeedRedraw()
+{
+	// A modal screen can consume dirty flags while the menu is covered.
+	static UINT32 lastMenuFrame = 0;
+	const bool consecutive = (guiGameCycleCounter == lastMenuFrame + 1);
+	lastMenuFrame = guiGameCycleCounter;
+	if (!consecutive || gfMainMenuButtonsDirty)
+		return true;
+
+	// Match the changes RenderButtons detects, including the end of one-frame suppression.
+	const UINT32 stateFlags = BUTTON_CLICKED_ON | BUTTON_ENABLED | BUTTON_FORCE_UNDIRTY;
+	for (INT32 id : iMenuButtons)
+	{
+		const GUI_BUTTON* button = GetButtonPtr(id);
+		if (!button)
+			continue;
+
+		if ((button->uiFlags & (BUTTON_DIRTY | BUTTON_SAVEBACKGROUND)) ||
+			((button->uiFlags ^ button->uiOldFlags) & stateFlags))
+			return true;
+	}
+	return false;
+}
+
 UINT32	MainMenuScreenHandle( )
 {
-	UINT32 cnt;
 	UINT32 uiTime;
 
 	if( guiSplashStartTime + 4000 > GetJA2Clock() )
@@ -149,12 +175,16 @@ UINT32	MainMenuScreenHandle( )
 		fInitialRender = FALSE;
 	}
 
-	RestoreButtonBackGrounds();
-
-	// Render buttons
-	for ( cnt = 0; cnt < NUM_MENU_ITEMS; cnt++ )
+	if (MainMenuButtonsNeedRedraw())
 	{
-		MarkAButtonDirty( iMenuButtons[ cnt ] );
+		// Redraw the whole set together for transparent or overlapping button images.
+		RestoreButtonBackGrounds();
+		for (INT32 id : iMenuButtons)
+		{
+			if (GetButtonPtr(id))
+				MarkAButtonDirty(id);
+		}
+		gfMainMenuButtonsDirty = false;
 	}
 
 	RenderButtons( );
@@ -846,6 +876,7 @@ void RenderMainMenu()
 	DrawTextToScreen( gzCopyrightText[ 0 ], 0, SCREEN_HEIGHT - 20, SCREEN_WIDTH, FONT10ARIAL, FONT_MCOLOR_WHITE, FONT_MCOLOR_BLACK, FALSE, CENTER_JUSTIFIED );
 #endif
 
+	gfMainMenuButtonsDirty = true;
 	InvalidateRegion( 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT );
 }
 
