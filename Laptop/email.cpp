@@ -19,7 +19,9 @@
 #include "PostalService.h"
 #include "faces.h"
 #include "GameSettings.h"
+#include <algorithm>
 #include <string>
+#include <vector>
 #include "soldier profile type.h"
 #include "message.h"
 
@@ -292,7 +294,6 @@ INT32 giNumberOfMessageToEmail = 0;
 INT32 iTotalHeight = 0;
 
 // function list
-void SwapMessages(INT32 iIdA, INT32 iIdB);
 void PlaceMessagesinPages();
 BOOLEAN	fFirstTime=TRUE;
 void EmailBtnCallBack(MOUSE_REGION * pRegion, INT32 iReason );
@@ -1272,217 +1273,71 @@ void AddMessageToPages(INT32 iMessageId)
 	return;
 }
 
+static const CHAR16* GetEmailSenderName(const Email& mail)
+{
+	// These three types store a merc profile ID instead of a sender name index.
+	switch (mail.EmailVersion)
+	{
+		case TYPE_EMAIL_AIM_AVAILABLE:
+		case TYPE_EMAIL_MERC_LEVEL_UP:
+		case TYPE_EMAIL_EMAIL_EDT_NAME_MERC:
+			return gMercProfiles[mail.ubSender].zNickname;
+
+		case TYPE_EMAIL_EMAIL_EDT:
+		case TYPE_EMAIL_BOBBY_R:
+		case TYPE_EMAIL_BOBBY_R_EMAIL_JA2_EDT:
+		case TYPE_EMAIL_INSURANCE_COMPANY_EMAIL_JA2_EDT:
+		case TYPE_EMAIL_DEAD_MERC_AIM_SITE_EMAIL_JA2_EDT:
+		case TYPE_EMAIL_XML:
+			return pSenderNameList[mail.ubSender];
+
+		default:
+			return L"";
+	}
+}
+
 static void SortMessages(INT32 iCriteria)
 {
-    EmailPtr pA = pEmailList;
-    EmailPtr pB = pEmailList;
-    CHAR16 pSubjectA[256];
-    CHAR16 pSubjectB[256];
+	if (!pEmailList || !pEmailList->Next)
+		return;
 
-    // no messages to sort?
-    if ( (pA == NULL) || (pB == NULL) )
-    {
-        return;
-    }
+	// Sort pointers so each message keeps its ID, subject and optional order body.
+	std::vector<EmailPtr> messages;
+	for (EmailPtr mail = pEmailList; mail; mail = mail->Next)
+		messages.push_back(mail);
 
-    // nothing here either?
-    if ( !pA->Next )
-        return;
+	std::stable_sort(messages.begin(), messages.end(), [iCriteria](const Email* a, const Email* b)
+	{
+		switch (iCriteria)
+		{
+			case RECEIVED:
+				return fSortDateUpwards ? a->iDate < b->iDate : a->iDate > b->iDate;
+			case SENDER:
+			{
+				const int order = wcscmp(GetEmailSenderName(*a), GetEmailSenderName(*b));
+				return fSortSenderUpwards ? order > 0 : order < 0;
+			}
+			case SUBJECT:
+			{
+				const int order = wcscmp(a->pSubject, b->pSubject);
+				return fSortSubjectUpwards ? order > 0 : order < 0;
+			}
+			case READ:
+				return !a->fRead && b->fRead;
+			default:
+				return false;
+		}
+	});
 
-    pB = pA->Next;
-    switch ( iCriteria )
-    {
-        case RECEIVED:
-            while ( pA )
-            {
-                // set B to next in A
-                pB = pA->Next;
-                while ( pB )
-                {
-
-                    if ( fSortDateUpwards )
-                    {
-                        // if date is lesser, swap
-                        if ( pA->iDate > pB->iDate )
-                            SwapMessages(pA->iId, pB->iId);
-                    }
-                    else
-                    {
-                        // if date is lesser, swap
-                        if ( pA->iDate < pB->iDate )
-                            SwapMessages(pA->iId, pB->iId);
-                    }
-
-
-                    // next in B's list
-                    pB = pB->Next;
-                }
-
-                // next in A's List
-                pA = pA->Next;
-            }
-            break;
-        case SENDER:
-            while ( pA )
-            {
-                pB = pA->Next;
-                while ( pB )
-                {
-                    // lesser string?...need sorting
-                    if ( fSortSenderUpwards )
-                    {
-                        if ( (wcscmp(pSenderNameList[pA->ubSender], pSenderNameList[pB->ubSender])) < 0 )
-                            SwapMessages(pA->iId, pB->iId);
-                    }
-                    else
-                    {
-                        if ( (wcscmp(pSenderNameList[pA->ubSender], pSenderNameList[pB->ubSender])) > 0 )
-                            SwapMessages(pA->iId, pB->iId);
-                    }
-                    // next in B's list
-                    pB = pB->Next;
-                }
-                // next in A's List
-                pA = pA->Next;
-            }
-            break;
-        case SUBJECT:
-            while ( pA )
-            {
-                pB = pA->Next;
-                while ( pB )
-                {
-                    // clear out control codes
-                    CleanOutControlCodesFromString(pA->pSubject, pSubjectA);
-                    CleanOutControlCodesFromString(pB->pSubject, pSubjectB);
-
-                    // lesser string?...need sorting
-                    if ( fSortSubjectUpwards )
-                    {
-                        if ( (wcscmp(pA->pSubject, pB->pSubject)) < 0 )
-                            SwapMessages(pA->iId, pB->iId);
-                    }
-                    else
-                    {
-                        if ( (wcscmp(pA->pSubject, pB->pSubject)) > 0 )
-                            SwapMessages(pA->iId, pB->iId);
-                    }
-                    // next in B's list
-                    pB = pB->Next;
-                }
-                // next in A's List
-                pA = pA->Next;
-            }
-            break;
-
-        case READ:
-            while ( pA )
-            {
-                pB = pA->Next;
-                while ( pB )
-                {
-                    // one read and another not?...need sorting
-                    if ( (pA->fRead) && (!(pB->fRead)) )
-                        SwapMessages(pA->iId, pB->iId);
-
-                    // next in B's list
-                    pB = pB->Next;
-                }
-                // next in A's List
-                pA = pA->Next;
-            }
-            break;
-    }
-
-    // place new list into pages of email
-    //PlaceMessagesinPages();
-
-    // redraw the screen
-    fReDrawScreenFlag = TRUE;
-}
-
-// copies the plain value fields of pSrc into pDst.
-// pSubject and pOrderBody are intentionally excluded: pSubject has to be
-// copied into the destination's own buffer and pOrderBody is a heap pointer
-// that must be exchanged between nodes, never referenced by two of them.
-static void CopyEmailDataFields( EmailPtr pDst, const EmailPtr pSrc )
-{
-    pDst->iId = pSrc->iId;
-    pDst->fRead = pSrc->fRead;
-    pDst->fNew = pSrc->fNew;
-    pDst->usOffset = pSrc->usOffset;
-    pDst->EmailVersion = pSrc->EmailVersion;
-    pDst->EmailType = pSrc->EmailType;
-    pDst->usLength = pSrc->usLength;
-    pDst->iDate = pSrc->iDate;
-    pDst->ubSender = pSrc->ubSender;
-    pDst->iFirstData = pSrc->iFirstData;
-    pDst->uiSecondData = pSrc->uiSecondData;
-    pDst->iThirdData = pSrc->iThirdData;
-    pDst->iFourthData = pSrc->iFourthData;
-    pDst->uiFifthData = pSrc->uiFifthData;
-    pDst->uiSixData = pSrc->uiSixData;
-    pDst->iCurrentIMPPosition = pSrc->iCurrentIMPPosition;
-    pDst->iCurrentShipmentDestinationID = pSrc->iCurrentShipmentDestinationID;
-}
-
-void SwapMessages(INT32 iIdA, INT32 iIdB)
-{
-    // swaps locations of messages in the linked list
-    EmailPtr pA = pEmailList;
-    EmailPtr pB = pEmailList;
-    EmailPtr pTemp = (EmailPtr)MemAlloc(sizeof(Email));
-    pTemp->pSubject = (STR16)MemAlloc(128 * sizeof(CHAR16));
-
-    memset(pTemp->pSubject, 0, sizeof(CHAR16) * 128);
-    // pTemp is a scratch copy that gets freed below, it must not own the order body
-    pTemp->pOrderBody = NULL;
-    pTemp->uiOrderBodyLen = 0;
-
-    if ( !pA->Next )
-        return;
-    //find pA
-    while ( pA->iId != iIdA )
-        pA = pA->Next;
-    // find pB
-    while ( pB->iId != iIdB )
-        pB = pB->Next;
-
-    // exchange the order body heap pointers
-    STR16 pOrderBody = pA->pOrderBody;
-    UINT32 uiOrderBodyLen = pA->uiOrderBodyLen;
-    pA->pOrderBody = pB->pOrderBody;
-    pA->uiOrderBodyLen = pB->uiOrderBodyLen;
-    pB->pOrderBody = pOrderBody;
-    pB->uiOrderBodyLen = uiOrderBodyLen;
-
-    // swap
-
-    // pTemp becomes pA
-    CopyEmailDataFields( pTemp, pA );
-    if ( pA->EmailVersion == TYPE_EMAIL_AIM_AVAILABLE )
-        wcscpy(pTemp->pSubject, EmailMercAvailableText[pA->ubSender].szSubject);
-    else if ( pA->EmailVersion == TYPE_EMAIL_MERC_LEVEL_UP )
-        wcscpy(pTemp->pSubject, EmailMercLevelUpText[pA->ubSender].szSubject);
-    else
-        wcscpy(pTemp->pSubject, pA->pSubject);
-
-    // pA becomes pB
-    CopyEmailDataFields( pA, pB );
-    wcscpy(pA->pSubject, pB->pSubject);
-
-    // pB becomes pTemp
-    CopyEmailDataFields( pB, pTemp );
-    if ( pB->EmailVersion == TYPE_EMAIL_AIM_AVAILABLE )
-        wcscpy(pB->pSubject, EmailMercAvailableText[pTemp->ubSender].szSubject);
-    else if ( pB->EmailVersion == TYPE_EMAIL_MERC_LEVEL_UP )
-        wcscpy(pB->pSubject, EmailMercLevelUpText[pTemp->ubSender].szSubject);
-    else
-        wcscpy(pB->pSubject, pTemp->pSubject);
-
-    // free up memory
-    MemFree(pTemp->pSubject);
-    MemFree(pTemp);
+	pEmailList = messages.front();
+	pEmailList->Prev = nullptr;
+	for (size_t i = 1; i < messages.size(); ++i)
+	{
+		messages[i - 1]->Next = messages[i];
+		messages[i]->Prev = messages[i - 1];
+	}
+	messages.back()->Next = nullptr;
+	fReDrawScreenFlag = TRUE;
 }
 
 static void ClearPages()
@@ -1594,44 +1449,16 @@ static void DrawSubject(INT32 iCounter, STR16 pSubject, BOOLEAN fRead)
 	SetFontDestBuffer(FRAME_BUFFER, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, FALSE	);
 }
 
-static void DrawSender(INT32 iCounter, UINT8 ubSender, BOOLEAN fRead, UINT8 EmailType)
+static void DrawSender(INT32 iCounter, const Email& mail)
 {
-	// draw name of sender in mail viewer
 	SetFontShadow(NO_SHADOW);
+	SetFontForeground(FONT_BLACK);
+	SetFontBackground(FONT_BLACK);
+	SetFont(mail.fRead ? MESSAGE_FONT : FONT10ARIALBOLD);
 
-	SetFontShadow(NO_SHADOW);
-	SetFontForeground( FONT_BLACK );
-	SetFontBackground( FONT_BLACK );
+	mprintf(SENDER_X, 4 + MIDDLE_Y + iCounter * MIDDLE_WIDTH, L"%ls", GetEmailSenderName(mail));
 
-	if( fRead )
-	{
-		SetFont( MESSAGE_FONT );
-	}
-	else
-	{
-		SetFont( FONT10ARIALBOLD );
-	}
-
-	if ( EmailType == TYPE_EMAIL_AIM_AVAILABLE || EmailType == TYPE_EMAIL_MERC_LEVEL_UP )
-	{
-		if (gMercProfiles[ ubSender ].zNickname !='\0')
-		mprintf(SENDER_X,(( UINT16 )( 4 + MIDDLE_Y + iCounter * MIDDLE_WIDTH ) ) ,gMercProfiles[ ubSender ].zNickname);
-		else
-		mprintf(SENDER_X,(( UINT16 )( 4 + MIDDLE_Y + iCounter * MIDDLE_WIDTH ) ) ,L"None");
-	}
-	else if ( EmailType == TYPE_EMAIL_EMAIL_EDT || EmailType == TYPE_EMAIL_BOBBY_R || EmailType == TYPE_EMAIL_BOBBY_R_EMAIL_JA2_EDT ||  EmailType == TYPE_EMAIL_INSURANCE_COMPANY_EMAIL_JA2_EDT || EmailType == TYPE_EMAIL_DEAD_MERC_AIM_SITE_EMAIL_JA2_EDT || EmailType == TYPE_EMAIL_XML )
-	{
-		mprintf(SENDER_X,(( UINT16 )( 4 + MIDDLE_Y + iCounter * MIDDLE_WIDTH ) ) ,pSenderNameList[ubSender]);
-	}
-	else if ( EmailType == TYPE_EMAIL_EMAIL_EDT_NAME_MERC )
-	{
-		if (gMercProfiles[ ubSender ].zNickname !='\0')
-		mprintf(SENDER_X,(( UINT16 )( 4 + MIDDLE_Y + iCounter * MIDDLE_WIDTH ) ) ,gMercProfiles[ ubSender ].zNickname);
-		else
-		mprintf(SENDER_X,(( UINT16 )( 4 + MIDDLE_Y + iCounter * MIDDLE_WIDTH ) ) ,L"None");
-	}
-
-	SetFont( MESSAGE_FONT );
+	SetFont(MESSAGE_FONT);
 	SetFontShadow(DEFAULT_SHADOW);
 }
 
@@ -1710,12 +1537,7 @@ void DisplayEmailList()
 		DrawLetterIcon(iCounter,pEmail->fRead );
 		DrawSubject(iCounter, pEmail->pSubject, pEmail->fRead );
 		
-		if ( pEmail->EmailVersion == TYPE_EMAIL_AIM_AVAILABLE || pEmail->EmailVersion == TYPE_EMAIL_MERC_LEVEL_UP )
-			DrawSender(iCounter, pEmail->ubSender, pEmail->fRead, pEmail->EmailVersion);
-		else if ( pEmail->EmailVersion == TYPE_EMAIL_EMAIL_EDT || pEmail->EmailVersion == TYPE_EMAIL_EMAIL_EDT_NAME_MERC || pEmail->EmailVersion == TYPE_EMAIL_BOBBY_R || pEmail->EmailVersion == TYPE_EMAIL_BOBBY_R_EMAIL_JA2_EDT || pEmail->EmailVersion == TYPE_EMAIL_INSURANCE_COMPANY_EMAIL_JA2_EDT || pEmail->EmailVersion == TYPE_EMAIL_DEAD_MERC_AIM_SITE_EMAIL_JA2_EDT )
-			DrawSender(iCounter, pEmail->ubSender, pEmail->fRead, pEmail->EmailVersion);
-		else if ( pEmail->EmailVersion == TYPE_EMAIL_XML )
-			DrawSender(iCounter, pEmail->ubSender, pEmail->fRead, pEmail->EmailVersion);
+		DrawSender(iCounter, *pEmail);
 
 		DrawDate(iCounter, pEmail->iDate, pEmail->fRead );
 
@@ -3101,25 +2923,8 @@ void DisplayEmailMessageSubjectDateFromLines( EmailPtr pMail , INT32 iViewerY)
 	mprintf( usX, MESSAGE_FROM_Y + (UINT16)iViewerY, pEmailHeaders[0]);
 
 	// the actual from info
-	if ( pMail->EmailVersion == TYPE_EMAIL_AIM_AVAILABLE || pMail->EmailVersion == TYPE_EMAIL_MERC_LEVEL_UP )
-	{
-		if (gMercProfiles[ pMail->ubSender ].zNickname !='\0')
-		mprintf( MESSAGE_HEADER_X+MESSAGE_HEADER_WIDTH-13, MESSAGE_FROM_Y + iViewerY, gMercProfiles[ pMail->ubSender ].zNickname);
-		else
-		mprintf( MESSAGE_HEADER_X+MESSAGE_HEADER_WIDTH-13, MESSAGE_FROM_Y + iViewerY, L"None");
-	}		
-	else if ( pMail->EmailVersion == TYPE_EMAIL_EMAIL_EDT || pMail->EmailVersion == TYPE_EMAIL_BOBBY_R || pMail->EmailVersion == TYPE_EMAIL_BOBBY_R_EMAIL_JA2_EDT || pMail->EmailVersion == TYPE_EMAIL_INSURANCE_COMPANY_EMAIL_JA2_EDT || pMail->EmailVersion == TYPE_EMAIL_DEAD_MERC_AIM_SITE_EMAIL_JA2_EDT || pMail->EmailVersion == TYPE_EMAIL_XML)
-	{
-		mprintf( MESSAGE_HEADER_X+MESSAGE_HEADER_WIDTH-13, MESSAGE_FROM_Y + iViewerY, pSenderNameList[pMail->ubSender]);
-	}
-	else if ( pMail->EmailVersion == TYPE_EMAIL_EMAIL_EDT_NAME_MERC )
-	{
-		if (gMercProfiles[ pMail->ubSender ].zNickname !='\0')
-		mprintf( MESSAGE_HEADER_X+MESSAGE_HEADER_WIDTH-13, MESSAGE_FROM_Y + iViewerY, gMercProfiles[ pMail->ubSender ].zNickname);
-		else
-		mprintf( MESSAGE_HEADER_X+MESSAGE_HEADER_WIDTH-13, MESSAGE_FROM_Y + iViewerY, L"None");
-	}
-	
+	mprintf(MESSAGE_HEADER_X + MESSAGE_HEADER_WIDTH - 13, MESSAGE_FROM_Y + iViewerY, L"%ls", GetEmailSenderName(*pMail));
+
 	// print date
 	FindFontRightCoordinates( MESSAGE_HEADER_X+168, ( INT16 ) ( MESSAGE_DATE_Y + (UINT16)iViewerY ),	MESSAGE_HEADER_WIDTH, ( INT16 ) ( MESSAGE_DATE_Y + GetFontHeight ( MESSAGE_FONT ) ) ,pEmailHeaders[2] ,MESSAGE_FONT, &usX, &usY);
 	mprintf( usX, MESSAGE_DATE_Y+ (UINT16)iViewerY , pEmailHeaders[2]);
