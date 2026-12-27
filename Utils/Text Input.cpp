@@ -1137,6 +1137,23 @@ void RemoveChar( UINT8 ubArrayIndex )
 		gpActive->ubStrLen--;
 }
 
+static UINT8 TextCursorAtX( INT32 clickX )
+{
+	INT32 width = 0;
+	INT32 previous = 0;
+	for (UINT8 i = gubParkingPos; i < gpActive->ubStrLen; ++i)
+	{
+		width += StringNPixLength(&gpActive->szString[i], 1, pColors->usFont);
+		// Preserve the original half-width first interval and midpoint rounding.
+		const INT32 next = i == gubParkingPos ? width / 2 : width;
+		if (previous + (next - previous) / 2 >= clickX)
+			return i;
+
+		previous = next;
+	}
+	return gpActive->ubStrLen;
+}
+
 //Internally used to continue highlighting text
 void MouseMovedInTextRegionCallback(MOUSE_REGION *reg, INT32 reason)
 {
@@ -1147,7 +1164,6 @@ void MouseMovedInTextRegionCallback(MOUSE_REGION *reg, INT32 reason)
 				reason & MSYS_CALLBACK_REASON_LOST_MOUSE ||
 				reason & MSYS_CALLBACK_REASON_GAIN_MOUSE )
 		{
-			INT32 iClickX, iCurrCharPos, iNextCharPos;
 			UINT8 ubNewID;
 			ubNewID = (UINT8)MSYS_GetRegionUserData( reg, 0 );
 			if( ubNewID != gpActive->ubID )
@@ -1181,19 +1197,7 @@ void MouseMovedInTextRegionCallback(MOUSE_REGION *reg, INT32 reason)
 			}
 
 			//Calculate the cursor position.
-			iClickX = gusMouseXPos - reg->RegionTopLeftX;
-			iCurrCharPos = 0;
-			gubCursorPos = gubParkingPos;
-			iNextCharPos = SubstringPixLength(gpActive->szString,gubParkingPos, gubCursorPos, pColors->usFont) / 2;
-			while( iCurrCharPos + (iNextCharPos-iCurrCharPos)/2 < iClickX && gubCursorPos < gpActive->ubStrLen )
-			{
-				gubCursorPos++;
-				if (gubCursorPos >= gpActive->ubStrLen)
-					break;
-
-				iCurrCharPos = iNextCharPos;
-				iNextCharPos = SubstringPixLength(gpActive->szString,gubParkingPos, gubCursorPos, pColors->usFont);
-			}
+			gubCursorPos = TextCursorAtX(gusMouseXPos - reg->RegionTopLeftX);
 			gubEndHilite = gubCursorPos;
 			if( gubEndHilite != gubStartHilite )
 				gfHiliteMode = TRUE;
@@ -1207,7 +1211,6 @@ void MouseClickedInTextRegionCallback(MOUSE_REGION *reg, INT32 reason)
 	TEXTINPUTNODE *curr;
 	if( reason & MSYS_CALLBACK_REASON_LBUTTON_DWN )
 	{
-		INT32 iClickX, iCurrCharPos, iNextCharPos;
 		UINT8 ubNewID;
 		ubNewID = (UINT8)MSYS_GetRegionUserData( reg, 0 );
 		if( ubNewID != gpActive->ubID )
@@ -1228,18 +1231,7 @@ void MouseClickedInTextRegionCallback(MOUSE_REGION *reg, INT32 reason)
 		//Signifies that we are typing text now.
 		gfEditingText = TRUE;
 		//Calculate the cursor position.
-		iClickX = gusMouseXPos - reg->RegionTopLeftX;
-		iCurrCharPos = 0;
-		gubCursorPos = gubParkingPos;
-		iNextCharPos = SubstringPixLength(gpActive->szString,gubParkingPos, gubCursorPos, pColors->usFont) / 2;//StringPixLengthArg( pColors->usFont, 1, gpActive->szString ) / 2;
-		while( iCurrCharPos + (iNextCharPos-iCurrCharPos)/2 < iClickX && gubCursorPos < gpActive->ubStrLen )
-		{
-			gubCursorPos++;
-			if (gubCursorPos >= gpActive->ubStrLen)
-				break;
-			iCurrCharPos = iNextCharPos;
-			iNextCharPos = SubstringPixLength(gpActive->szString,gubParkingPos, gubCursorPos, pColors->usFont);
-		}
+		gubCursorPos = TextCursorAtX(gusMouseXPos - reg->RegionTopLeftX);
 		gubStartHilite = gubCursorPos;	//This value is the anchor
 		gubEndHilite = gubCursorPos;		//The end will move with the cursor as long as it's down.
 		gfHiliteMode = FALSE;
@@ -1361,10 +1353,18 @@ void RenderActiveTextField()
 			usStart = gubEndHilite - gubParkingPos;
 			usEnd = gubStartHilite - gubParkingPos;
 		}
-		//Traverse the string one character at a time, and draw the highlited part differently.
+		const bool useWindowsFont = iUseWinFonts && WinFontMap[pColors->usFont] != -1;
+		uiCursorXPos = 3;
 		for( i = 0; i < scrollStrLen; i++ )
 		{
-			uiCursorXPos = StringPixLengthArg( pColors->usFont, i, scrollStr ) + 3;
+			if (useWindowsFont)
+			{
+				// Windows fonts can kern adjacent letters. Keep measuring complete prefixes.
+				const CHAR16 ch = scrollStr[i];
+				scrollStr[i] = L'\0';
+				uiCursorXPos = StringPixLength(scrollStr, pColors->usFont) + 3;
+				scrollStr[i] = ch;
+			}
 			if( i >= usStart && i < usEnd )
 			{ //in highlighted part of text
 				SetFontForeground( pColors->ubHiForeColor );
@@ -1385,6 +1385,8 @@ void RenderActiveTextField()
 			{
 				mprintf( uiCursorXPos + gpActive->region.RegionTopLeftX, gpActive->region.RegionTopLeftY + usOffset, L"%%" );
 			}
+			if (!useWindowsFont)
+				uiCursorXPos += StringNPixLength(&scrollStr[i], 1, pColors->usFont);
 		}
 	}
 	else
