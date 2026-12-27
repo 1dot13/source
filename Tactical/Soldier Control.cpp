@@ -14501,91 +14501,25 @@ void SelectMoveAnimationFromStance( SOLDIERTYPE *pSoldier )
 	}
 }
 
-void GetActualSoldierAnimDims( SOLDIERTYPE *pSoldier, INT16 *psHeight, INT16 *psWidth )
-{
-	UINT16		usAnimSurface;
-	ETRLEObject *pTrav;
-
-	usAnimSurface = GetSoldierAnimationSurface( pSoldier, pSoldier->usAnimState );
-
-	if ( usAnimSurface == INVALID_ANIMATION_SURFACE )
-	{
-		*psHeight = (INT16)5;
-		*psWidth = (INT16)5;
-
-		return;
-	}
-
-	if ( gAnimSurfaceDatabase[usAnimSurface].hVideoObject == NULL )
-	{
-		*psHeight = (INT16)5;
-		*psWidth = (INT16)5;
-		return;
-	}
-
-	// OK, noodle here on what we should do... If we take each frame, it will be different slightly
-	// depending on the frame and the value returned here will vary thusly. However, for the
-	// uses of this function, we should be able to use just the first frame...
-
-	if ( pSoldier->usAniFrame >= gAnimSurfaceDatabase[usAnimSurface].hVideoObject->usNumberOfObjects )
-	{
-		//int i = 0;
-		return;
-	}
-
-	pTrav = &(gAnimSurfaceDatabase[usAnimSurface].hVideoObject->pETRLEObject[pSoldier->usAniFrame]);
-
-	*psHeight = (INT16)pTrav->usHeight;
-	*psWidth = (INT16)pTrav->usWidth;
-}
-
-void GetActualSoldierAnimOffsets( SOLDIERTYPE *pSoldier, INT16 *sOffsetX, INT16 *sOffsetY )
-{
-	UINT16											 usAnimSurface;
-	ETRLEObject *pTrav;
-
-	usAnimSurface = GetSoldierAnimationSurface( pSoldier, pSoldier->usAnimState );
-
-	if ( usAnimSurface == INVALID_ANIMATION_SURFACE )
-	{
-		*sOffsetX = (INT16)0;
-		*sOffsetY = (INT16)0;
-
-		return;
-	}
-
-	if ( gAnimSurfaceDatabase[usAnimSurface].hVideoObject == NULL )
-	{
-		*sOffsetX = (INT16)0;
-		*sOffsetY = (INT16)0;
-		return;
-	}
-
-	pTrav = &(gAnimSurfaceDatabase[usAnimSurface].hVideoObject->pETRLEObject[pSoldier->usAniFrame]);
-
-	*sOffsetX = (INT16)pTrav->sOffsetX;
-	*sOffsetY = (INT16)pTrav->sOffsetY;
-}
-
-
 void SetSoldierLocatorOffsets( SOLDIERTYPE *pSoldier )
 {
-	INT16 sHeight, sWidth;
-	INT16 sOffsetX, sOffsetY;
+	const UINT16 usAnimSurface = GetSoldierAnimationSurface( pSoldier, pSoldier->usAnimState );
+	const SGPVObject* pObject = usAnimSurface == INVALID_ANIMATION_SURFACE ? NULL : gAnimSurfaceDatabase[usAnimSurface].hVideoObject;
 
+	if ( !pObject || !pObject->pETRLEObject || pSoldier->usAniFrame >= pObject->usNumberOfObjects )
+	{
+		pSoldier->sBoundingBoxWidth = 5;
+		pSoldier->sBoundingBoxHeight = 5;
+		pSoldier->sBoundingBoxOffsetX = 0;
+		pSoldier->sBoundingBoxOffsetY = 0;
+		return;
+	}
 
-	// OK, from our animation, get height, width
-	GetActualSoldierAnimDims( pSoldier, &sHeight, &sWidth );
-	GetActualSoldierAnimOffsets( pSoldier, &sOffsetX, &sOffsetY );
-
-	// OK, here, use the difference between center of animation ( sWidth/2 ) and our offset!
-	//pSoldier->sLocatorOffX = ( abs( sOffsetX ) ) - ( sWidth / 2 );
-
-	pSoldier->sBoundingBoxWidth = sWidth;
-	pSoldier->sBoundingBoxHeight = sHeight;
-	pSoldier->sBoundingBoxOffsetX = sOffsetX;
-	pSoldier->sBoundingBoxOffsetY = sOffsetY;
-
+	const ETRLEObject& frame = pObject->pETRLEObject[pSoldier->usAniFrame];
+	pSoldier->sBoundingBoxWidth = (INT16)frame.usWidth;
+	pSoldier->sBoundingBoxHeight = (INT16)frame.usHeight;
+	pSoldier->sBoundingBoxOffsetX = frame.sOffsetX;
+	pSoldier->sBoundingBoxOffsetY = frame.sOffsetY;
 }
 
 BOOLEAN SOLDIERTYPE::SoldierCarriesTwoHandedWeapon( void )
