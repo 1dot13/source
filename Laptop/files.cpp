@@ -94,7 +94,6 @@ BOOLEAN fWaitAFrame = FALSE;
 BOOLEAN fNewFilesInFileViewer = FALSE;
 
 // graphics handles
-extern UINT32 guiTITLE; // symbol already defined in laptop.cpp (jonathanl)
 UINT32 guiFileBack;
 extern UINT32 guiTOP; // symbol already defined in finances.cpp (jonathanl)
 UINT32 guiHIGHLIGHT;
@@ -599,11 +598,7 @@ void RenderFilesBackGround( void )
 	// render generic background for file system
 	HVOBJECT hHandle;
 
-	// get title bar object
-	GetVideoObject(&hHandle, guiTITLE);
-
-	// blt title bar to screen
-	BltVideoObject(FRAME_BUFFER, hHandle, 0,TOP_X, TOP_Y - 2, VO_BLT_SRCTRANSPARENCY,NULL);
+	BlitLaptopTitleBar();
 
 	// get and blt the top part of the screen, video object and blt to screen
 	GetVideoObject( &hHandle, guiTOP );
@@ -636,11 +631,6 @@ BOOLEAN LoadFiles( void )
 	VOBJECT_DESC	VObjectDesc;
 	// load files video objects into memory
 
-	// title bar
-	VObjectDesc.fCreateFlags=VOBJECT_CREATE_FROMFILE;
-	FilenameForBPP("LAPTOP\\programtitlebar.sti", VObjectDesc.ImageFile);
-	CHECKF(AddVideoObject(&VObjectDesc, &guiTITLE));
-
 	// top portion of the screen background
 	VObjectDesc.fCreateFlags=VOBJECT_CREATE_FROMFILE;
 	FilenameForBPP("LAPTOP\\fileviewer.sti", VObjectDesc.ImageFile);
@@ -667,7 +657,6 @@ void RemoveFiles( void )
 
 
 	DeleteVideoObjectFromIndex(guiTOP);
-	DeleteVideoObjectFromIndex(guiTITLE);
 	DeleteVideoObjectFromIndex(guiHIGHLIGHT);
 	DeleteVideoObjectFromIndex(guiFileBack);
 
