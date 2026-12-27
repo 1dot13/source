@@ -2678,7 +2678,7 @@ void DisplayFaceOfDisplayedMerc( )
 void DisplayInventoryForSelectedChar( void )
 {
 	// display the inventory for this merc
-	if ( gubPersonnelInfoState != PERSONNEL_INV_BTN ) {
+	if ( gubPersonnelInfoState != PERSONNEL_INV_BTN || (fCurrentTeamMode && currentTeamIndex < 0) ) {
 		return;
 	}
 
@@ -2986,8 +2986,7 @@ void EnableDisableInventoryScrollButtons( void )
 
 INT32 GetNumberOfInventoryItemsOnCurrentMerc( void )
 {
-	// in current team mode?..nope...move on
-	if (!fCurrentTeamMode)
+	if (!fCurrentTeamMode || currentTeamIndex < 0)
 		return( 0 );
 
 	SOLDIERTYPE *pSoldier = currentTeamList[currentTeamIndex];
@@ -4767,6 +4766,8 @@ void PersonnelCurrentTeamCallback( MOUSE_REGION * pRegion, INT32 iReason ) {
 		} else {
 			currentTeamIndex = -1;
 		} // else
+		uiCurrentInventoryIndex = 0;
+		guiSliderPosition = 0;
 		fReDrawScreenFlag = TRUE;
 	} // if
 }
@@ -5716,89 +5717,42 @@ void CreateDestroyStartATMButton( void )
 	}
 }
 
-void FindPositionOfPersInvSlider( void )
+static const INT32 PERSONNEL_SLIDER_TRAVEL = Y_SIZE_OF_PERSONNEL_SCROLL_REGION - SIZE_OF_PERSONNEL_CURSOR;
+
+static void SetPersonnelInventoryScroll( INT32 index, INT32 lastIndex )
 {
-	INT32 iValue = 0;
-	INT32 iNumberOfItems = 0;
-	INT16 sSizeOfEachSubRegion = 0;
-
-	// find out how many there are
-	iValue = ( INT32 )( GetNumberOfInventoryItemsOnCurrentMerc( ) );
-
-	// otherwise there are more than one item
-	iNumberOfItems = iValue - NUMBER_OF_INVENTORY_PERSONNEL;
-
-	if( iValue <= 0 )
+	if (lastIndex <= 0)
 	{
-		iValue = 1;
+		uiCurrentInventoryIndex = 0;
+		guiSliderPosition = 0;
+		return;
 	}
 
-	// get the subregion sizes
-	sSizeOfEachSubRegion = ( INT16 )( ( INT32 )( Y_SIZE_OF_PERSONNEL_SCROLL_REGION - SIZE_OF_PERSONNEL_CURSOR ) / ( INT32 )( iNumberOfItems	) );
-
-	// get slider position
-	guiSliderPosition = uiCurrentInventoryIndex * sSizeOfEachSubRegion;
+	uiCurrentInventoryIndex = (UINT8)min(index, lastIndex);
+	guiSliderPosition = uiCurrentInventoryIndex * PERSONNEL_SLIDER_TRAVEL / lastIndex;
 }
 
+void FindPositionOfPersInvSlider( void )
+{
+	SetPersonnelInventoryScroll(uiCurrentInventoryIndex, GetNumberOfInventoryItemsOnCurrentMerc() - NUMBER_OF_INVENTORY_PERSONNEL);
+}
 
 void HandleSliderBarClickCallback( MOUSE_REGION *pRegion, INT32 iReason )
 {
-	INT32 iValue = 0;
-	INT32 iNumberOfItems = 0;
-	POINT MousePos;
-	INT16 sSizeOfEachSubRegion = 0;
-	INT16 sYPositionOnBar = 0;
-	INT16 iCurrentItemValue = 0;
+	if (!(iReason & (MSYS_CALLBACK_REASON_LBUTTON_DWN | MSYS_CALLBACK_REASON_LBUTTON_REPEAT)))
+		return;
 
-	if( ( iReason & MSYS_CALLBACK_REASON_LBUTTON_DWN ) || ( iReason & MSYS_CALLBACK_REASON_LBUTTON_REPEAT ) )
+	const INT32 lastIndex = GetNumberOfInventoryItemsOnCurrentMerc() - NUMBER_OF_INVENTORY_PERSONNEL;
+	if (lastIndex <= 0)
+		return;
+
+	// Round to the nearest row so clicking the top edge of the thumb keeps that row.
+	const INT32 y = max(0, min((INT32)pRegion->RelativeYPos, PERSONNEL_SLIDER_TRAVEL));
+	const INT32 index = (lastIndex * y + PERSONNEL_SLIDER_TRAVEL / 2) / PERSONNEL_SLIDER_TRAVEL;
+	if (index != uiCurrentInventoryIndex)
 	{
-		// find out how many there are
-		iValue = ( INT32 )( GetNumberOfInventoryItemsOnCurrentMerc( ) );
-
-		// make sure there are more than one page
-		if( ( INT32 )uiCurrentInventoryIndex >=	iValue - NUMBER_OF_INVENTORY_PERSONNEL + 1 )
-		{
-			return;
-		}
-
-		// otherwise there are more than one item
-		iNumberOfItems = iValue - NUMBER_OF_INVENTORY_PERSONNEL;
-
-		// number of items is 0
-		if( iNumberOfItems == 0 )
-		{
-			return;
-		}
-
-		// find the x,y on the slider bar
-		GetCursorPos(&MousePos);
-		ScreenToClient(ghWindow, &MousePos); // In window coords!
-
-		// get the subregion sizes
-		sSizeOfEachSubRegion = ( INT16 )( ( INT32 )( Y_SIZE_OF_PERSONNEL_SCROLL_REGION - SIZE_OF_PERSONNEL_CURSOR ) / ( INT32 )( iNumberOfItems	) );
-
-		// get the cursor placement
-		sYPositionOnBar = (INT16) MousePos.y - Y_OF_PERSONNEL_SCROLL_REGION;
-
-		if( sSizeOfEachSubRegion == 0 )
-		{
-			return;
-		}
-
-		// get the actual item position
-		iCurrentItemValue = sYPositionOnBar / sSizeOfEachSubRegion;
-
-		if( uiCurrentInventoryIndex != iCurrentItemValue )
-		{
-			// get slider position
-			guiSliderPosition = iCurrentItemValue * sSizeOfEachSubRegion;
-
-			// set current inventory value
-			uiCurrentInventoryIndex = ( UINT8 )iCurrentItemValue;
-
-			// force update
-			fReDrawScreenFlag = TRUE;
-		}
+		SetPersonnelInventoryScroll(index, lastIndex);
+		fReDrawScreenFlag = TRUE;
 	}
 }
 
@@ -6029,6 +5983,8 @@ void HandlePersonnelKeyboard( void )
 							currentTeamIndex = 0;
 						else
 							currentTeamIndex = -1;
+						uiCurrentInventoryIndex = 0;
+						guiSliderPosition = 0;
 					}
 					else
 					{
