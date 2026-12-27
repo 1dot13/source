@@ -252,9 +252,6 @@ BOOLEAN InitMainMenu( )
 		}
 	}
 
-	//Check to see whatr saved game files exist
-	InitSaveGameArray();
-
 	//Create the background mouse mask
 	CreateDestroyBackGroundMouseMask( TRUE );
 
