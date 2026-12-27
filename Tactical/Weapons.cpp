@@ -6003,11 +6003,14 @@ void StructureHit( INT32 iBullet, UINT16 usWeaponIndex, INT16 bWeaponStatus, Sol
 
 					pNode = CreateAnimationTile( &AniParams );
 
-					// Adjust for absolute positioning
-					pNode->pLevelNode->uiFlags |= LEVELNODE_USEABSOLUTEPOS;
-					pNode->pLevelNode->sRelativeX	= sXPos;
-					pNode->pLevelNode->sRelativeY	= sYPos;
-					pNode->pLevelNode->sRelativeZ = sZPos;
+					if ( pNode )
+					{
+						// Adjust for absolute positioning
+						pNode->pLevelNode->uiFlags |= LEVELNODE_USEABSOLUTEPOS;
+						pNode->pLevelNode->sRelativeX	= sXPos;
+						pNode->pLevelNode->sRelativeY	= sYPos;
+						pNode->pLevelNode->sRelativeZ = sZPos;
+					}
 				}
 
 				memset( &AniParams, 0, sizeof( ANITILE_PARAMS ) );
@@ -6030,14 +6033,22 @@ void StructureHit( INT32 iBullet, UINT16 usWeaponIndex, INT16 bWeaponStatus, Sol
 
 				pNode = CreateAnimationTile( &AniParams );
 
-				// Set attacker ID
-				pNode->usMissAnimationPlayed = usMissTileType;
-				pNode->ubAttackerMissed = ubAttackerID;
-				// Adjust for absolute positioning
-				pNode->pLevelNode->uiFlags |= LEVELNODE_USEABSOLUTEPOS;
-				pNode->pLevelNode->sRelativeX	= sXPos;
-				pNode->pLevelNode->sRelativeY	= sYPos;
-				pNode->pLevelNode->sRelativeZ = sZPos;
+				if ( pNode )
+				{
+					// Set attacker ID
+					pNode->usMissAnimationPlayed = usMissTileType;
+					pNode->ubAttackerMissed = ubAttackerID;
+					// Adjust for absolute positioning
+					pNode->pLevelNode->uiFlags |= LEVELNODE_USEABSOLUTEPOS;
+					pNode->pLevelNode->sRelativeX	= sXPos;
+					pNode->pLevelNode->sRelativeY	= sYPos;
+					pNode->pLevelNode->sRelativeZ = sZPos;
+				}
+				else if ( fStopped )
+				{
+					// No miss animation will release this bullet.
+					RemoveBullet( iBullet );
+				}
 
 				// ATE: Show misses...( if our team )
 				if ( gGameSettings.fOptions[ TOPTION_SHOW_MISSES ] )

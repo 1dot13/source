@@ -1118,8 +1118,6 @@ BOOLEAN	PhysicsCheckForCollisions( REAL_OBJECT *pObject, INT32 *piCollisionID )
 						Explosive[Item[pObject->Obj.usItem].ubClassIndex].ubType == EXPLOSV_STUN ||
 						Explosive[Item[pObject->Obj.usItem].ubClassIndex].ubType == EXPLOSV_FLASHBANG))
 					{
-						gTacticalStatus.ubAttackBusyCount++;
-						DebugAttackBusy( String( "Incrementing attack busy because of delayed water explosion. Now %d\n", gTacticalStatus.ubAttackBusyCount ) );
 						AniParams.ubKeyFrame1				= 11;
 						AniParams.uiKeyFrame1Code			= ANI_KEYFRAME_CHAIN_WATER_EXPLOSION;
 						AniParams.uiUserData					= pObject->Obj.usItem;
@@ -1128,12 +1126,30 @@ BOOLEAN	PhysicsCheckForCollisions( REAL_OBJECT *pObject, INT32 *piCollisionID )
 
 					pNode = CreateAnimationTile( &AniParams );
 
-					// Adjust for absolute positioning
-					pNode->pLevelNode->uiFlags |= LEVELNODE_USEABSOLUTEPOS;
+					if ( pNode )
+					{
+						// Adjust for absolute positioning
+						pNode->pLevelNode->uiFlags |= LEVELNODE_USEABSOLUTEPOS;
 
-					pNode->pLevelNode->sRelativeX	= (INT16)pObject->Position.x;
-					pNode->pLevelNode->sRelativeY	= (INT16)pObject->Position.y;
-					pNode->pLevelNode->sRelativeZ	= (INT16)CONVERT_HEIGHTUNITS_TO_PIXELS( (INT16)pObject->Position.z );
+						pNode->pLevelNode->sRelativeX	= (INT16)pObject->Position.x;
+						pNode->pLevelNode->sRelativeY	= (INT16)pObject->Position.y;
+						pNode->pLevelNode->sRelativeZ	= (INT16)CONVERT_HEIGHTUNITS_TO_PIXELS( (INT16)pObject->Position.z );
+					}
+
+					if ( AniParams.uiKeyFrame1Code == ANI_KEYFRAME_CHAIN_WATER_EXPLOSION )
+					{
+						if ( pNode && pNode->usNumFrames > AniParams.ubKeyFrame1 )
+						{
+							gTacticalStatus.ubAttackBusyCount++;
+							DebugAttackBusy( String( "Incrementing attack busy because of delayed water explosion. Now %d\n", gTacticalStatus.ubAttackBusyCount ) );
+						}
+						else
+						{
+							// A missing or short ripple cannot deliver the delayed explosion.
+							IgniteExplosion( AniParams.ubUserData2, (INT16)pObject->Position.x, (INT16)pObject->Position.y,
+								0, AniParams.sGridNo, (UINT16)AniParams.uiUserData, 0 );
+						}
+					}
 
 					// sevenfm: also play sound
 					UINT16 usItem = pObject->Obj.usItem;

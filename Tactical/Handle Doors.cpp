@@ -1208,7 +1208,7 @@ BOOLEAN HandleDoorsOpenClose( SOLDIERTYPE *pSoldier, INT32 sGridNo, STRUCTURE * 
 				AniParams.uiFlags = ANITILE_DOOR | ANITILE_FORWARD | ANITILE_EXISTINGTILE;
 				AniParams.pGivenLevelNode = pNode;
 
-				CreateAnimationTile( &AniParams );
+				fDoAnimation = CreateAnimationTile( &AniParams ) != NULL;
 			}
 			else
 			{
@@ -1222,7 +1222,7 @@ BOOLEAN HandleDoorsOpenClose( SOLDIERTYPE *pSoldier, INT32 sGridNo, STRUCTURE * 
 				AniParams.uiFlags = ANITILE_DOOR | ANITILE_BACKWARD | ANITILE_EXISTINGTILE;
 				AniParams.pGivenLevelNode = pNode;
 
-				CreateAnimationTile( &AniParams );
+				fDoAnimation = CreateAnimationTile( &AniParams ) != NULL;
 			}
 		}
 
@@ -1335,7 +1335,7 @@ BOOLEAN HandleDoorsOpenClose( SOLDIERTYPE *pSoldier, INT32 sGridNo, STRUCTURE * 
 				AniParams.pGivenLevelNode = pNode;
 				AniParams.ubKeyFrame1 = pNode->sCurrentFrame - 2;
 
-				CreateAnimationTile( &AniParams );
+				fDoAnimation = CreateAnimationTile( &AniParams ) != NULL;
 			}
 			else
 			{
@@ -1350,7 +1350,7 @@ BOOLEAN HandleDoorsOpenClose( SOLDIERTYPE *pSoldier, INT32 sGridNo, STRUCTURE * 
 				AniParams.pGivenLevelNode = pNode;
 				AniParams.ubKeyFrame1 = pNode->sCurrentFrame + 2;
 
-				CreateAnimationTile( &AniParams );
+				fDoAnimation = CreateAnimationTile( &AniParams ) != NULL;
 			}
 		}
 
