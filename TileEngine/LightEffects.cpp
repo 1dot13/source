@@ -336,42 +336,43 @@ BOOLEAN SaveLightEffectsToSaveGameFile( HWFILE hFile )
 }
 
 
+static void RestoreLightEffectSprites( UINT32 count )
+{
+	for (UINT32 i = 0; i < count; ++i)
+	{
+		LIGHTEFFECT& effect = gLightEffectData[i];
+		// Sprite slots belong to the current world. A saved slot may now hold another light.
+		effect.iLight = -1;
+		if (effect.fAllocated)
+			UpdateLightingSprite(&effect);
+	}
+	guiNumLightEffects = count;
+}
+
 BOOLEAN LoadLightEffectsFromSavedGame(CHAR8** ppBuffer)
 {
-	UINT32	uiNumBytesRead;
-	UINT32	uiCount;
-
-	//no longer need to load Light effects.	They are now in temp files
-	if ( guiCurrentSaveGameVersion < 76 )
+	// Newer saves store light effects in sector temp files.
+	if (guiCurrentSaveGameVersion < 76)
 	{
-		memset(gLightEffectData, 0, sizeof(LIGHTEFFECT) * NUM_LIGHT_EFFECT_SLOTS);
+		ResetLightEffects();
 
-		//Load the Number of Light Effects
-		if ( !LoadDataFromBuffer(&guiNumLightEffects, *ppBuffer, sizeof(UINT32), "guiNumLightEffects") )
-			return(FALSE);
+		UINT32 count;
+		if (!LoadDataFromBuffer(&count, *ppBuffer, sizeof(UINT32), "guiNumLightEffects"))
+			return FALSE;
 
-		//if there are lights saved.
-		if ( guiNumLightEffects != 0 )
+		if (count > NUM_LIGHT_EFFECT_SLOTS)
 		{
-			//loop through and apply the light effects to the map
-			for ( uiCount = 0; uiCount < guiNumLightEffects; uiCount++ )
-			{
-				//Load the Light effect Data
-				if ( !LoadDataFromBuffer(&gLightEffectData[uiCount], *ppBuffer, sizeof(LIGHTEFFECT), "gLightEffectData") )
-					return(FALSE);
-			}
+			gfBufferLoadFailed = TRUE;
+			return FALSE;
 		}
 
+		if (count && !LoadDataFromBuffer(gLightEffectData, *ppBuffer, count * sizeof(LIGHTEFFECT), "gLightEffectData"))
+			return FALSE;
 
-		//loop through and apply the light effects to the map
-		for ( uiCount = 0; uiCount < guiNumLightEffects; uiCount++ )
-		{
-			if ( gLightEffectData[uiCount].fAllocated )
-				UpdateLightingSprite(&(gLightEffectData[uiCount]));
-		}
+		RestoreLightEffectSprites(count);
 	}
 
-	return(TRUE);
+	return TRUE;
 }
 
 
@@ -455,70 +456,48 @@ BOOLEAN SaveLightEffectsToMapTempFile( INT16 sMapX, INT16 sMapY, INT8 bMapZ )
 
 BOOLEAN LoadLightEffectsFromMapTempFile( INT16 sMapX, INT16 sMapY, INT8 bMapZ )
 {
-	UINT32	uiNumBytesRead;
-	UINT32	uiCount;
-	UINT32	uiCnt=0;
-	HWFILE	hFile;
-	CHAR8		zMapName[ 128 ];
-
+	CHAR8 zMapName[128];
 	GetMapTempFileName( SF_LIGHTING_EFFECTS_TEMP_FILE_EXISTS, zMapName, sMapX, sMapY, bMapZ );
 
-	//Open the file for reading, Create it if it doesnt exist
-	hFile = FileOpen( zMapName, FILE_ACCESS_READ | FILE_OPEN_EXISTING, FALSE );
-	if( hFile == 0 )
-	{
-		//Error opening file
-		return( FALSE );
-	}
+	HWFILE hFile = FileOpen( zMapName, FILE_ACCESS_READ | FILE_OPEN_EXISTING, FALSE );
+	if (!hFile)
+		return FALSE;
 
-	//Clear out the old list
 	ResetLightEffects();
 
-
-	//Load the Number of Light Effects
-	FileRead( hFile, &guiNumLightEffects, sizeof( UINT32 ), &uiNumBytesRead );
-	if( uiNumBytesRead != sizeof( UINT32 ) )
+	UINT32 count;
+	UINT32 bytesRead;
+	if (!FileRead(hFile, &count, sizeof(count), &bytesRead) || bytesRead != sizeof(count) || count > NUM_LIGHT_EFFECT_SLOTS)
 	{
-		FileClose( hFile );
-		return( FALSE );
+		FileClose(hFile);
+		return FALSE;
 	}
 
-	//loop through and load the list
-	for( uiCnt=0; uiCnt<guiNumLightEffects;uiCnt++)
+	if (guiCurrentSaveGameVersion >= DYNAMIC_FLASHLIGHTS)
 	{
-		if(guiCurrentSaveGameVersion >= DYNAMIC_FLASHLIGHTS)
+		const UINT32 size = count * sizeof(LIGHTEFFECT);
+		if (size && (!FileRead(hFile, gLightEffectData, size, &bytesRead) || bytesRead != size))
 		{
-			//Load the Light effect Data
-			FileRead( hFile, &gLightEffectData[ uiCnt ], sizeof( LIGHTEFFECT ), &uiNumBytesRead );
-			if( uiNumBytesRead != sizeof( LIGHTEFFECT ) )
-			{
-				return( FALSE );
-			}
+			FileClose(hFile);
+			return FALSE;
 		}
-		else
+	}
+	else
+	{
+		// Each old record omits the flashlight flags and owner.
+		for (UINT32 i = 0; i < count; ++i)
 		{
-			UINT16 bla = sizeof( LIGHTEFFECT );
-
-			//Load the Light effect Data
-			FileRead( hFile, &gLightEffectData[ uiCnt ], LIGHTEFFECT_OLDSIZE, &uiNumBytesRead );
-			if( uiNumBytesRead != LIGHTEFFECT_OLDSIZE )
+			if (!FileRead(hFile, &gLightEffectData[i], LIGHTEFFECT_OLDSIZE, &bytesRead) || bytesRead != LIGHTEFFECT_OLDSIZE)
 			{
-				return( FALSE );
+				FileClose(hFile);
+				return FALSE;
 			}
 		}
 	}
 
-
-	//loop through and apply the light effects to the map
-	for(uiCount=0; uiCount < guiNumLightEffects; uiCount++)
-	{
-		if( gLightEffectData[uiCount].fAllocated )
-			UpdateLightingSprite( &( gLightEffectData[uiCount] ) );
-	}
-
-	FileClose( hFile );
-
-	return( TRUE );
+	FileClose(hFile);
+	RestoreLightEffectSprites(count);
+	return TRUE;
 }
 
 
@@ -550,12 +529,13 @@ void RemovePersonalLights( SoldierID ubID )
 	{
 		pLight = &gLightEffectData[ cnt ];
 
-		if ( pLight->iLight != (-1) && pLight->flags & LIGHTEFFECT_FLASHLIGHT && pLight->ubOwner == ubID && pLight->fAllocated )			
+		if ( (pLight->flags & LIGHTEFFECT_FLASHLIGHT) && pLight->ubOwner == ubID && pLight->fAllocated )
 		{
 			pLight->fAllocated = FALSE;
 			pLight->flags &= ~LIGHTEFFECT_FLASHLIGHT;
 			
-			LightSpriteDestroy( pLight->iLight );
+			if ( pLight->iLight != (-1) )
+				LightSpriteDestroy( pLight->iLight );
 		}
 	}
 }
