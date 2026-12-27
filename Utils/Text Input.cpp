@@ -907,10 +907,13 @@ BOOLEAN HandleTextInput( InputAtom *Event )
 				gfHiliteMode = TRUE;
 				DeleteHilitedText();
 			}
-			else if( gfHiliteMode )
-				PlayJA2Sample( ENTERING_TEXT, RATE_11025, BTNVOLUME, 1, MIDDLEPAN );
+			else if( gfHiliteMode && gubStartHilite != gubEndHilite )
+				DeleteHilitedText();
 			else
+			{
+				gfHiliteMode = FALSE;
 				RemoveChar( gubCursorPos );
+			}
 			break;
 		case BACKSPACE:
 			//Will delete the selected text, or the character to the left of the cursor if applicable.
@@ -1097,7 +1100,6 @@ void AddChar(UINT32 uiKey)
 
 void DeleteHilitedText()
 {
-	UINT8 ubCount;
 	UINT8 ubStart, ubEnd;
 	gfHiliteMode = FALSE;
 	if( gubStartHilite != gubEndHilite )
@@ -1112,14 +1114,20 @@ void DeleteHilitedText()
 			ubStart = gubEndHilite;
 			ubEnd = gubStartHilite;
 		}
-		ubCount = (UINT8)(ubEnd - ubStart);
-		while( ubCount--)
+		// The field may have been shortened since the selection was made.
+		if( ubEnd > gpActive->ubStrLen )
+			ubEnd = gpActive->ubStrLen;
+		if( ubStart > ubEnd )
+			ubStart = ubEnd;
+
+		if( ubStart < ubEnd )
 		{
-			RemoveChar( ubStart );
+			// Shift the remaining text and its terminator together.
+			wmemmove( gpActive->szString + ubStart, gpActive->szString + ubEnd, gpActive->ubStrLen - ubEnd + 1 );
+			gpActive->ubStrLen -= ubEnd - ubStart;
 		}
 		gubStartHilite = gubEndHilite = 0;
 		gubCursorPos = ubStart;
-		gfHiliteMode = FALSE;
 	}
 }
 
