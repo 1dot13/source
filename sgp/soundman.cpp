@@ -1581,12 +1581,9 @@ UINT32 uiSoundID;
 	// Loop
 	if((pParms!=NULL) && (pParms->uiLoop!=SOUND_PARMS_DEFAULT))
 	{
-		// If looping infinitely, lock the sample so it can't be unloaded and mark it as a looping sound
+		// The open channel already prevents eviction. Leave explicit sample locks alone.
 		if(pParms->uiLoop==0)
-		{
-			pSampleList[uiSample].uiFlags|=SAMPLE_LOCKED;
 			pSoundList[uiChannel].fLooping=TRUE;
-		}
 		else
 			FSOUND_Stream_SetLoopCount(pSoundList[uiChannel].hStream, pParms->uiLoop-1);
 	}
