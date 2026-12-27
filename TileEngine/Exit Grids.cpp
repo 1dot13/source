@@ -268,17 +268,10 @@ INT32 FindGridNoFromSweetSpotCloseToExitGrid( SOLDIERTYPE *pSoldier, INT32 sSwee
 	INT32 sLowestGridNo=0;
 	INT32					leftmost;
 	BOOLEAN	fFound = FALSE;
-	INT16 ubSaveNPCAPBudget;
-	UINT8 ubSaveNPCDistLimit;
 	EXITGRID	ExitGrid;
 	UINT8	ubGotoSectorX, ubGotoSectorY, ubGotoSectorZ;
 
-	//Save AI pathing vars.	changing the distlimit restricts how
-	//far away the pathing will consider.
-	ubSaveNPCAPBudget = gubNPCAPBudget;
-	ubSaveNPCDistLimit = gubNPCDistLimit;
-	gubNPCAPBudget = 0;
-	gubNPCDistLimit = ubRadius;
+	const ScopedPathingLimits limits( 0, ubRadius );
 
 	// OK, Get an exit grid ( if possible )
 	if ( !GetExitGrid( sSweetGridNo, &ExitGrid ) )
@@ -355,8 +348,6 @@ INT32 FindGridNoFromSweetSpotCloseToExitGrid( SOLDIERTYPE *pSoldier, INT32 sSwee
 	}
 
 	gfPlotPathToExitGrid = FALSE;
-	gubNPCAPBudget = ubSaveNPCAPBudget;
-	gubNPCDistLimit = ubSaveNPCDistLimit;
 
 	if ( fFound )
 	{

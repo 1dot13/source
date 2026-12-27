@@ -277,16 +277,9 @@ INT32 FindGridNoFromSweetSpotWithStructData( SOLDIERTYPE *pSoldier, UINT16 usAni
 	INT32					leftmost;
 	BOOLEAN	fFound = FALSE;
 	SOLDIERTYPE soldier;
-	INT16 ubSaveNPCAPBudget;
-	UINT8 ubSaveNPCDistLimit;
 	UINT8	ubBestDirection=0;
 
-	//Save AI pathing vars.	changing the distlimit restricts how
-	//far away the pathing will consider.
-	ubSaveNPCAPBudget = gubNPCAPBudget;
-	ubSaveNPCDistLimit = gubNPCDistLimit;
-	gubNPCAPBudget = 0;
-	gubNPCDistLimit = ubRadius;
+	const ScopedPathingLimits limits( 0, ubRadius );
 
 	//create dummy soldier, and use the pathing to determine which nearby slots are
 	//reachable.
@@ -412,8 +405,7 @@ INT32 FindGridNoFromSweetSpotWithStructData( SOLDIERTYPE *pSoldier, UINT16 usAni
 			}
 		}
 	}
-	gubNPCAPBudget = ubSaveNPCAPBudget;
-	gubNPCDistLimit = ubSaveNPCDistLimit;
+
 	if ( fFound )
 	{
 		// Set direction we chose...
@@ -439,16 +431,9 @@ INT32 FindGridNoFromSweetSpotWithStructDataUsingGivenDirectionFirst( SOLDIERTYPE
 	INT32					leftmost;
 	BOOLEAN	fFound = FALSE;
 	SOLDIERTYPE soldier;
-	INT16 ubSaveNPCAPBudget;
-	UINT8 ubSaveNPCDistLimit;
 	UINT8	ubBestDirection=0;
 
-	//Save AI pathing vars.	changing the distlimit restricts how
-	//far away the pathing will consider.
-	ubSaveNPCAPBudget = gubNPCAPBudget;
-	ubSaveNPCDistLimit = gubNPCDistLimit;
-	gubNPCAPBudget = 0;
-	gubNPCDistLimit = ubRadius;
+	const ScopedPathingLimits limits( 0, ubRadius );
 
 	//create dummy soldier, and use the pathing to determine which nearby slots are
 	//reachable.
@@ -586,8 +571,7 @@ INT32 FindGridNoFromSweetSpotWithStructDataUsingGivenDirectionFirst( SOLDIERTYPE
 			}
 		}
 	}
-	gubNPCAPBudget = ubSaveNPCAPBudget;
-	gubNPCDistLimit = ubSaveNPCDistLimit;
+
 	if ( fFound )
 	{
 		// Set direction we chose...
@@ -943,8 +927,6 @@ INT32 FindRandomGridNoFromSweetSpot( SOLDIERTYPE *pSoldier, INT32 sSweetGridNo, 
 	BOOLEAN	fFound = FALSE;
 	UINT32		cnt = 0;
 	SOLDIERTYPE soldier;
-	INT16 ubSaveNPCAPBudget;
-	UINT8 ubSaveNPCDistLimit;
 	INT32		sTop, sBottom;
 	INT32		sLeft, sRight;
 	INT32		cnt1, cnt2;
@@ -952,12 +934,7 @@ INT32 FindRandomGridNoFromSweetSpot( SOLDIERTYPE *pSoldier, INT32 sSweetGridNo, 
 	//UINT8	ubRoomNum;
 	UINT16 usRoomNum;
 
-	//Save AI pathing vars.	changing the distlimit restricts how
-	//far away the pathing will consider.
-	ubSaveNPCAPBudget = gubNPCAPBudget;
-	ubSaveNPCDistLimit = gubNPCDistLimit;
-	gubNPCAPBudget = 0;
-	gubNPCDistLimit = ubRadius;
+	const ScopedPathingLimits limits( 0, ubRadius );
 
 	//create dummy soldier, and use the pathing to determine which nearby slots are
 	//reachable.
@@ -1031,9 +1008,6 @@ INT32 FindRandomGridNoFromSweetSpot( SOLDIERTYPE *pSoldier, INT32 sSweetGridNo, 
 
 	// Set direction to center of map!
 	*pubDirection =	(UINT8)GetDirectionToGridNoFromGridNo( sGridNo, ( ( ( WORLD_ROWS / 2 ) * WORLD_COLS ) + ( WORLD_COLS / 2 ) ) );
-
-	gubNPCAPBudget = ubSaveNPCAPBudget;
-	gubNPCDistLimit = ubSaveNPCDistLimit;
 
 	return( sGridNo );
 

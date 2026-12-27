@@ -226,6 +226,31 @@ extern BOOLEAN	gfPathAroundObstacles;
 extern UINT8 gubGlobalPathFlags;
 extern UINT8 gfPlotPathEndDirection;
 
+// Placement searches borrow the pathfinder's global limits, including on early returns.
+class ScopedPathingLimits
+{
+public:
+	ScopedPathingLimits( INT16 apBudget, UINT8 distance )
+		: oldAPBudget( gubNPCAPBudget ), oldDistance( gubNPCDistLimit )
+	{
+		gubNPCAPBudget = apBudget;
+		gubNPCDistLimit = distance;
+	}
+
+	~ScopedPathingLimits()
+	{
+		gubNPCAPBudget = oldAPBudget;
+		gubNPCDistLimit = oldDistance;
+	}
+
+	ScopedPathingLimits( const ScopedPathingLimits& ) = delete;
+	ScopedPathingLimits& operator=( const ScopedPathingLimits& ) = delete;
+
+private:
+	const INT16 oldAPBudget;
+	const UINT8 oldDistance;
+};
+
 // Ian's terrain values for travelling speed/pathing purposes
 // Fixed by CJC March 4, 1998.	Please do not change these unless familiar
 // with how this will affect the path code!
