@@ -1908,16 +1908,14 @@ RecordPtr GetFirstRecordOnThisPage( RecordPtr RecordList, INT32 iFont, UINT16 us
 	// while we are not on the current page
 	while( iCurrentPage < iPage )
 	{
-		// build record list to this point
-		while( ( iCurrentPositionOnThisPage + IanWrappedStringHeight(0, 0, usWidth, ubGap,
-															iFont, 0, CurrentRecord->pRecord,
-															0, 0, 0 ) )	<= iPageSize )
+		// Measure the current record once for both the page limit and the advance.
+		for (;;)
 		{
+			const UINT16 height = IanWrappedStringHeight( 0, 0, usWidth, ubGap, iFont, 0, CurrentRecord->pRecord, 0, 0, 0 );
+			if ( iCurrentPositionOnThisPage + height > iPageSize )
+				break;
 
-			// still room on this page
-			iCurrentPositionOnThisPage += IanWrappedStringHeight(0, 0, usWidth, ubGap,
-															iFont, 0, CurrentRecord->pRecord,
-															0, 0, 0 ) ;
+			iCurrentPositionOnThisPage += height;
 
 			// next record
 			CurrentRecord = CurrentRecord->Next;
@@ -1997,24 +1995,19 @@ FileStringPtr GetFirstStringOnThisPage( FileStringPtr RecordList, INT32 iFont, U
 
 		}
 
-		// build record list to this point
-		while( ( iCurrentPositionOnThisPage + IanWrappedStringHeight(0, 0, usCurrentWidth, ubGap,
-															iFont, 0, CurrentRecord->pString,
-															0, 0, 0 ) )	< iPageSize )
+		// Measure the current record once for both the page limit and the advance.
+		for (;;)
 		{
+			const UINT16 height = IanWrappedStringHeight( 0, 0, usCurrentWidth, ubGap, iFont, 0, CurrentRecord->pString, 0, 0, 0 );
+			if ( iCurrentPositionOnThisPage + height >= iPageSize )
+				break;
 
-
-
-
-
-
-			// still room on this page
-			iCurrentPositionOnThisPage += IanWrappedStringHeight(0, 0, usCurrentWidth, ubGap,
-															iFont, 0, CurrentRecord->pString,
-															0, 0, 0 ) ;
+			iCurrentPositionOnThisPage += height;
 
 			// next record
 			CurrentRecord = CurrentRecord->Next;
+			if ( !CurrentRecord )
+				return NULL;
 			iCounter++;
 
 			usCurrentWidth = usWidth;
