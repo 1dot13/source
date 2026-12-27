@@ -1,5 +1,6 @@
 	#include <stdio.h>
 	#include <math.h>
+	#include <utility>
 	#include "sgp.h"
 	#include "himage.h"
 	#include "vobject.h"
@@ -460,7 +461,7 @@ void RenderRubberBanding( )
 	UINT32										uiDestPitchBYTES;
 	UINT8											*pDestBuf;
 	INT16											iLeft, iRight, iTop, iBottom;
-	INT32											iBack = -1;
+
 	static INT32							iFlashColor = 0;
 	static INT32							uiTimeOfLastUpdate = 0;
 
@@ -472,7 +473,16 @@ void RenderRubberBanding( )
 	iTop		= (INT16)gRubberBandRect.iTop;
 	iBottom	= (INT16)gRubberBandRect.iBottom;
 
-	if ( iLeft == iRight && iTop == iBottom )
+	// Clip the box itself. LineDraw's clip does not protect the bottom panel
+	// when the background rectangles are restored.
+	if ( iLeft > iRight ) std::swap( iLeft, iRight );
+	if ( iTop > iBottom ) std::swap( iTop, iBottom );
+	iLeft = max( iLeft, gsVIEWPORT_START_X );
+	iTop = max( iTop, gsVIEWPORT_WINDOW_START_Y );
+	iRight = min( iRight, (INT16)( gsVIEWPORT_END_X - 1 ) );
+	iBottom = min( iBottom, (INT16)( gsVIEWPORT_WINDOW_END_Y - 1 ) );
+
+	if ( iLeft > iRight || iTop > iBottom || ( iLeft == iRight && iTop == iBottom ) )
 	{
 		return;
 	}
@@ -494,81 +504,31 @@ void RenderRubberBanding( )
 
 	usLineColor = Get16BPPColor( guiColors[ iFlashColor ] );
 
-	if ( ( iRight - iLeft ) > 0 )
+	// LineDraw includes the last pixel. Background rectangles exclude it.
+	const auto drawEdge = [usLineColor, pDestBuf]( INT16 left, INT16 top, INT16 right, INT16 bottom )
 	{
-		LineDraw( TRUE, iLeft, iTop, iRight, iTop, usLineColor, pDestBuf );
-		iBack = RegisterBackgroundRect( BGND_FLAG_SINGLE, NULL, iLeft, iTop, (INT16)( iRight + 1 ), (INT16)( iTop + 1 ) );
-	}
-	else if ( ( iRight - iLeft ) < 0 )
-	{
-		LineDraw( TRUE, iLeft, iTop, iRight, iTop, usLineColor, pDestBuf );
-		iBack = RegisterBackgroundRect( BGND_FLAG_SINGLE, NULL, iRight, iTop, (INT16)( iLeft + 1 ), (INT16)( iTop + 1 ) );
-	}
+		LineDraw( TRUE, left, top, right, bottom, usLineColor, pDestBuf );
+		const INT32 iBack = RegisterBackgroundRect( BGND_FLAG_SINGLE, NULL, left, top,
+			(INT16)( right + 1 ), (INT16)( bottom + 1 ) );
+		if ( iBack != -1 )
+		{
+			SetBackgroundRectFilled( iBack );
+		}
+	};
 
-	if ( iBack != -1 )
+	if ( iLeft != iRight )
 	{
-		SetBackgroundRectFilled( iBack );
-	}
-
-
-	iBack = -1;
-
-	if ( ( iRight - iLeft ) > 0 )
-	{
-		LineDraw( TRUE, iLeft, iBottom, iRight, iBottom, usLineColor, pDestBuf );
-		iBack = RegisterBackgroundRect( BGND_FLAG_SINGLE, NULL, iLeft, iBottom, (INT16)( iRight +1 ), (INT16)( iBottom + 1 ) );
-	}
-	else if ( ( iRight - iLeft ) < 0 )
-	{
-		LineDraw( TRUE, iLeft, iBottom, iRight, iBottom, usLineColor, pDestBuf );
-		iBack = RegisterBackgroundRect( BGND_FLAG_SINGLE, NULL, iRight, iBottom, (INT16)( iLeft + 1 ), (INT16)( iBottom + 1 ) );
+		drawEdge( iLeft, iTop, iRight, iTop );
+		if ( iTop != iBottom )
+			drawEdge( iLeft, iBottom, iRight, iBottom );
 	}
 
-	if ( iBack != -1 )
+	if ( iTop != iBottom )
 	{
-		SetBackgroundRectFilled( iBack );
+		drawEdge( iLeft, iTop, iLeft, iBottom );
+		if ( iLeft != iRight )
+			drawEdge( iRight, iTop, iRight, iBottom );
 	}
-
-
-
-	iBack = -1;
-
-	if ( ( iBottom - iTop ) > 0 )
-	{
-		LineDraw( TRUE, iLeft, iTop, iLeft, iBottom, usLineColor, pDestBuf );
-		iBack = RegisterBackgroundRect( BGND_FLAG_SINGLE, NULL, iLeft, iTop, (INT16)( iLeft +1 ), iBottom );
-	}
-	else if ( ( iBottom - iTop ) < 0 )
-	{
-		LineDraw( TRUE, iLeft, iTop, iLeft, iBottom, usLineColor, pDestBuf );
-		iBack = RegisterBackgroundRect( BGND_FLAG_SINGLE, NULL, iLeft, iBottom, (INT16)( iLeft + 1 ), iTop );
-	}
-
-	if ( iBack != -1 )
-	{
-		SetBackgroundRectFilled( iBack );
-	}
-
-
-	iBack = -1;
-
-	if ( ( iBottom - iTop ) > 0 )
-	{
-		LineDraw( TRUE, iRight, iTop, iRight, iBottom, usLineColor, pDestBuf );
-		iBack = RegisterBackgroundRect( BGND_FLAG_SINGLE, NULL, iRight, iTop, (INT16)( iRight +1 ), iBottom );
-	}
-	else if ( ( iBottom - iTop ) < 0 )
-	{
-		LineDraw( TRUE, iRight, iTop, iRight, iBottom, usLineColor, pDestBuf );
-		iBack = RegisterBackgroundRect( BGND_FLAG_SINGLE, NULL, iRight, iBottom, (INT16)( iRight + 1 ), iTop );
-	}
-
-	if ( iBack != -1 )
-	{
-		SetBackgroundRectFilled( iBack );
-	}
-
-
 
 	UnLockVideoSurface( FRAME_BUFFER );
 }
