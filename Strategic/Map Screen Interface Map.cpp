@@ -1543,6 +1543,18 @@ void ShowTeamAndVehicles(INT32 fShowFlags)
 		fContemplatingRetreating = TRUE;
 	}
 
+	// Arrows are drawn from the departing sector. A retreat preview can also draw stationary groups.
+	const bool filterDepartures = (fShowFlags & SHOW_TEAMMATES) && iCurrentMapSectorZ == 0 && !gfDisplayPotentialRetreatPaths;
+	bool hasDeparture[256] = {};
+	if (filterDepartures)
+	{
+		for (const GROUP* group = gpGroupList; group; group = group->next)
+		{
+			if (group->usGroupTeam == OUR_TEAM && group->fBetweenSectors == TRUE)
+				hasDeparture[SECTOR(group->ubSectorX, group->ubSectorY)] = true;
+		}
+	}
+
 	for(sMapX=1; sMapX <MAP_WORLD_X-1; sMapX++)
 	{
 		for(sMapY=1; sMapY <MAP_WORLD_Y-1; sMapY++)
@@ -1563,7 +1575,11 @@ void ShowTeamAndVehicles(INT32 fShowFlags)
 			if(fShowFlags & SHOW_TEAMMATES)
 			{
 				HandleShowingOfEnemyForcesInSector( sMapX, sMapY, ( INT8 )iCurrentMapSectorZ, ( UINT8 ) iIconOffset );
-				ShowPeopleInMotion( sMapX, sMapY );
+				if (!filterDepartures || hasDeparture[SECTOR(sMapX, sMapY)])
+					ShowPeopleInMotion( sMapX, sMapY );
+				else
+					// ShowPeopleInMotion restores the font target even when it draws no arrows.
+					SetFontDestBuffer( FRAME_BUFFER, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, FALSE );
 			}
 		}
 	}
