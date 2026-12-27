@@ -5054,9 +5054,10 @@ BOOLEAN SaveExplosionTableToSaveGameFile( HWFILE hFile )
 	//
 
 
-	//Write the number of explosion queues
-	FileWrite( hFile, &gubElementsOnExplosionQueue, sizeof( UINT32 ), &uiNumBytesWritten );
-	if( uiNumBytesWritten != sizeof( UINT32 ) )
+	// The save format stores a one-byte count followed by three padding bytes.
+	const UINT8 ubQueueSize[sizeof(UINT32)] = { gubElementsOnExplosionQueue };
+	FileWrite( hFile, ubQueueSize, sizeof( ubQueueSize ), &uiNumBytesWritten );
+	if( uiNumBytesWritten != sizeof( ubQueueSize ) )
 	{
 		FileClose( hFile );
 		return( FALSE );
@@ -5131,8 +5132,11 @@ BOOLEAN LoadExplosionTableFromSavedGame(CHAR8** ppBuffer)
 	//Clear the Explosion queue
 	memset(gExplosionQueue, 0, sizeof(ExplosionQueueElement) * MAX_BOMB_QUEUE);
 
-	//Read the number of explosions queue's
-	LoadDataFromBuffer(&gubElementsOnExplosionQueue, *ppBuffer, sizeof(UINT32), "Explosion queue size");
+	// Older saves can have arbitrary values in the three padding bytes.
+	UINT8 ubQueueSize[sizeof(UINT32)];
+	if ( !LoadDataFromBuffer(ubQueueSize, *ppBuffer, sizeof(ubQueueSize), "Explosion queue size") )
+		return FALSE;
+	gubElementsOnExplosionQueue = ubQueueSize[0];
 
 
 	//loop through read all the active explosions fro the file
