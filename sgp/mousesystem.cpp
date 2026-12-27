@@ -1847,6 +1847,11 @@ void DisableMouseFastHelp( void )
 	gfShowFastHelp = FALSE;
 }
 
+BOOLEAN MSYS_IsRegionClicked( const MOUSE_REGION *region )
+{
+	return gfClickedModeOn && gusClickedIDNumber == region->IDNumber;
+}
+
 void ResetClickedMode(void)
 {
 	gfClickedModeOn = FALSE;

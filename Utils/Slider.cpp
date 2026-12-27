@@ -6,6 +6,7 @@
 	#include	"Slider.h"
 	#include	"sysutil.h"
 	#include	"line.h"
+	#include <algorithm>
 
 
 
@@ -73,15 +74,12 @@ UINT32	guiCurrentSliderID=1;
 
 BOOLEAN	gfSliderInited=FALSE;
 
-BOOLEAN	gfCurrentSliderIsAnchored=FALSE;		//if true, the current selected slider mouse button is down
-SLIDER	*gpCurrentSlider=NULL;
+static SLIDER *gpCurrentSlider = NULL;
 
 UINT32	guiSliderBoxImage=0;
 //ggg
 
-//Mouse regions for the currently selected save game
 void		SelectedSliderButtonCallBack(MOUSE_REGION * pRegion, INT32 iReason );
-void		SelectedSliderMovementCallBack(MOUSE_REGION * pRegion, INT32 reason );
 
 
 
@@ -206,7 +204,7 @@ INT32	AddSlider( UINT8 ubStyle, UINT16 usCursor, UINT16 usPosX, UINT16 usPosY, U
 
 
 			MSYS_DefineRegion( &pNewSlider->ScrollAreaMouseRegion, (UINT16)(usPosX-pNewSlider->usWidth/2), usPosY, (UINT16)(usPosX+pNewSlider->usWidth/2), (UINT16)(pNewSlider->usPosY+pNewSlider->usHeight), sPriority,
-									usCursor, SelectedSliderMovementCallBack, SelectedSliderButtonCallBack );
+									usCursor, MSYS_NO_CALLBACK, SelectedSliderButtonCallBack );
 			MSYS_SetRegionUserData( &pNewSlider->ScrollAreaMouseRegion, 1, pNewSlider->uiSliderID );
 			break;
 
@@ -218,7 +216,7 @@ INT32	AddSlider( UINT8 ubStyle, UINT16 usCursor, UINT16 usPosX, UINT16 usPosY, U
 			pNewSlider->usHeight = DEFUALT_SLIDER_SIZE;
 
 			MSYS_DefineRegion( &pNewSlider->ScrollAreaMouseRegion, usPosX, (UINT16)(usPosY-DEFUALT_SLIDER_SIZE), (UINT16)(pNewSlider->usPosX+pNewSlider->usWidth), (UINT16)(usPosY+DEFUALT_SLIDER_SIZE), sPriority,
-									usCursor, SelectedSliderMovementCallBack, SelectedSliderButtonCallBack );
+									usCursor, MSYS_NO_CALLBACK, SelectedSliderButtonCallBack );
 			MSYS_SetRegionUserData( &pNewSlider->ScrollAreaMouseRegion, 1, pNewSlider->uiSliderID );
 		break;
 	}
@@ -260,25 +258,18 @@ void RenderAllSliderBars()
 {
 	SLIDER *pTemp = NULL;
 
-	// set the currently selectd slider bar
-	if( gfLeftButtonState && gpCurrentSlider != NULL )
-	{
-		UINT16 usPosY = 0;
-
-		if( gusMouseYPos < gpCurrentSlider->usPosY )
-			usPosY = 0;
-		else
-			usPosY = gusMouseYPos - gpCurrentSlider->usPosY;
-
-		//if the mouse
-		CalculateNewSliderIncrement( gpCurrentSlider->uiSliderID,	usPosY );
-	}
-	else
-	{
+	// An outside release can be followed by another press before this frame.
+	if( gpCurrentSlider && ( !gfLeftButtonState || !MSYS_IsRegionClicked( &gpCurrentSlider->ScrollAreaMouseRegion ) ) )
 		gpCurrentSlider = NULL;
+
+	if( gpCurrentSlider )
+	{
+		const bool vertical = ( gpCurrentSlider->uiFlags & SLIDER_VERTICAL ) != 0;
+		const INT32 offset = vertical ? gusMouseYPos - gpCurrentSlider->usPosY : gusMouseXPos - gpCurrentSlider->usPosX;
+		const UINT16 length = vertical ? gpCurrentSlider->usHeight : gpCurrentSlider->usWidth;
+		const UINT16 position = static_cast<UINT16>( std::clamp<INT32>( offset, 0, length ) );
+		CalculateNewSliderIncrement( gpCurrentSlider->uiSliderID, position );
 	}
-
-
 
 	pTemp = pSliderHead;
 
@@ -429,6 +420,9 @@ void RemoveSliderBar( UINT32 uiSliderID )
 	if( pTemp->pPrev )
 		pTemp->pPrev->pNext = pTemp->pNext;
 
+	if( gpCurrentSlider == pNodeToRemove )
+		gpCurrentSlider = NULL;
+
 	MSYS_RemoveRegion( &pNodeToRemove->ScrollAreaMouseRegion );
 
 	//if its the last node
@@ -441,166 +435,25 @@ void RemoveSliderBar( UINT32 uiSliderID )
 }
 
 
-void SelectedSliderMovementCallBack(MOUSE_REGION * pRegion, INT32 reason )
-{
-	UINT32	uiSelectedSlider;
-	SLIDER *pSlider=NULL;
-
-
-	//if we already have an anchored slider bar
-	if( gpCurrentSlider != NULL )
-		return;
-
-	if( reason & MSYS_CALLBACK_REASON_LOST_MOUSE )
-	{
-		pRegion->uiFlags &= (~BUTTON_CLICKED_ON );
-
-		if( gfLeftButtonState )
-		{
-			uiSelectedSlider = MSYS_GetRegionUserData( pRegion, 1 );
-			pSlider = GetSliderFromID( uiSelectedSlider );
-			if( pSlider == NULL )
-				return;
-
-			// set the currently selectd slider bar
-			if( gfLeftButtonState )
-			{
-				gpCurrentSlider = pSlider;
-			}
-
-
-			if( pSlider->uiFlags & SLIDER_VERTICAL )
-			{
-				CalculateNewSliderIncrement( uiSelectedSlider, pRegion->RelativeYPos );
-			}
-			else
-			{
-				CalculateNewSliderIncrement( uiSelectedSlider, pRegion->RelativeXPos );
-			}
-		}
-	}
-	else if( reason & MSYS_CALLBACK_REASON_GAIN_MOUSE )
-	{
-		pRegion->uiFlags |= BUTTON_CLICKED_ON ;
-
-		if( gfLeftButtonState )
-		{
-			uiSelectedSlider = MSYS_GetRegionUserData( pRegion, 1 );
-			pSlider = GetSliderFromID( uiSelectedSlider );
-			if( pSlider == NULL )
-				return;
-
-			// set the currently selectd slider bar
-//			gpCurrentSlider = pSlider;
-
-
-			if( pSlider->uiFlags & SLIDER_VERTICAL )
-			{
-				CalculateNewSliderIncrement( uiSelectedSlider, pRegion->RelativeYPos );
-			}
-			else
-			{
-				CalculateNewSliderIncrement( uiSelectedSlider, pRegion->RelativeXPos );
-			}
-
-		}
-	}
-
-	else if( reason & MSYS_CALLBACK_REASON_MOVE )
-	{
-		pRegion->uiFlags |= BUTTON_CLICKED_ON ;
-
-		if( gfLeftButtonState )
-		{
-			uiSelectedSlider = MSYS_GetRegionUserData( pRegion, 1 );
-			pSlider = GetSliderFromID( uiSelectedSlider );
-			if( pSlider == NULL )
-				return;
-
-			// set the currently selectd slider bar
-//			gpCurrentSlider = pSlider;
-
-			if( pSlider->uiFlags & SLIDER_VERTICAL )
-			{
-				CalculateNewSliderIncrement( uiSelectedSlider, pRegion->RelativeYPos );
-			}
-			else
-			{
-				CalculateNewSliderIncrement( uiSelectedSlider, pRegion->RelativeXPos );
-			}
-		}
-	}
-}
-
-
-
 void SelectedSliderButtonCallBack(MOUSE_REGION * pRegion, INT32 iReason )
 {
-	UINT32	uiSelectedSlider;
-	SLIDER *pSlider=NULL;
+	if( iReason & MSYS_CALLBACK_REASON_LBUTTON_UP )
+	{
+		gpCurrentSlider = NULL;
+		return;
+	}
 
-	//if we already have an anchored slider bar
-	if( gpCurrentSlider != NULL )
+	// Only the slider where the press began may follow the mouse.
+	if( !( iReason & MSYS_CALLBACK_REASON_LBUTTON_DWN ) )
 		return;
 
-	if (iReason & MSYS_CALLBACK_REASON_INIT)
+	gpCurrentSlider = GetSliderFromID( MSYS_GetRegionUserData( pRegion, 1 ) );
+	if( gpCurrentSlider )
 	{
-	}
-	else if (iReason & MSYS_CALLBACK_REASON_LBUTTON_DWN)
-	{
- 		uiSelectedSlider = MSYS_GetRegionUserData( pRegion, 1 );
-
-		pSlider = GetSliderFromID( uiSelectedSlider );
-		if( pSlider == NULL )
-			return;
-
-
-/*		// set the currently selectd slider bar
-		if( gfLeftButtonState )
-		{
-			gpCurrentSlider = pSlider;
-		}
-*/
-
-		if( pSlider->uiFlags & SLIDER_VERTICAL )
-		{
-			CalculateNewSliderIncrement( uiSelectedSlider, pRegion->RelativeYPos );
-		}
-		else
-		{
-			CalculateNewSliderIncrement( uiSelectedSlider, pRegion->RelativeXPos );
-		}
-	}
-	else if (iReason & MSYS_CALLBACK_REASON_LBUTTON_REPEAT )
-	{
-		uiSelectedSlider = MSYS_GetRegionUserData( pRegion, 1 );
-
-		pSlider = GetSliderFromID( uiSelectedSlider );
-		if( pSlider == NULL )
-			return;
-
-		// set the currently selectd slider bar
-/*		if( gfLeftButtonState )
-		{
-			gpCurrentSlider = pSlider;
-		}
-*/
-
-		if( pSlider->uiFlags & SLIDER_VERTICAL )
-		{
-			CalculateNewSliderIncrement( uiSelectedSlider, pRegion->RelativeYPos );
-		}
-		else
-		{
-			CalculateNewSliderIncrement( uiSelectedSlider, pRegion->RelativeXPos );
-		}
-	}
-
-	else if (iReason & MSYS_CALLBACK_REASON_LBUTTON_UP)
-	{
+		const UINT16 position = ( gpCurrentSlider->uiFlags & SLIDER_VERTICAL ) ? pRegion->RelativeYPos : pRegion->RelativeXPos;
+		CalculateNewSliderIncrement( gpCurrentSlider->uiSliderID, position );
 	}
 }
-
 
 
 void CalculateNewSliderIncrement( UINT32 uiSliderID, UINT16 usPos )
