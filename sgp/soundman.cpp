@@ -1348,7 +1348,7 @@ UINT32 uiCount, uiLowestHits=NO_SAMPLE, uiLowestHitsCount=0;
 		if((pSampleList[uiCount].uiFlags&SAMPLE_ALLOCATED) &&
 			!(pSampleList[uiCount].uiFlags&SAMPLE_LOCKED))
 		{
-			if((uiLowestHits==NO_SAMPLE) || (uiLowestHitsCount < pSampleList[uiCount].uiCacheHits))
+			if((uiLowestHits==NO_SAMPLE) || (uiLowestHitsCount > pSampleList[uiCount].uiCacheHits))
 			{
 				if(!SoundSampleIsPlaying(uiCount))
 				{
@@ -1384,7 +1384,8 @@ UINT32 uiCount;
 
 	for(uiCount=0; uiCount < SOUND_MAX_CHANNELS; uiCount++)
 	{
-		if(pSoundList[uiCount].uiSample==uiSample)
+		// Idle channels are zeroed, so their sample index alone would pin slot zero.
+		if(pSoundList[uiCount].hStream != NULL && pSoundList[uiCount].uiSample == uiSample)
 			return(TRUE);
 	}
 
