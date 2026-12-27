@@ -1014,6 +1014,7 @@ BOOLEAN LoadAnimationSurface( SoldierID usSoldierID, UINT16 usSurfaceIndex, UINT
 			// Report error
 			SET_ERROR( "Invalid # of animations given" );
 			DestroyImage( hImage );
+			DeleteVideoObject( hVObject );
 			return( FALSE );
 		}
 
