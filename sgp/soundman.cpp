@@ -1890,16 +1890,16 @@ UINT32 uiSample;
 				FSOUND_Stream_Stop(pSoundList[uiChannel].hStream);
 				FSOUND_Stream_Close(pSoundList[uiChannel].hStream);
 
-			 uiSample=pSoundList[uiChannel].uiSample;
+				uiSample=pSoundList[uiChannel].uiSample;
 
 				// if this was a random sample, decrease the iteration count
-				if ( (uiSample != -1) && (pSampleList[uiSample].uiFlags&SAMPLE_RANDOM) )
+				if ( (uiSample != NO_SAMPLE) && (pSampleList[uiSample].uiFlags&SAMPLE_RANDOM) )
 					pSampleList[uiSample].uiInstances--;
 
 				if(pSoundList[uiChannel].EOSCallback!=NULL)
 					pSoundList[uiChannel].EOSCallback(pSoundList[uiChannel].pCallbackData);
 
-				if(!pSoundList[uiChannel].fLooping && !SoundSampleIsInUse(uiChannel))
+				if(uiSample != NO_SAMPLE && !pSoundList[uiChannel].fLooping && !SoundSampleIsInUse(uiChannel))
 					SoundRemoveSampleFlags(uiSample, SAMPLE_LOCKED);
 
 				memset(&pSoundList[uiChannel], 0, sizeof(SOUNDTAG));
