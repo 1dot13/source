@@ -973,25 +973,24 @@ BOOLEAN UpdateVideoOverlay( VIDEO_OVERLAY_DESC *pTopmostDesc, UINT32 iBlitterInd
 			// If position has changed and flags are of type that use dirty rects, adjust
 			if ( ( uiFlags & VOVERLAY_DESC_POSITION ) )
 			{
-
-				if ( gVideoOverlays[ iBlitterIndex ].uiFlags & VOVERLAY_DIRTYBYTEXT )
+				VIDEO_OVERLAY& overlay = gVideoOverlays[ iBlitterIndex ];
+				if ( overlay.uiFlags & VOVERLAY_DIRTYBYTEXT )
 				{
-					// Get dims by supplied text
-					if ( pTopmostDesc->pzText == NULL )
-					{
-						return( FALSE );
-					}
+					uiStringLength = StringPixLength( overlay.zText, overlay.uiFontID );
+					uiStringHeight = GetFontHeight( overlay.uiFontID );
 
-					uiStringLength=StringPixLength( gVideoOverlays[ iBlitterIndex ].zText,gVideoOverlays[ iBlitterIndex ].uiFontID );
-					uiStringHeight=GetFontHeight( gVideoOverlays[ iBlitterIndex ].uiFontID );
+					// Keep the current position if the replacement rectangle cannot be registered.
+					const INT32 iBackIndex = RegisterBackgroundRect( BGND_FLAG_PERMANENT, NULL, pTopmostDesc->sLeft, pTopmostDesc->sTop,
+						(INT16)(pTopmostDesc->sLeft + uiStringLength), (INT16)(pTopmostDesc->sTop + uiStringHeight) );
+					if ( iBackIndex == -1 )
+						return FALSE;
 
-					// Delete old rect
-					// Remove background
-					FreeBackgroundRectPending( gVideoOverlays[ iBlitterIndex ].uiBackground );
-
-					gVideoOverlays[ iBlitterIndex ].uiBackground = RegisterBackgroundRect( BGND_FLAG_PERMANENT, NULL, pTopmostDesc->sLeft, pTopmostDesc->sTop, (INT16)(pTopmostDesc->sLeft + uiStringLength), (INT16)(pTopmostDesc->sTop + uiStringHeight) );
-					gVideoOverlays[ iBlitterIndex ].sX					= pTopmostDesc->sX;
-					gVideoOverlays[ iBlitterIndex ].sY					= pTopmostDesc->sY;
+					FreeBackgroundRectPending( overlay.uiBackground );
+					overlay.uiBackground = iBackIndex;
+					overlay.pBackground = &gBackSaves[ iBackIndex ];
+					DisableBackgroundRect( iBackIndex, overlay.fDisabled );
+					overlay.sX = pTopmostDesc->sX;
+					overlay.sY = pTopmostDesc->sY;
 				}
 			}
 		}
@@ -1204,7 +1203,8 @@ void DeleteVideoOverlaysArea( )
 
 	for(uiCount=0; uiCount < guiNumVideoOverlays; uiCount++)
 	{
-		if( gVideoOverlays[uiCount].fAllocated && !gVideoOverlays[uiCount].fDisabled )
+		// An overlay hidden during a scroll can still own a saved area.
+		if( gVideoOverlays[uiCount].fAllocated )
 		{
 			if ( gVideoOverlays[uiCount].pSaveArea != NULL )
 			{

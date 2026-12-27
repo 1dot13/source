@@ -570,11 +570,13 @@ void RandomizeRainDropsPosition()
 
 void RainClipVideoOverlay()
 {
-	BACKGROUND_SAVE *pCurr;
-
 	for ( UINT32 uiIndex = 0; uiIndex < guiNumVideoOverlays; ++uiIndex )
 	{
-		pCurr = gVideoOverlays[ uiIndex ].pBackground;
+		const VIDEO_OVERLAY& overlay = gVideoOverlays[ uiIndex ];
+		if ( !overlay.fAllocated || overlay.fDisabled )
+			continue;
+
+		const BACKGROUND_SAVE* pCurr = overlay.pBackground;
 
 		if(!(pCurr->uiFlags & BGND_FLAG_IGNORE_RAIN) && (pCurr->sLeft < gRainRegion.right ||
 			pCurr->sTop < gRainRegion.bottom ||

@@ -9002,7 +9002,7 @@ void SetRenderCenter( INT16 sNewX, INT16 sNewY )
 
 	gfPlotNewMovement = TRUE;
 
-	if ( gfScrollPending == TRUE )
+	if ( gfScrollPending == TRUE || gfScrollInertia != FALSE )
 	{
 		// Do a complete rebuild!
 		gfScrollPending = FALSE;
