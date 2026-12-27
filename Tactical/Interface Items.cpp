@@ -11854,61 +11854,32 @@ void BtnMoneyButtonCallback(GUI_BUTTON *btn,INT32 reason)
 
 		btn->uiFlags &= (~BUTTON_CLICKED_ON );
 
+		UINT32 amount = 0;
 		switch( ubButton )
 		{
-			case M_1000:
-				if( gRemoveMoney.uiMoneyRemaining >= 1000 )
-				{
-					//if the player is removing money from their account, and they are removing more then $20,000
-					if( gfAddingMoneyToMercFromPlayersAccount &&  ( gRemoveMoney.uiMoneyRemoving + 1000 ) > MAX_MONEY_PER_SLOT )
-					{
-						if( guiCurrentScreen == SHOPKEEPER_SCREEN )
-							DoMessageBox( MSG_BOX_BASIC_STYLE, gzMoneyWithdrawMessageText[ MONEY_TEXT_WITHDRAW_MORE_THEN_MAXIMUM ], SHOPKEEPER_SCREEN, ( UINT8 )MSG_BOX_FLAG_OK, NULL, NULL );
-						else
-							DoMessageBox( MSG_BOX_BASIC_STYLE, gzMoneyWithdrawMessageText[ MONEY_TEXT_WITHDRAW_MORE_THEN_MAXIMUM ], GAME_SCREEN, ( UINT8 )MSG_BOX_FLAG_OK, NULL, NULL );
-						return;
-					}
-
-					gRemoveMoney.uiMoneyRemaining -= 1000;
-					gRemoveMoney.uiMoneyRemoving += 1000;
-				}
-				break;
-			case M_100:
-				if( gRemoveMoney.uiMoneyRemaining >= 100 )
-				{
-					//if the player is removing money from their account, and they are removing more then $20,000
-					if( gfAddingMoneyToMercFromPlayersAccount &&  ( gRemoveMoney.uiMoneyRemoving + 100 ) > MAX_MONEY_PER_SLOT )
-					{
-						DoMessageBox( MSG_BOX_BASIC_STYLE, gzMoneyWithdrawMessageText[ MONEY_TEXT_WITHDRAW_MORE_THEN_MAXIMUM ], GAME_SCREEN, ( UINT8 )MSG_BOX_FLAG_OK, NULL, NULL );
-						return;
-					}
-
-					gRemoveMoney.uiMoneyRemaining -= 100;
-					gRemoveMoney.uiMoneyRemoving += 100;
-				}
-				break;
-			case M_10:
-				if( gRemoveMoney.uiMoneyRemaining >= 10 )
-				{
-					//if the player is removing money from their account, and they are removing more then $20,000
-					if( gfAddingMoneyToMercFromPlayersAccount &&  ( gRemoveMoney.uiMoneyRemoving + 10 ) > MAX_MONEY_PER_SLOT )
-					{
-						DoMessageBox( MSG_BOX_BASIC_STYLE, gzMoneyWithdrawMessageText[ MONEY_TEXT_WITHDRAW_MORE_THEN_MAXIMUM ], GAME_SCREEN, ( UINT8 )MSG_BOX_FLAG_OK, NULL, NULL );
-						return;
-					}
-
-					gRemoveMoney.uiMoneyRemaining -= 10;
-					gRemoveMoney.uiMoneyRemoving += 10;
-				}
-				break;
+			case M_1000: amount = 1000; break;
+			case M_100:  amount = 100;  break;
+			case M_10:   amount = 10;   break;
 			case M_DONE:
-			{
 				RemoveMoney();
-
-				DeleteItemDescriptionBox( );
-			}
-			break;
+				DeleteItemDescriptionBox();
+				break;
 		}
+
+		if ( amount && gRemoveMoney.uiMoneyRemaining >= amount )
+		{
+			if ( gfAddingMoneyToMercFromPlayersAccount && gRemoveMoney.uiMoneyRemoving + amount > MAX_MONEY_PER_SLOT )
+			{
+				const UINT32 exitScreen = guiCurrentScreen == SHOPKEEPER_SCREEN ? SHOPKEEPER_SCREEN : GAME_SCREEN;
+				DoMessageBox( MSG_BOX_BASIC_STYLE, gzMoneyWithdrawMessageText[MONEY_TEXT_WITHDRAW_MORE_THEN_MAXIMUM],
+					exitScreen, MSG_BOX_FLAG_OK, NULL, NULL );
+				return;
+			}
+
+			gRemoveMoney.uiMoneyRemaining -= amount;
+			gRemoveMoney.uiMoneyRemoving += amount;
+		}
+
 		if( ubButton != M_DONE )
 		{
 			RenderItemDescriptionBox( );
