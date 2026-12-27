@@ -13,6 +13,8 @@
 	#include "Text.h"
 	#include "message.h"
 	#include "LaptopSave.h"
+	#include "GameSettings.h"
+	#include "input.h"
 
 #include "connect.h"
 
@@ -81,6 +83,7 @@ HISTORY_VALUES HistoryName[500];
 // the page flipping buttons
 INT32 giHistoryButton[4];
 INT32 giHistoryButtonImage[4];
+static MOUSE_REGION gHistoryScrollRegion;
 BOOLEAN fInHistoryMode=FALSE;
 
 
@@ -296,9 +299,27 @@ void ExitHistory()
 
 void HandleHistory()
 {
-	// DEF 2/5/99 Dont need to update EVERY FRAME!!!!
-	// check and update status of buttons
-//	SetHistoryButtonStates( );
+	const INT16 wheel = gHistoryScrollRegion.WheelState;
+	if ( !wheel )
+		return;
+
+	ResetWheelState( &gHistoryScrollRegion );
+	_WheelValue = 0;
+	if ( !( gHistoryScrollRegion.uiFlags & MSYS_MOUSE_IN_AREA ) || iCurrentHistoryPage < 1 )
+		return;
+
+	const bool next = gGameSettings.fOptions[TOPTION_INVERT_WHEEL] ? wheel > 0 : wheel < 0;
+	const INT32 button = giHistoryButton[ next ? NEXT_PAGE_BUTTON : PREV_PAGE_BUTTON ];
+	const GUI_BUTTON *arrow = GetButtonPtr( button );
+	if ( !arrow || !( arrow->uiFlags & BUTTON_ENABLED ) )
+		return;
+
+	if ( next ? LoadNextHistoryPage() : LoadPreviousHistoryPage() )
+	{
+		SetHistoryButtonStates();
+		// The laptop has already drawn this frame. Ask it to render the new page next frame.
+		fPausedReDrawScreenFlag = TRUE;
+	}
 }
 
 void RenderHistory( void )
@@ -439,12 +460,19 @@ void CreateHistoryButtons( void )
 	SetButtonCursor(giHistoryButton[2], CURSOR_LAPTOP_SCREEN);
 	SetButtonCursor(giHistoryButton[3], CURSOR_LAPTOP_SCREEN);
 
+	// Match the 480-pixel divider and keep the laptop's normal click handling.
+	const UINT16 left = TOP_X + 9;
+	MSYS_DefineRegion( &gHistoryScrollRegion, left, RECORD_HEADER_Y, left + 480 - 1, RECORD_Y + PAGE_SIZE * BOX_HEIGHT - 1,
+		MSYS_PRIORITY_HIGH, CURSOR_LAPTOP_SCREEN, MSYS_NO_CALLBACK, LapTopScreenCallBack );
+
 	return;
 }
 
 
 void DestroyHistoryButtons( void )
 {
+	MSYS_RemoveRegion( &gHistoryScrollRegion );
+
 	// remove History buttons and images from memory
 	UINT32 uiCnt;
 
