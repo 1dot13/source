@@ -1,27 +1,13 @@
 #include "Render Z.h"
-#include "renderworld.h"
-
-INT16 gsRScreenCenterX, gsRScreenCenterY;
-INT16 gsRDistToCenterY, gsRDistToCenterX;
-
-INT16 GetMapXYWorldY( INT16 sWorldCellX, INT16 sWorldCellY )
-{
-	gsRDistToCenterX = ( sWorldCellX * CELL_X_SIZE ) - gCenterWorldX;
-	gsRDistToCenterY = ( sWorldCellY * CELL_Y_SIZE ) - gCenterWorldY;
-
-	gsRScreenCenterY = gsRDistToCenterX + gsRDistToCenterY;
-
-	return (gsRScreenCenterY + gsCY - gsTLY);
-}	
 
 INT16 GetMapXYWorldYFromCellCoords( INT16 sWorldCellX, INT16 sWorldCellY )
 {
-	gsRDistToCenterX = sWorldCellX	- gCenterWorldX;
-	gsRDistToCenterY = sWorldCellY	- gCenterWorldY;
+	const INT16 sDistToCenterX = sWorldCellX - gCenterWorldX;
+	const INT16 sDistToCenterY = sWorldCellY - gCenterWorldY;
 
-	gsRScreenCenterY = gsRDistToCenterX + gsRDistToCenterY;
+	const INT16 sScreenCenterY = sDistToCenterX + sDistToCenterY;
 
-	return gsRScreenCenterY + gsCY - gsTLY;
+	return sScreenCenterY + gsCY - gsTLY;
 }	
 
 

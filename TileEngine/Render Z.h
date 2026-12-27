@@ -1,8 +1,18 @@
-#include "worlddef.h"
+#pragma once
 
+#include "worlddef.h"
+#include "renderworld.h"
+
+
+static inline INT16 GetMapXYWorldY( INT16 sWorldCellX, INT16 sWorldCellY )
+{
+	const INT16 sDistToCenterX = ( sWorldCellX * CELL_X_SIZE ) - gCenterWorldX;
+	const INT16 sDistToCenterY = ( sWorldCellY * CELL_Y_SIZE ) - gCenterWorldY;
+	const INT16 sScreenCenterY = sDistToCenterX + sDistToCenterY;
+	return sScreenCenterY + gsCY - gsTLY;
+}
 
 INT16 ObjectZLevel( TILE_ELEMENT* TileElem, LEVELNODE* pNode, UINT32 uiTileElemFlags, INT32 sMapX, INT32 sMapY, INT16& sWorldY );
-INT16 GetMapXYWorldY( INT16 sWorldCellX, INT16 sWorldCellY );
 INT16 GetMapXYWorldYFromCellCoords( INT16 sWorldCellX, INT16 sWorldCellY );
 INT16 LandZLevel( INT16 sMapX, INT16 sMapY );
 INT16 RoofZLevel( INT16 sMapX, INT16 sMapY, INT16& sWorldY );
@@ -27,8 +37,6 @@ INT16 ShadowZLevel( INT16 sMapX, INT16 sMapY, INT16& sWorldY );
 				sZOffsetX = pNode->pStructureData->pDBStructureRef->pDBStructure->bZTileOffsetX;\
 				sZOffsetY = pNode->pStructureData->pDBStructureRef->pDBStructure->bZTileOffsetY;\
 			}\
-	\
-			sWorldY = GetMapXYWorldY( (sMapX + sZOffsetX), (sMapY + sZOffsetY) );\
 	\
 			sWorldY = GetMapXYWorldY( (sMapX + sZOffsetX), (sMapY + sZOffsetY) );\
 	\
