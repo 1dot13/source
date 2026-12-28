@@ -324,13 +324,7 @@ BOOLEAN SetCurrentCursorFromDatabase( UINT32 uiCursorIndex	)
 
 		if ( uiCursorIndex == VIDEO_NO_CURSOR )
 		{
-			EraseMouseCursor( );
-
-			SetMouseCursorProperties( 0, 0, 5, 5 );
-			DirtyCursor( );
-
-			//EnableCursor( FALSE );
-
+			HideMouseCursor( );
 		}
 		else
 		{
@@ -418,10 +412,7 @@ BOOLEAN SetCurrentCursorFromDatabase( UINT32 uiCursorIndex	)
 				{
 					if ( ( GetTickCount( ) - guiDelayTimer ) < 1000 )
 					{
-						EraseMouseCursor( );
-
-						SetMouseCursorProperties( 0, 0, 5, 5 );
-						DirtyCursor( );
+						HideMouseCursor( );
 
 						return( TRUE );
 					}
@@ -545,13 +536,7 @@ BOOLEAN SetCurrentCursorFromDatabase( UINT32 uiCursorIndex	)
 	{
 		if ( uiCursorIndex == VIDEO_NO_CURSOR )
 		{
-			EraseMouseCursor( );
-
-			SetMouseCursorProperties( 0, 0, 5, 5 );
-			DirtyCursor( );
-
-			//EnableCursor( FALSE );
-
+			HideMouseCursor( );
 		}
 		else
 		{
