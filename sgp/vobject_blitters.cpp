@@ -5298,6 +5298,7 @@ BOOLEAN Blt8BPPDataTo16BPPBufferTransShadowZClipAlpha(UINT16 *pBuffer, UINT32 ui
 
 		mov		cl, [esi]
 			inc		esi
+			inc		AlphaPtr						// Skip the matching run header in the alpha mask.
 			or cl, cl
 			js		TopSkipLoop
 			jz		TSEndLine
@@ -5328,6 +5329,7 @@ BOOLEAN Blt8BPPDataTo16BPPBufferTransShadowZClipAlpha(UINT16 *pBuffer, UINT32 ui
 
 		mov		cl, [esi]
 			inc		esi
+			inc		AlphaPtr						// Skip the matching run header in the alpha mask.
 
 			or cl, cl
 			js		LSTrans
@@ -5925,6 +5927,7 @@ BOOLEAN Blt8BPPDataTo16BPPBufferTransShadowClipAlpha(UINT16 *pBuffer, UINT32 uiD
 
 		mov		cl, [esi]
 			inc		esi
+			inc		AlphaPtr						// Skip the matching run header in the alpha mask.
 
 			or cl, cl
 			js		LSTrans
@@ -7175,6 +7178,7 @@ BOOLEAN Blt8BPPDataTo16BPPBufferTransShadowZNBObscuredClipAlpha(UINT16 *pBuffer,
 
 		mov		cl, [esi]
 			inc		esi
+			inc		AlphaPtr						// Skip the matching run header in the alpha mask.
 
 			or cl, cl
 			js		LSTrans
