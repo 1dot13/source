@@ -479,13 +479,10 @@ DropDownBase::SelectDropDownMovementCallBack( MOUSE_REGION * pRegion, INT32 reas
 {
 	if ( reason & MSYS_CALLBACK_REASON_LOST_MOUSE )
 	{
-		pRegion->uiFlags &= (~BUTTON_CLICKED_ON);
 		InvalidateRegion( pRegion->RegionTopLeftX, pRegion->RegionTopLeftY, pRegion->RegionBottomRightX, pRegion->RegionBottomRightY );
 	}
 	else if ( reason & MSYS_CALLBACK_REASON_GAIN_MOUSE )
 	{
-		pRegion->uiFlags |= BUTTON_CLICKED_ON;
-
 		mSelectedEntry = (UINT16)MSYS_GetRegionUserData( pRegion, 0 ) + mFirstShownEntry;
 
 		InvalidateRegion( musStartX_Drop - CITY_NAME_OFFSET + 2, musStartY_Drop, musStartX_Drop + musWidth - CITY_NAME_OFFSET + 2, musStartY_Drop + musAreaHeight - 4 );
@@ -555,7 +552,6 @@ DropDownBase::SelectScrollAreaDropDownMovementCallBack( MOUSE_REGION * pRegion, 
 {
 	if ( reason & MSYS_CALLBACK_REASON_LOST_MOUSE )
 	{
-		pRegion->uiFlags &= (~BUTTON_CLICKED_ON);
 		InvalidateRegion( pRegion->RegionTopLeftX, pRegion->RegionTopLeftY, pRegion->RegionBottomRightX, pRegion->RegionBottomRightY );
 	}
 	else if ( reason & MSYS_CALLBACK_REASON_GAIN_MOUSE )
@@ -565,8 +561,6 @@ DropDownBase::SelectScrollAreaDropDownMovementCallBack( MOUSE_REGION * pRegion, 
 			// if mouse is outside of the bar, simply move bar up or down
 			if ( pRegion->MouseYPos < pRegion->RegionTopLeftY )
 			{
-				pRegion->uiFlags &= ~BUTTON_CLICKED_ON;
-
 				mFirstShownEntry = max( mFirstShownEntry - 1, 0 );
 
 				if ( mSelectedEntry > mFirstShownEntry + mNumDisplayedEntries )
@@ -574,8 +568,6 @@ DropDownBase::SelectScrollAreaDropDownMovementCallBack( MOUSE_REGION * pRegion, 
 			}
 			else if ( pRegion->MouseYPos > pRegion->RegionBottomRightY )
 			{
-				pRegion->uiFlags &= ~BUTTON_CLICKED_ON;
-
 				mFirstShownEntry = min( mFirstShownEntry + 1, (UINT16)(max( 0, mEntryVector.size( ) - 1 )) );
 
 				if ( mSelectedEntry < mFirstShownEntry )
@@ -584,8 +576,6 @@ DropDownBase::SelectScrollAreaDropDownMovementCallBack( MOUSE_REGION * pRegion, 
 			// inside the scroll bar, determine where the middle of the slider is to determine where to go
 			else
 			{
-				pRegion->uiFlags |= BUTTON_CLICKED_ON;
-
 				// go to the relative position in our list of entries depending on where we click
 				if ( !mEntryVector.empty( ) && musAreaHeight - 2 * DEF_SCROLL_ARROW_HEIGHT > 0 )
 				{
@@ -639,8 +629,6 @@ DropDownBase::SelectScrollAreaDropDownRegionCallBack( MOUSE_REGION * pRegion, IN
 	else if ( iReason & MSYS_CALLBACK_REASON_LBUTTON_REPEAT )
 	{
 		UINT16	ubCityNum = (UINT16)MSYS_GetRegionUserData( pRegion, 0 );
-
-		pRegion->uiFlags |= BUTTON_CLICKED_ON;
 
 		if ( ubCityNum < mSelectedEntry )
 		{
