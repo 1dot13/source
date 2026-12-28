@@ -6260,6 +6260,40 @@ void PermanantAttachmentMessageBoxCallBack( UINT8 ubExitValue )
 	// else do nothing
 }
 
+static bool EmptyWornPocketForDetachment( SOLDIERTYPE *pSoldier, INT8 bSlot )
+{
+	// Empty unworn carriers have no LBE node and no soldier pocket to empty.
+	if (&pSoldier->inv[icLBE[bSlot]] != gpItemDescObject)
+	{
+		for (INT8 slot = VESTPOCKPOS; slot <= BPACKPOCKPOS; ++slot)
+			if (&pSoldier->inv[slot] == gpItemDescObject)
+				return false; // The selected carrier and the mapped pocket disagree.
+		return true;
+	}
+
+	OBJECTTYPE& contents = pSoldier->inv[bSlot];
+	if (!contents.exists())
+		return true;
+	if ((guiTacticalInterfaceFlags & INTERFACE_SHOPKEEP_INTERFACE) && ShouldSoldierDisplayHatchOnItem(pSoldier->ubProfile, bSlot))
+		return false;
+
+	// Keep the pocket being removed out of the stack and placement searches.
+	if (AutoPlaceObject(pSoldier, &contents, FALSE, bSlot))
+		return true;
+
+	if (guiCurrentScreen == MAP_SCREEN)
+		return AutoPlaceObjectToWorld(pSoldier, &contents, TRUE) && !contents.exists();
+
+	// Tactical drops copy the item. A corpse can instead be consumed without returning a pool item.
+	if (!pSoldier->bInSector || HasItemFlag(contents.usItem, CORPSE))
+		return false;
+	if (!AddItemToPool(pSoldier->sGridNo, &contents, TRUE, pSoldier->pathing.bLevel, WORLD_ITEM_REACHABLE, 0))
+		return false;
+
+	DeleteObj(&contents);
+	return true;
+}
+
 void ItemDescAttachmentsCallback( MOUSE_REGION * pRegion, INT32 iReason )
 {
 	UINT32					uiItemPos, ubStatusIndex;
@@ -6426,12 +6460,13 @@ void ItemDescAttachmentsCallback( MOUSE_REGION * pRegion, INT32 iReason )
 							}
 							else // the soldier is wearing the LBE
 							{
-								// we have an item in this pocket
-								if( gpItemDescSoldier->inv[pocketKey[(AttachmentSlots[usAttachmentSlotIndexVector[slotCount]].ubPocketMapping -1)]].exists() )
-									// place in soldiers inventory
-									if( !AutoPlaceObject(gpItemDescSoldier, &gpItemDescSoldier->inv[pocketKey[(AttachmentSlots[usAttachmentSlotIndexVector[slotCount]].ubPocketMapping -1)]], FALSE) )
-										// that didn't work. Place on ground instead.
-										AutoPlaceObjectToWorld(gpItemDescSoldier, &gpItemDescSoldier->inv[pocketKey[(AttachmentSlots[usAttachmentSlotIndexVector[slotCount]].ubPocketMapping -1)]], TRUE);
+								if (!gpItemDescSoldier || slotCount >= usAttachmentSlotIndexVector.size() || Item[pAttachment->usItem].inseparable)
+									return;
+								const UINT8 mapping = AttachmentSlots[usAttachmentSlotIndexVector[slotCount]].ubPocketMapping;
+								if (!mapping || mapping > pocketKey.size())
+									return;
+								if (!EmptyWornPocketForDetachment(gpItemDescSoldier, pocketKey[mapping - 1]))
+									return;
 							}
 							break;
 						}
