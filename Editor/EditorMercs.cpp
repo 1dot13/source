@@ -400,124 +400,61 @@ enum
 
 void ProcessMercEditing()
 {
-	UINT8 ubType, ubPaletteRep;
-	SOLDIERTYPE *pSoldier;
-	if ( iEditMercMode == EDIT_MERC_NONE )
-	{
+	if( iEditMercMode != EDIT_MERC_PREV_COLOR && iEditMercMode != EDIT_MERC_NEXT_COLOR )
 		return;
-	}
+	iEditMercMode = EDIT_MERC_NONE;
+
+	SOLDIERTYPE *pSoldier;
 	GetSoldier( &pSoldier, gsSelectedMercID );
 
-	switch ( iEditMercMode )
+	UINT8 type;
+	CHAR8 *soldierPalette;
+	CHAR8 *placementPalette;
+	switch( iEditWhichStat )
 	{
-		case EDIT_MERC_PREV_COLOR:
-		case EDIT_MERC_NEXT_COLOR:
-			// Handle changes to the merc colors
-			switch ( iEditWhichStat )
-			{
-				case 0:
-					ubType = EDIT_COLOR_HEAD;
-					GetPaletteRepIndexFromID( pSoldier->HeadPal, &ubPaletteRep );
-
-					ubPaletteRep--;
-					if ( (ubPaletteRep < (UINT8)iEditColorStart[ubType]) || (ubPaletteRep > ((UINT8)iEditColorStart[ubType] + gubpNumReplacementsPerRange[ubType])) )
-						ubPaletteRep = (UINT8)iEditColorStart[ubType] + gubpNumReplacementsPerRange[ubType] - 1;
-
-					SET_PALETTEREP_ID( pSoldier->HeadPal, gpPalRep[ ubPaletteRep ].ID );
-					sprintf( gpSelected->pDetailedPlacement->HeadPal, pSoldier->HeadPal );
-					pSoldier->CreateSoldierPalettes( );
-					break;
-				case 1:
-					ubType = EDIT_COLOR_HEAD;
-					GetPaletteRepIndexFromID( pSoldier->HeadPal, &ubPaletteRep );
-
-					ubPaletteRep++;
-					if ( ubPaletteRep >= ((UINT8)iEditColorStart[ubType] + gubpNumReplacementsPerRange[ubType]) )
-						ubPaletteRep = (UINT8)iEditColorStart[ubType];
-
-					SET_PALETTEREP_ID( pSoldier->HeadPal, gpPalRep[ ubPaletteRep ].ID );
-					sprintf( gpSelected->pDetailedPlacement->HeadPal, pSoldier->HeadPal );
-					pSoldier->CreateSoldierPalettes( );
-					break;
-
-				case 2:
-					ubType = EDIT_COLOR_SKIN;
-					GetPaletteRepIndexFromID( pSoldier->SkinPal, &ubPaletteRep );
-
-					ubPaletteRep--;
-					if ( ubPaletteRep < (UINT8)iEditColorStart[ubType] )
-						ubPaletteRep = (UINT8)iEditColorStart[ubType] + gubpNumReplacementsPerRange[ubType] - 1;
-
-					SET_PALETTEREP_ID( pSoldier->SkinPal, gpPalRep[ ubPaletteRep ].ID );
-					sprintf( gpSelected->pDetailedPlacement->SkinPal, pSoldier->SkinPal );
-					pSoldier->CreateSoldierPalettes( );
-					break;
-				case 3:
-					ubType = EDIT_COLOR_SKIN;
-					GetPaletteRepIndexFromID( pSoldier->SkinPal, &ubPaletteRep );
-
-					ubPaletteRep++;
-					if ( ubPaletteRep >= ((UINT8)iEditColorStart[ubType] + gubpNumReplacementsPerRange[ubType]) )
-						ubPaletteRep = (UINT8)iEditColorStart[ubType];
-
-					SET_PALETTEREP_ID( pSoldier->SkinPal, gpPalRep[ ubPaletteRep ].ID );
-					sprintf( gpSelected->pDetailedPlacement->SkinPal, pSoldier->SkinPal );
-					pSoldier->CreateSoldierPalettes( );
-					break;
-
-				case 4:
-					ubType = EDIT_COLOR_VEST;
-					GetPaletteRepIndexFromID( pSoldier->VestPal, &ubPaletteRep );
-
-					ubPaletteRep--;
-					if ( ubPaletteRep < (UINT8)iEditColorStart[ubType] )
-						ubPaletteRep = (UINT8)iEditColorStart[ubType] + gubpNumReplacementsPerRange[ubType] - 1;
-
-					SET_PALETTEREP_ID( pSoldier->VestPal, gpPalRep[ ubPaletteRep ].ID );
-					sprintf( gpSelected->pDetailedPlacement->VestPal, pSoldier->VestPal );
-					pSoldier->CreateSoldierPalettes( );
-					break;
-				case 5:
-					ubType = EDIT_COLOR_VEST;
-					GetPaletteRepIndexFromID( pSoldier->VestPal, &ubPaletteRep );
-
-					ubPaletteRep++;
-					if ( ubPaletteRep >= ((UINT8)iEditColorStart[ubType] + gubpNumReplacementsPerRange[ubType]) )
-						ubPaletteRep = (UINT8)iEditColorStart[ubType];
-
-					SET_PALETTEREP_ID( pSoldier->VestPal, gpPalRep[ ubPaletteRep ].ID );
-					sprintf( gpSelected->pDetailedPlacement->VestPal, pSoldier->VestPal );
-					pSoldier->CreateSoldierPalettes( );
-					break;
-
-				case 6:
-					ubType = EDIT_COLOR_PANTS;
-					GetPaletteRepIndexFromID( pSoldier->PantsPal, &ubPaletteRep );
-
-					ubPaletteRep--;
-					if ( ubPaletteRep < (UINT8)iEditColorStart[ubType] )
-						ubPaletteRep = (UINT8)iEditColorStart[ubType] + gubpNumReplacementsPerRange[ubType] - 1;
-
-					SET_PALETTEREP_ID( pSoldier->PantsPal, gpPalRep[ ubPaletteRep ].ID );
-					sprintf( gpSelected->pDetailedPlacement->PantsPal, pSoldier->PantsPal );
-					pSoldier->CreateSoldierPalettes( );
-					break;
-				case 7:
-					ubType = EDIT_COLOR_PANTS;
-					GetPaletteRepIndexFromID( pSoldier->PantsPal, &ubPaletteRep );
-
-					ubPaletteRep++;
-					if ( ubPaletteRep >= ((UINT8)iEditColorStart[ubType] + gubpNumReplacementsPerRange[ubType]) )
-						ubPaletteRep = (UINT8)iEditColorStart[ubType];
-
-					SET_PALETTEREP_ID( pSoldier->PantsPal, gpPalRep[ ubPaletteRep ].ID );
-					sprintf( gpSelected->pDetailedPlacement->PantsPal, pSoldier->PantsPal );
-					pSoldier->CreateSoldierPalettes( );
-					break;
-			}
-			iEditMercMode = EDIT_MERC_NONE;
+		case 0:
+		case 1:
+			type = EDIT_COLOR_HEAD;
+			soldierPalette = pSoldier->HeadPal;
+			placementPalette = gpSelected->pDetailedPlacement->HeadPal;
 			break;
+		case 2:
+		case 3:
+			type = EDIT_COLOR_SKIN;
+			soldierPalette = pSoldier->SkinPal;
+			placementPalette = gpSelected->pDetailedPlacement->SkinPal;
+			break;
+		case 4:
+		case 5:
+			type = EDIT_COLOR_VEST;
+			soldierPalette = pSoldier->VestPal;
+			placementPalette = gpSelected->pDetailedPlacement->VestPal;
+			break;
+		case 6:
+		case 7:
+			type = EDIT_COLOR_PANTS;
+			soldierPalette = pSoldier->PantsPal;
+			placementPalette = gpSelected->pDetailedPlacement->PantsPal;
+			break;
+		default:
+			return;
 	}
+
+	UINT8 index;
+	if( !GetPaletteRepIndexFromID( soldierPalette, &index ) )
+		return;
+
+	const INT32 first = iEditColorStart[type];
+	const INT32 last = first + gubpNumReplacementsPerRange[type] - 1;
+	// The eight color buttons come in previous/next pairs.
+	if( iEditWhichStat & 1 )
+		index = (UINT8)(index < last ? index + 1 : first);
+	else
+		index = (UINT8)(index > first ? index - 1 : last);
+
+	SET_PALETTEREP_ID( soldierPalette, gpPalRep[index].ID );
+	SET_PALETTEREP_ID( placementPalette, gpPalRep[index].ID );
+	pSoldier->CreateSoldierPalettes();
 }
 
 void AddMercToWorld( INT32 iMapIndex )
