@@ -574,85 +574,30 @@ void PasteStructure2( INT32 iMapIndex )
 //
 void PasteStructureCommon( INT32 iMapIndex )
 {
-	UINT32				fHeadType;
-	UINT16				usUseIndex;
-	UINT16				usUseObjIndex;
-	INT32					iRandSelIndex;
-	BOOLEAN				fOkayToAdd;
-
 	if ( iMapIndex < 0x80000000 )
 	{
-	/*
-		if ( gpWorldLevelData[ iMapIndex ].pStructHead != NULL )
-		{
-			fDoPaste = FALSE;
-		}
+		const BOOLEAN onRoof = gfRoofPlacement && FlatRoofAboveGridNo( iMapIndex );
+		const INT32 selection = GetRandomSelection();
+		if( selection == -1 )
+			return;
+
+		AddToUndoList( iMapIndex );
+
+		const UINT16 type = (UINT16)pSelList[selection].uiObject;
+		const UINT32 index = gTileTypeStartIndex[type] + pSelList[selection].usIndex;
+		DB_STRUCTURE_REF* const ref = gTileDatabase[index].pDBStructureRef;
+		if( !OkayToAddStructureToWorld( iMapIndex, onRoof ? 1 : 0, ref, INVALID_STRUCTURE_ID ) && ref )
+			return;
+
+		// Remove a matching structure first to avoid stacking copies.
+		RemoveStruct( iMapIndex, (UINT16)index );
+		if( onRoof )
+			AddOnRoofToTail( iMapIndex, (UINT16)index );
 		else
 		{
-			// Nothing is here, paste
-			fDoPaste = TRUE;
-		}
-*/
-
-		// anv: add anything on the roof, cause why not
-		if ( ( gfRoofPlacement && FlatRoofAboveGridNo( iMapIndex ) ) )
-		{
-			if ( /*fDoPaste &&*/ iMapIndex < 0x80000000 )
-			{
-				iRandSelIndex = GetRandomSelection( );
-				if ( iRandSelIndex == -1 )
-				{
-					return;
-				}
-
-				AddToUndoList( iMapIndex );
-
-				usUseIndex = pSelList[ iRandSelIndex ].usIndex;
-				usUseObjIndex = (UINT16)pSelList[ iRandSelIndex ].uiObject;
-
-				// Check with Structure Database (aka ODB) if we can put the object here!
-				fOkayToAdd = OkayToAddStructureToWorld( iMapIndex, 1, gTileDatabase[ (gTileTypeStartIndex[ usUseObjIndex ] + usUseIndex) ].pDBStructureRef, INVALID_STRUCTURE_ID );
-				if ( fOkayToAdd || (gTileDatabase[ (gTileTypeStartIndex[ usUseObjIndex ] + usUseIndex) ].pDBStructureRef == NULL) )
-				{
-					//dnl Remove existing structure before adding the same, seems to solve problem with stacking but still need test to be sure that is not removed something what should stay
-					RemoveStruct( iMapIndex, (UINT16)(gTileTypeStartIndex[ usUseObjIndex ] + usUseIndex) );//dnl
-					// Actual structure info is added by the functions below
-					AddOnRoofToTail( iMapIndex, (UINT16)(gTileTypeStartIndex[ usUseObjIndex ] + usUseIndex) );
-					// For now, adjust to shadows by a hard-coded amount,
-
-					// Add mask if in long grass
-					//GetLandHeadType( iMapIndex, &fHeadType	);
-				}
-				return;
-			}
-		}
-
-		if ( /*fDoPaste &&*/ iMapIndex < 0x80000000 )
-		{
-			iRandSelIndex = GetRandomSelection( );
-			if ( iRandSelIndex == -1 )
-			{
-				return;
-			}
-
-			AddToUndoList( iMapIndex );
-
-			usUseIndex = pSelList[ iRandSelIndex ].usIndex;
-			usUseObjIndex = (UINT16)pSelList[ iRandSelIndex ].uiObject;
-
-			// Check with Structure Database (aka ODB) if we can put the object here!
-			fOkayToAdd = OkayToAddStructureToWorld( iMapIndex, 0, gTileDatabase[ (gTileTypeStartIndex[ usUseObjIndex ] + usUseIndex) ].pDBStructureRef, INVALID_STRUCTURE_ID );
-			if ( fOkayToAdd || (gTileDatabase[ (gTileTypeStartIndex[ usUseObjIndex ] + usUseIndex) ].pDBStructureRef == NULL) )
-			{
-				//dnl Remove existing structure before adding the same, seems to solve problem with stacking but still need test to be sure that is not removed something what should stay
-				RemoveStruct( iMapIndex, (UINT16)(gTileTypeStartIndex[ usUseObjIndex ] + usUseIndex) );//dnl
-				// Actual structure info is added by the functions below
-				AddStructToHead( iMapIndex, (UINT16)(gTileTypeStartIndex[ usUseObjIndex ] + usUseIndex) );
-				// For now, adjust to shadows by a hard-coded amount,
-
-				// Add mask if in long grass
-				GetLandHeadType( iMapIndex, &fHeadType	);
-			}
+			AddStructToHead( iMapIndex, (UINT16)index );
+			UINT32 fHeadType;
+			GetLandHeadType( iMapIndex, &fHeadType );
 		}
 	}
 	else if ( CurrentStruct == ERASE_TILE && iMapIndex < 0x80000000 )
