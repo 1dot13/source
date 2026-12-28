@@ -287,6 +287,8 @@ INT32				giItemDescAmmoButton;
 BOOLEAN			gfItemAmmoDown = FALSE;
 SOLDIERTYPE *gpItemDescSoldier;
 BOOLEAN			fItemDescDelete = FALSE;
+static bool gfRefreshAttachmentRegions = false;
+static void DrawItemDescriptionBox();
 MOUSE_REGION		gItemDescAttachmentRegions[MAX_ATTACHMENTS];
 MOUSE_REGION		gProsAndConsRegions[2];
 
@@ -667,7 +669,7 @@ void popupCallbackItem(INT16 itemId){
 				}
 
 				gItemDescAttachmentPopups[giActiveAttachmentPopup]->hide();
-				RenderItemDescriptionBox();
+				DrawItemDescriptionBox();
 				giActiveAttachmentPopup = -1;
 
 				//UpdateAttachmentTooltips(gpItemDescObject, gubItemDescStatusIndex);
@@ -681,7 +683,7 @@ void popupCallbackItem(INT16 itemId){
 		gpItemPointer = NULL;										// and drop it
 
 		gItemDescAttachmentPopups[giActiveAttachmentPopup]->hide();
-		RenderItemDescriptionBox();
+		DrawItemDescriptionBox();
 		giActiveAttachmentPopup = -1;
 
 		//UpdateAttachmentTooltips(gpItemDescObject, gubItemDescStatusIndex);
@@ -725,7 +727,7 @@ void hideOtherAttachmentPopups(UINT32 cnt){
 			HideButton(giItemDescAmmoButton);
 	}
 
-	RenderItemDescriptionBox();	// also, redraw the IDB to clean up helptext
+	DrawItemDescriptionBox();	// also, redraw the IDB to clean up helptext
 	
 	if( cnt > MAX_ATTACHMENTS  ) return;
 
@@ -6240,6 +6242,11 @@ void DoAttachment( UINT8 subObject, INT32 iItemPos )
 			// close desc panel panel
 			DeleteItemDescriptionBox();
 		}
+		else if ( guiCurrentScreen == MSG_BOX_SCREEN )
+		{
+			// A permanent attachment was confirmed. Wait for the original screen's layout.
+			gfRefreshAttachmentRegions = true;
+		}
 		//Dirty interface
 		fInterfacePanelDirty = DIRTYLEVEL2;
 
@@ -6793,6 +6800,20 @@ UINT8 GetConditionString( UINT8 ubStatus, UINT8 *ubFontColor )
 }
 
 void RenderItemDescriptionBox( )
+{
+	// Refresh on the owner screen, never during an attachment popup's own redraw.
+	if ( gfRefreshAttachmentRegions && giActiveAttachmentPopup < 0 && guiCurrentScreen == guiCurrentItemDescriptionScreen &&
+		 gpItemDescObject && gubItemDescStatusIndex < gpItemDescObject->ubNumberOfObjects )
+	{
+		gfRefreshAttachmentRegions = false;
+		InitDescStatCoords( gpItemDescObject );
+		UpdateAttachmentTooltips( gpItemDescObject, gubItemDescStatusIndex );
+		InternalInitEDBTooltipRegion( gpItemDescObject, guiCurrentItemDescriptionScreen );
+	}
+	DrawItemDescriptionBox();
+}
+
+static void DrawItemDescriptionBox()
 {
 	ETRLEObject			*pTrav;
 	UINT32				usHeight, usWidth;
@@ -8380,6 +8401,7 @@ void DeleteItemDescriptionBox( )
 	DeleteVideoObjectFromIndex( guiItemGraphic );
 
 	gfInItemDescBox = FALSE;
+	gfRefreshAttachmentRegions = false;
 
 //	if( guiTacticalInterfaceFlags & INTERFACE_MAPSCREEN  )
 	if( guiCurrentItemDescriptionScreen == MAP_SCREEN )
