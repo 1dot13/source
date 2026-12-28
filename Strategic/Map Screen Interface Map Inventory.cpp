@@ -5052,6 +5052,9 @@ void SortSectorInventoryEmptyLBE() {
 							ScreenMsg(FONT_MCOLOR_LTRED, MSG_INTERFACE, gzMapInventorySortingMessage[6], LBEType.szItemName);
 						}
 
+						// Placing items can grow the sector inventory and move its storage.
+						pInventoryItem = &pInventoryPoolList[uiLoop];
+
 						if (DestroyLBEIfEmpty(&(pInventoryItem->object), x)) {
 							ScreenMsg(FONT_MCOLOR_LTGREEN, MSG_INTERFACE, gzMapInventorySortingMessage[7], LBEType.szItemName);
 						}
@@ -5130,6 +5133,9 @@ void SortSectorInventorySeparateAttachments()
 					{
 						++cnt;
 					}
+
+					// Placing items can grow the sector inventory and move its storage.
+					pInventoryItem = &pInventoryPoolList[uiLoop];
 
 					++uiLoopCnt;
 
