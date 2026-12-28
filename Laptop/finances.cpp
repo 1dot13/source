@@ -624,7 +624,6 @@ void RenderBackGround( void )
 	// get and blt the top part of the screen, video object and blt to screen
 	GetVideoObject(&hHandle, guiTOP);
 	BltVideoObject(FRAME_BUFFER, hHandle, 0,TOP_X, TOP_Y + 22, VO_BLT_SRCTRANSPARENCY,NULL);
-	DrawFinanceTitleText( );
 	return;
 }
 
@@ -636,7 +635,6 @@ void DrawSummary( void )
 	// draw day's summary to screen
 	DrawSummaryLines( );
 	DrawSummaryText( );
-	DrawFinanceTitleText( );
 	return;
 }
 
@@ -675,7 +673,6 @@ void DrawAPageOfRecords( void )
 
 	// current page is found, render	from here
 	DrawRecordsText( );
-	DisplayFinancePageNumberAndDateRange( );
 	return;
 }
 
@@ -684,10 +681,6 @@ void DrawRecordsBackGround( void )
 	// proceudre will draw the background for the list of financial records
 	INT32 iCounter=6;
 	HVOBJECT hHandle;
-
-	// render the generic background
-	RenderBackGround( );
-
 
 	// now the columns
 	for(iCounter; iCounter <35; iCounter++)
