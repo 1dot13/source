@@ -668,6 +668,13 @@ void RenderSectorInformation()
 	}
 }
 
+static void SetSummaryItemRowColor( UINT32 y )
+{
+	// Use the panel's ten-pixel rows, including the half-row gap between enemy lists.
+	const UINT32 row = (y - iScreenHeightOffset) / 10;
+	SetFontForeground( row % 2 == 0 ? FONT_LTKHAKI : FONT_GRAY2 );
+}
+
 //2)  CODE TRIGGER/ACTION NAMES
 void RenderItemDetails()
 {
@@ -758,10 +765,7 @@ void RenderItemDetails()
 			}
 			if( uiQuantity )
 			{
-				if( !(yp % 20) )
-					SetFontForeground( FONT_LTKHAKI );
-				else
-					SetFontForeground( FONT_GRAY2 );
+				SetSummaryItemRowColor( yp );
 				//calc averages
 				dAvgExistChance = (FLOAT)(uiExistChance / 100.0);
 				dAvgStatus = uiStatus / (FLOAT)uiQuantity;
@@ -865,10 +869,7 @@ void RenderItemDetails()
 			}
 			if( uiQuantity )
 			{
-				if( !(yp % 20) )
-					SetFontForeground( FONT_LTKHAKI );
-				else
-					SetFontForeground( FONT_GRAY2 );
+				SetSummaryItemRowColor( yp );
 				//calc averages
 				dAvgExistChance = (FLOAT)(uiExistChance / 100.0);
 				dAvgStatus = uiStatus / (FLOAT)uiQuantity;
@@ -937,10 +938,7 @@ void RenderItemDetails()
 			}
 			if( uiQuantity )
 			{
-				if( !(yp % 20) )
-					SetFontForeground( FONT_LTKHAKI );
-				else
-					SetFontForeground( FONT_GRAY2 );
+				SetSummaryItemRowColor( yp );
 				//calc averages
 				dAvgExistChance = (FLOAT)(uiExistChance / 100.0);
 				dAvgStatus = uiStatus / (FLOAT)uiQuantity;
