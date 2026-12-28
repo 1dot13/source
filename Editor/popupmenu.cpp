@@ -243,18 +243,18 @@ void RenderPopupMenu()
 		gPopupData.usLeft, gPopupData.usTop, gPopupData.usRight, gPopupData.usBottom,
 		Get16BPPColor(FROMRGB(128, 128, 128) ) );
 	pDestBuf = LockVideoSurface( FRAME_BUFFER, &uiDestPitchBYTES );
-	SetClippingRegionAndImageWidth( uiDestPitchBYTES, 0, 0, 640, 480 );
+	SetClippingRegionAndImageWidth( uiDestPitchBYTES, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT );
 	usLineColor = Get16BPPColor( FROMRGB( 64, 64, 64 ) );
-	RectangleDraw( TRUE, gPopupData.usLeft, gPopupData.usTop, gPopupData.usRight, gPopupData.usBottom,
+	RectangleDraw( TRUE, gPopupData.usLeft, gPopupData.usTop, gPopupData.usRight - 1, gPopupData.usBottom - 1,
 		usLineColor, pDestBuf );
 	if( gPopupData.ubColumns > 1 )
 	{ //draw a vertical line between each column
 		usStart = gPopupData.usLeft + gPopupData.ubColumnWidth[ 0 ];
 		for( ubColumn = 1; ubColumn < gPopupData.ubColumns; ubColumn++ )
 		{
-			LineDraw( TRUE, usStart, gPopupData.usTop, usStart, gPopupData.usBottom, usLineColor, pDestBuf );
+			LineDraw( TRUE, usStart, gPopupData.usTop, usStart, gPopupData.usBottom - 1, usLineColor, pDestBuf );
+			usStart += gPopupData.ubColumnWidth[ ubColumn ];
 		}
-		usStart += (UINT16)gPopupData.ubColumnWidth[ ubColumn ];
 	}
 	UnLockVideoSurface( FRAME_BUFFER );
 
