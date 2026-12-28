@@ -495,6 +495,7 @@ BOOLEAN CPostalService::DeliverShipment(UINT16 usShipmentID)
 					{
 						pObject[ uiCount ] = tempObject;
 						uiCount++;
+						fPablosStoleLastItem = FALSE;
 					}
 				}
 
