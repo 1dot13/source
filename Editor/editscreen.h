@@ -31,8 +31,6 @@ extern void ShowCurrentDrawingMode( void );
 extern void ShowCurrentSlotImage( HVOBJECT hVObj, INT32 iWindow );
 extern void ShowCurrentSlotSurface( UINT32 hSurface, INT32 iWindow );
 
-void CreateNewMap();
-
 void DisplayTilesetPage(void);
 void FindTilesetComments(void);
 void GetMasterList(void);
