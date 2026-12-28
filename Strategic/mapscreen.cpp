@@ -11264,6 +11264,11 @@ void ContractButtonCallback(GUI_BUTTON *btn,INT32 reason)
 
 
 
+static bool ShouldAbortCharacterPlotOnRosterClick()
+{
+	return !is_networked && GetSelectedDestChar() != -1 && !fPlotForHelicopter && !fPlotForMilitia;
+}
+
 void TeamListInfoRegionBtnCallBack(MOUSE_REGION *pRegion, INT32 iReason )
 {
 	INT32 iValue = 0;
@@ -11346,6 +11351,10 @@ void TeamListInfoRegionBtnCallBack(MOUSE_REGION *pRegion, INT32 iReason )
 		if( gCharactersList[ iValue + FIRSTmercTOdisplay].fValid == TRUE )
 		{
 			pSoldier = gCharactersList[ iValue + FIRSTmercTOdisplay].usSolID;
+
+			// Restore the plotting group before changing the selected roster.
+			if ( ShouldAbortCharacterPlotOnRosterClick() )
+				AbortMovementPlottingMode();
 
 			// select this character
 			ChangeSelectedInfoChar( iValue+ FIRSTmercTOdisplay, TRUE );
@@ -11766,6 +11775,13 @@ void TeamListDestinationRegionBtnCallBack(MOUSE_REGION *pRegion, INT32 iReason )
 
 	if (iReason & MSYS_CALLBACK_REASON_RBUTTON_UP)
 	{
+		// During plotting, cancel the preview without cancelling the clicked route.
+		if ( ShouldAbortCharacterPlotOnRosterClick() )
+		{
+			ResetAllSelectedCharacterModes();
+			return;
+		}
+
 		MakeMapModesSuitableForDestPlotting( ( INT8 ) iValue + FIRSTmercTOdisplay );
 
 		// reset list if the clicked character isn't also selected
