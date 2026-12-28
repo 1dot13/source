@@ -10008,7 +10008,7 @@ SOLDIERTYPE * FreeUpAttacker()
 {
     // An aborted action can request completion without owning a wait.
     DebugAttackBusy( "Freeing up attacker\n" );
-    return gTacticalStatus.ubAttackBusyCount == 0 ? FinalizeAttack() : NULL;
+    return attackBusy.canFinalize() ? FinalizeAttack() : NULL;
 }
 
 

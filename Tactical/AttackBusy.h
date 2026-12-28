@@ -74,9 +74,9 @@ public:
 					--owned;
 					decrement();
 				}
-				// Loading resets the byte. The first restored callback must
-				// not unlock a shot while another restored effect is pending.
-				return count == 0 && (counted || active.empty());
+				// New rounds can finish before the first, restored round.
+				// Restored callbacks also wait for one another.
+				return (counted || active.empty()) && canFinalize();
 			}
 		}
 		return false;
@@ -90,7 +90,14 @@ public:
 	{
 		if (count + overflow > owned)
 			decrement();
-		return count == 0;
+		return canFinalize();
+	}
+
+	// Loading clears the byte while a shot or its animation can still be active.
+	// An abort or the last new round must respect the same turn lock.
+	bool canFinalize() const
+	{
+		return count == 0 && !hasPendingAttack();
 	}
 
 	void reset()
@@ -105,14 +112,7 @@ public:
 	// ended, or after a previous load cleared the count.
 	bool needsLockAfterLoad() const
 	{
-		if (count > 1)
-			return !active.empty();
-		for (const Wait& wait : active)
-		{
-			if (wait.kind == AttackWait::Bullet)
-				return true;
-		}
-		return false;
+		return count > 1 ? !active.empty() : hasPendingAttack();
 	}
 
 	// Restored effects retain their callbacks without charging new work.
@@ -127,6 +127,16 @@ public:
 	const std::vector<Wait>& pending() const { return active; }
 
 private:
+	bool hasPendingAttack() const
+	{
+		for (const Wait& wait : active)
+		{
+			if (wait.kind == AttackWait::Bullet || wait.kind == AttackWait::Animation)
+				return true;
+		}
+		return false;
+	}
+
 	// Keep the serialized byte and its zero/nonzero meaning even when
 	// more than 255 effects overlap.
 	void increment()

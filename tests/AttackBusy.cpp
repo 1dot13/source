@@ -2,6 +2,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 
@@ -130,6 +131,47 @@ TEST_F(CombatWaits, LoadedBurstWaitsForItsLastProjectile)
 	EXPECT_TRUE(busy.needsLockAfterLoad());
 	EXPECT_EQ(0, count);
 	EXPECT_TRUE(busy.finish(AttackWait::Bullet, &bullets[1]));
+}
+
+TEST_F(CombatWaits, AResumedBurstFinishesOnceInEveryOrder)
+{
+	std::array<int, 3> rounds{};
+	std::array<unsigned, 4> order{ 0, 1, 2, 3 };
+	do
+	{
+		// Save just after firing the first round. The later two rounds
+		// can land before it or before the original animation ends.
+		count = 2;
+		busy.begin(AttackWait::Animation, &soldier, 3, 10, true);
+		busy.begin(AttackWait::Bullet, &rounds[0], 3, 0, true);
+		busy.resetAfterLoad();
+		busy.begin(AttackWait::Bullet, &rounds[1], 3, 1);
+		busy.begin(AttackWait::Bullet, &rounds[2], 3, 2);
+		EXPECT_EQ(2, count);
+
+		for (unsigned event : order)
+		{
+			const bool finished = event == rounds.size()
+				? busy.finish(AttackWait::Animation, &soldier)
+				: busy.finish(AttackWait::Bullet, &rounds[event]);
+			EXPECT_EQ(event == order.back(), finished);
+			EXPECT_EQ(finished, busy.canFinalize());
+		}
+		EXPECT_EQ(0, count);
+		EXPECT_FALSE(busy.finish(AttackWait::Bullet, &rounds[0]));
+	} while (std::next_permutation(order.begin(), order.end()));
+}
+
+TEST_F(CombatWaits, LegacyReleaseCannotEndARestoredShot)
+{
+	busy.begin(AttackWait::Bullet, &bullet, 3, 0, true);
+	busy.resetAfterLoad();
+	busy.beginLegacy();
+	EXPECT_FALSE(busy.finishLegacy());
+	EXPECT_EQ(0, count);
+	EXPECT_FALSE(busy.finishLegacy());
+	EXPECT_TRUE(busy.finish(AttackWait::Bullet, &bullet));
+	EXPECT_TRUE(busy.finishLegacy());
 }
 
 TEST_F(CombatWaits, LoadedInputLockRequiresALiveEffect)
