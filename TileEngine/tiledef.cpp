@@ -1044,34 +1044,24 @@ BOOLEAN MoveLandIndexToTop( UINT32 iMapIndex, UINT16 usIndex )
 // Database access functions
 BOOLEAN	GetTileType( UINT16 usIndex, UINT32 *puiType )
 {
-  TILE_ELEMENT		TileElem;
-
 	*puiType = 0xffffffff;
 
 	CHECKF( usIndex != NO_TILE );
 	CHECKF( usIndex < giNumberOfTiles ); //lal bugfix
 
-	// Get tile element
-	TileElem = gTileDatabase[ usIndex ];
-
-	*puiType = TileElem.fType;
+	*puiType = gTileDatabase[ usIndex ].fType;
 
 	return( TRUE );
 }
 
 BOOLEAN	GetTileFlags( UINT16 usIndex, UINT32 *puiFlags )
 {
-  TILE_ELEMENT		TileElem;
-
   *puiFlags = 0;
 
 	CHECKF( usIndex != NO_TILE );
 	CHECKF( usIndex < giNumberOfTiles );
 
-	// Get tile element
-	TileElem = gTileDatabase[ usIndex ];
-
-	*puiFlags = TileElem.uiFlags;
+	*puiFlags = gTileDatabase[ usIndex ].uiFlags;
 
 	return( TRUE );
 }
@@ -1210,17 +1200,12 @@ BOOLEAN AnyLowerLand( UINT32 iMapIndex, UINT32 uiSrcType, UINT8 *pubLastLevel )
 
 BOOLEAN GetWallOrientation( UINT16 usIndex, UINT16 *pusWallOrientation )
 {
-  TILE_ELEMENT		TileElem;
-
   	*pusWallOrientation = 0xffff;
 
   CHECKF( usIndex != NO_TILE );
 	CHECKF( usIndex < giNumberOfTiles ); //lal bugfix
 
-	// Get tile element
-	TileElem = gTileDatabase[ usIndex ];
-
-	*pusWallOrientation = TileElem.usWallOrientation;
+	*pusWallOrientation = gTileDatabase[ usIndex ].usWallOrientation;
 
 	return( TRUE );
 }
