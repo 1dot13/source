@@ -9,6 +9,7 @@
 #include "GameSettings.h"
 #include "BufferMan.h"
 #include <list>
+#include <memory>
 #include <string>
 #include <iostream>
 #include "Quests.h"
@@ -404,12 +405,12 @@ BOOLEAN CPostalService::DeliverShipment(UINT16 usShipmentID)
 			usNumberOfItems += shs.ShipmentPackages[i].ubNumber;
 		}
 
-		OBJECTTYPE *pObject;
-		OBJECTTYPE *pStolenObject;
+		std::unique_ptr<OBJECTTYPE[]> pObject;
+		std::unique_ptr<OBJECTTYPE[]> pStolenObject;
 		if(!fSectorLoaded)
 		{
-			pObject = new OBJECTTYPE[usNumberOfItems];
-			pStolenObject = new OBJECTTYPE[ usNumberOfItems ];
+			pObject.reset(new OBJECTTYPE[usNumberOfItems]);
+			pStolenObject.reset(new OBJECTTYPE[usNumberOfItems]);
 
 			if(!pObject || !pStolenObject)
 			{
@@ -509,12 +510,10 @@ BOOLEAN CPostalService::DeliverShipment(UINT16 usShipmentID)
 			if (uiCount > 0)
 			{
 				if( !AddItemsToUnLoadedSector(	shs.pDestination->ubMapX, shs.pDestination->ubMapY, 
-					shs.pDestination->ubMapZ, shs.pDestination->sGridNo, uiCount, pObject, 0, 0, 0, -1, FALSE ) )
+					shs.pDestination->ubMapZ, shs.pDestination->sGridNo, uiCount, pObject.get(), 0, 0, 0, -1, FALSE ) )
 				{
 					Assert( 0 );
 				}
-				delete[]( pObject );
-				pObject = NULL;
 			}
 
 			// Stolen items by Pablo
@@ -522,12 +521,10 @@ BOOLEAN CPostalService::DeliverShipment(UINT16 usShipmentID)
 			{
 				// Delivered items
 				if( !AddItemsToUnLoadedSector(	shs.pDestination->ubMapX, shs.pDestination->ubMapY, 
-					shs.pDestination->ubMapZ, PABLOS_STOLEN_DEST_GRIDNO, uiStolenCount, pStolenObject, 0, 0, 0, -1, FALSE ) )
+					shs.pDestination->ubMapZ, PABLOS_STOLEN_DEST_GRIDNO, uiStolenCount, pStolenObject.get(), 0, 0, 0, -1, FALSE ) )
 				{
 					Assert( 0 );
 				}
-				delete[]( pStolenObject );
-				pStolenObject = NULL;
 			}
 		}
 
