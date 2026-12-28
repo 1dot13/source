@@ -1,6 +1,7 @@
 	#include "laptop.h"
 	#include "history.h"
 	#include "Game Clock.h"
+	#include "GameSettings.h"
 	#include "Utilities.h"
 	#include "WCheck.h"
 	#include "DEBUG.H"
@@ -230,7 +231,11 @@ void GameInitHistory()
 	}
 
 	if (!is_networked)
-		AddHistoryToPlayersLog(HISTORY_ACCEPTED_ASSIGNMENT_FROM_ENRICO, 0, GetWorldTotalMin( ), -1, -1);
+	{
+		// The laptop initializes before InitNewGameClock resets the previous campaign's time.
+		AddHistoryToPlayersLog(HISTORY_ACCEPTED_ASSIGNMENT_FROM_ENRICO, 0,
+			gGameExternalOptions.iGameStartingTime / NUM_SEC_IN_MIN, -1, -1);
+	}
 }
 
 void EnterHistory()
