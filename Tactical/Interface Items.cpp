@@ -5091,12 +5091,11 @@ void InitItemDescriptionBoxStartCoords( BOOLEAN fIsEnhanced, BOOLEAN fUsingNAS )
 
 BOOLEAN InitKeyItemDescriptionBox( SOLDIERTYPE *pSoldier, UINT8 ubPosition, INT16 sX, INT16 sY, UINT8 ubStatusIndex )
 {
-	OBJECTTYPE *pObject;
+	// The description can outlive the key ring popup during panel shutdown.
+	static OBJECTTYPE tempKeyObject;
+	CreateKeyObject(&tempKeyObject, pSoldier->pKeyRing[ubPosition].ubNumber, pSoldier->pKeyRing[ubPosition].ubKeyID);
 
-	AllocateObject( &pObject );
-	CreateKeyObject( pObject, pSoldier->pKeyRing[ ubPosition ].ubNumber ,pSoldier->pKeyRing[ ubPosition ].ubKeyID );
-
-	return( InternalInitItemDescriptionBox( pObject, sX, sY, ubStatusIndex, pSoldier ) );
+	return InternalInitItemDescriptionBox(&tempKeyObject, sX, sY, ubStatusIndex, pSoldier);
 }
 
 BOOLEAN InternalInitItemDescriptionBox( OBJECTTYPE *pObject, INT16 sX, INT16 sY, UINT8 ubStatusIndex, SOLDIERTYPE *pSoldier, UINT8 ubPosition )
@@ -8514,7 +8513,6 @@ void DeleteItemDescriptionBox( )
 
 	if( InKeyRingPopup() == TRUE )
 	{
-		DeleteKeyObject(gpItemDescObject);
 		gpItemDescObject = NULL;
 		fShowDescriptionFlag = FALSE;
 		fInterfacePanelDirty = DIRTYLEVEL2;
