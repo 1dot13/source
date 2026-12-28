@@ -1308,6 +1308,18 @@ void SetRegionFastHelpText( MOUSE_REGION *region, const STR16 szText )
 {
 	Assert( region );
 
+	// The map resubmits help every frame. A change in the text can move
+	// the tooltip to the opposite side of its region.
+	if ( guiCurrentScreen == MAP_SCREEN && (region->uiFlags & MSYS_GOT_BACKGROUND) )
+	{
+		if ( szText && region->FastHelpText && wcscmp( szText, region->FastHelpText ) == 0 )
+			return;
+#ifdef _JA2_RENDER_DIRTY
+		FreeBackgroundRectPending( region->FastHelpRect );
+#endif
+		region->uiFlags &= ~(MSYS_GOT_BACKGROUND | MSYS_HAS_BACKRECT);
+	}
+
 	if( region->FastHelpText )
 		MemFree( region->FastHelpText );
 
@@ -1398,12 +1410,13 @@ void DisplayFastHelp( MOUSE_REGION *region )
 		if ( (iX + iW) >= SCREEN_WIDTH )
 			iX = (SCREEN_WIDTH - iW - 4);
 
-		// HEADROCK HAM 3.6: This formula causes the tooltip to appear UNDERNEATH the cursor if
-		// the tooltip's parent region is small. That makes reading the tooltip very difficult. Not desirable.
-		//iY = (INT32)region->RegionTopLeftY - (iH * 3 / 4);
+		// Prefer the space above the control. Mouse region bounds are inclusive.
 		iY = (INT32)region->RegionTopLeftY - iH;
-		if (iY < 0)
-			iY = 0;
+		if ( iY < 0 )
+		{
+			const INT32 below = region->RegionBottomRightY + 1;
+			iY = below >= 0 && below + iH < SCREEN_HEIGHT ? below : 0;
+		}
 
 		if ( (iY + iH) >= SCREEN_HEIGHT )
 			iY = (SCREEN_HEIGHT - iH - 10);
