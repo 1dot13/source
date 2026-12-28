@@ -494,52 +494,43 @@ BOOLEAN FreeBackgroundRectPending(INT32 iIndex)
 }
 
 
-BOOLEAN FreeBackgroundRectNow(INT32 uiCount)
+static void ReleaseBackgroundRect( BACKGROUND_SAVE& rect )
 {
-	if(gBackSaves[uiCount].fFreeMemory==TRUE)
+	if( rect.fFreeMemory )
 	{
-		//MemFree(gBackSaves[uiCount].pSaveArea);
-		if(gBackSaves[uiCount].fZBuffer)
+		if( rect.pSaveArea )
 		{
-			SurfaceData::ReleaseApplicationData((BYTE*)gBackSaves[uiCount].pZSaveArea);
-			MemFree(gBackSaves[uiCount].pZSaveArea);
+			SurfaceData::ReleaseApplicationData( (BYTE*)rect.pSaveArea );
+			MemFree( rect.pSaveArea );
+		}
+		if( rect.fZBuffer )
+		{
+			SurfaceData::ReleaseApplicationData( (BYTE*)rect.pZSaveArea );
+			MemFree( rect.pZSaveArea );
 		}
 	}
 
-	gBackSaves[uiCount].fZBuffer=FALSE;
-	gBackSaves[uiCount].fAllocated=FALSE;
-	gBackSaves[uiCount].fFreeMemory=FALSE;
-	gBackSaves[uiCount].fFilled=FALSE;
-	gBackSaves[uiCount].pSaveArea=NULL;
+	rect.fZBuffer = FALSE;
+	rect.fAllocated = FALSE;
+	rect.fFreeMemory = FALSE;
+	rect.fFilled = FALSE;
+	rect.pSaveArea = NULL;
+	rect.pZSaveArea = NULL;
+}
 
+BOOLEAN FreeBackgroundRectNow(INT32 uiCount)
+{
+	ReleaseBackgroundRect( gBackSaves[uiCount] );
 	RecountBackgrounds();
 	return(TRUE);
 }
 
 BOOLEAN FreeBackgroundRectType(UINT32 uiFlags)
 {
-UINT32 uiCount;
-
-	for(uiCount=0; uiCount < guiNumBackSaves; uiCount++)
+	for( UINT32 uiCount = 0; uiCount < guiNumBackSaves; uiCount++ )
 	{
-		if(gBackSaves[uiCount].uiFlags&uiFlags)
-		{
-			if(gBackSaves[uiCount].fFreeMemory==TRUE)
-			{
-				//MemFree(gBackSaves[uiCount].pSaveArea);
-				if(gBackSaves[uiCount].fZBuffer)
-				{
-					SurfaceData::ReleaseApplicationData((BYTE*)gBackSaves[uiCount].pZSaveArea);
-					MemFree(gBackSaves[uiCount].pZSaveArea);
-				}
-			}
-
-			gBackSaves[uiCount].fZBuffer=FALSE;
-			gBackSaves[uiCount].fAllocated=FALSE;
-			gBackSaves[uiCount].fFreeMemory=FALSE;
-			gBackSaves[uiCount].fFilled=FALSE;
-			gBackSaves[uiCount].pSaveArea=NULL;
-		}
+		if( gBackSaves[uiCount].uiFlags & uiFlags )
+			ReleaseBackgroundRect( gBackSaves[uiCount] );
 	}
 
 	RecountBackgrounds();
