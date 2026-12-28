@@ -47,6 +47,8 @@ extern "C" {
 
 // *****************************************************************************
 
+SGPRectangle GetLineClippingRegion( int& iImageWidth );
+
 void SetClippingRegionAndImageWidth(
 	int iImageWidth,
 	int iClipStartX, int iClipStartY,
