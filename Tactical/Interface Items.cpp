@@ -6426,7 +6426,10 @@ void ItemDescAttachmentsCallback( MOUSE_REGION * pRegion, INT32 iReason )
 					switch( LoadBearingEquipment[Item[gpItemDescObject->usItem].ubClassIndex].lbeClass )
 					{
 						case THIGH_PACK:
-							GetLBESlots( LTHIGHPOCKPOS, pocketKey );
+							if (gpItemDescSoldier && gpItemDescObject == &gpItemDescSoldier->inv[RTHIGHPOCKPOS])
+								GetLBESlots( RTHIGHPOCKPOS, pocketKey );
+							else
+								GetLBESlots( LTHIGHPOCKPOS, pocketKey );
 							break;
 						case VEST_PACK:
 							GetLBESlots( VESTPOCKPOS, pocketKey );
