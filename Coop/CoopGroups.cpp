@@ -1330,6 +1330,12 @@ namespace coop
 		return TRUE;
 	}
 
+	void GroupsVitalsAgain( UINT16 usID )
+	{
+		if ( gfShadowValid && usID < gShadow[ GROUP_VITALS - 1 ].size() )		// gGroups is in id order
+			gShadow[ GROUP_VITALS - 1 ][ usID ].fValid = FALSE;
+	}
+
 	void GroupsHostGameLoads()
 	{
 		gAway.clear();

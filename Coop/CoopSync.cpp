@@ -45,6 +45,13 @@
 #include "Timer Control.h"
 #include "worlddef.h"
 
+#ifdef JA2UB
+#include "ub_config.h"
+extern BOOLEAN	gfProcessCustomMaps;	// Laptop/laptop.cpp
+void	MakeBadSectorListFromMapsOnHardDrive( BOOLEAN fDisplayMessages );	// Strategic/Strategic Movement Costs.cpp
+extern BOOLEAN	LetLuaMakeBadSectorListFromMapsOnHardDrive( UINT8 Init );	// Strategic/LuaInitNPCs.cpp
+#endif
+
 // Join by savegame, also the full resync. The host saves the game into the co-op slot, packs the
 // file(s) with zlib and sends them in chunks; the client checks, writes and loads them the way a quick load does,
 // then reports "loaded sync K at seq N" with a state summary (CoopState.cpp) the host compares with its own.
@@ -555,6 +562,18 @@ namespace coop
 
 		// The save remembers this screen as the one to go to after loading.
 		guiPreviousOptionScreen = guiCurrentScreen;
+#ifdef JA2UB
+		// A new game's custom map scan comes after its laptop, in the first map screen frame (mapscreen.cpp). It adds underground
+		// sectors, and a client scans right after its load: scanned before the save, both have the same list from the start.
+		// Not with the option that adds enemies at every scan: they would come twice.
+		if ( ( gfProcessCustomMaps || LaptopSaveInfo.gfNewGameLaptop ) && !gGameUBOptions.AddRandomEnemyToSector )
+		{
+			Log( "host: custom map scan before the sync's save" );
+			MakeBadSectorListFromMapsOnHardDrive( TRUE );
+			LetLuaMakeBadSectorListFromMapsOnHardDrive( 0 );
+			gfProcessCustomMaps = FALSE;
+		}
+#endif
 		// In a meanwhile scene the engine writes no temp file for the scene's map: the first save after its load skips it
 		// and clears gfWasInMeanwhile (Tactical Save.cpp SaveCurrentSectorsInformationToTempItemFile). Kept, so the host's
 		// own return from the scene still skips it.

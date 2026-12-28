@@ -2807,6 +2807,10 @@ namespace coop
 				gShadow[ id ] = e.uiHash;
 				if ( fSend )
 					out.push_back( MakeOut( kind, e, OP_SET ) );
+				// It carries life and breath too. Tactical's vitals may think the clients have what was before it (breath 100, 99
+				// here, 100 again before tactical looks): they go again after it.
+				if ( fSend && kind.ubID == KIND_MERC )
+					GroupsVitalsAgain( (UINT16)keys[i].first );
 			}
 			// Entities gone since the last scan.
 			std::map< std::pair<UINT8, KEY>, UINT64 >::iterator it = gShadow.lower_bound( std::make_pair( kind.ubID, KEY( 0, 0 ) ) );

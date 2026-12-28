@@ -333,6 +333,7 @@ namespace coop
 	void	SectorInvHostApplyTakeAt( INT16 sX, INT16 sY, INT8 bZ, UINT32 uiSlot, UINT8 ubObj );
 
 	void	GroupsHostGameLoads();			// host: a saved game is loaded: what the clients have of mercs in other sectors comes with their sync
+	void	GroupsVitalsAgain( UINT16 usID );	// host: a strategic merc entry with its life and breath went out: tactical's vitals go again
 	void	ControlHostGameLoads();			// host: a saved game is loaded: the orders held for the old one are refused
 	void	MapCmdsHostGameLoads();			// the same for the map screen's
 	void	ShopHostGameLoads();			// host: a client's open shop was the old game's
