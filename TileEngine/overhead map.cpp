@@ -423,44 +423,24 @@ BOOLEAN GetClosestMercInOverheadMap( INT32 sSweetGridNo, SOLDIERTYPE **ppReturne
 //dnl ch45 041009
 void DisplayMercNameInOverhead(SOLDIERTYPE* pSoldier)
 {
-	INT16 sWorldScreenX, sX;
-	INT16 sWorldScreenY, sY;
-
-	// Get Screen position of guy.....
-	sX = pSoldier->sX;
-	sY = pSoldier->sY;
-
-	sX -= ((giXTL - 0) * CELL_X_SIZE);
-	sY -= ((giYTL - WORLD_ROWS/2) * CELL_Y_SIZE);
-	GetWorldXYAbsoluteScreenXY((sX/CELL_X_SIZE), (sY/CELL_Y_SIZE), &sWorldScreenX, &sWorldScreenY);
-
-	const INT32 sMaxScreenX = gOverheadMapRenderArea.width * 5;
-	const INT32 sMaxScreenY = gOverheadMapRenderArea.height * 5;
-	if ( sWorldScreenX < 0 || sWorldScreenX > sMaxScreenX || sWorldScreenY < 0 || sWorldScreenY > sMaxScreenY )
+	INT16 sMarkerX, sMarkerY;
+	if ( TileIsOutOfBounds( pSoldier->sGridNo ) ||
+		!GetOverheadScreenXYFromGridNo( pSoldier->sGridNo, &sMarkerX, &sMarkerY ) )
 		return;
 
-	sWorldScreenX = gsStartRestrictedX + (sWorldScreenX/5) + 5;
-	sWorldScreenY = gsStartRestrictedY + (sWorldScreenY/5) + (pSoldier->sHeightAdjustment/5) + (gpWorldLevelData[pSoldier->sGridNo].sHeight/5) - 8;
+	// Use the same origin and height adjustments as the soldier marker in RenderOverheadOverlays.
+	sMarkerX += gsStartRestrictedX > 0 ? gsStartRestrictedX : gOverheadMapRenderArea.x;
+	sMarkerY += gsStartRestrictedY > 0 ? gsStartRestrictedY : gOverheadMapRenderArea.y;
+	sMarkerY -= gpWorldLevelData[ pSoldier->sGridNo ].sHeight / 5;
+	sMarkerY -= pSoldier->sHeightAdjustment / 5;
+	sMarkerY += gsRenderHeight / 5;
 
-	sWorldScreenY += (gsRenderHeight/5);
-
-	// Display name
 	SetFont(TINYFONT1);
 	SetFontBackground(FONT_MCOLOR_BLACK);
 	SetFontForeground(FONT_MCOLOR_WHITE);
 
-	// Center here....
-	FindFontCenterCoordinates(sWorldScreenX, sWorldScreenY, (INT16)(1), 1, pSoldier->name, TINYFONT1, &sX, &sY);
-
-	// Full size maps
-	if(gsStartRestrictedX == 0)
-		sX += gOverheadMapRenderArea.x;
-
-	// Full size maps
-	if(gsStartRestrictedY == 0)
-		sY += gOverheadMapRenderArea.y;
-
-	// OK, selected guy is here...
+	INT16 sX, sY;
+	FindFontCenterCoordinates( sMarkerX, sMarkerY - 13, 1, 1, pSoldier->name, TINYFONT1, &sX, &sY );
 	gprintfdirty(sX, sY, pSoldier->name);
 	mprintf(sX, sY, pSoldier->name);
 }
