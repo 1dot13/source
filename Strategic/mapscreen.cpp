@@ -6611,10 +6611,11 @@ UINT32 HandleMapUI( )
 					break;
 
 				// check if last sector in character's path is same as where mouse is
-				if( GetLastSectorIdInCharactersPath( gCharactersList[GetSelectedDestChar()].usSolID ) != CALCULATE_STRATEGIC_INDEX( sMapX, sMapY ) )
+				const INT16 sLastSector = GetLastSectorIdInCharactersPath( gCharactersList[GetSelectedDestChar()].usSolID );
+				if( sLastSector != CALCULATE_STRATEGIC_INDEX( sMapX, sMapY ) )
 				{
-					sX = ( GetLastSectorIdInCharactersPath( gCharactersList[GetSelectedDestChar()].usSolID	) % MAP_WORLD_X );
-					sY = ( GetLastSectorIdInCharactersPath( gCharactersList[GetSelectedDestChar()].usSolID	) / MAP_WORLD_X );
+					sX = sLastSector % MAP_WORLD_X;
+					sY = sLastSector / MAP_WORLD_X;
 					GetCursorPos(&MousePos);
 					ScreenToClient(ghWindow, &MousePos); // In window coords!
 					RestoreBackgroundForMapGrid( sX, sY );
