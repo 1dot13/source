@@ -64,8 +64,6 @@ typedef struct
 	UINT32						uiCancelButton;
 	INT32							iBoxId;
 	INT32							iButtonImages;
-	UINT16						usWidth;
-	UINT16						usHeight;
 	INT16							sX;
 	INT16							sY;
 	INT32							sAdditionalData;//dnl ch56 151009
@@ -328,8 +326,6 @@ BOOLEAN InternalInitSectorExitMenu( UINT8 ubDirection, INT32 sAdditionalData )//
 
 	gExitDialog.sX				= (INT16)( ( ( ( aRect.iRight	- aRect.iLeft ) - usTextBoxWidth ) / 2 ) + aRect.iLeft );
 	gExitDialog.sY				= (INT16)( ( ( ( aRect.iBottom - aRect.iTop ) - usTextBoxHeight ) / 2 ) + aRect.iTop );
-	gExitDialog.usWidth		= usTextBoxWidth;
-	gExitDialog.usHeight	= usTextBoxHeight;
 
 	guiPendingOverrideEvent = EX_EXITSECTORMENU;
 	HandleTacticalUI( );
@@ -644,7 +640,6 @@ void RenderSectorExitMenu( )
 	UpdateSectorExitMenu( );
 
 	RenderMercPopUpBoxFromIndex( gExitDialog.iBoxId, gExitDialog.sX, gExitDialog.sY,	FRAME_BUFFER );
-	InvalidateRegion( gExitDialog.sX, gExitDialog.sY, gExitDialog.usWidth, gExitDialog.usHeight );
 
 	SetFont( FONT12ARIAL );
 	SetFontBackground( FONT_MCOLOR_BLACK );
