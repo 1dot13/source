@@ -542,7 +542,7 @@ void RenderRadarScreen( )
 
 
 			// Add starting relative to interface
-			sXSoldRadar += RADAR_WINDOW_TM_X;
+			sXSoldRadar += gsRadarX;
 			sYSoldRadar += gsRadarY;
 
 			if( ( fFlashHighLightInventoryItemOnradarMap ) )
