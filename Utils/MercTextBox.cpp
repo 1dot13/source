@@ -175,7 +175,11 @@ BOOLEAN LoadTextMercPopupImages( UINT8 ubBackgroundIndex, UINT8 ubBorderIndex)
 	// border
 	VObjectDesc.fCreateFlags = VOBJECT_CREATE_FROMFILE;
 	FilenameForBPP( zMercBorderPopupFilenames[ ubBorderIndex ], VObjectDesc.ImageFile );
-	CHECKF( AddVideoObject( &VObjectDesc, &gPopUpTextBox->uiMercTextPopUpBorder ) );
+	if ( !AddVideoObject( &VObjectDesc, &gPopUpTextBox->uiMercTextPopUpBorder ) )
+	{
+		DeleteVideoSurfaceFromIndex( gPopUpTextBox->uiMercTextPopUpBackground );
+		return FALSE;
+	}
 
 	gPopUpTextBox->fMercTextPopupInitialized = TRUE;
 
@@ -320,6 +324,18 @@ INT32 PrepareMercPopupBox(	INT32 iBoxId, UINT8 ubBackgroundIndex, UINT8 ubBorder
 	INT16		sDispTextXPos;
 	MercPopUpBox *pPopUpTextBox = NULL;
 
+	// Existing boxes are still owned by their registry slot on failure.
+	const auto cancel = [iBoxId]() -> INT32
+	{
+		if ( iBoxId == -1 )
+		{
+			RemoveTextMercPopupImages( );
+			MemFree( gPopUpTextBox );
+			gPopUpTextBox = NULL;
+		}
+		return -1;
+	};
+
 	if( usWidth >= SCREEN_WIDTH )
 		return( -1 );
 
@@ -334,15 +350,13 @@ INT32 PrepareMercPopupBox(	INT32 iBoxId, UINT8 ubBackgroundIndex, UINT8 ubBorder
 		// create box
 		pPopUpTextBox = (MercPopUpBox *) MemAlloc( sizeof( MercPopUpBox ) );
 
-		// copy over ptr
-		gPopUpTextBox = pPopUpTextBox;
+		if ( !pPopUpTextBox )
+			return -1;
 
-			// Load appropriate images
-		if( LoadTextMercPopupImages( ubBackgroundIndex, ubBorderIndex ) == FALSE )
-		{
-			MemFree( pPopUpTextBox );
-			return( -1 );
-		}
+		gPopUpTextBox = pPopUpTextBox;
+		pPopUpTextBox->fMercTextPopupInitialized = FALSE;
+		if ( !LoadTextMercPopupImages( ubBackgroundIndex, ubBorderIndex ) )
+			return cancel( );
 	}
 	else
 	{
@@ -417,14 +431,7 @@ INT32 PrepareMercPopupBox(	INT32 iBoxId, UINT8 ubBackgroundIndex, UINT8 ubBorder
 
 	//make sure the area isnt bigger then the background texture
 	if( ( usWidth >= MERC_BACKGROUND_WIDTH ) || usHeight >= MERC_BACKGROUND_HEIGHT)
-	{
-		if( iBoxId == -1 )
-		{
-			MemFree( pPopUpTextBox );
-		}
-
-		return( -1 );
-	}
+		return cancel( );
 
 	// Create a background video surface to blt the face onto
 	memset( &vs_desc, 0, sizeof( VSURFACE_DESC ) );
@@ -433,7 +440,8 @@ INT32 PrepareMercPopupBox(	INT32 iBoxId, UINT8 ubBackgroundIndex, UINT8 ubBorder
 	vs_desc.usHeight = usHeight;
 	vs_desc.ubBitDepth = 16;
 	UINT32 uiNewSurface;
-	CHECKF( AddVideoSurface( &vs_desc, &uiNewSurface ) );
+	if ( !AddVideoSurface( &vs_desc, &uiNewSurface ) )
+		return cancel( );
 	if ( iBoxId != -1 && pPopUpTextBox->fMercTextPopupSurfaceInitialized )
 		DeleteVideoSurfaceFromIndex( pPopUpTextBox->uiSourceBufferIndex );
 
@@ -567,8 +575,10 @@ INT32 PrepareMercPopupBox(	INT32 iBoxId, UINT8 ubBackgroundIndex, UINT8 ubBorder
 
 	if( iBoxId == -1 )
 	{
-		// now return attemp to add to pop up box list, if successful will return index
-		return( AddPopUpBoxToList( pPopUpTextBox ) );
+		const INT32 id = AddPopUpBoxToList( pPopUpTextBox );
+		if ( id == -1 )
+			RemoveMercPopupBox( );
+		return id;
 	}
 
 
