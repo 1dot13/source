@@ -1470,49 +1470,34 @@ void ToggleAttachment( GUI_BUTTON *btn, INT32 reason )
 	}
 }
 
+static void ToggleItemAttachment( GUI_BUTTON *btn, UINT16 usAttachment, BOOLEAN& attached )
+{
+	attached = !attached;
+	if( attached )
+	{
+		btn->uiFlags |= BUTTON_CLICKED_ON;
+		CreateItem( usAttachment, (*gpItem)[0]->data.objectStatus, &gTempObject );
+		gpItem->AttachObject( NULL, &gTempObject );
+	}
+	else
+	{
+		btn->uiFlags &= ~BUTTON_CLICKED_ON;
+		OBJECTTYPE* pAttachment = FindAttachment( gpItem, usAttachment );
+		if( pAttachment )
+			gpItem->RemoveAttachment( pAttachment );
+	}
+}
+
 void ToggleCeramicPlates( GUI_BUTTON *btn, INT32 reason )
 {
 	if( reason & MSYS_CALLBACK_REASON_LBUTTON_UP )
-	{
-		//ResizeWorldItems();//dnl ch75 021113 just precaution to prevent eventual memory corruption during resize if somehow AttachObject find invalid attachment
-		gfCeramicPlates ^= TRUE;
-		if( gfCeramicPlates )
-		{
-			btn->uiFlags |= BUTTON_CLICKED_ON;
-			CreateItem( CERAMIC_PLATES, (*gpItem)[0]->data.objectStatus, &gTempObject );
-			gpItem->AttachObject( NULL, &gTempObject );
-		}
-		else
-		{
-			btn->uiFlags &= ~BUTTON_CLICKED_ON;
-			OBJECTTYPE* pAttachment = FindAttachment( gpItem, CERAMIC_PLATES );
-			if( pAttachment )
-				gpItem->RemoveAttachment( pAttachment );
-		}
-	}
+		ToggleItemAttachment( btn, CERAMIC_PLATES, gfCeramicPlates );
 }
 
 void ToggleDetonator( GUI_BUTTON *btn, INT32 reason )
 {
 	if( reason & MSYS_CALLBACK_REASON_LBUTTON_UP )
-	{
-		//ResizeWorldItems();//dnl ch75 021113 just precaution to prevent eventual memory corruption during resize if somehow AttachObject find invalid attachment
-		if( !gfDetonator )
-		{
-			gfDetonator = TRUE;
-			btn->uiFlags |= BUTTON_CLICKED_ON;
-			CreateItem( DETONATOR, (*gpItem)[0]->data.objectStatus, &gTempObject );
-			gpItem->AttachObject( NULL, &gTempObject );
-		}
-		else
-		{ //Button is out, so remove the attachment
-			gfDetonator = FALSE;
-			btn->uiFlags &= ~BUTTON_CLICKED_ON;
-			OBJECTTYPE* pAttachment = FindAttachment( gpItem, DETONATOR );
-			if( pAttachment )
-				gpItem->RemoveAttachment( pAttachment );
-		}
-	}
+		ToggleItemAttachment( btn, DETONATOR, gfDetonator );
 }
 
 void ActionItemCallback( GUI_BUTTON *btn, INT32 reason )
