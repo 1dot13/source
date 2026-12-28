@@ -2014,6 +2014,11 @@ INT8 WhichBuddy( UINT8 ubCharNum, UINT8 ubBuddy )
 	MERCPROFILESTRUCT *	pProfile;
 	INT8								bLoop;
 
+	if ( ubCharNum == NO_PROFILE )
+	{
+		return( -1 );
+	}
+
 	pProfile = &( gMercProfiles[ ubCharNum ] );
 
 	for (bLoop = 0; bLoop < 5; bLoop++)
