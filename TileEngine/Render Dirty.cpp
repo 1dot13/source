@@ -884,6 +884,16 @@ void SetVideoOverlayPendingDelete( INT32 iVideoOverlay )
 	}
 }
 
+static void ReleaseVideoOverlaySaveArea( VIDEO_OVERLAY& overlay )
+{
+	if ( overlay.pSaveArea != NULL )
+	{
+		SurfaceData::ReleaseApplicationData( (BYTE*)overlay.pSaveArea );
+		MemFree( overlay.pSaveArea );
+		overlay.pSaveArea = NULL;
+	}
+}
+
 void RemoveVideoOverlay( INT32 iVideoOverlay )
 {
 
@@ -905,13 +915,7 @@ void RemoveVideoOverlay( INT32 iVideoOverlay )
 
 			//DebugMsg( TOPIC_JA2, DBG_LEVEL_0, String( "Delete Overlay %d %S", iVideoOverlay, gVideoOverlays[ iVideoOverlay ].zText ) );
 
-			// Remove save buffer if not done so
-			if ( gVideoOverlays[ iVideoOverlay ].pSaveArea != NULL )
-			{
-				SurfaceData::ReleaseApplicationData((BYTE*)gVideoOverlays[ iVideoOverlay ].pSaveArea);
-				MemFree( gVideoOverlays[ iVideoOverlay ].pSaveArea );
-			}
-			gVideoOverlays[ iVideoOverlay ].pSaveArea = NULL;
+			ReleaseVideoOverlaySaveArea( gVideoOverlays[ iVideoOverlay ] );
 
 			// Set as not allocated
 			gVideoOverlays[ iVideoOverlay ].fAllocated	= FALSE;
@@ -1081,7 +1085,8 @@ void AllocateVideoOverlaysArea( )
 
 			//DebugMsg( TOPIC_JA2, DBG_LEVEL_0, String( "Setting Overlay Actively saving %d %S", uiCount, gVideoOverlays[ uiCount ].zText ) );
 
-			// Allocate
+			// The editor can request another save while scrolling is still pending.
+			ReleaseVideoOverlaySaveArea( gVideoOverlays[ uiCount ] );
 			if( ( gVideoOverlays[ uiCount ].pSaveArea = (INT16 *) MemAlloc( uiBufSize ) ) == NULL )
 			{
 				continue;
@@ -1206,15 +1211,8 @@ void DeleteVideoOverlaysArea( )
 	{
 		if( gVideoOverlays[uiCount].fAllocated && !gVideoOverlays[uiCount].fDisabled )
 		{
-			if ( gVideoOverlays[uiCount].pSaveArea != NULL )
-			{
-				SurfaceData::ReleaseApplicationData((BYTE*)gVideoOverlays[ uiCount ].pSaveArea);
-				MemFree( gVideoOverlays[uiCount].pSaveArea );
-			}
-
+			ReleaseVideoOverlaySaveArea( gVideoOverlays[ uiCount ] );
 			gVideoOverlays[uiCount].fActivelySaving = FALSE;
-
-			gVideoOverlays[uiCount].pSaveArea = NULL;
 
 			//DebugMsg( TOPIC_JA2, DBG_LEVEL_0, String( "Removing Overlay Actively saving %d %S", uiCount, gVideoOverlays[ uiCount ].zText ) );
 
