@@ -7162,13 +7162,13 @@ void HandleBlitOfSectorLocatorIcon( INT16 sSectorX, INT16 sSectorY, INT16 sSecto
 		}
 	}
 
-	RestoreExternBackgroundRect(	(INT16)(sScreenX + 1), (INT16)(sScreenY - 1),	UI_MAP.GridSize.iX , UI_MAP.GridSize.iY );
+	RestoreExternBackgroundRect( sScreenX, sScreenY, UI_MAP.GridSize.iX, UI_MAP.GridSize.iY );
 
 	// blit object to frame buffer
 	BltVideoObject( FRAME_BUFFER, hHandle, ubFrame, sScreenX, sScreenY, VO_BLT_SRCTRANSPARENCY, NULL );
 
-	// invalidate region on frame buffer
-	InvalidateRegion( sScreenX, sScreenY - 1, sScreenX + UI_MAP.GridSize.iX , sScreenY + UI_MAP.GridSize.iY );
+	// The 640x480 locator includes the right and bottom grid lines.
+	InvalidateRegion( sScreenX, sScreenY, sScreenX + UI_MAP.GridSize.iX + 1, sScreenY + UI_MAP.GridSize.iY + 1 );
 }
 
 
