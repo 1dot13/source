@@ -5152,6 +5152,16 @@ void SortSectorInventorySeparateAttachments()
 	fMapPanelDirty = TRUE;
 }
 
+// During a sector change, automatic placement can replace the entire pool.
+static bool CanIndexSectorInventory()
+{
+	if (!fShowMapInventoryPool || bSelectedInfoChar < 0 || !gCharactersList[bSelectedInfoChar].fValid)
+		return false;
+
+	const SOLDIERTYPE* merc = gCharactersList[bSelectedInfoChar].usSolID;
+	return merc && merc->sSectorX == sSelMapX && merc->sSectorY == sSelMapY && merc->bSectorZ == iCurrentMapSectorZ;
+}
+
 // HEADROCK HAM 5: This function sorts all inventory items into stacks. It is similar to a hotkey-driven
 // function that normally runs only in tactical mode, except it has been altered to work directly with the
 // sector inventory pool.
@@ -5165,6 +5175,20 @@ void SortSectorInventoryStackAndMerge(bool ammoOnly )
 	{
 		// anv: disable soldier's ownership, as otherwise stacked backpacks would share it
 		pInventoryPoolList[ uiLoop ].soldierID = NOBODY;
+	}
+
+	// Link equal item IDs in their original order. Keep indices because the pool can grow.
+	const bool canIndex = CanIndexSectorInventory();
+	std::vector<UINT32> firstSlot(canIndex ? gMAXITEMS_READ + 1 : 0, UINT32(-1));
+	std::vector<UINT32> nextSlot(canIndex ? pInventoryPoolList.size() : 0);
+	for (UINT32 i = nextSlot.size(); i-- > 0; )
+	{
+		const UINT16 item = pInventoryPoolList[i].object.usItem;
+		if (item < firstSlot.size())
+		{
+			nextSlot[i] = firstSlot[item];
+			firstSlot[item] = i;
+		}
 	}
 
 	// Run through sector inventory.
@@ -5182,9 +5206,12 @@ void SortSectorInventoryStackAndMerge(bool ammoOnly )
 			StackObject = &(pInventoryPoolList[uiLoop].object);
 			UINT16 usStackItem = StackObject->usItem;
 
-			// Check whether there are any other objects of the same type that we can add to this stack.
-			// We run only forward through the inventory, thus skipping any stacks that have already been checked.
-			for(UINT32 i = uiLoop+1; i < pInventoryPoolList.size(); i++)
+			// Repacking may split a stack into new slots. Only the first occurrence
+			// of an item can rely on the original chain of matching entries.
+			const bool indexed = usStackItem < firstSlot.size() && firstSlot[usStackItem] == uiLoop;
+			for (UINT32 i = indexed ? nextSlot[uiLoop] : uiLoop + 1;
+				i < pInventoryPoolList.size() && StackObject->ubNumberOfObjects < MAX_OBJECTS_PER_SLOT;
+				i = indexed ? nextSlot[i] : i + 1)
 			{
 				// Did we encounter a valid item of the same type?
 				if(pInventoryPoolList[i].object.usItem == usStackItem && // Same type
