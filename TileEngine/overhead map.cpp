@@ -5,6 +5,7 @@
 	#include "renderworld.h"
 	#include "vobject_blitters.h"
 	#include "overhead map.h"
+	#include "Interface.h"
 	#include "Interface Control.h"
 	#include "Overhead.h"
 	#include "Radar Screen.h"
@@ -2295,6 +2296,14 @@ BOOLEAN GetOverheadScreenXYFromGridNo(INT32 sGridNo, INT16* psScreenX, INT16* ps
 }
 
 // WANNE: Fixed bug from sir tech, which occured on smaller maps ;-)
+static INT16 GetOverheadMouseScreenY( INT16 sCursorOffset )
+{
+	const INT32 sOrigin = gsStartRestrictedY > 0 ? gsStartRestrictedY : gOverheadMapRenderArea.y;
+	// Undo the marker's whole-pixel shift before looking up terrain. Keep deployment coordinates unchanged.
+	const INT32 sRenderOffset = gfTacticalPlacementGUIActive ? 0 : gsRenderHeight / 5;
+	return (INT16)( ( gusMouseYPos - sOrigin - sCursorOffset - sRenderOffset ) * 5 );
+}
+
 BOOLEAN GetOverheadMouseGridNo( INT32 *psGridNo )
 {
 	INT32 uiCellX, uiCellY;
@@ -2314,16 +2323,7 @@ BOOLEAN GetOverheadMouseGridNo( INT32 *psGridNo )
 			sWorldScreenX = (gusMouseXPos - 5) * 5 - gOverheadMapRenderArea.x * 5;
 		}
 
-		// Smaller maps
-		if (gsStartRestrictedY > 0)
-		{
-			sWorldScreenY = (gusMouseYPos - 8) * 5 - gsStartRestrictedY * 5;
-		}
-		// Full size maps
-		else
-		{
-			sWorldScreenY = (gusMouseYPos - 8) * 5 - gOverheadMapRenderArea.y * 5;
-		}
+		sWorldScreenY = GetOverheadMouseScreenY( 8 );
 
 		// Get new proposed center location.
 		GetFromAbsoluteScreenXYWorldXY( (INT32 *)&uiCellX, (INT32 *)&uiCellY, sWorldScreenX, sWorldScreenY );
@@ -2387,16 +2387,10 @@ BOOLEAN GetOverheadMouseGridNoForFullSoldiersGridNo( INT32 *psGridNo )
 			sWorldScreenX = ( gusMouseXPos - 5 ) * 5 - gOverheadMapRenderArea.x * 5;
 		}
 
-		// Smaller maps
-		if (gsStartRestrictedY > 0)
-		{
-			sWorldScreenY = ( gusMouseYPos ) * 5 - gsStartRestrictedY * 5;
-		}
-		// Full size maps
-		else
-		{
-			sWorldScreenY = ( gusMouseYPos ) * 5 - gOverheadMapRenderArea.y * 5;
-		}
+		sWorldScreenY = GetOverheadMouseScreenY( 0 );
+		// In roof view the soldier marker cancels the extra height added by ChangeInterfaceLevel.
+		if ( !gfTacticalPlacementGUIActive && gsInterfaceLevel == 1 )
+			sWorldScreenY += ROOF_LEVEL_HEIGHT;
 
 		// Get new proposed center location.
 		GetFromAbsoluteScreenXYWorldXY( (INT32 *)&uiCellX, (INT32 *)&uiCellY, sWorldScreenX, sWorldScreenY );
