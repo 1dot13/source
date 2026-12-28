@@ -894,7 +894,8 @@ INT16 RandomFriendWithin(SOLDIERTYPE *pSoldier)
 	while (ubFriendCount && !fFound)
 	{
 		// randomly select one of the remaining friends in the list
-		ubFriendID = ubFriendIDs[PreRandom(ubFriendCount)];
+		const UINT32 friendIndex = PreRandom( ubFriendCount );
+		ubFriendID = ubFriendIDs[friendIndex];
 
 		// if our movement range is NOT restricted, or this friend's within range
 		// use distance - 1, because there must be at least 1 tile 1 space closer
@@ -957,9 +958,9 @@ INT16 RandomFriendWithin(SOLDIERTYPE *pSoldier)
 			--ubFriendCount;
 
 			// if we hadn't already picked the last friend currently in the list
-			if (ubFriendCount != ubFriendID)
+			if (friendIndex != ubFriendCount)
 			{
-				ubFriendIDs[ubFriendID] = ubFriendIDs[ubFriendCount];
+				ubFriendIDs[friendIndex] = ubFriendIDs[ubFriendCount];
 			}
 		}
 	}
