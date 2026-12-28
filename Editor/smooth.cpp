@@ -452,85 +452,50 @@ void SmoothAllTerrainWorld( void )
 	}
 }
 
-void SmoothTerrainRadius( INT32 iMapIndex, UINT32 uiCheckType, UINT8 ubRadius, BOOLEAN fForceSmooth )
+static void SmoothTerrainArea( INT32 iMapIndex, UINT32 uiCheckType, UINT8 ubRadius, BOOLEAN fForceSmooth, BOOLEAN fRecordUndo )
 {
-	INT16	sTop, sBottom;
-	INT16	sLeft, sRight;
-	INT16	cnt1, cnt2;
-	INT32				 iNewIndex;
-	UINT16					NewTile;
-	UINT16					usIndex;
-	INT32					leftmost;
-	// Don't bother to smooth floors, they don't need them
-	if ( uiCheckType >= FIRSTFLOOR && uiCheckType <= LASTFLOOR )
-		return;
-	// Determine start end end indicies and num rows
-	sTop		= ubRadius;
-	sBottom = -ubRadius;
-	sLeft	= - ubRadius;
-	sRight	= ubRadius;
-	for( cnt1 = sBottom; cnt1 <= sTop; cnt1++ )
-	{
-		leftmost = ( ( iMapIndex + ( WORLD_COLS * cnt1 ) )/ WORLD_COLS ) * WORLD_COLS;
-		for( cnt2 = sLeft; cnt2 <= sRight; cnt2++ )
-		{
-			iNewIndex = iMapIndex + ( WORLD_COLS * cnt1 ) + cnt2;
-			if ( iNewIndex >=0 && iNewIndex < WORLD_MAX &&
-				iNewIndex >= leftmost && iNewIndex < ( leftmost + WORLD_COLS ) )
-			{
-				if ( TypeExistsInLandLayer( iNewIndex, uiCheckType, &usIndex ) )
-				{
-						SmoothTerrain(	iNewIndex, uiCheckType, &NewTile, fForceSmooth );
+	// Clip the square before converting positions to grid numbers.
+	const INT32 centerX = iMapIndex % WORLD_COLS;
+	const INT32 centerY = iMapIndex / WORLD_COLS;
+	const INT32 left = max( 0, centerX - ubRadius );
+	const INT32 right = min( WORLD_COLS - 1, centerX + ubRadius );
+	const INT32 top = max( 0, centerY - ubRadius );
+	const INT32 bottom = min( WORLD_ROWS - 1, centerY + ubRadius );
 
-					if ( NewTile != NO_TILE )
-				{
-						// Change tile
-						AddToUndoList( iNewIndex );
-						SetLandIndex( iNewIndex, NewTile, uiCheckType, FALSE );
-					}
-				}
-			}
+	for( INT32 y = top; y <= bottom; ++y )
+	{
+		for( INT32 x = left; x <= right; ++x )
+		{
+			const INT32 gridNo = y * WORLD_COLS + x;
+			UINT16 usIndex;
+			if( !TypeExistsInLandLayer( gridNo, uiCheckType, &usIndex ) )
+				continue;
+
+			UINT16 newTile;
+			SmoothTerrain( gridNo, uiCheckType, &newTile, fForceSmooth );
+			if( newTile == NO_TILE )
+				continue;
+
+			if( fRecordUndo )
+				AddToUndoList( gridNo );
+			SetLandIndex( gridNo, newTile, uiCheckType, FALSE );
 		}
 	}
 }
 
+void SmoothTerrainRadius( INT32 iMapIndex, UINT32 uiCheckType, UINT8 ubRadius, BOOLEAN fForceSmooth )
+{
+	if ( uiCheckType >= FIRSTFLOOR && uiCheckType <= LASTFLOOR )
+		return;
+
+	SmoothTerrainArea( iMapIndex, uiCheckType, ubRadius, fForceSmooth, TRUE );
+}
+
 void SmoothAllTerrainTypeRadius( INT32 iMapIndex, UINT8 ubRadius, BOOLEAN fForceSmooth )
 {
-	INT16	sTop, sBottom;
-	INT16	sLeft, sRight;
-	INT16	cnt1, cnt2, cnt3;
-	INT32				 iNewIndex;
-	UINT16					NewTile;
-	UINT16					usIndex;
-	INT32					leftmost;
-	// Determine start end end indicies and num rows
-	sTop		= ubRadius;
-	sBottom = -ubRadius;
-	sLeft	= - ubRadius;
-	sRight	= ubRadius;
-	for( cnt3 = FIRSTTEXTURE; cnt3 <= SEVENTHTEXTURE; cnt3++ )
+	for( UINT32 uiType = FIRSTTEXTURE; uiType <= SEVENTHTEXTURE; ++uiType )
 	{
-		for( cnt1 = sBottom; cnt1 <= sTop; cnt1++ )
-		{
-			leftmost = ( ( iMapIndex + ( WORLD_COLS * cnt1 ) )/ WORLD_COLS ) * WORLD_COLS;
-			for( cnt2 = sLeft; cnt2 <= sRight; cnt2++ )
-			{
-				iNewIndex = iMapIndex + ( WORLD_COLS * cnt1 ) + cnt2;
-				if ( iNewIndex >=0 && iNewIndex < WORLD_MAX &&
-						iNewIndex >= leftmost && iNewIndex < ( leftmost + WORLD_COLS ) )
-				{
-					if ( TypeExistsInLandLayer( iNewIndex, cnt3, &usIndex ) )
-					{
-						SmoothTerrain(	iNewIndex, cnt3, &NewTile, fForceSmooth );
-						if ( NewTile != NO_TILE )
-						{
-							// Change tile
-							SetLandIndex( iNewIndex, NewTile, cnt3, FALSE );
-						}
-					}
-				}
-			}
-		}
+		SmoothTerrainArea( iMapIndex, uiType, ubRadius, fForceSmooth, FALSE );
 	}
 }
 
