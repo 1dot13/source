@@ -123,8 +123,6 @@ INT16	ITEMDESC_WIDTH;
 extern int SM_ITEMDESC_START_X;
 extern int SM_ITEMDESC_START_Y;
 
-extern int INV_REGION_Y;
-
 #define		CAMO_REGION_HEIGHT			75
 #define		CAMO_REGION_WIDTH				75
 
@@ -9994,8 +9992,25 @@ void RenderItemStackPopup( BOOLEAN fFullRender )
 		}
 	}
 
-	//RestoreExternBackgroundRect( gsItemPopupInvX, gsItemPopupInvY, gsItemPopupInvWidth, gsItemPopupInvHeight );
-	InvalidateRegion( gsItemPopupInvX, INV_REGION_Y, gsItemPopupInvX + gsItemPopupInvWidth, INV_REGION_Y + gsItemPopupInvHeight );
+	// A partial redraw only touches the stack grid, including its empty cells.
+	if ( image < hVObject->usNumberOfObjects )
+		pTrav = &hVObject->pETRLEObject[image];
+
+	const INT32 last = max( 0, gubNumItemPopups - 1 );
+	INT32 left = gsItemPopupX + pTrav->sOffsetX;
+	INT32 top = gsItemPopupY + sOffSetY + pTrav->sOffsetY;
+	INT32 right = left + min( last, sItemWidth - 1 ) * (INT32)usWidth + pTrav->usWidth;
+	INT32 bottom = top + ( last / sItemWidth ) * (INT32)usHeight + pTrav->usHeight;
+
+	if ( fFullRender && gfInItemStackPopup )
+	{
+		// The panel behind the stack was also shaded.
+		left = min( left, (INT32)gsItemPopupInvX );
+		top = min( top, (INT32)gsItemPopupInvY );
+		right = max( right, gsItemPopupInvX + gsItemPopupInvWidth );
+		bottom = max( bottom, gsItemPopupInvY + gsItemPopupInvHeight );
+	}
+	InvalidateRegion( left, top, right, bottom );
 
 }
 
