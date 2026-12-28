@@ -221,11 +221,6 @@ void MoveRadarScreen()
 		return;
 	}
 
-	// Remove old region
-	MSYS_RemoveRegion( &gRadarRegion );
-
-	// Add new one
-
 	// CHRISL: Reset coords
 	InitRadarScreenCoords();
 	// Move based on inventory panel
@@ -233,6 +228,9 @@ void MoveRadarScreen()
 	{
 		gsRadarX = RADAR_WINDOW_STRAT_X;
 		gsRadarY = RADAR_WINDOW_STRAT_Y;
+		// Redefining the preview on every frame re-enables tactical mouse input.
+		MSYS_MoveMouseRegionTo( &gRadarRegion, gsRadarX, gsRadarY );
+		return;
 	}
 	else if ( gsCurInterfacePanel == SM_PANEL )
 	{
@@ -245,8 +243,7 @@ void MoveRadarScreen()
 		gsRadarY = RADAR_WINDOW_TM_Y;
 	}
 
-	// Add region for radar
-	// CHRISL:
+	MSYS_RemoveRegion( &gRadarRegion );
 	MSYS_DefineRegion( &gRadarRegion, (UINT16) (gsRadarX), (UINT16)(gsRadarY), 
 										 (UINT16) (gsRadarX + RADAR_WINDOW_WIDTH),
 										 (UINT16)(gsRadarY + RADAR_WINDOW_HEIGHT),
