@@ -3541,19 +3541,36 @@ void RevealAllUnburiedItems( INT32 sGridNo, UINT8 ubLevel )
 	// Check for and existing pool on the object layer
 	GetItemPool( sGridNo, &pItemPool, ubLevel );
 
+	ITEM_POOL *const pHead = pItemPool;
+	const bool clearGround = pHead && !FindStructure( sGridNo, STRUCTURE_OPENABLE | STRUCTURE_GENERIC );
+	bool spilledItems = false;
 	while ( pItemPool )
 	{
-		if ( gWorldItems[pItemPool->iItemIndex].bVisible != BURIED )
+		WORLDITEM& item = gWorldItems[pItemPool->iItemIndex];
+		if ( item.bVisible != BURIED )
 		{
-			gWorldItems[pItemPool->iItemIndex].bVisible = VISIBLE;
-			gWorldItems[pItemPool->iItemIndex].bRenderZHeightAboveLevel = 0;
-			gWorldItems[pItemPool->iItemIndex].ubNonExistChance = 0;
-			gWorldItems[pItemPool->iItemIndex].usFlags &= ( ~WORLD_ITEM_DONTRENDER );
+			// Surviving contents should reach the ground before the sector reloads.
+			if ( clearGround && ( item.usFlags & WORLD_ITEM_DONTRENDER ) && pItemPool->bRenderZHeightAboveLevel > 0 &&
+				( item.bVisible == HIDDEN_IN_OBJECT || item.bVisible == VISIBLE ) &&
+				item.object.usItem != SWITCH && item.object.usItem != ACTION_ITEM && item.object.usItem != OWNERSHIP )
+			{
+				pItemPool->bRenderZHeightAboveLevel = 0;
+				pItemPool->usFlags &= ~WORLD_ITEM_DONTRENDER;
+				spilledItems = true;
+			}
+
+			item.bVisible = VISIBLE;
+			item.bRenderZHeightAboveLevel = 0;
+			item.ubNonExistChance = 0;
+			item.usFlags &= ~WORLD_ITEM_DONTRENDER;
 		}
 
 		pItemPool = pItemPool->pNext;
 	}
-		
+
+	if ( spilledItems )
+		AdjustItemPoolVisibility( pHead );
+
 	NotifySoldiersToLookforItems();
 }
 
