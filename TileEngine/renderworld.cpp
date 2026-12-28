@@ -1296,6 +1296,27 @@ static BOOLEAN GetLandGradShades( LEVELNODE *pNode, INT32 iGridNo, INT16 *pPatch
 	return( TRUE );
 }
 
+// A replacement tileset can supply a still image for an animated tile.
+// Leave the original tile intact when this pass has no frame to draw.
+static bool SelectAnimationFrame(TILE_ELEMENT*& tile, INT16 frame = -1)
+{
+	const TILE_ANIMATION_DATA* anim = tile->pAnimData;
+	if (!anim || !anim->pusFrames)
+		return false;
+
+	if (frame == -1)
+		frame = anim->bCurrentFrame;
+	if (frame < 0 || frame >= anim->ubNumFrames)
+		return false;
+
+	const UINT16 index = anim->pusFrames[frame];
+	if (index >= gTileDatabaseSize)
+		return false;
+
+	tile = &gTileDatabase[index];
+	return true;
+}
+
 // Share body type matches across the dirty and drawing passes of one render.
 // Resolve only soldiers that reach the renderer, including negative matches.
 // Layer selection and surface loading still run for each pass.
@@ -1646,10 +1667,9 @@ static void RenderTiles(UINT32 uiFlags, INT32 iStartPointX_M, INT32 iStartPointY
 									{
 										if ((uiLevelNodeFlags & LEVELNODE_ANIMATION))
 										{
-											if (pNode->sCurrentFrame != -1)
+											if (pNode->sCurrentFrame != -1 && !SelectAnimationFrame(TileElem, pNode->sCurrentFrame))
 											{
-												Assert(TileElem->pAnimData != NULL);
-												TileElem = &gTileDatabase[TileElem->pAnimData->pusFrames[pNode->sCurrentFrame]];
+												fRenderTile = FALSE;
 											}
 										}
 									}
@@ -1687,9 +1707,10 @@ static void RenderTiles(UINT32 uiFlags, INT32 iStartPointX_M, INT32 iStartPointY
 											else if (!(uiTileElemFlags&DYNAMIC_TILE) && !(uiLevelNodeFlags&LEVELNODE_DYNAMIC) && !(uiLevelNodeFlags&LEVELNODE_LASTDYNAMIC))
 												//	else if((TileElem->uiFlags&ANIMATED_TILE) )
 											{
-												Assert(TileElem->pAnimData != NULL);
-												TileElem = &gTileDatabase[TileElem->pAnimData->pusFrames[TileElem->pAnimData->bCurrentFrame]];
-												uiTileElemFlags = TileElem->uiFlags;
+												if (SelectAnimationFrame(TileElem))
+													uiTileElemFlags = TileElem->uiFlags;
+												else
+													fRenderTile = FALSE;
 											}
 										}
 
