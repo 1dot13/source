@@ -2265,6 +2265,7 @@ void LoadGlobalSummary()
 	OutputDebugString( "Executing LoadGlobalSummary()...\n" );
 	// Snap: save current directory
 	gfMustForceUpdateAllMaps = FALSE;
+	gusNumEntriesWithOutdatedOrNoSummaryInfo = 0;
 	gusNumberOfMapsToBeForceUpdated = 0;
 	gfGlobalSummaryExists = FALSE;
 
@@ -2654,8 +2655,6 @@ BOOLEAN LoadSummary(STR8 pSector, UINT8 ubLevel, FLOAT dMajorMapVersion)
 	if(ubLevel >= 4)
 		strcat(sFileName, "_a");
 	strcat(sFileName, ".sum");
-	if(!SummaryFile.Load(sFileName))
-		return(FALSE);
 	y = pSector[0] - 'A';
 	if(pSector[2] >= '0' && pSector[2] <= '9')
 		x = (pSector[1] - '0') * 10 + pSector[2] - '0' - 1;
@@ -2663,8 +2662,15 @@ BOOLEAN LoadSummary(STR8 pSector, UINT8 ubLevel, FLOAT dMajorMapVersion)
 		x = pSector[1] - '0' - 1;
 	if(gpSectorSummary[x][y][ubLevel])
 	{
+		if(gpCurrentSectorSummary == gpSectorSummary[x][y][ubLevel])
+			gpCurrentSectorSummary = NULL;
 		MemFree(gpSectorSummary[x][y][ubLevel]);
 		gpSectorSummary[x][y][ubLevel] = NULL;
+	}
+	if(!SummaryFile.Load(sFileName))
+	{
+		gusNumEntriesWithOutdatedOrNoSummaryInfo++;
+		return(FALSE);
 	}
 	gpSectorSummary[x][y][ubLevel] = (SUMMARYFILE*)MemAlloc(sizeof(SUMMARYFILE));
 	if(gpSectorSummary[x][y][ubLevel])
