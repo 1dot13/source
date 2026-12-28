@@ -1,6 +1,7 @@
 	#include "mapscreen.h"
 	#include <stdio.h>
 	#include <stdarg.h>
+	#include <deque>
 	#include "gameloop.h"
 	#include "sgp.h"
 	#include "vobject.h"
@@ -17702,7 +17703,7 @@ void moveSectorInventoryToVehicle(SOLDIERTYPE *pSoldier) {
 
 // fills all empty LBE items in currebt sector with other sector items then tries to place all LBE items in the vehicle (pSoldier)
 void fillCurrentSectorLBEItems(SOLDIERTYPE *pSoldier) {
-	std::vector<OBJECTTYPE*> LBEObjects; // list of LBE objects found in sector
+	std::deque<OBJECTTYPE> LBEObjects; // list of LBE objects found in sector
 
 	// build a list of LBE objects in sector. Stacks are split into separate items.
 	for (unsigned int i = 0; i < pInventoryPoolList.size(); i++)
@@ -17716,34 +17717,31 @@ void fillCurrentSectorLBEItems(SOLDIERTYPE *pSoldier) {
 			&&	stackContentType.usItemClass == IC_LBEGEAR
 		) {
 			for (int j = 0; j< stackContents.ubNumberOfObjects; j++) {
-				OBJECTTYPE * LBEObject = new OBJECTTYPE();
-									
-				stackContents.MoveThisObjectTo(*LBEObject, 1);
-				LBEObjects.push_back(LBEObject);
+				LBEObjects.emplace_back();
+				stackContents.MoveThisObjectTo(LBEObjects.back(), 1);
 			}
 		}
 	}
 
 	// fill the LBE items in the list with items from current sector then try to put them in the vehicle
-	for (std::vector<OBJECTTYPE*>::iterator LBEItemIter = LBEObjects.begin(); LBEItemIter != LBEObjects.end(); LBEItemIter++) {
-		OBJECTTYPE* LBEItem = *LBEItemIter;
-		INVTYPE LBEItemType = Item[LBEItem->usItem];
+	for (OBJECTTYPE& LBEItem : LBEObjects) {
+		INVTYPE LBEItemType = Item[LBEItem.usItem];
 		LBETYPE LBEType = LoadBearingEquipment[LBEItemType.ubClassIndex];
 
 		//ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, L"===================================");
 		//ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, L"Filling: %s", LBEItemType.szItemName);		
 
-		if ( LBEItem->IsActiveLBE(0) == FALSE ) {
+		if ( LBEItem.IsActiveLBE(0) == FALSE ) {
 			// init LBE data
-			CreateLBE(LBEItem, pSoldier->ubID, LBEType.lbePocketIndex.size());
+			CreateLBE(&LBEItem, pSoldier->ubID, LBEType.lbePocketIndex.size());
 			// stuff it full of sector items
-			fillLBEWithSectorItems(LBEItem);
+			fillLBEWithSectorItems(&LBEItem);
 		}
 
 		// try to put the LBE item in the vehicle, if we fail then drop it.
-		if (placeItemInVehicle(pSoldier, *LBEItem) == false) {
+		if (placeItemInVehicle(pSoldier, LBEItem) == false) {
 			// ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, L"Dropped %s on the ground", LBEItemType.szItemName);
-			AutoPlaceObjectToWorld(pSoldier, LBEItem);
+			AutoPlaceObjectToWorld(pSoldier, &LBEItem);
 		} else {
 			// ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, L"Moved %s into the car", LBEItemType.szItemName);
 		}
@@ -17775,15 +17773,15 @@ void fillLBEWithSectorItems(OBJECTTYPE * LBEObject) {
 				int pocketCapacity = lbePocketType.ItemCapacityPerSize[sectorItemType.ItemSize];
 			
 				if (pocketCapacity > 0) {								
-					OBJECTTYPE * pocketItemObject = new OBJECTTYPE();
+					OBJECTTYPE pocketItemObject;
 
 					int movedItems = (sectorItemObject->ubNumberOfObjects > pocketCapacity) ? pocketCapacity : sectorItemObject->ubNumberOfObjects;
 
-					int remainingItems = sectorItemObject->MoveThisObjectTo(*pocketItemObject, movedItems);				
+					int remainingItems = sectorItemObject->MoveThisObjectTo(pocketItemObject, movedItems);
 
 					//ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, L"Moved %s * %i (%i remaining) into %s (%s)", sectorItemType.szItemName, movedItems, remainingItems, LBEItemType.szItemName, lbePocketType.pName);
 
-					pLBE->inv[i] = (*pocketItemObject);
+					pLBE->inv[i] = pocketItemObject;
 
 					movedItemsTotal += movedItems;
 
