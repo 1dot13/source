@@ -389,6 +389,30 @@ namespace coop
 		gusAnswerID = 0;
 	}
 
+	// A text the host reads and clicks away that is no message box (UB: Jerry breaks the laptop's antenna): the others see it
+	// until the host's click.
+	static UINT16 gusTextBox = 0;
+
+	void WorldTextOpened( const CHAR16 *pText )
+	{
+		if ( !HostSends() )
+			return;
+		WorldTextClosed();
+		OPEN_BOX box;
+		box.ubKind = WB_MSGBOX;
+		box.uiFlags = MSG_BOX_FLAG_OK;
+		box.sText = WideToUtf8( pText );
+		box.ubDecider = LocalPlayerID();
+		gusTextBox = HostOpen( box, "a text box" );
+	}
+
+	void WorldTextClosed()
+	{
+		if ( gusTextBox != 0 )
+			HostClose( gusTextBox, MSG_BOX_RETURN_OK, "OK" );
+		gusTextBox = 0;
+	}
+
 	// The deciding client's button (WORLD_BOX_ANSWER): pressed in the host box's next frame (MsgBoxFrame).
 	void WorldBoxHostReceived( UINT8 ubPlayer, CoopReader &msg )
 	{
@@ -1414,6 +1438,7 @@ namespace coop
 	{
 		gHostOpen.clear();
 		gusMsgBox = 0;
+		gusTextBox = 0;
 		gfInWorldCallback = FALSE;
 		gusPbi = 0;
 		gusContract = 0;

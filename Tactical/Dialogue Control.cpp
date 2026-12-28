@@ -4066,6 +4066,7 @@ void RemoveJerryMiloBrokenLaptopOverlay()
 	if( gJa25SaveStruct.fJerryBreakingLaptopOccuring )
 	{
 		gJa25SaveStruct.fJerryBreakingLaptopOccuring = FALSE;
+		coop::WorldTextClosed(); // coop
 
 		RemoveVideoOverlay( giTextBoxOverlay );
 		giTextBoxOverlay = -1;

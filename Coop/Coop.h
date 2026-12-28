@@ -862,6 +862,9 @@ namespace coop
 	// World-event boxes (CoopWorldBox.cpp: the host answers them all, the others see them
 	// read-only). From DoMessageBox, once the box is open: a host box of the world goes to every client.
 	void MsgBoxOpened( const CHAR16 *pText, UINT32 uiFlags );
+	// UB's antenna popup, a tactical text box: shown to every client until the host clicks it away.
+	void WorldTextOpened( const CHAR16 *pText );
+	void WorldTextClosed();
 	// From ExitMsgBox, before and after the box's callback: the host's close goes to every client.
 	void MsgBoxClosing( UINT8 ubExitCode );
 	void MsgBoxClosed();

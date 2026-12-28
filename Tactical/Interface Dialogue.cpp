@@ -5821,6 +5821,7 @@ void DisplayJerryBreakingLaptopTransmitterPopup()
 
 	//Display it
 	ExecuteTacticalTextBox( 110, zString );
+	coop::WorldTextOpened( zString ); // coop: the clients see it too
 
 	gJa25SaveStruct.fJerryBreakingLaptopOccuring = TRUE;
 }
