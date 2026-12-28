@@ -2363,30 +2363,12 @@ BOOLEAN DisplayNewMailBox( void )
 
 void ReDrawNewMailBox( void )
 {
-	// this function will check to see if the new mail region needs to be redrawn
-	if( fReDrawNewMailFlag == TRUE )
-	{
-		if( fNewMailFlag )
-		{
-			// set display flag back to orginal
-			fNewMailFlag = FALSE;
+	if( !fReDrawNewMailFlag )
+		return;
 
-			// display new mail box
-			DisplayNewMailBox( );
-
-			// dirty buttons
-			MarkAButtonDirty(	giNewMailButton[0] );
-
-			// set display flag back to orginal
-			fNewMailFlag = TRUE;
-
-			// time to redraw
-			DisplayNewMailBox( );
-		}
-		
-		// reset flag for redraw
-		fReDrawNewMailFlag = FALSE;
-	}
+	fReDrawNewMailFlag = FALSE;
+	if( fNewMailFlag )
+		DisplayNewMailBox( );
 }
 
 static void SwitchEmailPages( void )
