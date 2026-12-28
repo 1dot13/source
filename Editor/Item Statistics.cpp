@@ -175,16 +175,12 @@ const STR16 GetActionItemName( OBJECTTYPE *pItem )
 */
 }
 
-enum
+// Keep this order in sync with pSetupGunGUIText.
+static const UINT16 gusWeaponAttachments[] =
 {
-	SILENCER_ATTACHMENT_BUTTON,
-	SNIPERSCOPE_ATTACHMENT_BUTTON,
-	LASERSCOPE_ATTACHMENT_BUTTON,
-	BIPOD_ATTACHMENT_BUTTON,
-	DUCKBILL_ATTACHMENT_BUTTON,
-	GLAUNCHER_ATTACHMENT_BUTTON,
-	NUM_ATTACHMENT_BUTTONS
+	SILENCER, SNIPERSCOPE, LASERSCOPE, BIPOD, DUCKBILL, UNDER_GLAUNCHER
 };
+static const INT32 NUM_ATTACHMENT_BUTTONS = sizeof( gusWeaponAttachments ) / sizeof( gusWeaponAttachments[0] );
 UINT32 guiAttachmentButton[ NUM_ATTACHMENT_BUTTONS ];
 BOOLEAN gfAttachment[ NUM_ATTACHMENT_BUTTONS ];
 void ToggleAttachment( GUI_BUTTON *btn, INT32 reason );
@@ -723,7 +719,7 @@ void SetupGunGUI()
 {
 	CHAR16 str[20];
 	INT16 yp;
-	memset( gfAttachment, 0, NUM_ATTACHMENT_BUTTONS );
+	memset( gfAttachment, 0, sizeof( gfAttachment ) );
 	swprintf( str, L"%d", (*gpItem)[0]->data.gun.bGunStatus );
 	AddTextInputField( iScreenWidthOffset + 485, 2 * iScreenHeightOffset + 380, 25, 15, MSYS_PRIORITY_NORMAL, str, 3, INPUTTYPE_NUMERICSTRICT );
 	swprintf( str, L"%d", (*gpItem)[0]->data.gun.ubGunShotsLeft );
@@ -738,82 +734,21 @@ void SetupGunGUI()
 	//Attachments are a dynamic part of guns.	None, some, or all attachments could be available
 	//for a particular weapon.	Show only the ones that we can apply to this gun.
 	yp = 2 * iScreenHeightOffset + 383;
-	guiAttachmentButton[ SILENCER_ATTACHMENT_BUTTON ] = -1;
-	if( ValidAttachment( SILENCER, gpItem ) )
+	for( INT32 i = 0; i < NUM_ATTACHMENT_BUTTONS; ++i )
 	{
-		guiAttachmentButton[ SILENCER_ATTACHMENT_BUTTON ] =
-			CreateTextButton( pSetupGunGUIText[0], SMALLCOMPFONT, FONT_YELLOW, FONT_BLACK, BUTTON_USE_DEFAULT,
-			iScreenWidthOffset + 570, yp, 60, 12, BUTTON_TOGGLE, MSYS_PRIORITY_NORMAL, DEFAULT_MOVE_CALLBACK, ToggleAttachment );
+		const UINT16 usAttachment = gusWeaponAttachments[i];
+		guiAttachmentButton[i] = -1;
+		if( !ValidAttachment( usAttachment, gpItem ) )
+			continue;
+
+		guiAttachmentButton[i] =
+			CreateTextButton( pSetupGunGUIText[i], SMALLCOMPFONT, FONT_YELLOW, FONT_BLACK, BUTTON_USE_DEFAULT,
+				iScreenWidthOffset + 570, yp, 60, 12, BUTTON_TOGGLE, MSYS_PRIORITY_NORMAL, DEFAULT_MOVE_CALLBACK, ToggleAttachment );
 		yp += 14;
-		if( FindAttachment( gpItem, SILENCER ) )
+		if( FindAttachment( gpItem, usAttachment ) )
 		{
-			ButtonList[ guiAttachmentButton[ SILENCER_ATTACHMENT_BUTTON ] ]->uiFlags |= BUTTON_CLICKED_ON;
-			gfAttachment[0] = TRUE;
-		}
-	}
-	guiAttachmentButton[ SNIPERSCOPE_ATTACHMENT_BUTTON ] = -1;
-	if( ValidAttachment( SNIPERSCOPE, gpItem ) )
-	{
-		guiAttachmentButton[ SNIPERSCOPE_ATTACHMENT_BUTTON ] =
-			CreateTextButton( pSetupGunGUIText[1], SMALLCOMPFONT, FONT_YELLOW, FONT_BLACK, BUTTON_USE_DEFAULT,
-			iScreenWidthOffset + 570, yp, 60, 12, BUTTON_TOGGLE, MSYS_PRIORITY_NORMAL, DEFAULT_MOVE_CALLBACK, ToggleAttachment );
-		yp += 14;
-		if( FindAttachment( gpItem, SNIPERSCOPE ) )
-		{
-			ButtonList[ guiAttachmentButton[ SNIPERSCOPE_ATTACHMENT_BUTTON ] ]->uiFlags |= BUTTON_CLICKED_ON;
-			gfAttachment[1] = TRUE;
-		}
-	}
-	guiAttachmentButton[ LASERSCOPE_ATTACHMENT_BUTTON ] = -1;
-	if( ValidAttachment( LASERSCOPE, gpItem ) )
-	{
-		guiAttachmentButton[ LASERSCOPE_ATTACHMENT_BUTTON ] =
-			CreateTextButton( pSetupGunGUIText[2], SMALLCOMPFONT, FONT_YELLOW, FONT_BLACK, BUTTON_USE_DEFAULT,
-			iScreenWidthOffset + 570, yp, 60, 12, BUTTON_TOGGLE, MSYS_PRIORITY_NORMAL, DEFAULT_MOVE_CALLBACK, ToggleAttachment );
-		yp += 14;
-		if( FindAttachment( gpItem, LASERSCOPE ) )
-		{
-			ButtonList[ guiAttachmentButton[ LASERSCOPE_ATTACHMENT_BUTTON ] ]->uiFlags |= BUTTON_CLICKED_ON;
-			gfAttachment[2] = TRUE;
-		}
-	}
-	guiAttachmentButton[ BIPOD_ATTACHMENT_BUTTON ] = -1;
-	if( ValidAttachment( BIPOD, gpItem ) )
-	{
-		guiAttachmentButton[ BIPOD_ATTACHMENT_BUTTON ] =
-			CreateTextButton( pSetupGunGUIText[3], SMALLCOMPFONT, FONT_YELLOW, FONT_BLACK, BUTTON_USE_DEFAULT,
-			iScreenWidthOffset + 570, yp, 60, 12, BUTTON_TOGGLE, MSYS_PRIORITY_NORMAL, DEFAULT_MOVE_CALLBACK, ToggleAttachment );
-		yp += 14;
-		if( FindAttachment( gpItem, BIPOD ) )
-		{
-			ButtonList[ guiAttachmentButton[ BIPOD_ATTACHMENT_BUTTON ] ]->uiFlags |= BUTTON_CLICKED_ON;
-			gfAttachment[3] = TRUE;
-		}
-	}
-	guiAttachmentButton[ DUCKBILL_ATTACHMENT_BUTTON ] = -1;
-	if( ValidAttachment( DUCKBILL, gpItem ) )
-	{
-		guiAttachmentButton[ DUCKBILL_ATTACHMENT_BUTTON ] =
-			CreateTextButton( pSetupGunGUIText[4], SMALLCOMPFONT, FONT_YELLOW, FONT_BLACK, BUTTON_USE_DEFAULT,
-			iScreenWidthOffset + 570, yp, 60, 12, BUTTON_TOGGLE, MSYS_PRIORITY_NORMAL, DEFAULT_MOVE_CALLBACK, ToggleAttachment );
-		yp += 14;
-		if( FindAttachment( gpItem, DUCKBILL ) )
-		{
-			ButtonList[ guiAttachmentButton[ DUCKBILL_ATTACHMENT_BUTTON ] ]->uiFlags |= BUTTON_CLICKED_ON;
-			gfAttachment[4] = TRUE;
-		}
-	}
-	guiAttachmentButton[ GLAUNCHER_ATTACHMENT_BUTTON ] = -1;
-	if( ValidAttachment( UNDER_GLAUNCHER, gpItem ) )
-	{
-		guiAttachmentButton[ GLAUNCHER_ATTACHMENT_BUTTON ] =
-			CreateTextButton( pSetupGunGUIText[5], SMALLCOMPFONT, FONT_YELLOW, FONT_BLACK, BUTTON_USE_DEFAULT,
-			iScreenWidthOffset + 570, yp, 60, 12, BUTTON_TOGGLE, MSYS_PRIORITY_NORMAL, DEFAULT_MOVE_CALLBACK, ToggleAttachment );
-		yp += 14;
-		if( FindAttachment( gpItem, UNDER_GLAUNCHER ) )
-		{
-			ButtonList[ guiAttachmentButton[ GLAUNCHER_ATTACHMENT_BUTTON ] ]->uiFlags |= BUTTON_CLICKED_ON;
-			gfAttachment[5] = TRUE;
+			ButtonList[ guiAttachmentButton[i] ]->uiFlags |= BUTTON_CLICKED_ON;
+			gfAttachment[i] = TRUE;
 		}
 	}
 	ReEvaluateAttachmentStatii();
@@ -1433,22 +1368,12 @@ void ToggleAttachment( GUI_BUTTON *btn, INT32 reason )
 	if( reason & MSYS_CALLBACK_REASON_LBUTTON_UP )
 	{
 		INT32 i;
-		UINT16 usAttachment = 0;
 		//ResizeWorldItems();//dnl ch75 021113 to prevent memory corruption during resize if somehow in created item we manage to put invalid attachment (DRAGUNOV with SNIPERCOPE problem in older mapeditors)
 		for( i = 0; i < NUM_ATTACHMENT_BUTTONS; i++ )
 		{	//Loop through and find the button that was just modified
-			switch( i )
-			{
-				case 0: usAttachment = SILENCER;				break;
-				case 1: usAttachment = SNIPERSCOPE;			break;
-				case 2: usAttachment = LASERSCOPE;			break;
-				case 3:	usAttachment = BIPOD;						break;
-				case 4: usAttachment = DUCKBILL;				break;
-				case 5: usAttachment = UNDER_GLAUNCHER;	break;
-				default: Assert(0); continue;
-			}
 			if( guiAttachmentButton[ i ] != -1 && btn == ButtonList[ guiAttachmentButton[ i ] ] )
 			{	//Found it, now check the state of the button.
+				const UINT16 usAttachment = gusWeaponAttachments[i];
 				if( !gfAttachment[ i ] )
 				{
 					gfAttachment[ i ] = TRUE;
@@ -1747,21 +1672,11 @@ void UpdateActionItem( /*INT8*/ INT16 bActionItemIndex )
 void ReEvaluateAttachmentStatii()
 {
 	INT32 i;
-	UINT16 usAttachment = 0;
 	for( i = 0; i < NUM_ATTACHMENT_BUTTONS; i++ )
 	{
 		if( guiAttachmentButton[ i ] != -1 && !( ButtonList[ guiAttachmentButton[ i ] ]->uiFlags & BUTTON_CLICKED_ON ) )
 		{ //if button exists and button isn't clicked
-			switch( i )
-			{
-				case 0: usAttachment = SILENCER;				break;
-				case 1: usAttachment = SNIPERSCOPE;			break;
-				case 2: usAttachment = LASERSCOPE;			break;
-				case 3:	usAttachment = BIPOD;						break;
-				case 4: usAttachment = DUCKBILL;				break;
-				case 5: usAttachment = UNDER_GLAUNCHER;	break;
-				default: Assert(0); continue;
-			}
+			const UINT16 usAttachment = gusWeaponAttachments[i];
 			if( ValidItemAttachment( gpItem, usAttachment, TRUE, FALSE ) )//dnl ch74 211013
 				EnableButton( guiAttachmentButton[ i ] );
 			else
