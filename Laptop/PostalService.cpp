@@ -486,7 +486,7 @@ BOOLEAN CPostalService::DeliverShipment(UINT16 usShipmentID)
 					// Pablo steals the item
 					if ( !fPablosStoleLastItem && uiChanceOfTheft > 0 && Random( 100 ) < (uiChanceOfTheft + cnt) )
 					{
-						pStolenObject[ uiStolenCount ] = gTempObject;
+						pStolenObject[ uiStolenCount ] = tempObject;
 						uiStolenCount++;
 						fPablosStoleSomething = TRUE;
 						fPablosStoleLastItem = TRUE;
