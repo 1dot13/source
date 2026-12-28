@@ -1219,6 +1219,15 @@ void EditMercIncDifficultyCallback(GUI_BUTTON *btn,INT32 reason)
 
 
 
+static UINT8 GetEditorPaletteIndex( PaletteRepID id )
+{
+	UINT8 index;
+	if( id && id[0] && GetPaletteRepIndexFromID( id, &index ) )
+		return index;
+
+	return 0xff; // Show the grey swatch used for random colours.
+}
+
 //----------------------------------------------------------------------------------------------
 //	ShowEditMercPalettes
 //
@@ -1226,45 +1235,10 @@ void EditMercIncDifficultyCallback(GUI_BUTTON *btn,INT32 reason)
 //
 void ShowEditMercPalettes( SOLDIERTYPE *pSoldier )
 {
-	UINT8	ubPaletteRep;
-	if( !pSoldier )
-		ubPaletteRep = 0xff;
-
-	if( pSoldier )
-	{
-		if( !strlen( pSoldier->HeadPal ) )
-			ubPaletteRep = 0xff;
-		else
-			GetPaletteRepIndexFromID( pSoldier->HeadPal, &ubPaletteRep );
-	}
-	ShowEditMercColorSet( ubPaletteRep, 0 );
-
-	if( pSoldier )
-	{
-		if( !strlen( pSoldier->SkinPal ) )
-			ubPaletteRep = 0xff;
-		else
-			GetPaletteRepIndexFromID( pSoldier->SkinPal, &ubPaletteRep );
-	}
-	ShowEditMercColorSet( ubPaletteRep, 1 );
-
-	if( pSoldier )
-	{
-		if( !strlen( pSoldier->VestPal ) )
-			ubPaletteRep = 0xff;
-		else
-			GetPaletteRepIndexFromID( pSoldier->VestPal, &ubPaletteRep );
-	}
-	ShowEditMercColorSet( ubPaletteRep, 2 );
-
-	if( pSoldier )
-	{
-		if( !strlen( pSoldier->VestPal ) )
-			ubPaletteRep = 0xff;
-		else
-			GetPaletteRepIndexFromID( pSoldier->PantsPal, &ubPaletteRep );
-	}
-	ShowEditMercColorSet( ubPaletteRep, 3 );
+	ShowEditMercColorSet( GetEditorPaletteIndex( pSoldier ? pSoldier->HeadPal : NULL ), 0 );
+	ShowEditMercColorSet( GetEditorPaletteIndex( pSoldier ? pSoldier->SkinPal : NULL ), 1 );
+	ShowEditMercColorSet( GetEditorPaletteIndex( pSoldier ? pSoldier->VestPal : NULL ), 2 );
+	ShowEditMercColorSet( GetEditorPaletteIndex( pSoldier ? pSoldier->PantsPal : NULL ), 3 );
 }
 
 
