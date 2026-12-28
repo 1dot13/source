@@ -12428,6 +12428,17 @@ void RenderTeamRegionBackgroundWideScreen(void)
 }
 
 
+static void RestoreMapInventoryPanel()
+{
+	const auto& panel = UI_CHARINV.Region;
+	RestoreExternBackgroundRect(panel);
+
+	// Shade the restored pixels once, leaving the saved background intact.
+	if (InItemStackPopup())
+		ShadowVideoSurfaceRect(FRAME_BUFFER, panel.x, panel.y, panel.x + panel.width - 1, panel.y + panel.height - 1);
+}
+
+
 void RenderCharacterInventoryWideScreen(void)
 {
 	if (!gfItemDescTransformPopupVisible)
@@ -12436,7 +12447,7 @@ void RenderCharacterInventoryWideScreen(void)
 		MarkAllBoxesAsAltered();
 		if (!InItemDescriptionBox())
 		{
-			RestoreExternBackgroundRect(UI_CHARINV.Region);
+			RestoreMapInventoryPanel();
 		}
 	}
 }
@@ -12473,7 +12484,7 @@ void RenderTeamRegionBackground( void )
 		else
 		{
 			BltCharInvPanel();
-			RestoreExternBackgroundRect(UI_CHARINV.Region);
+			RestoreMapInventoryPanel();
 		}
 
 		fDrawCharacterList = FALSE;

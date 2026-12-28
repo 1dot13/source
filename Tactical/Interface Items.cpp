@@ -10018,6 +10018,9 @@ void DeleteItemStackPopup( )
 	MSYS_RemoveRegion( &gItemPopupRegion);
 
 
+	if ( gfInItemStackPopup && guiCurrentScreen == MAP_SCREEN )
+		fTeamPanelDirty = TRUE;
+
 	gfInItemStackPopup = FALSE;
 	gfInSectorStackPopup = FALSE;
 
