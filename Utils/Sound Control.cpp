@@ -607,14 +607,23 @@ UINT32 GetSoundEffectsVolume( )
 }
 
 
+static UINT32 ScaleVolume( UINT32 uiVolume, UINT32 uiSetting )
+{
+	// Ambient data can supply values wider than a byte. Keep their original rounding.
+	if ( uiVolume > 255 )
+		return (UINT32) ( ( uiVolume / (FLOAT) HIGHVOLUME ) * uiSetting + .5 );
+
+	return ( uiVolume * uiSetting + HIGHVOLUME / 2 ) / HIGHVOLUME;
+}
+
 UINT32 CalculateSpeechVolume( UINT32 uiVolume )
 {
-	return( (UINT32) ( ( uiVolume / (FLOAT) HIGHVOLUME ) * guiSpeechVolume +.5 ) );
+	return ScaleVolume( uiVolume, guiSpeechVolume );
 }
 
 UINT32 CalculateSoundEffectsVolume( UINT32 uiVolume )
 {
-	return( (UINT32) ( ( uiVolume / (FLOAT) HIGHVOLUME ) * guiSoundEffectsVolume +.5 ) );
+	return ScaleVolume( uiVolume, guiSoundEffectsVolume );
 }
 
 
