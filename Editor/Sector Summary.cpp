@@ -36,6 +36,7 @@
 	#include "GameSettings.h"
 	#include "EditorTerrain.h"//dnl ch78 261113
 	#include "Render Dirty.h"//dnl ch78 271113
+#include <bitset>
 #include "BufferMan.h"
 
 #include <vfs/Core/vfs.h>
@@ -689,6 +690,30 @@ void RenderItemDetails()
 	xp = iScreenWidthOffset + 5;
 	yp = iScreenHeightOffset + 20;
 
+	// Collect the item IDs in each list so gaps in Items.xml leave later entries visible.
+	std::bitset<MAXITEMS> present;
+	const auto mark = [&]( UINT16 id )
+	{
+		if( id < MAXITEMS )
+			present.set( id );
+	};
+	const auto markEnemy = [&]( const OBJECTTYPE* items, UINT16 count )
+	{
+		present.reset();
+		if( items )
+		{
+			for( UINT16 n = 0; n < count; ++n )
+				mark( items[n].usItem );
+		}
+	};
+	if( gubSummaryItemMode == ITEMMODE_ENEMY )
+		markEnemy( gpPEnemyItemsSummaryArray, gusPEnemyItemsSummaryArraySize );
+	else if( gpWorldItemsSummaryArray )
+	{
+		for( i = 0; i < gusWorldItemsSummaryArraySize; ++i )
+			mark( gpWorldItemsSummaryArray[i].object.usItem );
+	}
+
 	if( gubSummaryItemMode != ITEMMODE_ENEMY && gpWorldItemsSummaryArray )
 	{
 		memset( uiTriggerQuantity, 0, 32 );
@@ -697,8 +722,8 @@ void RenderItemDetails()
 		memset( uiActionExistChance, 0, 32 );
 		for( index = 1; index < MAXITEMS; index++ )
 		{
-			if ( Item[index].usItemClass  == 0 )
-				break;
+			if( !present[index] || Item[index].usItemClass == 0 )
+				continue;
 			uiQuantity = 0;
 			uiExistChance = 0;
 			uiStatus = 0;
@@ -848,8 +873,8 @@ void RenderItemDetails()
 		}
 		else for( index = 1; index < MAXITEMS; index++ )
 		{
-			if ( Item[index].usItemClass  == 0 )
-				break;
+			if( !present[index] || Item[index].usItemClass == 0 )
+				continue;
 			uiQuantity = 0;
 			uiExistChance = 0;
 			uiStatus = 0;
@@ -911,7 +936,7 @@ void RenderItemDetails()
 			}
 		}
 
-		//Do the priority existance guys first
+		markEnemy( gpNEnemyItemsSummaryArray, gusNEnemyItemsSummaryArraySize );
 		if( !gpNEnemyItemsSummaryArray )
 		{
 			SetFontForeground( FONT_DKYELLOW );
@@ -920,8 +945,8 @@ void RenderItemDetails()
 		}
 		for( index = 1; index < MAXITEMS; index++ )
 		{
-			if ( Item[index].usItemClass  == 0 )
-				break;
+			if( !present[index] || Item[index].usItemClass == 0 )
+				continue;
 			uiQuantity = 0;
 			uiExistChance = 0;
 			uiStatus = 0;
