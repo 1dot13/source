@@ -15,6 +15,7 @@
 	#include "Game Clock.h"
 	#include "Map Screen Interface Map Inventory.h"
 	#include "Animation Data.h"
+	#include <string>
 
 //forward declarations of common classes to eliminate includes
 class OBJECTTYPE;
@@ -122,13 +123,26 @@ BOOLEAN InitRadarScreen( )
 		return( TRUE );
 }
 
-BOOLEAN LoadRadarScreenBitmap(CHAR8 * aFilename )
+BOOLEAN LoadRadarScreenBitmap( CHAR8 * aFilename, BOOLEAN fReuseCurrent )
 {
 	VOBJECT_DESC	VObjectDesc;
 	CHAR8			zFilename[ 260 ];
 	INT32			cnt;
 	HVOBJECT		hVObject;
 
+	// A forced map panel repaint often uses exactly the same radar image.
+	static std::string loadedMap;
+	static UINT8 dayMode, nightMode;
+	if ( fReuseCurrent && fImageLoaded && loadedMap == aFilename &&
+		dayMode == gGameExternalOptions.ubRadarMapModeDay &&
+		nightMode == gGameExternalOptions.ubRadarMapModeNight &&
+		GetVideoObject( &hVObject, gusRadarImage ) )
+	{
+		fInterfacePanelDirty = TRUE;
+		return TRUE;
+	}
+
+	loadedMap.clear();
 	strcpy( zFilename, aFilename );
 
 	// If we have loaded, remove old one
@@ -192,6 +206,10 @@ BOOLEAN LoadRadarScreenBitmap(CHAR8 * aFilename )
 					hVObject->pShades[1] = Create16BPPPaletteShaded(hVObject->pPaletteEntry, 100, 100, 100, FALSE);
 					break;
 			}	
+
+			loadedMap = aFilename;
+			dayMode = gGameExternalOptions.ubRadarMapModeDay;
+			nightMode = gGameExternalOptions.ubRadarMapModeNight;
 		}
 	}
 

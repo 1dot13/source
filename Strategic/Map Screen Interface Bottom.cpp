@@ -350,7 +350,7 @@ void RenderMapScreenInterfaceBottom( BOOLEAN fForceMapscreenFullRender )
 			|| is_networked)
 		{
 			GetMapFileName( sSelMapX, sSelMapY, ( UINT8 )iCurrentMapSectorZ, bFilename, TRUE, TRUE );
-			LoadRadarScreenBitmap( bFilename );
+			LoadRadarScreenBitmap( bFilename, !fMapScreenBottomDirty );
 		}
 		else
 		{
