@@ -6658,6 +6658,18 @@ void SoldierGotHitExplosion( SOLDIERTYPE *pSoldier, UINT16 usWeaponIndex, INT16 
 		return;
 	}
 
+	// A thrown grenade can start a hit reaction before the blast tries to knock the soldier down.
+	if ( !is_networked && sRange == 0 && ubSpecial == 0 && pSoldier->stats.bLife > 0 &&
+		pSoldier->flags.fInNonintAnim && Item[usWeaponIndex].usItemClass == IC_GRENADE &&
+		Explosive[Item[usWeaponIndex].ubClassIndex].ubType == EXPLOSV_NORMAL &&
+		( pSoldier->usAnimState == GENERIC_HIT_STAND || pSoldier->usAnimState == RIFLE_STAND_HIT ||
+		  pSoldier->usAnimState == GENERIC_HIT_CROUCH ) )
+	{
+		pSoldier->usPendingAnimation = NO_PENDING_ANIMATION;
+		pSoldier->flags.fInNonintAnim = FALSE;
+		pSoldier->flags.fRTInNonintAnim = FALSE;
+	}
+
 	// Lesh: possible soldier behavior when affected by flashbang
 	// Soldier can:
 	//   1. stand as if there was no explosion at all
