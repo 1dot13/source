@@ -388,7 +388,7 @@ void SimulateArmsDealerCustomer()
 		}
 
 		iterend = gArmsDealersInventory[ubArmsDealer].end();
-		for (DealerItemList::iterator iter = gArmsDealersInventory[ ubArmsDealer ].begin(); iter != iterend; ++iter )
+		for (DealerItemList::iterator iter = gArmsDealersInventory[ ubArmsDealer ].begin(); iter != iterend; )
 		{
 			// next, try to sell all the used ones, gotta do these one at a time so we can remove them by element
 			// don't worry about negative condition, repairmen can't come this far, they don't sell!
@@ -400,11 +400,11 @@ void SimulateArmsDealerCustomer()
 					if (HowManyItemsAreSold( ubArmsDealer, iter->object.usItem, 1, TRUE) > 0)
 					{
 						iter = gArmsDealersInventory[ ubArmsDealer ].erase(iter);
-						if (iter == gArmsDealersInventory[ ubArmsDealer ].end() )
-							break;
+						continue; // erase already advanced to the next item
 					}
 				}
 			}
+			++iter;
 		}
 	}
 }
