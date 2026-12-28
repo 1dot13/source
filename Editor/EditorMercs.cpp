@@ -1379,6 +1379,7 @@ void DisplayWayPoints(void)
 		{
 			// Shown it on screen!
 			SetFont(TINYFONT1);
+			SetFontShadow( DEFAULT_SHADOW );
 			if( pSoldier->pathing.bLevel == 1 )
 			{
 				SetFontBackground( FONT_LTBLUE );
@@ -3215,6 +3216,7 @@ void RenderMercStrings()
 			GetSoldierAboveGuyPositions( pSoldier, &sXPos, &sYPos, FALSE );
 			// Display name
 			SetFont( TINYFONT1 );
+			SetFontShadow( DEFAULT_SHADOW );
 			SetFontBackground( FONT_BLACK );
 			SetFontForeground( FONT_WHITE );
 			if ( pSoldier->ubProfile != NO_PROFILE )
@@ -3658,6 +3660,7 @@ void RenderCurrentSchedule()
 		{
 			// Shown it on screen!
 			SetFont(TINYFONT1);
+			SetFontShadow( DEFAULT_SHADOW );
 			SetFontBackground( FONT_LTKHAKI );
 			SetFontForeground( FONT_WHITE );
 			swprintf( str, L"%d%c", i/2 + 1, 'A' + (i%2) );
