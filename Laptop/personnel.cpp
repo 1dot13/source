@@ -988,7 +988,7 @@ static BOOLEAN NextPersonnelFacePage(void)
 		fReDrawScreenFlag = TRUE;
 		// wrap around?
 		currentTeamIndex += MAX_MERCS_ON_SCREEN;
-		if (currentTeamIndex >= maxCurrentTeamIndex)
+		if (currentTeamIndex > maxCurrentTeamIndex)
 		{
 			currentTeamIndex = 0;
 			currentTeamFirstIndex = 0;
@@ -1037,7 +1037,7 @@ static BOOLEAN PrevPersonnelFacePage(void)
 		fReDrawScreenFlag = TRUE;
 		currentTeamIndex -= MAX_MERCS_ON_SCREEN;
 		// wrap around?
-		if (currentTeamIndex <= 0) {
+		if (currentTeamIndex < 0) {
 			currentTeamIndex = maxCurrentTeamIndex;
 			currentTeamFirstIndex = (currentTeamIndex / MAX_MERCS_ON_SCREEN) * MAX_MERCS_ON_SCREEN;
 			if (currentTeamIndex == 0) {
@@ -4615,6 +4615,7 @@ void CreateDestroyCurrentDepartedMouseRegions( void )
 void PersonnelCurrentTeamCallback( MOUSE_REGION * pRegion, INT32 iReason ) {
 	if (iReason & MSYS_CALLBACK_REASON_LBUTTON_UP) {
 		fCurrentTeamMode = TRUE;
+		currentTeamFirstIndex = 0;
 		// how many people do we have?..if you have someone set default to 0
 		if( maxCurrentTeamIndex >= 0 ) {
 			// get id of first merc in list
@@ -5865,6 +5866,7 @@ void HandlePersonnelKeyboard( void )
 					if ( !fCurrentTeamMode )
 					{
 						fCurrentTeamMode = TRUE;
+						currentTeamFirstIndex = 0;
 						// how many people do we have?..if you have someone set default to 0
 						if( maxCurrentTeamIndex >= 0 )
 							// get id of first merc in list
