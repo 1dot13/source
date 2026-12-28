@@ -1090,7 +1090,8 @@ BOOLEAN ExitShopKeeperInterface()
 //		gfExitSKIDueToMessageBox = FALSE;
 	}
 
-	if( InItemDescriptionBox( ) && pShopKeeperItemDescObject != NULL )
+	// Close player items too, before the shop buttons are removed for the last time.
+	if( InItemDescriptionBox( ) )
 	{
 		DeleteItemDescriptionBox( );
 	}
