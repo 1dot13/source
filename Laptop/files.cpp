@@ -1468,8 +1468,28 @@ BOOLEAN HandleMissionBriefingFiles( UINT8 ubFormat )
 	return ( TRUE );
 }
 
+namespace
+{
+	// Each page builds a fresh list. Release it even if a picture fails to load.
+	struct FilePage
+	{
+		FilePage() = default;
+		FilePage( const FilePage& ) = delete;
+		FilePage& operator=( const FilePage& ) = delete;
+
+		FileRecordWidthPtr widths = NULL;
+
+		~FilePage()
+		{
+			ClearOutWidthRecordsList( widths );
+			ClearFileStringList();
+		}
+	};
+}
+
 static BOOLEAN HandleAdditionalTextFile( FilesUnitPtr file )
 {
+	FilePage page;
 	AdditionalFiles_Descriptor *descr = AdditionalFiles_LoadTextFile( file );
 
 	if ( descr == NULL )
@@ -1482,9 +1502,9 @@ static BOOLEAN HandleAdditionalTextFile( FilesUnitPtr file )
 	UINT32 uiFlags = IAN_WRAP_NO_SHADOW;
 	
 	// Create list of width(s). Actually, text file view needs only one of it.
-	FileRecordWidthPtr widthList = CreateRecordWidth( 0, FILE_VIEWER_WIDTH, 0, 0 );
+	page.widths = CreateRecordWidth( 0, FILE_VIEWER_WIDTH, 0, 0 );
 	FileStringPtr pFileString = GetFirstStringOnThisPage( pFileStringList,
-			uiFont, FILE_VIEWER_WIDTH, FILE_GAP, giFilesPage, MAX_TEXT_FILE_MESSAGE_PAGE_SIZE, widthList );
+			uiFont, FILE_VIEWER_WIDTH, FILE_GAP, giFilesPage, MAX_TEXT_FILE_MESSAGE_PAGE_SIZE, page.widths );
 
 	// move through list and display
 	UINT16 usPositionOnPage = 0;
@@ -1515,8 +1535,6 @@ static BOOLEAN HandleAdditionalTextFile( FilesUnitPtr file )
 	{
 		fOnLastFilesPageFlag = FALSE;
 	}
-
-	ClearOutWidthRecordsList( widthList );
 
 	return TRUE;
 }
@@ -1822,29 +1840,13 @@ void AddStringToFilesList( STR16 pString )
 
 void ClearFileStringList( void )
 {
-	FileStringPtr pFileString;
-	FileStringPtr pDeleteFileString;
-
-	pFileString = pFileStringList;
-
-	if( pFileString == NULL )
+	while ( pFileStringList )
 	{
-		return;
+		FileStringPtr record = pFileStringList;
+		pFileStringList = record->Next;
+		MemFree( record->pString );
+		MemFree( record );
 	}
-	while( pFileString->Next)
-	{
-		pDeleteFileString = pFileString;
-		pFileString = pFileString->Next;
-		MemFree( pDeleteFileString->pString);
-		MemFree( pDeleteFileString );
-	}
-
-	// last one
-	MemFree( pFileString );
-
-	pFileStringList = NULL;
-
-
 }
 
 
@@ -2199,7 +2201,7 @@ BOOLEAN HandleSpecialTerroristFile( INT32 iFileNumber, STR sPictureName )
 	UINT32 uiFlags = 0;
 	UINT32 uiFont = 0;
 	BOOLEAN fGoingOffCurrentPage = FALSE;
-	FileRecordWidthPtr WidthList = NULL;
+	FilePage page;
 	INT32 iOffset = 0;
 	UINT32 uiPicture;
 	HVOBJECT hHandle;
@@ -2209,7 +2211,7 @@ BOOLEAN HandleSpecialTerroristFile( INT32 iFileNumber, STR sPictureName )
 	iOffset = ubFileOffsets[ iFileNumber ] ;
 
 	// grab width list
-	WidthList = CreateWidthRecordsForTerroristFile( );
+	page.widths = CreateWidthRecordsForTerroristFile( );
 
 
 	while( iCounter < ubFileRecordsLength[ iFileNumber ] )
@@ -2226,7 +2228,7 @@ BOOLEAN HandleSpecialTerroristFile( INT32 iFileNumber, STR sPictureName )
 	iCounter = 0;
 	pLocatorString = pTempString;
 
-	pTempString = GetFirstStringOnThisPage( pFileStringList,FILES_TEXT_FONT,	350, FILE_GAP, giFilesPage, MAX_FILE_MESSAGE_PAGE_SIZE, WidthList);
+	pTempString = GetFirstStringOnThisPage( pFileStringList,FILES_TEXT_FONT,	350, FILE_GAP, giFilesPage, MAX_FILE_MESSAGE_PAGE_SIZE, page.widths );
 
 		// find out where this string is
 		while( pLocatorString != pTempString )
@@ -2350,12 +2352,7 @@ BOOLEAN HandleSpecialTerroristFile( INT32 iFileNumber, STR sPictureName )
 			iCounter++;
 		}
 
-
-
-		ClearOutWidthRecordsList( WidthList );
-		ClearFileStringList( );
-
-		return( TRUE );
+	return( TRUE );
 }
 
 // add a file about this terrorist
