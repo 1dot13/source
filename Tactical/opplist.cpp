@@ -1182,6 +1182,7 @@ INT16 DistanceVisible(SOLDIERTYPE *pSoldier, INT8 bFacingDir, INT8 bSubjectDir, 
 	INT8	bLightLevel;
 	BOOLEAN sideViewLimit = FALSE;
 	SOLDIERTYPE* pSubject = SimpleFindSoldier( sSubjectGridNo, bLevel );
+	const bool hasMuzzleFlash = pSubject && pSubject->flags.fMuzzleFlash;
 	INT16 tunnelVisionInPercent = 0;
 
 	if (pSoldier->flags.uiStatusFlags & SOLDIER_MONSTER)
@@ -1232,7 +1233,7 @@ INT16 DistanceVisible(SOLDIERTYPE *pSoldier, INT8 bFacingDir, INT8 bSubjectDir, 
 		//bSubjectDir = atan8(pSoldier->sX,pSoldier->sY,pOpponent->sX,pOpponent->sY);
 	}
 
-	if ( !ARMED_VEHICLE( pSoldier ) && (bFacingDir == DIRECTION_IRRELEVANT || (pSoldier->flags.uiStatusFlags & SOLDIER_ROBOT) || (pSubject && pSubject->flags.fMuzzleFlash)) )
+	if ( !ARMED_VEHICLE( pSoldier ) && (bFacingDir == DIRECTION_IRRELEVANT || (pSoldier->flags.uiStatusFlags & SOLDIER_ROBOT) || hasMuzzleFlash) )
 	{
 		sDistVisible = MaxNormalDistanceVisible();
 	}
@@ -1319,13 +1320,13 @@ INT16 DistanceVisible(SOLDIERTYPE *pSoldier, INT8 bFacingDir, INT8 bSubjectDir, 
 		bLightLevel = LightTrueLevel(sSubjectGridNo, bLevel);
 	}
 
-	// Snap: I think this was intended to give maximum visibility to targets with muzzle flash...
-	// Corrected accordingly:
-	//if ( pSubject && !( pSubject->flags.fMuzzleFlash && (bLightLevel > NORMAL_LIGHTLEVEL_DAY) ) )
-	if ( !( pSubject && pSubject->flags.fMuzzleFlash && (bLightLevel > NORMAL_LIGHTLEVEL_DAY) ) )
+	// A flash offsets darkness, but weather still affects how far it can be seen.
+	// Keep the actual light level for equipment and night vision bonuses below.
+	const bool flashInDarkness = hasMuzzleFlash && bLightLevel > NORMAL_LIGHTLEVEL_DAY;
+	if ( !flashInDarkness || !is_networked )
 	{
-		// ATE: Made function to adjust light distance...
-		sDistVisible = AdjustMaxSightRangeForEnvEffects( pSoldier, bLightLevel, sDistVisible );
+		const INT8 lightForRange = flashInDarkness ? NORMAL_LIGHTLEVEL_DAY : bLightLevel;
+		sDistVisible = AdjustMaxSightRangeForEnvEffects( pSoldier, lightForRange, sDistVisible );
 	}
 
 	// Snap: this takes care of all equipment bonuses at all light levels
