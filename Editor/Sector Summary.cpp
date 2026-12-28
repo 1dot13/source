@@ -2429,7 +2429,7 @@ void LoadGlobalSummary()
 			}
 			if( hfile )
 			{
-				gbSectorLevels[x][y] |= ALTERNATE_B1_MASK;;
+				gbSectorLevels[x][y] |= ALTERNATE_B3_MASK;
 				FileRead( hfile, &dMajorVersion, sizeof( FLOAT ), &uiNumBytesRead );
 				FileClose( hfile );
 				LoadSummary( szSector, 7, dMajorVersion );
