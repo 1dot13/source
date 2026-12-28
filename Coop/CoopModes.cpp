@@ -155,8 +155,8 @@ namespace coop
 		msg.U8( m.ubBarrel );
 		msg.U8( m.ubDelay );
 		SendToHost( msg );
-		gUnanswered[ (UINT16)pSoldier->ubID ]++;
-		DesyncOwnCommandSent( (UINT16)pSoldier->ubID );
+		gUnanswered[ (UINT16)pSoldier->ubID ] = uiSeq;
+		DesyncOwnCommandSent( (UINT16)pSoldier->ubID, uiSeq );
 		Log( "client: seq %u CMD_MODES soldier %u: %s", uiSeq, (UINT16)pSoldier->ubID, ModesText( m ).c_str() );
 	}
 
@@ -205,13 +205,13 @@ namespace coop
 		ModesScan( fSend );
 	}
 
-	void ModesClientAnswered( UINT16 usID, UINT32 uiSeq )
+	void ModesClientAnswered( UINT16 usID, UINT32 uiSeq, UINT32 uiOrder )
 	{
 		std::map<UINT16, UINT32>::iterator it = gUnanswered.find( usID );
-		if ( it != gUnanswered.end() && --it->second == 0 )
+		if ( it != gUnanswered.end() && it->second == uiOrder )
 			gUnanswered.erase( it );
 		gAnswerSeq[ usID ] = uiSeq;
-		DesyncOwnCommandAnswered( usID, uiSeq );
+		DesyncOwnCommandAnswered( usID, uiSeq, uiOrder );
 	}
 
 	void ModesSyncLoaded()

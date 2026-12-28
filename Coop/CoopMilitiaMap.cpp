@@ -109,6 +109,7 @@ namespace coop
 		UINT8		ubGroup;
 		INT16		sX, sY;
 		UINT32		uiSince;
+		UINT32		uiOrder;		// my OPEN's number
 	} gPlot;							// client
 	static INT16		gsHeldSlot = -1;	// client: the slot whose path is being drawn on
 	static PathStPtr	gpHeld = NULL;		// its path on the host
@@ -314,6 +315,8 @@ namespace coop
 		Hold( -1 );
 	}
 
+	static BOOLEAN gfAidLate = FALSE;	// "/milcmd late" (client): the next group asked for is given up at once, as after OPEN_WAIT
+
 	BOOLEAN MilitiaPlotOpen( INT16 sX, INT16 sY )
 	{
 		if ( !ClientOn() )
@@ -325,26 +328,42 @@ namespace coop
 		gPlot.sY = sY;
 		gPlot.uiSince = GetTickCount();
 		CoopWriter msg = Begin( MAP_OPEN );
+		gPlot.uiOrder = CoopReader( msg.Data() ).Seq();
 		msg.U8( (UINT8)sX );
 		msg.U8( (UINT8)sY );
 		Send( msg, "a group in " + SectorName( sX, sY ) );
+		if ( gfAidLate )
+			gPlot.eState = PLOT_NONE;
+		gfAidLate = FALSE;
 		return TRUE;
 	}
 
 	void MilitiaMapClientPlot( CoopReader &msg )
 	{
-		UINT8 ubGroup = msg.U8();
+		UINT8	ubGroup = msg.U8();
+		UINT32	uiOrder = msg.U32();
 		if ( !msg.OK() )
 			return;
 		Log( "client: MILITIA_PLOT group %u", ubGroup );
+		if ( gPlot.eState != PLOT_ASKED || gPlot.uiOrder != uiOrder )
+		{
+			// Too late (given up after OPEN_WAIT, or a sync was loaded). A newer OPEN has freed this group on the host already.
+			Log( "client: militia group %u: not asked for any more", ubGroup );
+			if ( gPlot.eState == PLOT_NONE )
+			{
+				CoopWriter over = Begin( MAP_FINISH );
+				Send( over, "the group came too late" );
+			}
+			return;
+		}
 		gPlot.eState = PLOT_NAMED;
 		gPlot.ubGroup = ubGroup;
 		gPlot.uiSince = GetTickCount();
 	}
 
-	void MilitiaMapClientResult( UINT16 usCmd, BOOLEAN fDone )
+	void MilitiaMapClientResult( UINT16 usCmd, BOOLEAN fDone, UINT32 uiOrder )
 	{
-		if ( usCmd == COOP_MSG_CMD_MILITIA_MAP && !fDone && gPlot.eState == PLOT_ASKED )
+		if ( usCmd == COOP_MSG_CMD_MILITIA_MAP && !fDone && gPlot.eState == PLOT_ASKED && gPlot.uiOrder == uiOrder )
 			gPlot.eState = PLOT_NONE;
 	}
 
@@ -537,6 +556,22 @@ namespace coop
 		HostPlotOver( ubPlayer );
 	}
 
+	// That player loaded the host's game: it draws no more.
+	void MilitiaMapHostPlayerSynced( UINT8 ubPlayer )
+	{
+		if ( IsHost() && gHostPlots.count( ubPlayer ) )
+		{
+			Log( "host: %s loaded the game: its militia drawing is over", PlayerName( ubPlayer ).c_str() );
+			HostPlotOver( ubPlayer );
+		}
+	}
+
+	// The groups drawn for were the old game's.
+	void MilitiaMapHostGameLoads()
+	{
+		gHostPlots.clear();
+	}
+
 	static BOOLEAN HostTown( CoopReader &msg, std::string &sText )
 	{
 		UINT8	ubTown = msg.U8(), ubDisband = msg.U8(), ubCount = msg.U8();
@@ -705,6 +740,7 @@ namespace coop
 		{
 			CoopWriter plot( COOP_MSG_MILITIA_PLOT, NextSeq() );
 			plot.U8( ubGroup );
+			plot.U32( msg.Seq() );
 			SendToPlayer( ubPlayer, plot );
 		}
 		return TRUE;
@@ -918,6 +954,12 @@ namespace coop
 		if ( sText.compare( 0, 7, "/milcmd" ) != 0 )
 			return FALSE;
 		const char *pSide = IsHost() ? "host" : "client";
+		if ( sText == "/milcmd late" )
+		{
+			gfAidLate = TRUE;
+			Log( "%s: /milcmd: the next group comes too late", pSide );
+			return TRUE;
+		}
 		if ( sText == "/milcmd on" )
 		{
 			gGameExternalOptions.fMilitiaStrategicCommand = TRUE;

@@ -249,6 +249,8 @@ namespace coop
 			}
 			if ( !msg.OK() || v.ubSectorX < 1 || v.ubSectorX > 16 || v.ubSectorY < 1 || v.ubSectorY > 16 )
 				return Log( "client: bad AUTORESOLVE from the host" );
+			if ( AutoResolveViewOpen() )
+				AutoResolveCloseView();		// the last fight's window: this one opens after it
 			gView = v;
 			gfHave = TRUE;
 			gsWaitLogged.clear();

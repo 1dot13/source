@@ -610,27 +610,32 @@ namespace coop
 	// (applied at the host's time), the answer does not (seen: a check came 260 ms after the answer, the
 	// client 367 ms behind after its chat box). So a soldier's inventory, vitals, key ring and place are left out of a
 	// check while my command is unanswered, and of every check older than the answer (its seq below the answer's).
-	static std::map<UINT16, UINT32>	gOwnCmdSent;		// soldier -> local time of my newest unanswered command
+	struct OWN_CMD { UINT32 uiTime, uiSeq; };
+	static std::map<UINT16, OWN_CMD>	gOwnCmdSent;	// soldier -> my newest unanswered command
 	static std::map<UINT16, UINT32>	gOwnCmdAnswer;		// soldier -> the host's seq of the newest answer
 #define OWN_CMD_TIMEOUT		5000	// ms: an answer that never came (logged)
 
-	void DesyncOwnCommandSent( UINT16 usID )
+	void DesyncOwnCommandSent( UINT16 usID, UINT32 uiOrder )
 	{
-		gOwnCmdSent[ usID ] = GetTickCount() | 1;
+		OWN_CMD cmd = { GetTickCount(), uiOrder };
+		gOwnCmdSent[ usID ] = cmd;
 	}
 
-	void DesyncOwnCommandAnswered( UINT16 usID, UINT32 uiSeq )
+	// The answer to an older one (a mode's, a hand animation's) leaves the newest waiting.
+	void DesyncOwnCommandAnswered( UINT16 usID, UINT32 uiSeq, UINT32 uiOrder )
 	{
-		gOwnCmdSent.erase( usID );
+		std::map<UINT16, OWN_CMD>::iterator it = gOwnCmdSent.find( usID );
+		if ( it != gOwnCmdSent.end() && it->second.uiSeq == uiOrder )
+			gOwnCmdSent.erase( it );
 		gOwnCmdAnswer[ usID ] = uiSeq;
 	}
 
 	static BOOLEAN OwnCommandShows( UINT16 usID, UINT32 uiCheckSeq )
 	{
-		std::map<UINT16, UINT32>::iterator it = gOwnCmdSent.find( usID );
+		std::map<UINT16, OWN_CMD>::iterator it = gOwnCmdSent.find( usID );
 		if ( it != gOwnCmdSent.end() )
 		{
-			if ( GetTickCount() - it->second < OWN_CMD_TIMEOUT )
+			if ( GetTickCount() - it->second.uiTime < OWN_CMD_TIMEOUT )
 				return TRUE;
 			Log( "client: my command for soldier %u got no answer in %u ms", usID, OWN_CMD_TIMEOUT );
 			gOwnCmdSent.erase( it );

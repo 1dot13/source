@@ -2279,8 +2279,28 @@ namespace coop
 			ControlSendResult( ubPlayer, usCmd, msg.Seq(), usID, fDone, sText );
 	}
 
+	// An order given for a game the host has left (it loaded a saved one).
+	static void HostRefuseOldGame( UINT8 ubPlayer, const std::vector<UINT8> &data )
+	{
+		CoopReader	msg( data );
+		UINT16		usID = msg.U16();
+		Log( "host: %s seq %u from player %u refused: it was given before the host loaded a saved game", MsgTypeName( msg.Type() ), msg.Seq(), ubPlayer );
+		if ( ubPlayer != LocalPlayerID() )
+			ControlSendResult( ubPlayer, msg.Type(), msg.Seq(), usID, FALSE, "The host loaded another game." );
+	}
+
+	void MapCmdsHostGameLoads()
+	{
+		std::deque<PENDING> old;
+		old.swap( gPending );
+		for ( size_t i = 0; i < old.size(); i++ )
+			HostRefuseOldGame( old[i].ubPlayer, old[i].data );
+	}
+
 	void MapCmdsHostReceived( UINT8 ubPlayer, const std::vector<UINT8> &data )
 	{
+		if ( SyncHostOldGame( ubPlayer ) )
+			return HostRefuseOldGame( ubPlayer, data );
 		CoopReader msg( data );
 		PENDING pending;
 		pending.ubPlayer = ubPlayer;

@@ -180,7 +180,7 @@ namespace coop
 			InterruptChatCommand( sText ) || StrategicChatCommand( sText ) || MapCmdsChatCommand( sText ) || LaptopChatCommand( sText ) ||
 			WorldBoxChatCommand( sText ) || WorldAidsChatCommand( sText ) || ItemCmdsChatCommand( sText ) || TrapBoxChatCommand( sText ) || BoxChatCommand( sText ) ||
 			WorldCmdsChatCommand( sText ) || LobbyChatCommand( sText ) || TalkChatCommand( sText ) || ShopChatCommand( sText ) || LateMoveChatCommand( sText ) || PingChatCommand( sText ) ||
-			PlacementChatCommand( sText ) || ExitChatCommand( sText ) )
+			PlacementChatCommand( sText ) || ExitChatCommand( sText ) || SyncChatCommand( sText ) )
 			return;
 
 		if ( sText == "/net" )

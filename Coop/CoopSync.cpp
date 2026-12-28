@@ -18,6 +18,7 @@
 #include "types.h"
 #include "LaptopSave.h"
 #include "Game Clock.h"
+#include "Animation Control.h"
 #include "BufferMan.h"
 #include "Fade Screen.h"
 #include "gameloop.h"
@@ -312,6 +313,14 @@ namespace coop
 	static UINT32								guiHostSectorStart = 0;
 	static std::string							gsHostSectorTo;
 	static std::map<std::string, UINT32>		gHeldEvents;	// type name -> count, not sent
+	static BOOLEAN								gfAidHoldOrders = FALSE;	// "/holdorders"
+	static std::set<UINT8>						gOldGame;		// players that have not loaded the saved game the host loaded
+	static std::map<UINT8, UINT32>				gNewestSync;	// player -> the newest sync sent to it
+
+	BOOLEAN SyncHostOldGame( UINT8 ubPlayer )
+	{
+		return gOldGame.count( ubPlayer ) != 0;
+	}
 
 	BOOLEAN SyncHostHoldsWorldEvent( const CoopWriter &msg )
 	{
@@ -401,6 +410,12 @@ namespace coop
 		{
 			ItemCmdsHostGameLoads();
 			GroupsHostGameLoads();
+			ShopHostGameLoads();
+			MilitiaMapHostGameLoads();
+			ControlHostGameLoads();
+			MapCmdsHostGameLoads();
+			gfAidHoldOrders = FALSE;
+			gOldGame.insert( players.begin(), players.end() );		// their orders are for the old game until they have this one
 		}
 		std::string	sTo = StrategicSectorText( sMapX, sMapY, bMapZ );
 		std::string	sWhy = fSave ? "the host loads a saved game" : "sector change to " + sTo;
@@ -437,7 +452,10 @@ namespace coop
 	void HostBeforeSave( int iSlot )
 	{
 		if ( IsHost() && IsActive() && iSlot != COOP_SAVE_SLOT )
+		{
+			ShopHostBeforeSave();
 			ItemCmdsHostPlaceHolders( "a save of the game" );
+		}
 	}
 
 	static std::string HostCannotSaveReason()
@@ -719,6 +737,7 @@ namespace coop
 		send.uiSent = 0;
 		send.uiAcked = 0;
 		send.uiStartTime = GetTickCount();
+		gNewestSync[ ubPlayer ] = pSnapshot->uiSyncID;
 		SetLoadPatience( ubPlayer, TRUE );		// until SYNC_LOADED
 		HoldAdd( ubPlayer );
 
@@ -782,6 +801,8 @@ namespace coop
 	void SyncPlayerLeft( UINT8 ubPlayer )
 	{
 		HoldRemove( ubPlayer, "left" );
+		gOldGame.erase( ubPlayer );
+		gNewestSync.erase( ubPlayer );
 		gWaiting.erase( ubPlayer );
 		gWaitWhy.erase( ubPlayer );
 		gSends.erase( ubPlayer );
@@ -820,6 +841,15 @@ namespace coop
 
 				if ( !msg.OK() )
 					break;
+				if ( gNewestSync[ ubPlayer ] != uiSyncID )
+				{
+					// A newer one is on its way to that player: the game waits for that.
+					Log( "host: player %u loaded sync %u (result %u), older than sync %u sent since: still waiting", ubPlayer, uiSyncID,
+						ubResult, gNewestSync[ ubPlayer ] );
+					break;
+				}
+				if ( ubResult && gWaiting.count( ubPlayer ) == 0 )
+					gOldGame.erase( ubPlayer );
 				SetLoadPatience( ubPlayer, FALSE );
 				HoldRemove( ubPlayer, ubResult ? "has loaded" : "could not load" );
 				Log( "host: player %u loaded sync %u at seq %u: result %u, state %s", ubPlayer, uiSyncID, uiSeq,
@@ -834,6 +864,8 @@ namespace coop
 					ShopHostPlayerSynced( ubPlayer );		// its shop is gone
 				if ( ubResult )
 					FortPlanPlayerSynced( ubPlayer );		// the host's fortification plan
+				if ( ubResult )
+					MilitiaMapHostPlayerSynced( ubPlayer );	// its route drawing is gone
 				if ( !ubResult )
 					ShowError( "%s could not load the game.", PlayerName( ubPlayer ).c_str() );
 				else if ( gpLastSnapshot && gpLastSnapshot->uiSyncID == uiSyncID && gpLastSnapshot->uiStateHash == uiHash )
@@ -1127,6 +1159,8 @@ namespace coop
 		guiClientSectorTime = GetTickCount();
 		gsClientSectorTo = StrategicSectorText( sX, sY, bZ );
 		SetLoadPatience( 0, TRUE );		// the host's load blocks its loop; short again after this game's load
+		if ( ubSave )
+			ShopClientHostGameLoads();
 		Log( "client: seq %u SECTOR_LOADING %s (%s; here: screen %u, %s loaded, queued results: %s): held until the host's game is loaded",
 			msg.Seq(), gsClientSectorTo.c_str(), ubSave ? "the host loads a saved game" : "sector change", guiCurrentScreen,
 			gfWorldLoaded ? StrategicSectorText( gWorldSectorX, gWorldSectorY, gbWorldSectorZ ).c_str() : "nothing",
@@ -1134,8 +1168,79 @@ namespace coop
 		ShowStatus( "The host is loading %s: its game follows, please wait.", gsClientSectorTo.c_str() );
 	}
 
+	////////////////////////////////////////////////////////////////////////////////////////////////////////
+	// Test aids: orders and receipts that cross a load. Client: "/late": at the host's next load this game sends an end turn, a stance and a sleep
+	// order as if given just before it, and at the sync's begin the receipt of an older sync; "/late now": an end turn outside a fight.
+	// Host: "/holdorders": the clients' orders are held as during an attack, until a load.
+	static BOOLEAN	gfAidLate = FALSE;
+
+	BOOLEAN SyncAidHoldsOrders()
+	{
+		return gfAidHoldOrders;
+	}
+
+	static void AidEndTurn()
+	{
+		CoopWriter msg( COOP_MSG_CMD_END_TURN, NextSeq() );
+		msg.U8( 0 );
+		SendToHost( msg );
+	}
+
+	static void AidLateOrders()
+	{
+		AidEndTurn();
+		for ( UINT16 i = gTacticalStatus.Team[ OUR_TEAM ].bFirstID; i <= gTacticalStatus.Team[ OUR_TEAM ].bLastID; i++ )
+		{
+			SOLDIERTYPE *p = MercPtrs[ i ];
+			if ( p == NULL || !p->bActive || ControlOwnerOf( p ) != LocalPlayerID() )
+				continue;
+			UINT16 types[2] = { COOP_MSG_CMD_STANCE, COOP_MSG_CMD_SLEEP };
+			for ( int n = 0; n < 2; n++ )
+			{
+				CoopWriter msg( types[n], NextSeq() );
+				msg.U16( i );
+				msg.U32( p->uiUniqueSoldierIdValue );
+				msg.U8( n == 0 ? ANIM_CROUCH : 1 );
+				SendToHost( msg );
+			}
+			break;
+		}
+		Log( "client: /late: old orders sent" );
+	}
+
+	BOOLEAN SyncChatCommand( const std::string &sText )
+	{
+		if ( sText == "/holdorders" && IsHost() )
+		{
+			gfAidHoldOrders = TRUE;
+			Log( "host: /holdorders: the clients' orders wait" );
+			return TRUE;
+		}
+		if ( ( sText != "/late" && sText != "/late now" ) || !IsClient() )
+			return FALSE;
+		if ( sText == "/late" )
+			gfAidLate = TRUE;
+		else
+			AidEndTurn();
+		Log( "client: %s: done", sText.c_str() );
+		return TRUE;
+	}
+
 	void SyncClientReceived( CoopReader &msg )
 	{
+		if ( gfAidLate && msg.Type() == COOP_MSG_SECTOR_LOADING )
+			AidLateOrders();
+		if ( gfAidLate && msg.Type() == COOP_MSG_SYNC_BEGIN )
+		{
+			gfAidLate = FALSE;
+			CoopWriter old( COOP_MSG_SYNC_LOADED, NextSeq() );
+			old.U32( guiReadySyncID != 0 ? guiReadySyncID : 1 );		// one loaded before
+			old.U32( 0 );
+			old.U8( 1 );
+			old.U64( 0 );
+			old.Str( "/late", COOP_MAX_TEXT_LENGTH );
+			SendToHost( old );
+		}
 		if ( msg.Type() == COOP_MSG_SYNC_BEGIN )
 			ClientHandleBegin( msg );
 		else if ( msg.Type() == COOP_MSG_SYNC_CHUNK )
@@ -1780,6 +1885,9 @@ namespace coop
 		gfHoldPaused = FALSE;
 		guiHoldStart = 0;
 		gsHoldShown.clear();
+		gOldGame.clear();
+		gNewestSync.clear();
+		gfAidLate = gfAidHoldOrders = FALSE;
 		gSends.clear();
 		gWaiting.clear();
 		gWaitWhy.clear();

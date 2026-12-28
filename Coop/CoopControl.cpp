@@ -141,6 +141,7 @@ namespace coop
 	// Client: the stance each of my CMD_STANCE orders asked for, until the host's answer.
 	static std::map<UINT16, INT8>	gPendingStance;
 	static UINT16					gusUILockCmd = 0;		// client: that order's type
+	static std::map< std::pair<UINT16, UINT16>, UINT32 >	gNewestOrder;	// client: order type and soldier -> my newest one's number (CMD_RESULT names the one it answers)
 	static BOOLEAN					gfUILockFreeing = FALSE;	// client: my own UnSetUIBusy for it runs
 	static std::map<UINT16, UINT8>	gHostUIBusy;			// host: a client's merc the engine locked (SetUIBusy) -> its player
 
@@ -1277,7 +1278,7 @@ namespace coop
 		msg.U16( usOldItem );
 		msg.U16( usNewItem );
 		SendToHost( msg );
-		DesyncOwnCommandSent( (UINT16)pSoldier->ubID );	// its animation shows here at once
+		DesyncOwnCommandSent( (UINT16)pSoldier->ubID, uiSeq );	// its animation shows here at once
 		Log( "client: seq %u CMD_HAND_ANIM %s (%u) item %u -> %u, anim here %u", uiSeq, SoldierName( pSoldier ).c_str(),
 			(UINT16)pSoldier->ubID, usOldItem, usNewItem, pSoldier->usAnimState );
 	}
@@ -1348,6 +1349,7 @@ namespace coop
 	{
 		CoopWriter result( COOP_MSG_CMD_RESULT, NextSeq() );
 		result.U16( usCmd );
+		result.U32( uiSeq );
 		result.U16( usID );
 		result.U8( ubDone );
 		result.Str( sText, COOP_MAX_TEXT_LENGTH );
@@ -1420,13 +1422,16 @@ namespace coop
 	// Client: every command goes out here (SendToHost); the ones single player locks the UI for lock it.
 	void ControlClientCommandSent( const std::vector<UINT8> &data )
 	{
-		if ( !IsClient() || !HooksOn() )
+		if ( !IsClient() )
 			return;
 		CoopReader peek( data );
 		UINT16 usCmd = peek.Type();
-		if ( !LocksUI( usCmd ) )
+		UINT16 usID = peek.U16();		// every command starts with its soldier (or 0xFFFF, a profile)
+		if ( usCmd == COOP_MSG_CMD_END_TURN )
+			usID = 0xFFFF;
+		gNewestOrder[ std::make_pair( usCmd, usID ) ] = peek.Seq();
+		if ( !HooksOn() || !LocksUI( usCmd ) )
 			return;
-		UINT16 usID = peek.U16();
 		SOLDIERTYPE *pSoldier = PlayerMerc( usID );
 		if ( !peek.OK() || pSoldier == NULL || !InTurnBasedCombat() )
 			return;
@@ -1669,7 +1674,7 @@ namespace coop
 	// then), in order; they run once it is over (HostRunHeld). The player gets "queued" (CMD_RESULT), then the result.
 	static BOOLEAN HostMustHold()
 	{
-		return InTurnBasedCombat() && gTacticalStatus.ubAttackBusyCount > 0;
+		return ( InTurnBasedCombat() && gTacticalStatus.ubAttackBusyCount > 0 ) || SyncAidHoldsOrders();
 	}
 
 	static void HostRunCommand( UINT8 ubPlayer, const std::vector<UINT8> &data )
@@ -1738,8 +1743,29 @@ namespace coop
 		HostSendResult( ubPlayer, usCmd, msg.Seq(), usID, fDone ? CMD_DONE : CMD_REFUSED, sText, ubBusy, sBox );
 	}
 
+	// An order given for a game the host has left (it loaded a saved one): never run in the new one.
+	static void HostRefuseOldGame( UINT8 ubPlayer, const std::vector<UINT8> &data )
+	{
+		CoopReader	msg( data );
+		UINT16		usID = msg.U16();
+		ItemCmdsHostRefusedEarly( ubPlayer, msg.Type(), msg.Seq() );
+		Log( "host: %s seq %u from player %u refused: it was given before the host loaded a saved game", MsgTypeName( msg.Type() ), msg.Seq(), ubPlayer );
+		HostSendResult( ubPlayer, msg.Type(), msg.Seq(), usID, CMD_REFUSED, "The host loaded another game." );
+	}
+
+	void ControlHostGameLoads()
+	{
+		std::deque<HELD_CMD> old;
+		old.swap( gHeld );
+		for ( size_t i = 0; i < old.size(); i++ )
+			HostRefuseOldGame( old[i].ubPlayer, old[i].data );
+		gHostUIBusy.clear();
+	}
+
 	void ControlHostReceived( UINT8 ubPlayer, const std::vector<UINT8> &data )
 	{
+		if ( SyncHostOldGame( ubPlayer ) )
+			return HostRefuseOldGame( ubPlayer, data );
 		if ( !HostMustHold() && gHeld.empty() )
 		{
 			HostRunCommand( ubPlayer, data );
@@ -2501,6 +2527,7 @@ namespace coop
 			case COOP_MSG_CMD_RESULT:		// at once, not at the host's time: it only answers this player
 			{
 				UINT16		usCmd = msg.U16();
+				UINT32		uiOrder = msg.U32();
 				UINT16		usID = msg.U16();
 				UINT8		ubDone = msg.U8();
 				std::string	sText = msg.Str( COOP_MAX_TEXT_LENGTH );
@@ -2508,18 +2535,26 @@ namespace coop
 				std::string	sBox = msg.Str( COOP_MAX_TEXT_LENGTH );
 
 				if ( !msg.OK() )
+				{
+					Log( "client: seq %u bad CMD_RESULT", msg.Seq() );
 					break;
+				}
+				// The answer to an older order of the same kind for that merc ends nothing: the newer one is still on its way.
+				std::map< std::pair<UINT16, UINT16>, UINT32 >::iterator itNewest = gNewestOrder.find( std::make_pair( usCmd, usID ) );
+				BOOLEAN fNewest = itNewest == gNewestOrder.end() || itNewest->second == uiOrder;
+				if ( !fNewest )
+					Log( "client: CMD_RESULT %s soldier %u answers order %u, my newest is %u", MsgTypeName( usCmd ), usID, uiOrder, itNewest->second );
 				// the order that locked my UI: a refusal unlocks it, a done order without the host's lock too.
-				if ( ubDone != CMD_QUEUED && usID == gusUILock && usCmd == gusUILockCmd && ( ubDone != CMD_DONE || !ubBusy ) )
+				if ( fNewest && ubDone != CMD_QUEUED && usID == gusUILock && usCmd == gusUILockCmd && ( ubDone != CMD_DONE || !ubBusy ) )
 					ClientUIUnlock( ubDone == CMD_DONE ? "done, no lock on the host" : "refused" );
 				Log( "client: CMD_RESULT %s soldier %u %s%s%s", MsgTypeName( usCmd ), usID,
 					ubDone == CMD_DONE ? "done" : ubDone == CMD_QUEUED ? "queued" : "refused", sText.empty() ? "" : ": ", sText.c_str() );
 				if ( ubDone != CMD_QUEUED && usCmd == COOP_MSG_CMD_HAND_ANIM )
-					DesyncOwnCommandAnswered( usID, msg.Seq() );
+					DesyncOwnCommandAnswered( usID, msg.Seq(), uiOrder );
 				if ( usCmd == COOP_MSG_CMD_MODES )
 				{
 					if ( ubDone != CMD_QUEUED )
-						ModesClientAnswered( usID, msg.Seq() );
+						ModesClientAnswered( usID, msg.Seq(), uiOrder );
 					if ( ubDone != CMD_REFUSED )
 						break;		// nothing to tell
 				}
@@ -2531,17 +2566,17 @@ namespace coop
 				// A refused turn-based move: the UI locked itself for the walk (SetUIBusy in UIHandleCMoveMerc), and no
 				// walk comes whose STOP would unlock it.
 				SOLDIERTYPE *pSoldier = PlayerMerc( usID );
-				if ( !ubDone && usCmd == COOP_MSG_CMD_MOVE && pSoldier != NULL )
+				if ( fNewest && !ubDone && usCmd == COOP_MSG_CMD_MOVE && pSoldier != NULL )
 				{
 					gWalkLock.erase( usID );
 					UnSetUIBusy( pSoldier->ubID );
 				}
-				else if ( ubDone == CMD_DONE && usCmd == COOP_MSG_CMD_MOVE && gWalkLock.count( usID ) )
+				else if ( fNewest && ubDone == CMD_DONE && usCmd == COOP_MSG_CMD_MOVE && gWalkLock.count( usID ) )
 					gWalkLock[ usID ] = msg.Seq();
 				// My stance order ran: single player's UIHandleSoldierStanceChange ends with SetUIbasedOnStance (the
 				// movement mode follows the new stance; a turn-based click moves with it). The hook skipped it, so a
 				// prone or standing merc moved crouched.
-				if ( usCmd == COOP_MSG_CMD_STANCE && gPendingStance.count( usID ) )
+				if ( fNewest && usCmd == COOP_MSG_CMD_STANCE && gPendingStance.count( usID ) )
 				{
 					if ( ubDone == CMD_DONE && pSoldier != NULL )
 					{
@@ -2553,7 +2588,7 @@ namespace coop
 				}
 				// My attack order: a refusal unlocks the UI; once run, the host's attack busy ending does (COMBAT). Single
 				// player resets the shown aim after a shot (HandleItem).
-				if ( usCmd == COOP_MSG_CMD_ATTACK && usID == gusOwnAttacker )
+				if ( fNewest && usCmd == COOP_MSG_CMD_ATTACK && usID == gusOwnAttacker )
 				{
 					if ( ubDone == CMD_DONE )
 					{
@@ -2565,8 +2600,8 @@ namespace coop
 					else
 						ClientOwnAttackEnds( "refused" );
 				}
-				ItemCmdsClientResult( usCmd, usID, ubDone == CMD_DONE );		// a refused pickup unlocks the UI
-				MilitiaMapClientResult( usCmd, ubDone == CMD_DONE );
+				ItemCmdsClientResult( usCmd, usID, ubDone == CMD_DONE, uiOrder );		// a refused pickup unlocks the UI
+				MilitiaMapClientResult( usCmd, ubDone == CMD_DONE, uiOrder );
 				LaptopClientResult( usCmd, usID, ubDone == CMD_DONE );		// a refused hire puts the profile's gear back
 				if ( !sText.empty() )
 					ShowStatus( "%s", sText.c_str() );
@@ -2696,7 +2731,8 @@ namespace coop
 				world.uiSeq = msg.Seq();
 				world.data = data;
 				gWorldMsgs.push_back( world );
-				if ( gWorldMsgs.size() > MAX_KEPT_WORLD_MSGS )
+				// While a sync arrives or loads every one is kept: the load needs all that are newer than its save.
+				while ( gWorldMsgs.size() > MAX_KEPT_WORLD_MSGS && !SyncClientBusy() )
 					gWorldMsgs.pop_front();
 
 				world.uiSeq = msg.TacTime();
@@ -2950,6 +2986,7 @@ namespace coop
 		gHostInTurn.clear();
 		guiApplying = 0;
 		gHeld.clear();
+		gNewestOrder.clear();
 		gfHostInAttack = FALSE;
 		gusOwnAttacker = 0xFFFF;
 		gusUILock = 0xFFFF;

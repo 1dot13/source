@@ -6325,8 +6325,8 @@ void AutoResolveShowView( const coop::AR_VIEW &view )
 // Client: the newer state; the cells of changed are taken, the others are as before.
 void AutoResolveUpdateView( const coop::AR_VIEW &view, const std::vector<UINT16> &changed )
 {
-	if( !gpAR || !gfCoopView )
-		return;
+	if( !gpAR || !gfCoopView || gpAR->fExitAutoResolve )
+		return;		// closing: a state now is the next fight's, its cells are not this window's
 	std::vector<BOOLEAN> hit;
 	for( size_t i = 0; i < changed.size(); i++ )
 		hit.push_back( view.cells[ changed[i] ].ubHit && !gCoopView.cells[ changed[i] ].ubHit );

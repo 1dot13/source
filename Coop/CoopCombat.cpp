@@ -526,17 +526,14 @@ namespace coop
 		std::string sWhy;
 		if ( !msg.OK() )
 			sWhy = "The host could not read the end turn.";
+		else if ( SyncHostOldGame( ubPlayer ) )
+			sWhy = "The host loaded another game.";
 		else if ( !PlayersActNow() )
 			sWhy = "It is not the players' turn.";
 		else
 			ToggleVote( ubPlayer, ubKind == 1 );
 
-		CoopWriter result( COOP_MSG_CMD_RESULT, NextSeq() );
-		result.U16( COOP_MSG_CMD_END_TURN );
-		result.U16( 0xFFFF );
-		result.U8( sWhy.empty() ? 1 : 0 );
-		result.Str( sWhy, COOP_MAX_TEXT_LENGTH );
-		SendToPlayer( ubPlayer, result );
+		ControlSendResult( ubPlayer, COOP_MSG_CMD_END_TURN, msg.Seq(), 0xFFFF, sWhy.empty(), sWhy );
 		Log( "host: CMD_RESULT to player %u: CMD_END_TURN seq %u %s%s%s", ubPlayer, msg.Seq(), sWhy.empty() ? "done" : "refused",
 			sWhy.empty() ? "" : ": ", sWhy.c_str() );
 	}

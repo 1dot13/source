@@ -5493,7 +5493,7 @@ namespace coop
 		return TRUE;
 	}
 
-	void ItemCmdsClientResult( UINT16 usCmd, UINT16 usID, BOOLEAN fDone )
+	void ItemCmdsClientResult( UINT16 usCmd, UINT16 usID, BOOLEAN fDone, UINT32 uiOrder )
 	{
 		if ( !fDone && usCmd == COOP_MSG_CMD_PICKUP && usID < TOTAL_SOLDIERS )
 			UnSetUIBusy( usID );
@@ -5508,8 +5508,8 @@ namespace coop
 		}
 		// A refused drop, give or throw: the host's early refusals (an unreadable order, a soldier no longer mine) send
 		// no SLOT, so the slot stops counting as before the drag here; the desync check repairs it if it differs.
-		// Results come in command order: the entries of the oldest such command of that soldier (a refusal before the
-		// command's own code, e.g. too many held orders, sends no SLOT; a later answer SLOT then finds no entry and applies).
+		// The entries of exactly that command (a refusal before the command's own code, e.g. too many held orders, sends
+		// no SLOT; a later answer SLOT then finds no entry and applies).
 		if ( !fDone && usCmd == COOP_MSG_CMD_ITEM_OP && gBoxWait.fActive && usID == gBoxWait.usID )
 		{
 			gBoxWait.fActive = FALSE;		// the box shows the item as it is
@@ -5524,12 +5524,8 @@ namespace coop
 		if ( !fDone && ( usCmd == COOP_MSG_CMD_ITEM_DROP || usCmd == COOP_MSG_CMD_ITEM_GIVE || usCmd == COOP_MSG_CMD_THROW ||
 			usCmd == COOP_MSG_CMD_ITEM_MOVE || usCmd == COOP_MSG_CMD_ITEM_OP ) )
 		{
-			UINT32 uiCmdSeq = 0;
-			for ( size_t i = 0; i < gInFlight.size() && uiCmdSeq == 0; i++ )
-				if ( gInFlight[i].usID == usID && gInFlight[i].usCmd == usCmd )
-					uiCmdSeq = gInFlight[i].uiCmdSeq;
-			for ( size_t i = gInFlight.size(); uiCmdSeq != 0 && i-- > 0; )
-				if ( gInFlight[i].uiCmdSeq == uiCmdSeq )
+			for ( size_t i = gInFlight.size(); i-- > 0; )
+				if ( gInFlight[i].uiCmdSeq == uiOrder )
 					gInFlight.erase( gInFlight.begin() + i );
 		}
 	}

@@ -154,6 +154,8 @@ namespace coop
 	void	SyncHostPlannedForAll( const std::string &sWhy );	// host: a planned sync for every client (a meanwhile's return)
 	BOOLEAN	SyncHostHolding();								// host: a client loads the game: everything stands still
 	void	SyncHostStopWaiting();							// host: /nowait
+	BOOLEAN	SyncChatCommand( const std::string &sText );	// "/late", "/holdorders" (test aids)
+	BOOLEAN	SyncAidHoldsOrders();							// host
 	BOOLEAN	SyncHostSectorLoading();							// host: a sector change's world events are held (until the sync's save)
 	// One soldier as the savegame stores it (for SOLDIER_NEW, later the partial resync).
 	BOOLEAN		SyncSoldierToBytes( SOLDIERTYPE *pSoldier, std::vector<UINT8> &data );	// host
@@ -209,7 +211,7 @@ namespace coop
 	void	ModesFields( SOLDIERTYPE *pSoldier, std::vector<struct GROUP_FIELD> &f );
 	void	ModesApply( SOLDIERTYPE *pSoldier, const std::vector<struct GROUP_FIELD> &f, UINT32 uiSeq );
 	void	ModesClientScan( BOOLEAN fSend );					// client: my player's changes to the host; FALSE: only take them as known
-	void	ModesClientAnswered( UINT16 usID, UINT32 uiSeq );	// client: CMD_RESULT (not "queued") in the host's message uiSeq
+	void	ModesClientAnswered( UINT16 usID, UINT32 uiSeq, UINT32 uiOrder );	// client: CMD_RESULT (not "queued") for my order uiOrder, in the host's message uiSeq
 	void	ModesSyncLoaded();
 	void	ModesStop();
 	BOOLEAN	ModesChatCommand( const std::string &sText );		// "/modes"; TRUE: was it
@@ -221,7 +223,7 @@ namespace coop
 	BOOLEAN	ItemCmdsIsCommand( UINT16 usCmd );
 	void	ItemCmdsHostOtherCommand( UINT16 usCmd, UINT16 usID );	// host: a new order for that merc drops its open menu
 	BOOLEAN	ItemCmdsClientApply( CoopReader &msg );				// client: PICKUP_MENU; FALSE: not one
-	void	ItemCmdsClientResult( UINT16 usCmd, UINT16 usID, BOOLEAN fDone );	// client: a CMD_RESULT of mine
+	void	ItemCmdsClientResult( UINT16 usCmd, UINT16 usID, BOOLEAN fDone, UINT32 uiOrder );	// client: a CMD_RESULT of mine
 	void	ItemCmdsPlayerLeft( UINT8 ubPlayer );				// host: that player's open menus close; its holder's item is placed
 	void	ItemCmdsHostSyncBegun( UINT8 ubPlayer );			// host: after a sync's begin, that player's holder again
 	void	ItemCmdsMsgBoxFrame();						// a message box frame (a test aid's answer to the merge question)
@@ -287,8 +289,8 @@ namespace coop
 	OBJECTTYPE	*ItemCmdsDragOriginal( SOLDIERTYPE *pSoldier, UINT32 uiSlot );	// client: the slot before my drag, or NULL
 	BOOLEAN	ItemCmdsSlotChanged( SOLDIERTYPE *pSoldier, UINT8 ubSlot, UINT32 uiSeq, UINT32 uiAnswers );	// client: a SLOT for that slot (answering my command uiAnswers, 0: none); FALSE: not applied (a newer command of mine touches it)
 	BOOLEAN	ItemCmdsPending( SOLDIERTYPE *pSoldier );			// client: a command of mine for that soldier's inventory is unanswered
-	void	DesyncOwnCommandSent( UINT16 usID );				// client: a command of mine that changes that soldier here at once
-	void	DesyncOwnCommandAnswered( UINT16 usID, UINT32 uiSeq );	// client: the host answered it in its message uiSeq
+	void	DesyncOwnCommandSent( UINT16 usID, UINT32 uiOrder );				// client: a command of mine that changes that soldier here at once
+	void	DesyncOwnCommandAnswered( UINT16 usID, UINT32 uiSeq, UINT32 uiOrder );	// client: the host answered it in its message uiSeq
 	BOOLEAN	ItemCmdsChatCommand( const std::string &sText );	// "/pickup", "/itemto", "/toss", "/cursor"
 	void	ItemCmdsUpdate();									// the aids, from tactical's frame
 	void	ItemCmdsStop();
@@ -331,6 +333,11 @@ namespace coop
 	void	SectorInvHostApplyTakeAt( INT16 sX, INT16 sY, INT8 bZ, UINT32 uiSlot, UINT8 ubObj );
 
 	void	GroupsHostGameLoads();			// host: a saved game is loaded: what the clients have of mercs in other sectors comes with their sync
+	void	ControlHostGameLoads();			// host: a saved game is loaded: the orders held for the old one are refused
+	void	MapCmdsHostGameLoads();			// the same for the map screen's
+	void	ShopHostGameLoads();			// host: a client's open shop was the old game's
+	void	MilitiaMapHostGameLoads();		// host: the groups clients draw for were the old game's
+	BOOLEAN	SyncHostOldGame( UINT8 ubPlayer );	// host: that player has not loaded the saved game the host loaded
 	void	ItemCmdsHostGameLoads();		// host: a saved game is loaded: the held items were the old game's
 	void	ItemCmdsHostPlaceHolders( const char *pWhy );		// host: every player's held item back into its merc, else the ground (a real save)
 	BOOLEAN	ItemCmdsKeyRingOriginal( SOLDIERTYPE *pSoldier, UINT32 uiPos, UINT8 &ubKeyID, UINT8 &ubNumber );	// client: the ring position before my drag
@@ -626,7 +633,9 @@ namespace coop
 	BOOLEAN	ShopClientApply( CoopReader &msg );					// client: SHOP; FALSE: not one
 	void	ShopPlayerLeft( UINT8 ubPlayer );
 	void	ShopHostPlayerSynced( UINT8 ubPlayer );
+	void	ShopHostBeforeSave();		// host, before a save: what lies only on a client's shop table back to its merc
 	void	ShopClientSyncLoaded();
+	void	ShopClientHostGameLoads();
 	BOOLEAN	ShopLends( SOLDIERTYPE *pSoldier );					// host: that merc's slots are its trading player's now
 	std::string	ShopLentText();
 	std::string	ShopBusyText();									// host: who trades; empty: nobody
@@ -760,8 +769,9 @@ namespace coop
 	// CoopMilitiaMap.cpp: the militia town box and militia routes.
 	BOOLEAN		MilitiaMapHostRun( UINT8 ubPlayer, CoopReader &msg, std::string &sText );	// CMD_MILITIA_MAP
 	void		MilitiaMapPlayerLeft( UINT8 ubPlayer );		// host: its group goes back or on its way
+	void		MilitiaMapHostPlayerSynced( UINT8 ubPlayer );	// host: the same after its load
 	void		MilitiaMapClientPlot( CoopReader &msg );	// client: MILITIA_PLOT (on arrival)
-	void		MilitiaMapClientResult( UINT16 usCmd, BOOLEAN fDone );
+	void		MilitiaMapClientResult( UINT16 usCmd, BOOLEAN fDone, UINT32 uiOrder );
 	void		MilitiaMapClientSyncLoaded();
 	void		MilitiaMapUpdate();
 	void		MilitiaMapStop();

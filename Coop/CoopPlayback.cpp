@@ -454,7 +454,7 @@ namespace coop
 			gfClientRanOnce = TRUE;
 			if ( guiWaitingSince == 0 )
 			{
-				guiWaitingSince = uiNow | 1;
+				guiWaitingSince = uiNow != 0 ? uiNow : 1;		// 0: not waiting
 				guiWaitStartTac = guiClientTac;
 				gfWaitLogged = FALSE;
 			}

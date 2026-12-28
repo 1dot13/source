@@ -912,6 +912,32 @@ namespace coop
 	////////////////////////////////////////////////////////////////////////////////////////////////////////
 	// Client
 
+	// A save holds no table of a client's shop: what lies only there goes back to its merc first, and the shop closes.
+	// A table that only shows what is in the mercs' slots loses nothing: the trade goes on.
+	void ShopHostBeforeSave()
+	{
+		if ( !IsHost() || !gHost.fActive )
+			return;
+		if ( !gHost.fSent )
+			return HostEnd( "the host saves the game" );		// a given item waits for OPEN
+		UINT32 uiOnly = 0;
+		for ( size_t i = 0; i < gHost.table.size(); i++ )
+			if ( gHost.table[ i ].bSlotIdInOtherLocation == -1 )
+				uiOnly++;
+		if ( uiOnly == 0 )
+			return Log( "host: shop: a save of the game, nothing only on the table" );
+		SendNotice( gHost.ubPlayer, "The shop closed: the host saves the game." );
+		HostGiveTableBack( "a save of the game" );
+		HostClosed( "a save of the game" );
+	}
+
+	// The shop and its table were the old game's.
+	void ShopHostGameLoads()
+	{
+		if ( gHost.fActive )
+			HostOver( "the host loads a saved game" );
+	}
+
 	BOOLEAN ShopClientOpen()
 	{
 		return IsClient() && gfOpen;
@@ -1229,6 +1255,22 @@ namespace coop
 		gfOpen = gfPending = gfWait = gfClosing = gfGiven = gfOwn = FALSE;
 		gBase.clear();
 		gTable.clear();
+	}
+
+	// The host loads a saved game: this trade was the old game's. The screen closes without an order to the host, else the
+	// new game waits for the player to leave the shop.
+	void ShopClientHostGameLoads()
+	{
+		if ( !IsClient() || !gfOpen )
+			return;
+		Log( "client: shop: closed (the host loads a saved game)" );
+		ShopClientSyncLoaded();
+		if ( OwnScreen() )
+		{
+			std::vector<OBJECTTYPE> none;
+			CoopShopAbort( none );
+		}
+		ShowStatus( "The shop closed: the host loads a saved game." );
 	}
 
 	// My shop opens or is open: other screens wait.
