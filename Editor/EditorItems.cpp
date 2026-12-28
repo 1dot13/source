@@ -521,8 +521,7 @@ void RenderEditorItemsInfo()
 
 
 		// Display item name
-		CHAR16 pStr[100];
-		CHAR16 pItemName[SIZE_ITEM_NAME];
+		CHAR16 pStr[SIZE_ITEM_NAME];
 
 		if (eInfo.uiItemType == TBAR_MODE_ITEM_KEYS)
 		{
@@ -530,8 +529,7 @@ void RenderEditorItemsInfo()
 		}
 		else if (eInfo.uiItemType != TBAR_MODE_ITEM_TRIGGERS)
 		{
-			LoadItemInfo(eInfo.pusItemIndex[i], pItemName, NULL);
-			swprintf(pStr, L"%s", pItemName);
+			LoadItemInfo(itemIndex, pStr, NULL);
 		}
 		else
 		{
