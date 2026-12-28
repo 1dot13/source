@@ -4145,12 +4145,16 @@ void ShowMilitiaInMotion( INT16 sX, INT16 sY )
 	if( iCurrentMapSectorZ )
 		return;
 	
-	if ( !NumNonPlayerTeamMembersInSector( sX, sY, MILITIA_TEAM ) )
+	if ( sX < MINIMUM_VALID_X_COORDINATE || sX > MAXIMUM_VALID_X_COORDINATE ||
+		 sY < MINIMUM_VALID_Y_COORDINATE || sY > MAXIMUM_VALID_Y_COORDINATE )
 		return;
 
 	int sector = CALCULATE_STRATEGIC_INDEX( sX, sY );
 
 	if ( ( StrategicMap[sector].usFlags & MILITIA_MOVE_ALLDIRS ) == 0 )
+		return;
+
+	if ( !NumNonPlayerTeamMembersInSector( sX, sY, MILITIA_TEAM ) )
 		return;
 
 	// show the icons for people in motion from this sector to the next guy over
@@ -6994,13 +6998,7 @@ void HandleShowingOfEnemyForcesInSector( INT16 sSectorX, INT16 sSectorY, INT8 bS
 	}
 	
 	// Flugente: show militia in motion
-	if ( NumNonPlayerTeamMembersInSector( sSectorX, sSectorY, MILITIA_TEAM ) )
-	{
-		ShowMilitiaInMotion( sSectorX, sSectorY );
-
-		// replace the above function with this once militia movement is properly GROUP-based
-		//ShowNonPlayerGroupsInMotion( sSectorX, sSectorY, MILITIA_TEAM );
-	}
+	ShowMilitiaInMotion( sSectorX, sSectorY );
 
 	// Flugente: show moving militia groups
 	GROUP* pGroup = gpGroupList;
