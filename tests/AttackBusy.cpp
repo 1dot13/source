@@ -92,6 +92,59 @@ TEST_F(CombatWaits, LoadRestoresCompletionWithoutChargingNewWork)
 	EXPECT_EQ(0, count);
 }
 
+TEST_F(CombatWaits, RestoredShotFinishesOnceInEitherOrder)
+{
+	for (bool bulletFirst : { false, true })
+	{
+		count = 2;
+		busy.begin(AttackWait::Animation, &soldier, 3, 10, true);
+		busy.begin(AttackWait::Bullet, &bullet, 3, 1, true);
+		EXPECT_TRUE(busy.needsLockAfterLoad());
+		busy.resetAfterLoad();
+		EXPECT_EQ(0, count);
+
+		if (bulletFirst)
+		{
+			EXPECT_FALSE(busy.finish(AttackWait::Bullet, &bullet));
+			EXPECT_TRUE(busy.finish(AttackWait::Animation, &soldier));
+		}
+		else
+		{
+			EXPECT_FALSE(busy.finish(AttackWait::Animation, &soldier));
+			EXPECT_TRUE(busy.finish(AttackWait::Bullet, &bullet));
+		}
+		EXPECT_FALSE(busy.finish(AttackWait::Bullet, &bullet));
+		EXPECT_FALSE(busy.needsLockAfterLoad());
+		EXPECT_EQ(0, count);
+	}
+}
+
+TEST_F(CombatWaits, LoadedBurstWaitsForItsLastProjectile)
+{
+	std::array<int, 3> bullets;
+	for (int& shot : bullets)
+		busy.begin(AttackWait::Bullet, &shot, 3, 0, true);
+	busy.resetAfterLoad();
+	EXPECT_FALSE(busy.finish(AttackWait::Bullet, &bullets[0]));
+	EXPECT_FALSE(busy.finish(AttackWait::Bullet, &bullets[2]));
+	EXPECT_TRUE(busy.needsLockAfterLoad());
+	EXPECT_EQ(0, count);
+	EXPECT_TRUE(busy.finish(AttackWait::Bullet, &bullets[1]));
+}
+
+TEST_F(CombatWaits, LoadedInputLockRequiresALiveEffect)
+{
+	count = 2;
+	EXPECT_FALSE(busy.needsLockAfterLoad());
+	count = 1;
+	busy.begin(AttackWait::Bullet, &bullet, 3, 1, true);
+	EXPECT_TRUE(busy.needsLockAfterLoad());
+	busy.resetAfterLoad();
+	EXPECT_TRUE(busy.needsLockAfterLoad());
+	EXPECT_TRUE(busy.finish(AttackWait::Bullet, &bullet));
+	EXPECT_FALSE(busy.needsLockAfterLoad());
+}
+
 TEST_F(CombatWaits, ANewAnimationTakingOverAfterLoadOwnsItsWait)
 {
 	busy.begin(AttackWait::Animation, &soldier, 3, 10, true);

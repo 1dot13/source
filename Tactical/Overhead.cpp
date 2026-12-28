@@ -9932,6 +9932,11 @@ void ResetAttackBusyCount()
     attackBusy.reset();
 }
 
+bool ShouldLockForLoadedAttack()
+{
+	return is_networked ? gTacticalStatus.ubAttackBusyCount > 1 : attackBusy.needsLockAfterLoad();
+}
+
 void ResetAttackBusyCountAfterLoad()
 {
     DebugAttackBusy( String( "[%u] Reset attack waits after load\n", ++attackEvent ) );

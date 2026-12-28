@@ -7888,8 +7888,7 @@ BOOLEAN LoadSavedGame( int ubSavedGameID )
 
 	ReportLoadProgress( L"Final Checks...", 1 );
 
-	//if the UI was locked in the saved game file
-	if( gTacticalStatus.ubAttackBusyCount > 1 )
+	if ( ShouldLockForLoadedAttack() )
 	{
 		//Lock the ui
 		SetUIBusy( gusSelectedSoldier );
@@ -8389,12 +8388,14 @@ BOOLEAN LoadSoldierStructure(CHAR8** ppBuffer)
 			if ( !TacticalCreateSoldier(&CreateStruct, &ubId) )
 				return(FALSE);
 
-			// The saved count is cleared at the end of loading. Reconnect only
-			// the completion events that are still pending on this soldier.
-			if (ubId->usAnimState < NUMANIMATIONSTATES && (gAnimControl[ubId->usAnimState].uiFlags & ANIM_ATTACK))
-				BeginAttackWait( AttackWait::Animation, MercPtrs[ubId], ubId.i, ubId->usAnimState, true );
-			if (ubId->flags.fChangingStanceDueToSuppression)
-				BeginAttackWait( AttackWait::Suppression, MercPtrs[ubId], ubId.i, ubId->usAnimState, true );
+			// Only in-sector soldiers will advance their animations after loading.
+			if (ubId->bInSector)
+			{
+				if (ubId->usAnimState < NUMANIMATIONSTATES && (gAnimControl[ubId->usAnimState].uiFlags & ANIM_ATTACK))
+					BeginAttackWait( AttackWait::Animation, MercPtrs[ubId], ubId.i, ubId->usAnimState, true );
+				if (ubId->flags.fChangingStanceDueToSuppression)
+					BeginAttackWait( AttackWait::Suppression, MercPtrs[ubId], ubId.i, ubId->usAnimState, true );
+			}
 
 			// Load the pMercPath
 			if ( !LoadMercPathToSoldierStructBuffer(ppBuffer, ubId) )
