@@ -42,6 +42,9 @@ UINT8		ubFromMapDirToInsertionCode[ ] =
 };
 
 // Globals
+// Tactical/PATHAI.cpp uses the same record names with different layouts.
+namespace StrategicPathing
+{
 struct path_s
 {
 	INT16 nextLink;			//2
@@ -60,6 +63,7 @@ struct trail_s
 	short diStratDelta;
 };
 typedef struct trail_s trail_t;
+}
 
 #define MAXTRAILTREE	(4096)
 #define MAXpathQ			(512)
@@ -73,12 +77,12 @@ typedef struct trail_s trail_t;
 //#define ISVEIN(v) ((v==TRAVELCOST_VEINMID) || (v==TRAVELCOST_VEINEND))
 #define TRAILCELLTYPE UINT32
 
-static path_t pathQB[MAXpathQ];
+static StrategicPathing::path_t pathQB[MAXpathQ];
 static UINT16 totAPCostB[MAXpathQ];
 static UINT16	gusPathShown,gusAPtsToMove;
 static UINT16	gusMapMovementCostsB[MAP_LENGTH][MAXDIR];
 static TRAILCELLTYPE trailCostB[MAP_LENGTH];
-static trail_t trailStratTreeB[MAXTRAILTREE];
+static StrategicPathing::trail_t trailStratTreeB[MAXTRAILTREE];
 short trailStratTreedxB=0;
 
 #define QHEADNDX (0)
