@@ -4897,8 +4897,7 @@ BOOLEAN GroupAtFinalDestination( GROUP *pGroup )
 	if( pGroup->ubMoveType != ONE_WAY )
 		return FALSE; //Group will continue to patrol, hence never stops.
 
-	//Determine if we are at the final waypoint.
-	wp = GetFinalWaypoint( pGroup );
+	wp = pGroup->pWaypoints;
 
 	if( !wp )
 	{ //no waypoints, so the group is at it's destination. This happens when
@@ -4907,24 +4906,11 @@ BOOLEAN GroupAtFinalDestination( GROUP *pGroup )
 		return TRUE;
 	}
 
-	// Waypoints of OUR_TEAM are being processed in a different way than ENEMY/MILITIA_TEAM:
-	// waypoints are shortened on each OUR_TEAM's visit of a sector, while ENEMY/MILITIA_TEAM keeps waypoints
-	// intact and increments ubNextWaypointID instead.
-	//   OUR_TEAM: at final waypoint, if there are only 1 left;
-	//   others: at final waypoint, if ubNextWaypointID index points to the last waypoint in chain;
-	BOOLEAN bTeamSpecificCondition = FALSE;
-	if ( pGroup->usGroupTeam == OUR_TEAM )
-		bTeamSpecificCondition = GetLengthOfPath( pGroup->pWaypoints ) <= 1;
-	else
-		bTeamSpecificCondition = GetWaypointAtIndex( pGroup->pWaypoints, pGroup->ubNextWaypointID ) == wp;
+	// Player groups drop completed waypoints. Other groups keep the list and advance the index.
+	if ( pGroup->usGroupTeam != OUR_TEAM )
+		wp = GetWaypointAtIndex( wp, pGroup->ubNextWaypointID );
 
-	// we're there, if at final waypoint and current sector == final wp sector
-	if ( bTeamSpecificCondition && (pGroup->ubSectorX == wp->x) && (pGroup->ubSectorY == wp->y))
-	{
-		return TRUE;
-	}
-
-	return FALSE;
+	return wp && !wp->next && pGroup->ubSectorX == wp->x && pGroup->ubSectorY == wp->y;
 }
 
 WAYPOINT *GetFinalWaypoint( GROUP *pGroup )
