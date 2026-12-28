@@ -1237,10 +1237,14 @@ void HandleUpDownArrowBackgrounds( )
 
 }
 
+static void BltInterfaceTile( UINT16 usTile, INT32 x, INT32 y )
+{
+	const TILE_ELEMENT& tile = gTileDatabase[ usTile ];
+	BltVideoObject( FRAME_BUFFER, tile.hTileSurface, tile.usRegionIndex, x, y, VO_BLT_SRCTRANSPARENCY, NULL );
+}
+
 void RenderArrows( )
 {
-	TILE_ELEMENT							TileElem;
-
 	if ( guiShowUPDownArrows & ARROWS_HIDE_UP && guiShowUPDownArrows & ARROWS_HIDE_DOWN )
 	{
 		return;
@@ -1248,111 +1252,91 @@ void RenderArrows( )
 
 	if ( guiShowUPDownArrows & ARROWS_SHOW_UP_BESIDE )
 	{
-			TileElem = gTileDatabase[ SECONDPOINTERS3 ];
-			BltVideoObject(	FRAME_BUFFER, TileElem.hTileSurface, TileElem.usRegionIndex, gsUpArrowX, gsUpArrowY, VO_BLT_SRCTRANSPARENCY, NULL );
+			BltInterfaceTile( SECONDPOINTERS3, gsUpArrowX, gsUpArrowY );
 	}
 
 	if ( guiShowUPDownArrows & ARROWS_SHOW_UP_ABOVE_G )
 	{
-			TileElem = gTileDatabase[ SECONDPOINTERS1 ];
-			BltVideoObject(	FRAME_BUFFER, TileElem.hTileSurface, TileElem.usRegionIndex, gsUpArrowX, gsUpArrowY, VO_BLT_SRCTRANSPARENCY, NULL );
+			BltInterfaceTile( SECONDPOINTERS1, gsUpArrowX, gsUpArrowY );
 	}
 
 	if ( guiShowUPDownArrows & ARROWS_SHOW_UP_ABOVE_Y )
 	{
-			TileElem = gTileDatabase[ SECONDPOINTERS3 ];
-			BltVideoObject(	FRAME_BUFFER, TileElem.hTileSurface, TileElem.usRegionIndex, gsUpArrowX, gsUpArrowY, VO_BLT_SRCTRANSPARENCY, NULL );
+			BltInterfaceTile( SECONDPOINTERS3, gsUpArrowX, gsUpArrowY );
 	}
 
 	if ( guiShowUPDownArrows & ARROWS_SHOW_UP_ABOVE_YG )
 	{
-			TileElem = gTileDatabase[ SECONDPOINTERS3 ];
-			BltVideoObject(	FRAME_BUFFER, TileElem.hTileSurface, TileElem.usRegionIndex, gsUpArrowX, gsUpArrowY, VO_BLT_SRCTRANSPARENCY, NULL );
-			TileElem = gTileDatabase[ SECONDPOINTERS1 ];
-			BltVideoObject(	FRAME_BUFFER, TileElem.hTileSurface, TileElem.usRegionIndex, gsUpArrowX, gsUpArrowY + 20, VO_BLT_SRCTRANSPARENCY, NULL );
+			BltInterfaceTile( SECONDPOINTERS3, gsUpArrowX, gsUpArrowY );
+			BltInterfaceTile( SECONDPOINTERS1, gsUpArrowX, gsUpArrowY + 20 );
 	}
 
 	if ( guiShowUPDownArrows & ARROWS_SHOW_UP_ABOVE_GG )
 	{
-			TileElem = gTileDatabase[ SECONDPOINTERS1 ];
-			BltVideoObject(	FRAME_BUFFER, TileElem.hTileSurface, TileElem.usRegionIndex, gsUpArrowX, gsUpArrowY, VO_BLT_SRCTRANSPARENCY, NULL );
-			BltVideoObject(	FRAME_BUFFER, TileElem.hTileSurface, TileElem.usRegionIndex, gsUpArrowX, gsUpArrowY + 20, VO_BLT_SRCTRANSPARENCY, NULL );
+			BltInterfaceTile( SECONDPOINTERS1, gsUpArrowX, gsUpArrowY );
+			BltInterfaceTile( SECONDPOINTERS1, gsUpArrowX, gsUpArrowY + 20 );
 	}
 
 	if ( guiShowUPDownArrows & ARROWS_SHOW_UP_ABOVE_YY )
 	{
-			TileElem = gTileDatabase[ SECONDPOINTERS3 ];
-			BltVideoObject(	FRAME_BUFFER, TileElem.hTileSurface, TileElem.usRegionIndex, gsUpArrowX, gsUpArrowY, VO_BLT_SRCTRANSPARENCY, NULL );
-			BltVideoObject(	FRAME_BUFFER, TileElem.hTileSurface, TileElem.usRegionIndex, gsUpArrowX, gsUpArrowY + 20, VO_BLT_SRCTRANSPARENCY, NULL );
+			BltInterfaceTile( SECONDPOINTERS3, gsUpArrowX, gsUpArrowY );
+			BltInterfaceTile( SECONDPOINTERS3, gsUpArrowX, gsUpArrowY + 20 );
 	}
 
 	if ( guiShowUPDownArrows & ARROWS_SHOW_UP_ABOVE_CLIMB )
 	{
-			TileElem = gTileDatabase[ SECONDPOINTERS8 ];
-			BltVideoObject(	FRAME_BUFFER, TileElem.hTileSurface, TileElem.usRegionIndex, gsUpArrowX, gsUpArrowY, VO_BLT_SRCTRANSPARENCY, NULL );
+			BltInterfaceTile( SECONDPOINTERS8, gsUpArrowX, gsUpArrowY );
 	}
 
 	if ( guiShowUPDownArrows & ARROWS_SHOW_UP_ABOVE_CLIMB2 )
 	{
-			TileElem = gTileDatabase[ SECONDPOINTERS3 ];
-			BltVideoObject(	FRAME_BUFFER, TileElem.hTileSurface, TileElem.usRegionIndex, gsUpArrowX, gsUpArrowY + 20, VO_BLT_SRCTRANSPARENCY, NULL );
-			TileElem = gTileDatabase[ SECONDPOINTERS8 ];
-			BltVideoObject(	FRAME_BUFFER, TileElem.hTileSurface, TileElem.usRegionIndex, gsUpArrowX, gsUpArrowY, VO_BLT_SRCTRANSPARENCY, NULL );
+			BltInterfaceTile( SECONDPOINTERS3, gsUpArrowX, gsUpArrowY + 20 );
+			BltInterfaceTile( SECONDPOINTERS8, gsUpArrowX, gsUpArrowY );
 	}
 
 	if ( guiShowUPDownArrows & ARROWS_SHOW_UP_ABOVE_CLIMB3 )
 	{
-			TileElem = gTileDatabase[ SECONDPOINTERS3 ];
-			BltVideoObject(	FRAME_BUFFER, TileElem.hTileSurface, TileElem.usRegionIndex, gsUpArrowX, gsUpArrowY, VO_BLT_SRCTRANSPARENCY, NULL );
-			TileElem = gTileDatabase[ SECONDPOINTERS8 ];
-			BltVideoObject(	FRAME_BUFFER, TileElem.hTileSurface, TileElem.usRegionIndex, gsUpArrowX, gsUpArrowY + 20, VO_BLT_SRCTRANSPARENCY, NULL );
-			BltVideoObject(	FRAME_BUFFER, TileElem.hTileSurface, TileElem.usRegionIndex, gsUpArrowX, gsUpArrowY + 40, VO_BLT_SRCTRANSPARENCY, NULL );
+			BltInterfaceTile( SECONDPOINTERS3, gsUpArrowX, gsUpArrowY );
+			BltInterfaceTile( SECONDPOINTERS8, gsUpArrowX, gsUpArrowY + 20 );
+			BltInterfaceTile( SECONDPOINTERS8, gsUpArrowX, gsUpArrowY + 40 );
 	}
 
 	if ( guiShowUPDownArrows & ARROWS_SHOW_DOWN_BESIDE )
 	{
-			TileElem = gTileDatabase[ SECONDPOINTERS4 ];
-			BltVideoObject(	FRAME_BUFFER, TileElem.hTileSurface, TileElem.usRegionIndex, gsDownArrowX, gsDownArrowY, VO_BLT_SRCTRANSPARENCY, NULL );
+			BltInterfaceTile( SECONDPOINTERS4, gsDownArrowX, gsDownArrowY );
 	}
 
 	if ( guiShowUPDownArrows & ARROWS_SHOW_DOWN_BELOW_G )
 	{
-			TileElem = gTileDatabase[ SECONDPOINTERS2 ];
-			BltVideoObject(	FRAME_BUFFER, TileElem.hTileSurface, TileElem.usRegionIndex, gsDownArrowX, gsDownArrowY, VO_BLT_SRCTRANSPARENCY, NULL );
+			BltInterfaceTile( SECONDPOINTERS2, gsDownArrowX, gsDownArrowY );
 	}
 
 	if ( guiShowUPDownArrows & ARROWS_SHOW_DOWN_BELOW_Y )
 	{
-			TileElem = gTileDatabase[ SECONDPOINTERS4 ];
-			BltVideoObject(	FRAME_BUFFER, TileElem.hTileSurface, TileElem.usRegionIndex, gsDownArrowX, gsDownArrowY, VO_BLT_SRCTRANSPARENCY, NULL );
+			BltInterfaceTile( SECONDPOINTERS4, gsDownArrowX, gsDownArrowY );
 	}
 
 	if ( guiShowUPDownArrows & ARROWS_SHOW_DOWN_CLIMB )
 	{
-			TileElem = gTileDatabase[ SECONDPOINTERS7 ];
-			BltVideoObject(	FRAME_BUFFER, TileElem.hTileSurface, TileElem.usRegionIndex, gsDownArrowX, gsDownArrowY, VO_BLT_SRCTRANSPARENCY, NULL );
+			BltInterfaceTile( SECONDPOINTERS7, gsDownArrowX, gsDownArrowY );
 	}
 
 	if ( guiShowUPDownArrows & ARROWS_SHOW_DOWN_BELOW_YG )
 	{
-			TileElem = gTileDatabase[ SECONDPOINTERS2 ];
-			BltVideoObject(	FRAME_BUFFER, TileElem.hTileSurface, TileElem.usRegionIndex, gsDownArrowX, gsDownArrowY, VO_BLT_SRCTRANSPARENCY, NULL );
-			TileElem = gTileDatabase[ SECONDPOINTERS4 ];
-			BltVideoObject(	FRAME_BUFFER, TileElem.hTileSurface, TileElem.usRegionIndex, gsDownArrowX, gsDownArrowY + 20, VO_BLT_SRCTRANSPARENCY, NULL );
+			BltInterfaceTile( SECONDPOINTERS2, gsDownArrowX, gsDownArrowY );
+			BltInterfaceTile( SECONDPOINTERS4, gsDownArrowX, gsDownArrowY + 20 );
 	}
 
 	if ( guiShowUPDownArrows & ARROWS_SHOW_DOWN_BELOW_GG )
 	{
-			TileElem = gTileDatabase[ SECONDPOINTERS2 ];
-			BltVideoObject(	FRAME_BUFFER, TileElem.hTileSurface, TileElem.usRegionIndex, gsDownArrowX, gsDownArrowY, VO_BLT_SRCTRANSPARENCY, NULL );
-			BltVideoObject(	FRAME_BUFFER, TileElem.hTileSurface, TileElem.usRegionIndex, gsDownArrowX, gsDownArrowY + 20, VO_BLT_SRCTRANSPARENCY, NULL );
+			BltInterfaceTile( SECONDPOINTERS2, gsDownArrowX, gsDownArrowY );
+			BltInterfaceTile( SECONDPOINTERS2, gsDownArrowX, gsDownArrowY + 20 );
 	}
 
 	if ( guiShowUPDownArrows & ARROWS_SHOW_DOWN_BELOW_YY )
 	{
-			TileElem = gTileDatabase[ SECONDPOINTERS4 ];
-			BltVideoObject(	FRAME_BUFFER, TileElem.hTileSurface, TileElem.usRegionIndex, gsDownArrowX, gsDownArrowY, VO_BLT_SRCTRANSPARENCY, NULL );
-			BltVideoObject(	FRAME_BUFFER, TileElem.hTileSurface, TileElem.usRegionIndex, gsDownArrowX, gsDownArrowY + 20, VO_BLT_SRCTRANSPARENCY, NULL );
+			BltInterfaceTile( SECONDPOINTERS4, gsDownArrowX, gsDownArrowY );
+			BltInterfaceTile( SECONDPOINTERS4, gsDownArrowX, gsDownArrowY + 20 );
 	}
 
 
@@ -1649,7 +1633,6 @@ void DrawSelectedUIAboveGuy( SoldierID usSoldierID )
 	INT16			sXPos, sYPos;
 	INT16			sX, sY;
 	INT32			iBack;
-	TILE_ELEMENT	TileElem;
 	CHAR16			*pStr;
 	CHAR16			NameStr[ MAX_ENEMY_NAMES_CHARS ];
 	UINT16			usGraphicToUse = THIRDPOINTERS1;
@@ -2071,8 +2054,7 @@ void DrawSelectedUIAboveGuy( SoldierID usSoldierID )
 					{
 						SetBackgroundRectFilled( iBack );
 					}
-					TileElem = gTileDatabase[ usGraphicToUse ];
-					BltVideoObject(	FRAME_BUFFER, TileElem.hTileSurface, TileElem.usRegionIndex, sXPos, sYPos, VO_BLT_SRCTRANSPARENCY, NULL );
+					BltInterfaceTile( usGraphicToUse, sXPos, sYPos );
 
 					// Draw life, breath
 					// Only do this when we are a vehicle but on our team
