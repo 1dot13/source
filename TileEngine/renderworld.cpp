@@ -1876,28 +1876,19 @@ static void RenderTiles(UINT32 uiFlags, INT32 iStartPointX_M, INT32 iStartPointY
 								// COUNT # OF ITEMS AT THIS LOCATION
 								if (uiLevelNodeFlags & LEVELNODE_ITEM)
 								{
-									// OK set item pool for this location....
-									if (bItemCount == 0)
-									{
-										pItemPool = pNode->pItemPool;
-									}
-									else
-									{
-										pItemPool = pItemPool->pNext;
-									}
+									pItemPool = pItemPool ? pItemPool->pNext : pNode->pItemPool;
+									const bool fVisible = gWorldItems[pItemPool->iItemIndex].bVisible == VISIBLE;
+									const bool fDrawable = fVisible && !(pItemPool->usFlags & WORLD_ITEM_DONTRENDER);
 
-									if (bItemCount < MAX_RENDERED_ITEMS)
+									// Count drawable ground items. Keep the existing roof and editor limits.
+									if (bItemCount < MAX_RENDERED_ITEMS && (fDrawable || pItemPool->ubLevel != 0 || guiCurrentScreen == EDIT_SCREEN))
 									{
 										bItemCount++;
-
-										if (gWorldItems[pItemPool->iItemIndex].bVisible == VISIBLE)
-										{
+										if (fVisible)
 											bVisibleItemCount++;
-										}
 									}
 
-									// LIMIT RENDERING OF ITEMS TO ABOUT 7, DO NOT RENDER HIDDEN ITEMS TOO!
-									if (bVisibleItemCount == MAX_RENDERED_ITEMS || (gWorldItems[pItemPool->iItemIndex].bVisible != VISIBLE) || (pItemPool->usFlags & WORLD_ITEM_DONTRENDER))
+									if (bVisibleItemCount == MAX_RENDERED_ITEMS || !fDrawable)
 									{
 										if (!(gTacticalStatus.uiFlags&SHOW_ALL_ITEMS))
 										{
