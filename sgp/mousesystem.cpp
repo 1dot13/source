@@ -1063,12 +1063,10 @@ void MSYS_RemoveRegion(MOUSE_REGION *region)
 	#endif
 
 #ifdef _JA2_RENDER_DIRTY
-	if( region->uiFlags & MSYS_HAS_BACKRECT )
+	// A dismissed tooltip's old rectangle may now belong to another region.
+	if( region->uiFlags & MSYS_GOT_BACKGROUND )
 	{
 		FreeBackgroundRectPending( region->FastHelpRect );
-		region->uiFlags &= (~MSYS_HAS_BACKRECT);
-
-
 	}
 #endif
 
