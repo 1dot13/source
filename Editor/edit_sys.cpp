@@ -330,12 +330,16 @@ void PasteSingleBrokenWall( INT32 iMapIndex )
 
 	usIndex = pSelList[ iCurBank ].usIndex;
 	usObjIndex = (UINT16)pSelList[ iCurBank ].uiObject;
-	usTileIndex = GetTileIndexFromTypeSubIndex( usObjIndex, usIndex, &usTileIndex );
-	GetWallOrientation( usTileIndex, &usWallOrientation );
-	if( usWallOrientation == INSIDE_TOP_LEFT || usWallOrientation == INSIDE_TOP_RIGHT )
-		EraseHorizontalWall( iMapIndex );
-	else
-		EraseVerticalWall( iMapIndex );
+	// The palette uses zero-based offsets. The tile lookup expects a one-based subindex.
+	if( !( gfRoofPlacement && FlatRoofAboveGridNo( iMapIndex ) ) &&
+		GetTileIndexFromTypeSubIndex( usObjIndex, usIndex + 1, &usTileIndex ) &&
+		GetWallOrientation( usTileIndex, &usWallOrientation ) )
+	{
+		if( usWallOrientation == INSIDE_TOP_LEFT || usWallOrientation == OUTSIDE_TOP_LEFT )
+			EraseHorizontalWall( iMapIndex );
+		else if( usWallOrientation == INSIDE_TOP_RIGHT || usWallOrientation == OUTSIDE_TOP_RIGHT )
+			EraseVerticalWall( iMapIndex );
+	}
 
 	PasteSingleWallCommon( iMapIndex );
 }
