@@ -3313,8 +3313,11 @@ INT16 GetAPsToReadyWeapon( SOLDIERTYPE *pSoldier, UINT16 usAnimState )
 				// alternative weapon holding?
 				if ( gGameExternalOptions.ubAllowAlternativeWeaponHolding )
 				{
-					// If we are told to go to the alt weapon holding mode
-					if ( gAnimControl[ usAnimState ].uiFlags & ( ANIM_ALT_WEAPON_HOLDING ) || (pSoldier->bScopeMode == USE_ALT_WEAPON_HOLD && usAnimState == INVALID_ANIMATION) )//dnl ch71 180913
+					// A ready weapon can turn without starting a new animation.
+					const bool fAltHold = usAnimState == INVALID_ANIMATION
+						? pSoldier->bScopeMode == USE_ALT_WEAPON_HOLD
+						: ( gAnimControl[ usAnimState ].uiFlags & ANIM_ALT_WEAPON_HOLDING ) != 0;
+					if ( fAltHold )
 					{
 						if (ItemIsTwoHanded(usItem))
 						{
