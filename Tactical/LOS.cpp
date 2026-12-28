@@ -3931,6 +3931,9 @@ UINT8 CalcChanceToGetThrough( BULLET * pBullet )
 	FIXEDPT qRoofZ = pBullet->qCurrZ;
 	FIXEDPT qRoofRise = pBullet->qIncrZ;
 	INT32 iRoofStep = pBullet->iLoop;
+	// Keep following the drop beyond a cleared roof only on a simple path.
+	bool trackGround = trackRoofDrop && pBullet->fCheckForRoof;
+	bool clearedRoof = false;
 
 	FIXEDPT	qLandHeight;
 	INT32		iCurrAboveLevelZ;
@@ -4135,11 +4138,17 @@ UINT8 CalcChanceToGetThrough( BULLET * pBullet )
 					iNumLocalStructures++;
 				}
 			}
+			// Other structures can change the steps taken by MoveBullet.
+			if (trackGround && !(pStructure->fFlags & STRUCTURE_ROOF) &&
+				!((pStructure->fFlags & STRUCTURE_PERSON) && pStructure->usStructureID == pBullet->ubFirerID))
+				trackGround = false;
 			pStructure = pStructure->pNext;
 		}
 
 		RisingRoofCrossing risingRoof = pRoofStructure ?
 			CheckRisingRoofCrossing( pBullet, qWallHeight ) : RisingRoofCrossing::Legacy;
+		if (risingRoof == RisingRoofCrossing::Clear && !fIntended)
+			clearedRoof = true;
 		if (risingRoof == RisingRoofCrossing::Clear && UsingNewCTHSystem())
 		{
 			// Keep the original estimate if this step count already caused drop
@@ -4254,6 +4263,13 @@ UINT8 CalcChanceToGetThrough( BULLET * pBullet )
 				pBullet->qCurrZ += pBullet->qIncrZ * iStepsToTravel;
 				pBullet->iLoop += iStepsToTravel;
 
+				if (trackGround && clearedRoof && qRoofRise < 0 && !fIntended)
+				{
+					// The fast step can run one step past an exact edge. Stay inside this tile and before the aim point.
+					const INT32 steps = __min( pBullet->iLoop - 2, pBullet->iDistanceLimit ) - iRoofStep;
+					if (steps > 0 && qRoofZ + steps * qRoofRise < qLandHeight)
+						return( 0 );
+				}
 				// check for ground collision
 				if (pBullet->qCurrZ < qLandHeight && pBullet->iLoop < pBullet->iDistanceLimit)
 				{
@@ -4415,7 +4431,7 @@ UINT8 CalcChanceToGetThrough( BULLET * pBullet )
 		pBullet->sGridNo = MAPROWCOLTOPOS( pBullet->iCurrTileY , pBullet->iCurrTileX );
 
 		qEntryIncrZ = 0;
-		if (trackRoofDrop && qRoofRise > 0)
+		if (trackRoofDrop && (qRoofRise > 0 || trackGround))
 		{
 			qRoofZ += qRoofRise * (pBullet->iLoop - iRoofStep);
 			iRoofStep = pBullet->iLoop;
