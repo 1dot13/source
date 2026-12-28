@@ -6242,9 +6242,9 @@ void DoAttachment( UINT8 subObject, INT32 iItemPos )
 			// close desc panel panel
 			DeleteItemDescriptionBox();
 		}
-		else if ( guiCurrentScreen == MSG_BOX_SCREEN )
+		else if ( guiCurrentScreen == MSG_BOX_SCREEN || giActiveAttachmentPopup >= 0 )
 		{
-			// A permanent attachment was confirmed. Wait for the original screen's layout.
+			// Wait for the original layout and let the picker finish using its menu before rebuilding it.
 			gfRefreshAttachmentRegions = true;
 		}
 		//Dirty interface
