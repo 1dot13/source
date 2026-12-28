@@ -1241,7 +1241,7 @@ void RenderSoldierCell( SOLDIERCELL *pCell )
 	}
 	if( !pCell->pSoldier->stats.bLife )
 	{
-		SetObjectHandleShade( pCell->uiVObjectID, 0 );
+		SetObjectHandleShade( gpAR->iFaces, 0 );
 		
 		if ( ( pCell->uiFlags & CELL_BLOODCAT ) )
 			BltVideoObjectFromIndex( FRAME_BUFFER, gpAR->iFaces, BLOODCAT_SKULL, pCell->xp + 3 + x, pCell->yp + 3, VO_BLT_SRCTRANSPARENCY, NULL );
