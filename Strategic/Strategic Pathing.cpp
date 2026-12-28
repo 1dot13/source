@@ -471,7 +471,6 @@ PathStPtr BuildAStrategicPath(PathStPtr pPath , INT16 iStartSectorNum, INT16 iEn
 {
 	INT32 iCurrentSectorNum;
 	 INT32 iDelta=0;
-	 INT32 iPathLength;
 	 INT32 iCount=0;
 	 PathStPtr pNode=NULL;
 	 PathStPtr pDeleteNode=NULL;
@@ -480,6 +479,11 @@ PathStPtr BuildAStrategicPath(PathStPtr pPath , INT16 iStartSectorNum, INT16 iEn
 	 iCurrentSectorNum=iStartSectorNum;
 
 	 if(iEndSectorNum < MAP_WORLD_X-1)
+		 return NULL;
+
+	 const UINT32 uiStartTime = GetWorldTotalMin( );
+	 const INT32 iPathLength = FindStratPath( iStartSectorNum, iEndSectorNum, sMvtGroupNumber, fTacticalTraversal );
+	 if ( iPathLength == 0 )
 		 return NULL;
 
 	 if (pNode==NULL)
@@ -495,11 +499,10 @@ PathStPtr BuildAStrategicPath(PathStPtr pPath , INT16 iStartSectorNum, INT16 iEn
 		pNode->uiSectorId=iStartSectorNum;
 		pNode->pNext=NULL;
 		pNode->pPrev=NULL;
-		pNode->uiEta = GetWorldTotalMin( );
+		pNode->uiEta = uiStartTime;
 		pHeadOfPathList = pNode;
 	 }
 
-	 iPathLength=((INT32)FindStratPath(((INT16)iStartSectorNum),((INT16)iEndSectorNum), sMvtGroupNumber, fTacticalTraversal ));
 	 while(iPathLength > iCount)
 	 {
 		switch(gusMapPathingData[iCount])
