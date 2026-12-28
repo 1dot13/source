@@ -306,20 +306,7 @@ void RenderHistory( void )
 	//render the background to the display
 	RenderHistoryBackGround( );
 
-	// the title bar text
-	DrawHistoryTitleText( );
-
-	// the actual lists background
-	DisplayHistoryListBackground( );
-
-	// the headers to each column
-	DisplayHistoryListHeaders( );
-
-	// render the currentpage of records
 	DrawAPageofHistoryRecords( );
-
-	// stuff at top of page, the date range and page numbers
-	DisplayPageNumberAndDateRange( );
 
 	// title bar icon
 	BlitTitleBarIcons(	);
@@ -382,10 +369,7 @@ void RenderHistoryBackGround( void )
 	// get and blt the top part of the screen, video object and blt to screen
 	GetVideoObject(&hHandle, guiTOP);
 	BltVideoObject(FRAME_BUFFER, hHandle, 0,TOP_X, TOP_Y + 22, VO_BLT_SRCTRANSPARENCY,NULL);
-
-	// display background for history list
-	DisplayHistoryListBackground( );
-		return;
+	return;
 }
 
 void DrawHistoryTitleText( void )
