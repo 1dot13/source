@@ -542,23 +542,25 @@ void AddTextToMineBox( void )
 		swprintf( wString, L"%s:", pwMineStrings[ 3 ]);
 		AddMonoString( &hStringHandle, wString );
 
-		AddSecondColumnMonoString( &hStringHandle, FormatMoney(PredictDailyIncomeFromAMine(ubMineIndex, TRUE)).data() );
+		const UINT32 uiDailyIncome = PredictDailyIncomeFromAMine(ubMineIndex, TRUE);
+		AddSecondColumnMonoString( &hStringHandle, FormatMoney(uiDailyIncome).data() );
 
 
 		// potential production
 		swprintf( wString, L"%s:", pwMineStrings[ 4 ]);
 		AddMonoString( &hStringHandle, wString );
 
-		AddSecondColumnMonoString( &hStringHandle, FormatMoney(GetMaxDailyRemovalFromMine(ubMineIndex)).data());
+		const UINT32 uiMaxDaily = GetMaxDailyRemovalFromMine(ubMineIndex);
+		AddSecondColumnMonoString( &hStringHandle, FormatMoney(uiMaxDaily).data());
 
 
-		// if potential is not nil
-		if (GetMaxPeriodicRemovalFromMine(ubMineIndex) > 0)
+		// Daily production can round down to zero as the mine runs out.
+		if (uiMaxDaily > 0 && GetMaxPeriodicRemovalFromMine(ubMineIndex) > 0)
 		{
 			// production rate (current production as a percentage of potential production)
 			swprintf( wString, L"%s:", pwMineStrings[ 10 ]);
 			AddMonoString( &hStringHandle, wString );
-			swprintf( wString, L"%d%%%%", (PredictDailyIncomeFromAMine(ubMineIndex, TRUE) * 100 ) / GetMaxDailyRemovalFromMine(ubMineIndex) );
+			swprintf( wString, L"%d%%%%", (uiDailyIncome * 100) / uiMaxDaily );
 			AddSecondColumnMonoString( &hStringHandle, wString );
 		}
 
