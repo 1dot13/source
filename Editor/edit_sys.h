@@ -51,7 +51,6 @@ void PasteRoomNumber( INT32 iMapIndex, UINT16 usRoomNumber );
 void PasteSingleWallCommon( INT32 iMapIndex );
 
 UINT16 GetRandomIndexByRange( UINT16 usRangeStart, UINT16 usRangeEnd );
-UINT16 GetRandomTypeByRange( UINT16 usRangeStart, UINT16 usRangeEnd );
 
 void PasteFloor( INT32 iMapIndex, UINT16 usFloorIndex , BOOLEAN fReplace);
 
@@ -67,9 +66,6 @@ void PasteHigherTexture( INT32 iMapIndex, UINT32 fNewType );
 //dnl ch3 230909
 void RaiseWorldLand(void);
 void RaiseWorldLandOld(void);
-
-void EliminateObjectLayerRedundancy();
-
 
 #endif
 #endif

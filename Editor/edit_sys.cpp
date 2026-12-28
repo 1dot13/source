@@ -29,13 +29,10 @@
 
 #include "input.h"
 
-BOOLEAN PasteHigherTextureFromRadius( INT32 iMapIndex, UINT32 uiNewType, UINT8 ubRadius );
 BOOLEAN PasteExistingTexture( INT32 iMapIndex, UINT16 usIndex );
-BOOLEAN PasteExistingTextureFromRadius( INT32 iMapIndex, UINT16 usIndex, UINT8 ubRadius );
 BOOLEAN SetLowerLandIndexWithRadius( INT32 iMapIndex, UINT32 uiNewType, UINT8 ubRadius, BOOLEAN fReplace );
 
 void PasteTextureEx( INT32 sGridNo, UINT16 usType );
-void PasteTextureFromRadiusEx( INT32 sGridNo, UINT16 usType, UINT8 ubRadius );
 
 
 BOOLEAN			gfWarning = FALSE;
@@ -503,29 +500,6 @@ UINT16 GetRandomIndexByRange( UINT16 usRangeStart, UINT16 usRangeEnd )
 	return ( usNumInPickList ) ? usPickList[ rand() % usNumInPickList ] : 0xffff;
 }
 
-UINT16 GetRandomTypeByRange( UINT16 usRangeStart, UINT16 usRangeEnd )
-{
-	UINT16	usPickList[50];
-	UINT16	usNumInPickList;
-	UINT16	i;
-	UINT16	usObject;
-	UINT32	uiType;
-	// Get a list of valid object to select from
-	usNumInPickList = 0;
-	for ( i = 0; i < *pNumSelList; i++ )
-	{
-		usObject = (UINT16)pSelList[ i ].uiObject;
-		if ( (usObject >= usRangeStart) && (usObject <= usRangeEnd) )
-		{
-			GetTileType( usObject, &uiType );
-			usPickList[ usNumInPickList ] = (UINT16)uiType;
-			usNumInPickList++;
-		}
-	}
-	return ( usNumInPickList ) ? usPickList[ rand() % usNumInPickList ] : 0xffff;
-}
-
-
 //---------------------------------------------------------------------------------------------------------------
 //	PasteStructure			(See also PasteStructure1, PasteStructure2, and PasteStructureCommon)
 //
@@ -879,57 +853,6 @@ void PasteHigherTexture( INT32 iMapIndex, UINT32 fNewType )
 
 
 //---------------------------------------------------------------------------------------------------------------
-//	PasteHigherTextureFromRadius
-//
-//	Like above function except it performs it's operation on a redial area.
-//
-BOOLEAN PasteHigherTextureFromRadius( INT32 iMapIndex, UINT32 uiNewType, UINT8 ubRadius )
-{
-	INT32  sTop, sBottom;
-	INT32  sLeft, sRight;
-	INT32  cnt1, cnt2;
-	INT32				iNewIndex;
-	INT32				iXPos,iYPos;
-
-	// Determine start and end indicies and num rows
-	sTop		= ubRadius;
-	sBottom = -ubRadius;
-	sLeft	= -ubRadius;
-	sRight	= ubRadius;
-
-	iXPos = (iMapIndex % WORLD_COLS);
-	iYPos = (iMapIndex - iXPos) / WORLD_COLS;
-
-	if ( (iXPos + sLeft) < 0 )
-		sLeft = (-iXPos);
-
-	if ( (iXPos + sRight) >= WORLD_COLS )
-		sRight = (WORLD_COLS - iXPos - 1);
-
-	if ( (iYPos + sTop) >= WORLD_ROWS )
-		sTop = (WORLD_ROWS - iYPos - 1);
-
-	if ( (iYPos + sBottom) < 0 )
-		sBottom = (-iYPos);
-
-	if ( iMapIndex >= 0x80000000 )
-		return (FALSE);
-
-	for( cnt1 = sBottom; cnt1 <= sTop; cnt1++ )
-	{
-		for( cnt2 = sLeft; cnt2 <= sRight; cnt2++ )
-		{
-			iNewIndex = iMapIndex + ( WORLD_COLS * cnt1 ) + cnt2;
-
-			PasteHigherTexture( iNewIndex, uiNewType );
-		}
-	}
-
-	return( TRUE );
-}
-
-
-//---------------------------------------------------------------------------------------------------------------
 //	PasteExistingTexture
 //
 BOOLEAN PasteExistingTexture( INT32 iMapIndex, UINT16 usIndex )
@@ -969,51 +892,6 @@ BOOLEAN PasteExistingTexture( INT32 iMapIndex, UINT16 usIndex )
 
 	// ATE: Set this land peice to require smoothing again!
 	SmoothAllTerrainTypeRadius( iMapIndex, 2, TRUE );
-
-	return( TRUE );
-}
-
-
-//---------------------------------------------------------------------------------------------------------------
-//	PasteExistingTextureFromRadius
-//
-//	As above, but on a radial area
-//
-BOOLEAN PasteExistingTextureFromRadius( INT32 iMapIndex, UINT16 usIndex, UINT8 ubRadius )
-{
-	INT32 sTop, sBottom;
-	INT32 sLeft, sRight;
-	INT32 cnt1, cnt2;
-	INT32				iNewIndex;
-	INT32				leftmost;
-
-	// Determine start end end indicies and num rows
-	sTop		= ubRadius;
-	sBottom = -ubRadius;
-	sLeft	= - ubRadius;
-	sRight	= ubRadius;
-
-	if ( iMapIndex >= 0x80000000 )
-		return ( FALSE );
-
-	for( cnt1 = sBottom; cnt1 <= sTop; cnt1++ )
-	{
-
-		leftmost = ( ( iMapIndex + ( WORLD_COLS * cnt1 ) )/ WORLD_COLS ) * WORLD_COLS;
-
-		for( cnt2 = sLeft; cnt2 <= sRight; cnt2++ )
-		{
-			iNewIndex = iMapIndex + ( WORLD_COLS * cnt1 ) + cnt2;
-
-			if ( iNewIndex >=0 && iNewIndex < WORLD_MAX &&
-				iNewIndex >= leftmost && iNewIndex < ( leftmost + WORLD_COLS ) )
-			{
-				AddToUndoList( iMapIndex );
-				PasteExistingTexture( iNewIndex, usIndex );
-			}
-
-		}
-	}
 
 	return( TRUE );
 }
@@ -1157,44 +1035,6 @@ void PasteTextureEx( INT32 sGridNo, UINT16 usType )
 
 }
 
-
-void PasteTextureFromRadiusEx( INT32 sGridNo, UINT16 usType, UINT8 ubRadius )
-{
-	INT32 sTop, sBottom;
-	INT32 sLeft, sRight;
-	INT32 cnt1, cnt2;
-	INT32				iNewIndex;
-	INT32				leftmost;
-
-	// Determine start end end indicies and num rows
-	sTop		= ubRadius;
-	sBottom = -ubRadius;
-	sLeft	= - ubRadius;
-	sRight	= ubRadius;
-
-	if ( sGridNo >= 0x80000000 )
-		return;
-
-	for( cnt1 = sBottom; cnt1 <= sTop; cnt1++ )
-	{
-
-		leftmost = ( ( sGridNo + ( WORLD_COLS * cnt1 ) )/ WORLD_COLS ) * WORLD_COLS;
-
-		for( cnt2 = sLeft; cnt2 <= sRight; cnt2++ )
-		{
-			iNewIndex = sGridNo + ( WORLD_COLS * cnt1 ) + cnt2;
-
-			if ( iNewIndex >=0 && iNewIndex < WORLD_MAX &&
-				iNewIndex >= leftmost && iNewIndex < ( leftmost + WORLD_COLS ) )
-			{
-				PasteTextureEx( sGridNo, usType );
-			}
-
-		}
-	}
-
-	return;
-}
 
 /**************   Start of New Definition for Cliff tiles   **************/
 //dnl ch3 210909
@@ -1837,51 +1677,6 @@ void RaiseWorldLandOld(void)//dnl ch3 230909
 //*/
 	fRaiseWorld = TRUE;//dnl ch3 210909
 }
-
-void EliminateObjectLayerRedundancy()
-{
-	INT32 i, numRoads, numAnothers;
-	UINT32 uiType;
-	LEVELNODE *pObject, *pValidRoad, *pValidAnother;
-	UINT16 usIndex;
-
-	for( i = 0; i < WORLD_MAX; i++ )
-	{ //Eliminate all but the last ROADPIECE and ANOTHERDEBRIS
-		pObject = gpWorldLevelData[ i ].pObjectHead;
-		pValidRoad = pValidAnother = NULL;
-		numRoads = numAnothers = 0;
-		while( pObject )
-		{
-			GetTileType( pObject->usIndex, &uiType );
-			if( uiType == ROADPIECES )
-			{ //keep track of the last valid road piece, and count the total
-				pValidRoad = pObject;
-				numRoads++;
-			}
-			else if( uiType == ANOTHERDEBRIS )
-			{ //keep track of the last valid another debris, and count the total
-				pValidAnother = pObject;
-				numAnothers++;
-			}
-			pObject = pObject->pNext;
-		}
-		if( pValidRoad && numRoads > 1 )
-		{ //we have more than two roadpieces on the same gridno, so get rid of them, replacing it
-			//with the visible one.
-			usIndex = pValidRoad->usIndex;
-			RemoveAllObjectsOfTypeRange( i, ROADPIECES, ROADPIECES );
-			AddObjectToHead( i, usIndex );
-		}
-		if( pValidAnother && numAnothers > 1 )
-		{ //we have more than two anotherdebris on the same gridno, so get rid of them, replacing it
-			//with the visible one.
-			usIndex = pValidAnother->usIndex;
-			RemoveAllObjectsOfTypeRange( i, ANOTHERDEBRIS, ANOTHERDEBRIS );
-			AddObjectToHead( i, usIndex );
-		}
-	}
-}
-
 
 #endif //JA2EDITOR
 
