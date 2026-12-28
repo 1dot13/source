@@ -218,7 +218,9 @@ void CreateJA2SelectionWindow( INT16 sWhat )
 	iButtonIcons[ SEL_WIN_OK_ICON ]		= LoadGenericButtonIcon( "EDITOR//checkmark.sti" );
 
 
-	iSelectWin = CreateHotSpot(0, 0, selectWinWidth, selectWinHeight, MSYS_PRIORITY_HIGH,
+	// Mouse regions include the bottom coordinate. Leave the first taskbar row free.
+	const auto lastRow = selectWinHeight - 1;
+	iSelectWin = CreateHotSpot(0, 0, selectWinWidth, lastRow, MSYS_PRIORITY_HIGH,
 														DEFAULT_MOVE_CALLBACK, SelWinClkCallback);
 
 	iOkWin = CreateIconButton((INT16)iButtonIcons[SEL_WIN_OK_ICON], 0,
@@ -235,16 +237,19 @@ void CreateJA2SelectionWindow( INT16 sWhat )
 														DEFAULT_MOVE_CALLBACK, CnclClkCallback);
 	SetButtonFastHelpText(iCancelWin,pDisplaySelectionWindowButtonText[1]);
 
+	// Split the space below OK and Cancel between the two scroll buttons.
+	const auto scrollTop = 80;
+	const auto scrollMiddle = scrollTop + (selectWinHeight - scrollTop) / 2;
 	iScrollUp = CreateIconButton((INT16)iButtonIcons[SEL_WIN_UP_ICON], 0,
-														BUTTON_USE_DEFAULT, selectWinWidth, 80,
-														40, 160, BUTTON_NO_TOGGLE,
+														BUTTON_USE_DEFAULT, selectWinWidth, scrollTop,
+														40, scrollMiddle - scrollTop, BUTTON_NO_TOGGLE,
 														MSYS_PRIORITY_HIGH,
 														DEFAULT_MOVE_CALLBACK, UpClkCallback);
 	SetButtonFastHelpText(iScrollUp,pDisplaySelectionWindowButtonText[2]);
 
 	iScrollDown = CreateIconButton((INT16)iButtonIcons[SEL_WIN_DOWN_ICON], 0,
-														BUTTON_USE_DEFAULT, selectWinWidth, 240,
-														40, 160, BUTTON_NO_TOGGLE,
+														BUTTON_USE_DEFAULT, selectWinWidth, scrollMiddle,
+														40, lastRow - scrollMiddle, BUTTON_NO_TOGGLE,
 														MSYS_PRIORITY_HIGH,
 														DEFAULT_MOVE_CALLBACK, DwnClkCallback);
 	SetButtonFastHelpText(iScrollDown,pDisplaySelectionWindowButtonText[3]);
