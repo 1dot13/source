@@ -432,7 +432,12 @@ INT32 PrepareMercPopupBox(	INT32 iBoxId, UINT8 ubBackgroundIndex, UINT8 ubBorder
 	vs_desc.usWidth = usWidth;
 	vs_desc.usHeight = usHeight;
 	vs_desc.ubBitDepth = 16;
-	CHECKF( AddVideoSurface( &vs_desc, &pPopUpTextBox->uiSourceBufferIndex) );
+	UINT32 uiNewSurface;
+	CHECKF( AddVideoSurface( &vs_desc, &uiNewSurface ) );
+	if ( iBoxId != -1 && pPopUpTextBox->fMercTextPopupSurfaceInitialized )
+		DeleteVideoSurfaceFromIndex( pPopUpTextBox->uiSourceBufferIndex );
+
+	pPopUpTextBox->uiSourceBufferIndex = uiNewSurface;
 	pPopUpTextBox->fMercTextPopupSurfaceInitialized = TRUE;
 
 	pPopUpTextBox->sWidth = usWidth;
