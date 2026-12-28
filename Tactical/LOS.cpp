@@ -4155,15 +4155,32 @@ UINT8 CalcChanceToGetThrough( BULLET * pBullet )
 		iOldTileX = pBullet->iCurrTileX;
 		iOldTileY = pBullet->iCurrTileY;
 
-		if (pRoofStructure && !fIntended && !is_networked && qEntryIncrZ > 0)
+		if (pRoofStructure && !fIntended && !is_networked)
 		{
-			BULLET entry = *pBullet;
-			if (trackRoofDrop)
+			if (trackRoofDrop && (qRoofRise > 0 || qEntryIncrZ > 0) &&
+				(qRoofZ != pBullet->qCurrZ || qRoofRise != pBullet->qIncrZ))
 			{
-				entry.qCurrZ = qRoofZ;
-				entry.qIncrZ = qRoofRise;
+				BULLET roof = *pBullet;
+				roof.qCurrZ = qRoofZ;
+				roof.qIncrZ = qRoofRise;
+				if (qRoofZ >= qWallHeight)
+				{
+					// Only the step into this tile could still cross the roof from below.
+					roof.qCurrX -= roof.qIncrX;
+					roof.qCurrY -= roof.qIncrY;
+					if (qEntryIncrZ > 0)
+						roof.qIncrZ = qEntryIncrZ;
+					roof.qCurrZ -= roof.qIncrZ;
+				}
+
+				// iLoop counts the next step. Don't extend the ray past the aim point.
+				const INT32 remaining = pBullet->iDistanceLimit - pBullet->iLoop + 1;
+				if (roof.qCurrZ < qWallHeight && (qRoofZ >= qWallHeight || qWallHeight - qRoofZ <= qRoofRise * remaining) &&
+					CheckRisingRoofCrossing( &roof, qWallHeight ) == RisingRoofCrossing::Interior)
+					return( 0 );
 			}
-			if (entry.qIncrZ < qEntryIncrZ && CrossesRoofBeforeDrop( &entry, qWallHeight, qEntryIncrZ ))
+			else if (qEntryIncrZ > 0 && pBullet->qIncrZ < qEntryIncrZ &&
+				CrossesRoofBeforeDrop( pBullet, qWallHeight, qEntryIncrZ ))
 				return( 0 );
 		}
 
