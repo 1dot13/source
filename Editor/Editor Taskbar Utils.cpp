@@ -2,6 +2,7 @@
 #ifdef JA2EDITOR
 
 	#include <stdio.h>
+	#include <string>
 	#include "types.h"
 	#include "mousesystem.h"
 	#include "Button System.h"
@@ -907,6 +908,22 @@ void RenderSelectedItemBlownUp()
 	}
 }
 
+static void DrawSelectionInfoBox( UINT16 x, UINT16 y )
+{
+	STR16 label = wszSelType[gusSelectionType];
+	std::wstring line;
+	if( gusSelectionType == LINESELECTION )
+	{
+		// Substitute the width on a copy of the translated label.
+		line = label;
+		const auto pos = line.find( L"xx" );
+		if( pos != std::wstring::npos )
+			line.replace( pos, 2, std::to_wstring( gusSelectionWidth ) );
+		label = line.data();
+	}
+	DrawEditorInfoBox( label, FONT12POINT1, x, y, 60, 30 );
+}
+
 void RenderEditorInfo( )
 {
 	CHAR16					FPSText[ 50 ];
@@ -946,12 +963,7 @@ void RenderEditorInfo( )
 			UpdateOptions();
 			break;
 		case TASK_TERRAIN:
-
-			// WANNE: Comment this two lines, because we always get an exception here.
-			//if( gusSelectionType == LINESELECTION )
-			//	swprintf( wszSelType[LINESELECTION], L"Width: %d", gusSelectionWidth );
-
-			DrawEditorInfoBox( wszSelType[gusSelectionType], FONT12POINT1, iScreenWidthOffset + 220, 2 * iScreenHeightOffset + 430, 60, 30 );
+			DrawSelectionInfoBox( iScreenWidthOffset + 220, 2 * iScreenHeightOffset + 430 );
 			swprintf( FPSText, L"%d%%", gusSelectionDensity );
 			DrawEditorInfoBox( FPSText, FONT12POINT1, iScreenWidthOffset + 310, 2 * iScreenHeightOffset + 430, 40, 30 );
 			break;
@@ -961,13 +973,7 @@ void RenderEditorInfo( )
 			break;
 		case TASK_BUILDINGS:
 			UpdateBuildingsInfo();
-
-
-			// WANNE: Comment this two lines, because we always get an exception here.
-			//if( gusSelectionType == LINESELECTION )
-			//	swprintf( wszSelType[LINESELECTION], L"%d", gusSelectionWidth );
-
-			DrawEditorInfoBox( wszSelType[gusSelectionType], FONT12POINT1, iScreenWidthOffset + 530, 2 * iScreenHeightOffset + 430, 60, 30 );
+			DrawSelectionInfoBox( iScreenWidthOffset + 530, 2 * iScreenHeightOffset + 430 );
 			break;
 		case TASK_MERCS:
 			UpdateMercsInfo();
@@ -978,11 +984,7 @@ void RenderEditorInfo( )
 			break;
 		case TASK_MAPINFO:
 			UpdateMapInfo();
-			// WANNE: EDITOR: Comment this two lines, because we always get an exception here!
-			//if( gusSelectionType == LINESELECTION )
-			//	swprintf( wszSelType[LINESELECTION], L"Width: %d", gusSelectionWidth );
-
-			DrawEditorInfoBox( wszSelType[gusSelectionType], FONT12POINT1, iScreenWidthOffset + 440, 2 * iScreenHeightOffset + 430, 60, 30 );
+			DrawSelectionInfoBox( iScreenWidthOffset + 450, SCREEN_HEIGHT - 50 );
 			break;
 	}
 }
