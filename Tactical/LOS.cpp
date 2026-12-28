@@ -3930,6 +3930,7 @@ UINT8 CalcChanceToGetThrough( BULLET * pBullet )
 		(INT32)(pBullet->iRange * gGameCTHConstants.RANGE_COEFFICIENT) / CELL_X_SIZE + 1 : 0;
 	FIXEDPT qRoofZ = pBullet->qCurrZ;
 	FIXEDPT qRoofRise = pBullet->qIncrZ;
+	INT32 iRoofStep = pBullet->iLoop;
 
 	FIXEDPT	qLandHeight;
 	INT32		iCurrAboveLevelZ;
@@ -3972,8 +3973,6 @@ UINT8 CalcChanceToGetThrough( BULLET * pBullet )
 
 	do
 	{
-		const INT32 iEntryStep = pBullet->iLoop;
-
 		// check a particular tile
 		// retrieve values from world for this particular tile
 		iGridNo = pBullet->iCurrTileX + pBullet->iCurrTileY * WORLD_COLS;
@@ -4158,9 +4157,15 @@ UINT8 CalcChanceToGetThrough( BULLET * pBullet )
 		if (pRoofStructure && !fIntended && !is_networked)
 		{
 			if (trackRoofDrop && (qRoofRise > 0 || qEntryIncrZ > 0) &&
-				(qRoofZ != pBullet->qCurrZ || qRoofRise != pBullet->qIncrZ))
+				(qRoofZ != pBullet->qCurrZ || qRoofRise != pBullet->qIncrZ || iRoofStep != pBullet->iLoop))
 			{
 				BULLET roof = *pBullet;
+				if (iRoofStep > roof.iLoop)
+				{
+					roof.qCurrX += roof.qIncrX;
+					roof.qCurrY += roof.qIncrY;
+					++roof.iLoop;
+				}
 				roof.qCurrZ = qRoofZ;
 				roof.qIncrZ = qRoofRise;
 				if (qRoofZ >= qWallHeight)
@@ -4174,7 +4179,7 @@ UINT8 CalcChanceToGetThrough( BULLET * pBullet )
 				}
 
 				// iLoop counts the next step. Don't extend the ray past the aim point.
-				const INT32 remaining = pBullet->iDistanceLimit - pBullet->iLoop + 1;
+				const INT32 remaining = roof.iDistanceLimit - roof.iLoop + 1;
 				if (roof.qCurrZ < qWallHeight && (qRoofZ >= qWallHeight || qWallHeight - qRoofZ <= qRoofRise * remaining) &&
 					CheckRisingRoofCrossing( &roof, qWallHeight ) == RisingRoofCrossing::Interior)
 					return( 0 );
@@ -4412,9 +4417,22 @@ UINT8 CalcChanceToGetThrough( BULLET * pBullet )
 		qEntryIncrZ = 0;
 		if (trackRoofDrop && qRoofRise > 0)
 		{
-			qRoofZ += qRoofRise * (pBullet->iLoop - iEntryStep);
+			qRoofZ += qRoofRise * (pBullet->iLoop - iRoofStep);
+			iRoofStep = pBullet->iLoop;
 			if (PythSpacesAwaySquared( pBullet->sOrigGridNo, pBullet->sGridNo ) >= firstDropTile * firstDropTile)
 			{
+				// With no possible hit on this tile, MoveBullet uses the empty-tile
+				// step. It travels one step past an exact east or south edge before drop.
+				if (!uiChanceOfHit && pMapElement->pStructureHead &&
+					((pBullet->qIncrX > 0 && pBullet->qCurrX % INT32_TO_FIXEDPT( CELL_X_SIZE ) == 0) ||
+					 (pBullet->qIncrY > 0 && pBullet->qCurrY % INT32_TO_FIXEDPT( CELL_Y_SIZE ) == 0)) &&
+					FIXEDPT_TO_TILE_NUM( pBullet->qCurrX + pBullet->qIncrX ) == pBullet->iCurrTileX &&
+					FIXEDPT_TO_TILE_NUM( pBullet->qCurrY + pBullet->qIncrY ) == pBullet->iCurrTileY &&
+					!FindStructure( iGridNo, ALWAYS_CONSIDER_HIT | STRUCTURE_ROOF | STRUCTURE_PERSON | STRUCTURE_CORPSE ))
+				{
+					qRoofZ += qRoofRise;
+					++iRoofStep;
+				}
 				qEntryIncrZ = qRoofRise;
 				// Match MoveBullet's conversion after subtracting the floating-point drop.
 				qRoofRise = static_cast<FIXEDPT>(qRoofRise -
