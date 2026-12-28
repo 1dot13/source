@@ -756,6 +756,19 @@ BOOLEAN TriggerAtGridNo( INT32 sGridNo )
 }
 
 
+static INT8 CalcItemFrequency( INT32 itemIndex )
+{
+	// Each trigger and its corresponding action share a frequency.
+	if( itemIndex < 2 )
+		return PANIC_FREQUENCY;
+	if( itemIndex < 4 )
+		return PANIC_FREQUENCY_2;
+	if( itemIndex < 6 )
+		return PANIC_FREQUENCY_3;
+	return (INT8)(FIRST_MAP_PLACED_FREQUENCY + (itemIndex - 4) / 2);
+}
+
+
 void AddSelectedItemToWorld( INT32 sGridNo )
 {
 	OBJECTTYPE *pObject;
@@ -821,14 +834,7 @@ void AddSelectedItemToWorld( INT32 sGridNo )
 			bVisibility = BURIED;
 			gTempObject[0]->data.objectStatus = 100;
 			gTempObject[0]->data.misc.ubBombOwner = 1;
-			if( eInfo.sSelItemIndex < 2 )
-				gTempObject[0]->data.misc.bFrequency = PANIC_FREQUENCY;
-			else if( eInfo.sSelItemIndex < 4 )
-				gTempObject[0]->data.misc.bFrequency = PANIC_FREQUENCY_2;
-			else if( eInfo.sSelItemIndex < 6 )
-				gTempObject[0]->data.misc.bFrequency = PANIC_FREQUENCY_3;
-			else
-				gTempObject[0]->data.misc.bFrequency = (INT8)(FIRST_MAP_PLACED_FREQUENCY + (eInfo.sSelItemIndex-4) / 2);
+			gTempObject[0]->data.misc.bFrequency = CalcItemFrequency( eInfo.sSelItemIndex );
 			usFlags |= WORLD_ITEM_ARMED_BOMB;
 			break;
 		case ACTION_ITEM:
@@ -839,14 +845,7 @@ void AddSelectedItemToWorld( INT32 sGridNo )
 			if( eInfo.sSelItemIndex < PRESSURE_ACTION_ID )
 			{
 				gTempObject[0]->data.misc.bDetonatorType = BOMB_REMOTE;
-				if( eInfo.sSelItemIndex < 2 )
-					gTempObject[0]->data.misc.bFrequency = PANIC_FREQUENCY;
-				else if( eInfo.sSelItemIndex < 4 )
-					gTempObject[0]->data.misc.bFrequency = PANIC_FREQUENCY_2;
-				else if( eInfo.sSelItemIndex < 6 )
-					gTempObject[0]->data.misc.bFrequency = PANIC_FREQUENCY_3;
-				else
-					gTempObject[0]->data.misc.bFrequency = (INT8)(FIRST_MAP_PLACED_FREQUENCY + (eInfo.sSelItemIndex-4) / 2);
+				gTempObject[0]->data.misc.bFrequency = CalcItemFrequency( eInfo.sSelItemIndex );
 			}
 			else
 			{
@@ -1172,15 +1171,7 @@ void FindNextItemOfSelectedType()
 	{
 		if( eInfo.sSelItemIndex < PRESSURE_ACTION_ID )
 		{
-			INT8 bFrequency;
-			if( eInfo.sSelItemIndex < 2 )
-				bFrequency = PANIC_FREQUENCY;
-			else if( eInfo.sSelItemIndex < 4 )
-				bFrequency = PANIC_FREQUENCY_2;
-			else if( eInfo.sSelItemIndex < 6 )
-				bFrequency = PANIC_FREQUENCY_3;
-			else
-				bFrequency = (INT8)(FIRST_MAP_PLACED_FREQUENCY + (eInfo.sSelItemIndex-4) / 2);
+			const INT8 bFrequency = CalcItemFrequency( eInfo.sSelItemIndex );
 			SelectNextTriggerWithFrequency( usItem, bFrequency );
 		}
 		else
@@ -1529,17 +1520,9 @@ UINT16 CountNumberOfEditorPlacementsInWorld( UINT16 usEInfoIndex, UINT16 *pusQua
 	UINT16 usNumPlacements;
 	if( eInfo.uiItemType == TBAR_MODE_ITEM_TRIGGERS )
 	{	//find identical items with same frequency
-		INT8 bFrequency;
 		if( usEInfoIndex < PRESSURE_ACTION_ID )
 		{
-			if( usEInfoIndex < 2 )
-				bFrequency = PANIC_FREQUENCY;
-			else if( usEInfoIndex < 4 )
-				bFrequency = PANIC_FREQUENCY_2;
-			else if( usEInfoIndex < 6 )
-				bFrequency = PANIC_FREQUENCY_3;
-			else
-				bFrequency = (INT8)(FIRST_MAP_PLACED_FREQUENCY + (usEInfoIndex-4) / 2);
+			const INT8 bFrequency = CalcItemFrequency( usEInfoIndex );
 			usNumPlacements = CountNumberOfItemsWithFrequency( eInfo.pusItemIndex[usEInfoIndex], bFrequency );
 			*pusQuantity = usNumPlacements;
 		}
