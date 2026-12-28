@@ -927,6 +927,11 @@ namespace coop
 			fFrozen = TRUE;
 			sArgs.resize( sArgs.size() - 7 );
 		}
+		// "... jeep", "... tank": as the enemy's reinforcements bring them (TacticalCreateEnemyJeep, TacticalCreateEnemyTank).
+		BOOLEAN	fJeep = sArgs.size() >= 5 && sArgs.compare( sArgs.size() - 5, 5, " jeep" ) == 0;
+		BOOLEAN	fTank = sArgs.size() >= 5 && sArgs.compare( sArgs.size() - 5, 5, " tank" ) == 0;
+		if ( fJeep || fTank )
+			sArgs.resize( sArgs.size() - 5 );
 		BOOLEAN	fRoof = ( sArgs == "roof" );
 		INT32	sGridNo;
 		UINT8	ubRoofDir = NORTH;
@@ -944,7 +949,7 @@ namespace coop
 		}
 		else if ( sscanf( sArgs.c_str(), "%d %d", &iX, &iY ) != 2 || iX < 0 || iY < 0 || iX >= WORLD_COLS || iY >= WORLD_ROWS || !gfWorldLoaded )
 		{
-			ShowStatus( "Usage: /enemy <x> <y> [frozen] (a tile of the loaded sector) or /enemy roof [frozen]" );
+			ShowStatus( "Usage: /enemy <x> <y> [jeep|tank] [frozen] (a tile of the loaded sector) or /enemy roof [frozen]" );
 			return;
 		}
 		sGridNo = iY * WORLD_COLS + iX;
@@ -954,7 +959,7 @@ namespace coop
 			return;
 		}
 
-		SOLDIERTYPE *pSoldier = TacticalCreateArmyTroop();
+		SOLDIERTYPE *pSoldier = fJeep ? TacticalCreateEnemyJeep() : fTank ? TacticalCreateEnemyTank() : TacticalCreateArmyTroop();
 		if ( pSoldier == NULL )
 		{
 			ShowStatus( "/enemy: no free soldier slot." );
@@ -963,8 +968,21 @@ namespace coop
 		if ( !gbWorldSectorZ )
 		{
 			SECTORINFO *pSector = &SectorInfo[ SECTOR( gWorldSectorX, gWorldSectorY ) ];
-			pSector->ubNumTroops++;
-			pSector->ubTroopsInBattle++;
+			if ( fJeep )
+			{
+				pSector->ubNumJeeps++;
+				pSector->ubJeepsInBattle++;
+			}
+			else if ( fTank )
+			{
+				pSector->ubNumTanks++;
+				pSector->ubTanksInBattle++;
+			}
+			else
+			{
+				pSector->ubNumTroops++;
+				pSector->ubTroopsInBattle++;
+			}
 		}
 		else
 		{

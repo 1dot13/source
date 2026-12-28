@@ -5,10 +5,13 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <map>
+#include <algorithm>
 #include <string>
 #include <vector>
 
 #include "types.h"
+#include "Animation Data.h"
+#include "AIInternals.h"
 #include "Animation Control.h"
 #include "GameSettings.h"
 #include "Handle Doors.h"
@@ -1777,15 +1780,82 @@ namespace coop
 		ShowStatus( "/viewlevel: %d.", iLevel );
 	}
 
-	// Vehicles. "/car <x> <y>" (host): a Hummer there, free to use. "/seat <merc> <enter|swap> <seat>", "/seat <merc> exit": the vehicle menu's click and the
+	// Vehicles. "/car <x> <y> [ice]" (host): a Hummer (the ice cream truck) there, free to use. "/fuel <n>" (host): in every vehicle here. "/seat <merc> <enter|swap> <seat>", "/seat <merc> exit": the vehicle menu's click and the
 	// panel's exit. "/drive <merc> <x> <y> [ram]": the driver's click (ram: Shift). "/cars": every vehicle with its people, the same line on both sides when
 	// they agree; then this player's own view.
 	static void AidCar( const std::string &sArgs )
 	{
 		if ( !IsHost() )
 			return ShowStatus( "/car: host only (test aid)." );
-		SetFactTrue( FACT_OK_USE_HUMMER );
-		TalkChatCommand( "/npc 160 " + sArgs );
+		int		iX = -1, iY = -1;
+		char	zKind[8] = "";
+		sscanf( sArgs.c_str(), "%d %d %7s", &iX, &iY, zKind );
+		BOOLEAN fIce = !strcmp( zKind, "ice" );
+		SetFactTrue( fIce ? FACT_OK_USE_ICECREAM : FACT_OK_USE_HUMMER );
+		TalkChatCommand( ( fIce ? "/npc 162 " : "/npc 160 " ) + std::to_string( iX ) + " " + std::to_string( iY ) );
+	}
+
+	static void AidFuel( const std::string &sArgs )
+	{
+		int iFuel = atoi( sArgs.c_str() );
+		if ( !IsHost() || iFuel < 1 || iFuel > 100 )
+			return ShowStatus( "Usage (host): /fuel <1-100>" );
+		for ( UINT16 i = 0; i < TOTAL_SOLDIERS; i++ )
+		{
+			SOLDIERTYPE *p = MercPtrs[i];
+			if ( p == NULL || !p->bActive || !p->bInSector || !( p->flags.uiStatusFlags & SOLDIER_VEHICLE ) )
+				continue;
+			p->bBreath = (INT8)iFuel;
+			p->sBreathRed = (INT16)( iFuel * 100 );		// a vehicle: 10000 is full (AddFuelToVehicle)
+		}
+		ShowStatus( "/fuel: %d.", iFuel );
+	}
+
+	// "/eshoot <soldier id> <merc> [gun|burst|gunburst]" (host): that enemy fires at the merc as its AI's order does (AIMain.cpp, AI_ACTION_FIRE_GUN:
+	// HandleItem); "gun": a tank takes its machine gun into the hand first. "/edrive <soldier id> <x> <y>" (host): its path there.
+	static SOLDIERTYPE *AidEnemy( int iID )
+	{
+		SOLDIERTYPE *p = iID >= 0 && iID < TOTAL_SOLDIERS ? MercPtrs[ iID ] : NULL;
+		return IsHost() && p != NULL && p->bActive && p->bInSector && p->bTeam == ENEMY_TEAM && p->stats.bLife > 0 ? p : NULL;
+	}
+
+	static void AidEnemyShoot( const std::string &sArgs )
+	{
+		int		iID = -1;
+		char	zWho[64] = "", zHow[16] = "";
+		int		n = sscanf( sArgs.c_str(), "%d %63s %15s", &iID, zWho, zHow );
+		SOLDIERTYPE *pEnemy = n >= 2 ? AidEnemy( iID ) : NULL, *pMerc = n >= 2 ? AidMerc( zWho ) : NULL;
+		if ( pEnemy == NULL || pMerc == NULL )
+			return ShowStatus( "Usage (host): /eshoot <enemy's id> <merc> [gun|burst|gunburst]" );
+		if ( !strncmp( zHow, "gun", 3 ) )
+		{
+			INT8 bSlot = FindObj( pEnemy, MINIMI );
+			if ( bSlot != NO_SLOT && bSlot != HANDPOS )
+				RearrangePocket( pEnemy, HANDPOS, bSlot, FOREVER );
+		}
+		BOOLEAN fBurst = strstr( zHow, "burst" ) != NULL;
+		// As the tank's AI (DecideAction.cpp ~10056): its machine gun has no burst, only autofire; without a count of rounds it never fires and never ends.
+		pEnemy->bWeaponMode = fBurst ? WM_AUTOFIRE : WM_NORMAL;
+		pEnemy->bDoBurst = fBurst ? 1 : 0;
+		pEnemy->bDoAutofire = fBurst ? 6 : 0;
+		pEnemy->bActionPoints = pEnemy->bInitialActionPoints = 200;
+		pEnemy->bTargetLevel = pMerc->pathing.bLevel;
+		INT32 iCode = HandleItem( pEnemy, pMerc->sGridNo, pMerc->pathing.bLevel, pEnemy->inv[ HANDPOS ].usItem, FALSE );
+		Log( "host: /eshoot %d at %s: item %u, burst %d, HandleItem %d", iID, zWho, pEnemy->inv[ HANDPOS ].usItem, fBurst, iCode );
+		ShowStatus( "/eshoot: %s.", iCode == ITEM_HANDLE_OK ? "fires" : "refused" );
+	}
+
+	static void AidEnemyDrive( const std::string &sArgs )
+	{
+		int		iID = -1, iX = -1, iY = -1;
+		INT32	sGridNo;
+		SOLDIERTYPE *pEnemy = sscanf( sArgs.c_str(), "%d %d %d", &iID, &iX, &iY ) == 3 && AidTile( iX, iY, sGridNo ) ? AidEnemy( iID ) : NULL;
+		if ( pEnemy == NULL )
+			return ShowStatus( "Usage (host): /edrive <enemy's id> <x> <y>" );
+		pEnemy->usUIMovementMode = WALKING;
+		pEnemy->bActionPoints = pEnemy->bInitialActionPoints = 100;
+		BOOLEAN fDone = pEnemy->EVENT_InternalGetNewSoldierPath( sGridNo, WALKING, FALSE, TRUE );
+		ShowStatus( "/edrive: %d to %d,%d: %s.", iID, iX, iY, fDone ? "ordered" : "refused" );
 	}
 
 	static void AidSeat( const std::string &sArgs )
@@ -1798,8 +1868,10 @@ namespace coop
 		if ( pSoldier == NULL || ubOp == 0xFF )
 			return ShowStatus( "Usage: /seat <merc> <enter|swap|exit> [seat]" );
 		SOLDIERTYPE *pVehicle = NULL;
-		for ( UINT16 i = 0; i < TOTAL_SOLDIERS && pVehicle == NULL && ubOp != VEHICLE_OP_EXIT; i++ )
-			if ( MercPtrs[i] != NULL && MercPtrs[i]->bActive && MercPtrs[i]->bInSector && OK_ENTERABLE_VEHICLE( MercPtrs[i] ) )
+		for ( UINT16 i = 0; i < TOTAL_SOLDIERS && ubOp != VEHICLE_OP_EXIT; i++ )		// its own, else the nearest
+			if ( MercPtrs[i] != NULL && MercPtrs[i]->bActive && MercPtrs[i]->bInSector && OK_ENTERABLE_VEHICLE( MercPtrs[i] ) &&
+				( ubOp == VEHICLE_OP_ENTER || MercPtrs[i]->bVehicleID == pSoldier->iVehicleId ) &&
+				( pVehicle == NULL || PythSpacesAway( pSoldier->sGridNo, MercPtrs[i]->sGridNo ) < PythSpacesAway( pSoldier->sGridNo, pVehicle->sGridNo ) ) )
 				pVehicle = MercPtrs[i];
 		if ( pVehicle == NULL && ubOp != VEHICLE_OP_EXIT )
 			return ShowStatus( "/seat: no vehicle here." );
@@ -1842,10 +1914,16 @@ namespace coop
 				p->bVehicleID < 0 || p->bVehicleID >= ubNumberOfVehicles )
 				continue;
 			char z[ 200 ];
-			_snprintf( z, sizeof(z) - 1, " [%s %u team %d at %d facing %u life %d ap %d squad %d", Name( p ).c_str(), i, p->bTeam, p->sGridNo, p->ubDirection,
-				p->stats.bLife, p->bActionPoints, p->bAssignment );
+			_snprintf( z, sizeof(z) - 1, " [%s %u team %d at %d facing %u life %d fuel %d ap %d squad %d", Name( p ).c_str(), i, p->bTeam, p->sGridNo, p->ubDirection,
+				p->stats.bLife, p->bBreath, p->bActionPoints, p->bAssignment );
 			z[ sizeof(z) - 1 ] = 0;
 			sText += z;
+			UINT16 usSurface = p->usAnimSurface;		// what the renderer asks (renderworld.cpp): this side's, not compared
+			Log( "%s: /cars drawn %u: visible %d, last %d, fade %d, anim %u, surface %u %s, node %d, structure %d, in slots %d", Side(), i, p->bVisible,
+				p->bLastRenderVisibleValue, p->flags.fBeginFade, p->usAnimState, usSurface,
+				usSurface < NUMANIMATIONSURFACETYPES && gAnimSurfaceDatabase[ usSurface ].hVideoObject != NULL ? "loaded" : "NOT LOADED",
+				p->pLevelNode != NULL, p->pLevelNode != NULL && p->pLevelNode->pStructureData != NULL,
+				std::count( MercSlots, MercSlots + guiNumMercSlots, p ) );
 			const VEHICLETYPE &v = pVehicleList[ p->bVehicleID ];
 			for ( int s = 0; s < MAXPASSENGERS; s++ )
 				if ( v.pPassengers[s] != NULL )
@@ -1889,6 +1967,12 @@ namespace coop
 			AidViewLevel( sArgs );
 		else if ( sCmd == "/car" )
 			AidCar( sArgs );
+		else if ( sCmd == "/fuel" )
+			AidFuel( sArgs );
+		else if ( sCmd == "/eshoot" )
+			AidEnemyShoot( sArgs );
+		else if ( sCmd == "/edrive" )
+			AidEnemyDrive( sArgs );
 		else if ( sCmd == "/seat" )
 			AidSeat( sArgs );
 		else if ( sCmd == "/drive" )
@@ -1899,7 +1983,7 @@ namespace coop
 
 	BOOLEAN WorldCmdsChatCommand( const std::string &sText )
 	{
-		static const char *aNames[] = { "/interact ", "/doormenu ", "/climb ", "/swap ", "/use ", "/fence ", "/vitals ", "/mta ", "/plan ", "/viewlevel ", "/car ", "/seat ", "/drive ", "/cars" };
+		static const char *aNames[] = { "/interact ", "/doormenu ", "/climb ", "/swap ", "/use ", "/fence ", "/vitals ", "/mta ", "/plan ", "/viewlevel ", "/car ", "/fuel ", "/eshoot ", "/edrive ", "/seat ", "/drive ", "/cars" };
 		for ( size_t i = 0; i < sizeof( aNames ) / sizeof( aNames[0] ); i++ )
 		{
 			if ( sText.compare( 0, strlen( aNames[i] ), aNames[i] ) != 0 )

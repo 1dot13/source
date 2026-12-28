@@ -14,6 +14,7 @@
 #include "Items.h"		// ApplyEquipmentBonuses
 #include "Keys.h"
 #include "Map Information.h"
+#include "Isometric Utils.h"
 #include "Overhead.h"
 #include "faces.h"
 #include "GameSettings.h"
@@ -200,6 +201,8 @@ namespace coop
 	{
 		AnimClientPlace( pSoldier, (UINT16)f[3].iValue, (UINT16)f[4].iValue, (UINT8)f[2].iValue, f[1].iValue, (INT8)f[0].iValue,
 			(FLOAT)f[5].iValue / 100.0f, (FLOAT)f[6].iValue / 100.0f, f[7].iValue ? TRUE : FALSE, uiSeq );
+		if ( TileIsOutOfBounds( f[1].iValue ) )
+			pSoldier->RemoveSoldierFromGridNo();		// on no tile on the host
 	}
 
 	// One item, as far as the game uses it: item and count, the plain data of each stacked object (status, ammo, trap,

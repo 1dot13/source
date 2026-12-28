@@ -123,6 +123,10 @@ namespace coop
 			return;
 		}
 
+		// A vehicle: its list entry first. Creating it reads pVehicleList[ bVehicleID ] (HandleVehicleMovementSound); without the entry the client faulted
+		// halfway: the vehicle was there, but on no tile and not drawn.
+		if ( pSoldier->flags.uiStatusFlags & SOLDIER_VEHICLE )
+			StratGroupsFlushTeam( "SOLDIER_NEW" );
 		UINT32		uiSeq = NextSeq();
 		CoopWriter	msg( COOP_MSG_SOLDIER_NEW, uiSeq );
 
@@ -290,10 +294,10 @@ namespace coop
 
 		if ( !HostTracks( pSoldier ) || gPresent[ usID ] )
 			return;
+		gPresent[ usID ] = 1;		// before sending: a vehicle's flush there looks for new soldiers again
+		gPresentUnique[ usID ] = pSoldier->uiUniqueSoldierIdValue;
 		if ( fSend )
 			HostSendNew( pSoldier );
-		gPresent[ usID ] = 1;
-		gPresentUnique[ usID ] = pSoldier->uiUniqueSoldierIdValue;
 	}
 
 	// Host: the clients have this soldier: a player merc or vehicle (in the save they loaded), or another team's soldier
@@ -633,6 +637,8 @@ namespace coop
 		pSoldier->iVehicleId = -1;
 		if ( TileIsOutOfBounds( sGridNo ) )
 		{
+			// Killed in it: dead in a destroyed vehicle, a merc is on no tile and has no corpse (TurnSoldierIntoCorpse, NO_CORPSE).
+			pSoldier->RemoveSoldierFromGridNo();
 			Log( "client: seq %u VEHICLE_SEAT %s out of the vehicle on no tile", msg.Seq(), WideToUtf8( pSoldier->GetName() ).c_str() );
 			return;
 		}

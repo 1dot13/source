@@ -787,6 +787,12 @@ namespace coop
 		return ubType == PROFILETYPE_AIM || ubType == PROFILETYPE_MERC || ubType == PROFILETYPE_IMP || RPC_RECRUITED( pTarget );
 	}
 
+	// A merc, or a vehicle with its trunk (VEHICLE_INVENTORY).
+	static BOOLEAN HasItemSlots( SOLDIERTYPE *pSoldier )
+	{
+		return IS_MERC_BODY_TYPE( pSoldier ) || ( gGameExternalOptions.fVehicleInventory && ( pSoldier->flags.uiStatusFlags & SOLDIER_VEHICLE ) );
+	}
+
 	static BOOLEAN PassTarget( SOLDIERTYPE *pTarget )
 	{
 		return pTarget->bTeam == gbPlayerNum && !AM_AN_EPC( pTarget ) &&
@@ -2543,7 +2549,7 @@ namespace coop
 					: "Combat ended before the order reached the host. Order again.";
 			else
 				sWhy = ControlTurnRefusal( pSrc );
-			if ( sWhy.empty() && !fToSector && ( pDest->bTeam != gbPlayerNum || !pDest->bActive || ( !pDest->bInSector && !fMap ) || !IS_MERC_BODY_TYPE( pDest ) || AM_AN_EPC( pDest ) ) )
+			if ( sWhy.empty() && !fToSector && ( pDest->bTeam != gbPlayerNum || !pDest->bActive || ( !pDest->bInSector && !fMap ) || !HasItemSlots( pDest ) || AM_AN_EPC( pDest ) ) )
 				sWhy = "The host cannot put an item into that soldier's inventory.";
 			if ( sWhy.empty() && fMap && !fToSector )
 				sWhy = HostMapPassRefusal( pSrc, pDest );
@@ -4198,7 +4204,7 @@ namespace coop
 					: "Combat ended before the order reached the host. Order again.";
 			else
 				sWhy = ControlTurnRefusal( pActor );
-			if ( sWhy.empty() && ( pDest->bTeam != gbPlayerNum || !pDest->bActive || ( !pDest->bInSector && !a.fMap ) || !IS_MERC_BODY_TYPE( pDest ) || AM_AN_EPC( pDest ) ) )
+			if ( sWhy.empty() && ( pDest->bTeam != gbPlayerNum || !pDest->bActive || ( !pDest->bInSector && !a.fMap ) || !HasItemSlots( pDest ) || AM_AN_EPC( pDest ) ) )
 				sWhy = "The host cannot change that soldier's items.";
 			if ( sWhy.empty() && a.fMap && !fSector )
 				sWhy = HostMapPassRefusal( pActor, pDest );
