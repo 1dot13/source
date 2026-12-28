@@ -465,7 +465,7 @@ void RenderEditorItemsInfo()
 			sStart = x + (60 - sWidth - sOffset*2) / 2;
 			if( sWidth )
 			{
-				BltVideoObjectOutlineFromIndex( FRAME_BUFFER, uiVideoObjectIndex, usGraphicNum, sStart, y+2, Get16BPPColor(FROMRGB(250, 250, 0)), TRUE );
+				BltVideoObjectOutline( FRAME_BUFFER, hVObject, usGraphicNum, sStart, y+2, Get16BPPColor(FROMRGB(250, 250, 0)), TRUE );
 			}
 		}
 	}
@@ -487,7 +487,7 @@ void RenderEditorItemsInfo()
 			sStart = x + (60 - sWidth - sOffset*2) / 2;
 			if( sWidth )
 			{
-				BltVideoObjectOutlineFromIndex( FRAME_BUFFER, uiVideoObjectIndex, usGraphicNum, sStart, y+2, Get16BPPColor(FROMRGB(250, 0, 0)), TRUE );
+				BltVideoObjectOutline( FRAME_BUFFER, hVObject, usGraphicNum, sStart, y+2, Get16BPPColor(FROMRGB(250, 0, 0)), TRUE );
 			}
 		}
 	}
@@ -517,7 +517,7 @@ void RenderEditorItemsInfo()
 		sWidth = hVObject->pETRLEObject[usGraphicNum].usWidth;
 		sOffset = hVObject->pETRLEObject[usGraphicNum].sOffsetX;
 		sStart = x + (60 - sWidth - sOffset * 2) / 2;
-		BltVideoObjectOutlineFromIndex(FRAME_BUFFER, uiVideoObjectIndex, usGraphicNum, sStart, y + 2, Get16BPPColor(FROMRGB(250, 0, 0)), FALSE);
+		BltVideoObjectOutline(FRAME_BUFFER, hVObject, usGraphicNum, sStart, y + 2, Get16BPPColor(FROMRGB(250, 0, 0)), FALSE);
 
 
 		// Display item name
