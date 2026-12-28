@@ -53,7 +53,6 @@ UINT16 GetHorizontalWallType( INT32 iMapIndex );
 UINT16 GetVerticalWallType( INT32 iMapIndex );
 void EraseHorizontalWall( INT32 iMapIndex );
 void EraseVerticalWall( INT32 iMapIndex );
-void ChangeHorizontalWall( INT32 iMapIndex, UINT16 usNewPiece );
 void ChangeVerticalWall( INT32 iMapIndex, UINT16 usNewPiece );
 UINT16 GetWallClass( LEVELNODE *pWall );
 UINT16 GetVerticalWallClass( INT32 iMapIndex );
