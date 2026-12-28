@@ -1067,6 +1067,9 @@ void ShutdownButtonSystem(void)
 void RemoveButtonsMarkedForDeletion()
 {
 	INT32 i;
+
+	// Clear this request before sweeping so a new one remains pending.
+	gfPendingButtonDeletion = FALSE;
 	for( i = 0; i < MAX_BUTTONS; i++ )
 	{
 		if( ButtonList[ i ] && ButtonList[ i ]->uiFlags & BUTTON_DELETION_PENDING )
