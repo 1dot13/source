@@ -2288,6 +2288,13 @@ UINT32 UIHandleCMoveMerc( UI_EVENT *pUIEvent )
 					sActionGridNo =	FindAdjacentGridEx( pSoldier, sIntTileGridNo, &ubDirection, NULL, FALSE, TRUE );
 					if ( sActionGridNo != -1 )
 					{
+						// Match the hand cursor before queuing a door action or turning the merc.
+						if ( !is_networked && pSoldier->bCollapsed && pSoldier->bBreath < OKBREATH &&
+							( pStructure->fFlags & STRUCTURE_ANYDOOR ) )
+						{
+							return( GAME_SCREEN );
+						}
+
 						SetUIBusy( pSoldier->ubID );
 
 						// Set dest gridno
