@@ -1689,7 +1689,7 @@ BOOLEAN MERCPROFILESTRUCT::Load(HWFILE hFile, bool forceLoadOldVersion, bool for
 
 							for ( ; i < OPINION_FLAGMASKS_NUMBER; ++i )
 							{
-								this->usDynamicOpinionFlagmask[profile][i] = tmp[profile][i];
+								this->usDynamicOpinionFlagmask[profile][i] = 0;
 							}
 						}
 					}
@@ -1717,7 +1717,7 @@ BOOLEAN MERCPROFILESTRUCT::Load(HWFILE hFile, bool forceLoadOldVersion, bool for
 
 						for ( ; i < OPINION_FLAGMASKS_NUMBER; ++i )
 						{
-							this->usDynamicOpinionFlagmask[profile][i] = tmp[profile][i];
+							this->usDynamicOpinionFlagmask[profile][i] = 0;
 						}
 
 						sDynamicOpinionLongTerm[profile] = 0;
@@ -2155,7 +2155,7 @@ BOOLEAN MERCPROFILESTRUCT::Load(CHAR8 **ppBuffer, bool forceLoadOldVersion, bool
 
 							for ( ; i < OPINION_FLAGMASKS_NUMBER; ++i )
 							{
-								this->usDynamicOpinionFlagmask[profile][i] = tmp[profile][i];
+								this->usDynamicOpinionFlagmask[profile][i] = 0;
 							}
 						}
 					}
@@ -2177,7 +2177,7 @@ BOOLEAN MERCPROFILESTRUCT::Load(CHAR8 **ppBuffer, bool forceLoadOldVersion, bool
 
 						for ( ; i < OPINION_FLAGMASKS_NUMBER; ++i )
 						{
-							this->usDynamicOpinionFlagmask[profile][i] = tmp[profile][i];
+							this->usDynamicOpinionFlagmask[profile][i] = 0;
 						}
 
 						sDynamicOpinionLongTerm[profile] = 0;
