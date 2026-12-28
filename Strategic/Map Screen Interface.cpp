@@ -2070,15 +2070,12 @@ void UpdateCharRegionHelpText( void )
 			SetRegionFastHelpText( &gCharInfoFaceRegion, L"" );
 		}
 
-		// update CONTRACT button help text
 		if ( CanExtendContractForCharSlot( bSelectedInfoChar ) )
 		{
-			SetButtonFastHelpText( giMapContractButton, pMapScreenMouseRegionHelpText[ 3 ] );
 			EnableButton( giMapContractButton );
 		}
 		else
 		{
-			SetButtonFastHelpText( giMapContractButton, L"" );
 			DisableButton( giMapContractButton );
 		}
 
@@ -2103,7 +2100,6 @@ void UpdateCharRegionHelpText( void )
 	{
 		// invalid soldier
 		SetRegionFastHelpText( &(gMapStatusBarsRegion), L"" );
-		SetButtonFastHelpText( giMapContractButton, L"" );
 		SetRegionFastHelpText( &gCharInfoHandRegion, L"" );
 		DisableButton( giMapContractButton );
 	}

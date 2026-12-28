@@ -5301,6 +5301,7 @@ UINT32 MapScreenHandle(void)
 		SpecifyButtonFont( giMapContractButton, MAP_SCREEN_FONT );
 		SpecifyButtonUpTextColors( giMapContractButton, CHAR_TEXT_FONT_COLOR, FONT_BLACK );
 		SpecifyButtonDownTextColors( giMapContractButton, CHAR_TEXT_FONT_COLOR, FONT_BLACK );
+		SetButtonFastHelpText( giMapContractButton, pMapScreenMouseRegionHelpText[ 3 ] );
 
 		// create mouse region for pause clock
 		CreateMouseRegionForPauseOfClock( INTERFACE_CLOCK_X, INTERFACE_CLOCK_Y );
