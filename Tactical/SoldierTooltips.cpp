@@ -759,10 +759,23 @@ void DrawMouseTooltip()
 		iX = gusMouseXPos - iW - 24;
 	else
 		iX = gusMouseXPos + 24;
-	//if (gusMouseYPos > (SCREEN_HEIGHT / 2))
-	//	iY -= 32;
-
 	if (iY <= 0) iY += 32;
+
+	// Keep the usual cursor offset where it fits. Use the whole screen
+	// only when the tooltip is taller than the tactical viewport.
+	if (iW <= SCREEN_WIDTH)
+	{
+		if (iX + iW > SCREEN_WIDTH) iX = SCREEN_WIDTH - iW;
+		if (iX < 0) iX = 0;
+	}
+	if (iH <= SCREEN_HEIGHT)
+	{
+		const bool fits = iH <= gsVIEWPORT_WINDOW_END_Y - gsVIEWPORT_WINDOW_START_Y;
+		const INT32 top = fits ? gsVIEWPORT_WINDOW_START_Y : 0;
+		const INT32 bottom = fits ? gsVIEWPORT_WINDOW_END_Y : SCREEN_HEIGHT;
+		if (iY + iH > bottom) iY = bottom - iH;
+		if (iY < top) iY = top;
+	}
 
 	pDestBuf = LockVideoSurface( FRAME_BUFFER, &uiDestPitchBYTES );
 	SetClippingRegionAndImageWidth( uiDestPitchBYTES, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT );
