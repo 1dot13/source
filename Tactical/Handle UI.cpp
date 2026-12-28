@@ -6664,6 +6664,12 @@ BOOLEAN HandleTalkInit(	)
 					sGoodGridNo = FindGridNoFromSweetSpotWithStructData( pSoldier, pSoldier->usUIMovementMode, pTSoldier->sGridNo, (NPC_TALK_RADIUS-1), &ubNewDirection, TRUE );
 					gfNPCCircularDistLimit = FALSE;
 
+					if ( sGoodGridNo == NOWHERE )
+					{
+						ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, TacticalStr[ NO_PATH ] );
+						return( FALSE );
+					}
+
 					// First calculate APs and validate...
 					sAPCost = APBPConstants[AP_TALK];
 					//sAPCost += UIPlotPath( pSoldier, sGoodGridNo, NO_COPYROUTE, FALSE, TEMPORARY, (UINT16)pSoldier->usUIMovementMode, NOT_STEALTH, FORWARD, pSoldier->bActionPoints );

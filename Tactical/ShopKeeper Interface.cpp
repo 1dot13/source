@@ -804,6 +804,12 @@ BOOLEAN EnterShopKeeperInterface()
 			INT32 sGoodGridNo = FindGridNoFromSweetSpotWithStructData( pSoldier, pSoldier->usUIMovementMode, pShopkeeper->sGridNo, (NPC_TALK_RADIUS-1), &ubDirection, TRUE );
 			gfNPCCircularDistLimit = FALSE;
 
+			if ( sGoodGridNo == NOWHERE )
+			{
+				ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, TacticalStr[ NO_PATH ] );
+				return( FALSE );
+			}
+
 			// Now walkup to talk....
 			pSoldier->aiData.ubPendingAction = MERC_TALK;
 			pSoldier->aiData.uiPendingActionData1 = pShopkeeper->ubID;
