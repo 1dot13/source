@@ -309,21 +309,6 @@ void InternalIgniteExplosion( SoldierID ubOwner, INT16 sX, INT16 sY, INT16 sZ, I
 		}
 	}
 
-	// Increment attack counter...
-	if (gubElementsOnExplosionQueue == 0)
-	{
-		// single explosion, disable sight until the end, and set flag
-		// to check sight at end of attack
-
-		gTacticalStatus.uiFlags |= (DISALLOW_SIGHT | CHECK_SIGHT_AT_END_OF_ATTACK);
-	}
-
-
-	// gTacticalStatus.ubAttackBusyCount++;
-	DebugMsg( TOPIC_JA2, DBG_LEVEL_3, String("Incrementing Attack: Explosion gone off, COunt now %d", gTacticalStatus.ubAttackBusyCount ) );
-
-
-	// OK, go on!
 	ExpParams.uiFlags	= EXPLOSION_FLAG_USEABSPOS;
 	ExpParams.ubOwner	= ubOwner;
 
@@ -357,7 +342,9 @@ void InternalIgniteExplosion( SoldierID ubOwner, INT16 sX, INT16 sY, INT16 sZ, I
 	ExpParams.fLocate	= fLocate;
 	ExpParams.bLevel	= bLevel;
 
-	GenerateExplosion( &ExpParams );
+	// Without a tile there is no animation exit to restore sight.
+	if (GenerateExplosion( &ExpParams ) && gubElementsOnExplosionQueue == 0)
+		gTacticalStatus.uiFlags |= (DISALLOW_SIGHT | CHECK_SIGHT_AT_END_OF_ATTACK);
 
 	// Only blast effects can apply structural damage in ExpAffect.
 	UINT16 tmp;
@@ -411,7 +398,7 @@ void IgniteExplosion( SoldierID ubOwner, INT16 sX, INT16 sY, INT16 sZ, INT32 sGr
 	InternalIgniteExplosion( ubOwner, sX, sY, sZ, sGridNo, usItem, TRUE, bLevel, ubDirection,  pObj );
 }
 
-void GenerateExplosion( EXPLOSION_PARAMS *pExpParams )
+BOOLEAN GenerateExplosion( EXPLOSION_PARAMS *pExpParams )
 {
 	EXPLOSIONTYPE	*pExplosion;
 	UINT32		uiFlags;
@@ -443,7 +430,7 @@ void GenerateExplosion( EXPLOSION_PARAMS *pExpParams )
 
 		if ( iIndex == -1 )
 		{
-			return;
+			return FALSE;
 		}
 
 		// OK, get pointer...
@@ -457,6 +444,8 @@ void GenerateExplosion( EXPLOSION_PARAMS *pExpParams )
 		pExplosion->iID = iIndex;
 
 		GenerateExplosionFromExplosionPointer( pExplosion );
+		if (!pExplosion->fAllocated)
+			return FALSE;
 	}
 
 	// ATE: Locate to explosion....
@@ -464,6 +453,7 @@ void GenerateExplosion( EXPLOSION_PARAMS *pExpParams )
 	{
 		LocateGridNo( sGridNo );
 	}
+	return TRUE;
 }
 
 
@@ -552,8 +542,13 @@ void GenerateExplosionFromExplosionPointer( EXPLOSIONTYPE *pExplosion )
 
 	strcpy( AniParams.zCachedFile, gExpAniData[ ubTypeID ].zBlastFilename ); // Lesh: edit this line
 
-	if (ANITILE* tile = CreateAnimationTile( &AniParams ))
-		BeginAttackWait( AttackWait::Explosion, tile, ubOwner.i, pExplosion->iID );
+	ANITILE* tile = CreateAnimationTile( &AniParams );
+	if (!tile)
+	{
+		pExplosion->fAllocated = FALSE;
+		return;
+	}
+	BeginAttackWait( AttackWait::Explosion, tile, ubOwner.i, pExplosion->iID );
 
 	//	set light source for flashbangs.... or...
 	if ( pExplosion->Params.ubTypeID == FLASHBANG_EXP )

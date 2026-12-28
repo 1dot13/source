@@ -621,7 +621,16 @@ BOOLEAN LoadBulletStructureFromSavedGame(CHAR8** ppBuffer)
 		gBullets[usCnt].pAniTile = NULL;
 		gBullets[usCnt].pShadowAniTile = NULL;
 		gBullets[usCnt].iBullet = usCnt;
-		if (gBullets[usCnt].fReal && !gBullets[usCnt].fToDelete && !gBullets[usCnt].fFragment)
+		// Tracers and impact animations are runtime objects. A stopped
+		// shot has already hit and its miss tile will not be restored.
+		memset(gBullets[usCnt].pNodes, 0, sizeof(gBullets[usCnt].pNodes));
+		if (!is_networked && (gBullets[usCnt].fToDelete || (gBullets[usCnt].usFlags & BULLET_STOPPED)))
+		{
+			gBullets[usCnt].fToDelete = TRUE;
+			continue;
+		}
+
+		if (gBullets[usCnt].fReal && !gBullets[usCnt].fFragment)
 			BeginAttackWait( AttackWait::Bullet, &gBullets[usCnt], gBullets[usCnt].ubFirerID.i, usCnt, true );
 
 		HandleBulletSpecialFlags(gBullets[usCnt].iBullet);

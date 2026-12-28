@@ -70,6 +70,7 @@ ANITILE *CreateAnimationTile( ANITILE_PARAMS *pAniParams )
 
 			if ( iCachedTile == -1 )
 			{
+				MemFree( pNewAniNode );
 				return( NULL );
 			}
 
