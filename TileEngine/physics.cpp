@@ -1335,7 +1335,7 @@ BOOLEAN PhysicsMoveObject( REAL_OBJECT *pObject )
 			{
 				if ( sNewGridNo != pObject->sGridNo )
 				{
-					ANITILE_PARAMS	AniParams;
+					ANITILE_PARAMS	AniParams = {};
 
 					AniParams.sGridNo							= sNewGridNo;
 					AniParams.ubLevelID						= ANI_STRUCT_LEVEL;
