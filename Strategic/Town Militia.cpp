@@ -9,6 +9,7 @@
 	#include "random.h"
 	#include "Text.h"
 	#include "Map Screen Interface.h"
+	#include "mapscreen.h"
 	#include "Interface.h"
 	#include "LaptopSave.h"
 	#include "finances.h"
@@ -41,7 +42,7 @@
 UINT8 gubTownSectorServerTownId = BLANK_SECTOR;
 INT16 gsTownSectorServerSkipX = -1;
 INT16	gsTownSectorServerSkipY = -1;
-UINT8 gubTownSectorServerIndex = 0;
+UINT16 gusTownSectorServerIndex = 0;
 BOOLEAN gfYesNoPromptIsForContinue = FALSE;		// this flag remembers whether we're starting new training, or continuing
 INT32 giTotalCostOfTraining = 0;
 BOOLEAN gfAreWePromotingGreen = FALSE;
@@ -771,7 +772,7 @@ void InitFriendlyTownSectorServer(UINT8 ubTownId, INT16 sSkipSectorX, INT16 sSki
 	gsTownSectorServerSkipX = sSkipSectorX;
 	gsTownSectorServerSkipY = sSkipSectorY;
 
-	gubTownSectorServerIndex = 0;
+	gusTownSectorServerIndex = 0;
 }
 
 
@@ -787,13 +788,13 @@ BOOLEAN ServeNextFriendlySectorInTown( INT16 *sNeighbourX, INT16 *sNeighbourY )
 	do
 	{
 		// have we reached the end of the town list?
-		if (pTownNamesList[ gubTownSectorServerIndex ] == BLANK_SECTOR)
+		if (gusTownSectorServerIndex >= MAX_TOWN_SECTORS || pTownNamesList[ gusTownSectorServerIndex ] == BLANK_SECTOR)
 		{
 			// end of list reached
 			return(FALSE);
 		}
 
-		iTownSector = pTownLocationsList[ gubTownSectorServerIndex ];
+		iTownSector = pTownLocationsList[ gusTownSectorServerIndex ];
 
 		// if this sector is in the town we're looking for
 		if( StrategicMap[ iTownSector ].bNameId == gubTownSectorServerTownId )
@@ -818,7 +819,7 @@ BOOLEAN ServeNextFriendlySectorInTown( INT16 *sNeighbourX, INT16 *sNeighbourY )
 		}
 
 		// advance to next entry in town list
-		gubTownSectorServerIndex++;
+		gusTownSectorServerIndex++;
 
 	} while ( !fStopLooking );
 
