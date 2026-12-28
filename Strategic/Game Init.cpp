@@ -617,9 +617,9 @@ fFirstTimeInMapScreen = TRUE;
 	// clear tactical
 	ClearTacticalMessageQueue( );
 
-	// clear mapscreen messages
-	if(!is_networked)
-		FreeGlobalMessageList(); //hayden
+	// The laptop calls InitNewGame again after the first hire. Keep this campaign's map messages.
+	if ( !is_networked && gubScreenCount == 0 )
+		FreeGlobalMessageList();
 
 	// Do not hide any person names
 	if ( gGameExternalOptions.fIndividualHiddenPersonNames == FALSE )
