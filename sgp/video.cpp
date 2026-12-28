@@ -759,9 +759,6 @@ BOOLEAN RestoreVideoManager(void)
 		{
 			DirectXAttempt ( ReturnCode, __LINE__, __FILE__ );
 			return FALSE;
-		} else
-		{
-			guiMouseBufferState = BUFFER_DIRTY;
 		}
 
 		//
@@ -769,7 +766,9 @@ BOOLEAN RestoreVideoManager(void)
 		//
 
 		guiFrameBufferState = BUFFER_DIRTY;
-		guiMouseBufferState = BUFFER_DIRTY;
+		// A hidden cursor has no image to upload after a restore.
+		if ( guiMouseBufferState != BUFFER_DISABLED )
+			guiMouseBufferState = BUFFER_DIRTY;
 		gfForceFullScreenRefresh = TRUE;
 		guiVideoManagerState = VIDEO_ON;
 		return TRUE;
@@ -1717,7 +1716,11 @@ void RefreshScreen(void *DummyVariable)
 
 		// Save position into other background region
 		memcpy( &(gMouseCursorBackground[PREVIOUS_MOUSE_DATA] ), &(gMouseCursorBackground[CURRENT_MOUSE_DATA] ), sizeof( MouseCursorBackground ) );
-
+	}
+	else
+	{
+		// No old cursor rectangle to copy back after the flip.
+		gMouseCursorBackground[PREVIOUS_MOUSE_DATA].fRestore = FALSE;
 	}
 
 
@@ -2928,6 +2931,7 @@ void EnableCursor( BOOLEAN fEnable )
 
 BOOLEAN HideMouseCursor(void)
 {
+	SetMouseCursorProperties( 0, 0, 0, 0 );
 	guiMouseBufferState = BUFFER_DISABLED;
 
 	return TRUE;
