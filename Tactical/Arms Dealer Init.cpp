@@ -21,6 +21,7 @@
 #include "ub_config.h"
 #endif
 
+#include <bitset>
 #include <list>
 
 #define	MIN_REPAIR_TIME_IN_MINUTES				15		// minutes
@@ -131,6 +132,28 @@ void InitAllArmsDealers()
 }
 
 
+// Rebuild the filter for each pass so changes to a dealer's possible inventory are visible.
+static std::bitset<MAXITEMS> BuildDealerStockFilter( UINT8 ubArmsDealer )
+{
+	std::bitset<MAXITEMS> stock;
+	const auto type = armsDealerInfo[ ubArmsDealer ].ubTypeOfArmsDealer;
+	if ( type != ARMS_DEALER_SELLS_ONLY && type != ARMS_DEALER_BUYS_SELLS )
+	{
+		// Repair services have their own eligibility rules.
+		stock.set();
+		return stock;
+	}
+
+	const DEALER_POSSIBLE_INV* item = GetPointerToDealersPossibleInventory( ubArmsDealer );
+	Assert( item != NULL );
+	for ( ; item->sItemIndex != LAST_DEALER_ITEM; ++item )
+	{
+		if ( item->sItemIndex > 0 && item->sItemIndex < MAXITEMS && item->ubOptimalNumber > 0 )
+			stock.set( item->sItemIndex );
+	}
+	return stock;
+}
+
 void InitializeOneArmsDealer( UINT8 ubArmsDealer )
 {
 	UINT16	usItemIndex;
@@ -148,14 +171,14 @@ void InitializeOneArmsDealer( UINT8 ubArmsDealer )
 		return;
 	}
 
-	//loop through all the item types
+	const auto possibleStock = BuildDealerStockFilter( ubArmsDealer );
 	for ( usItemIndex = 1; usItemIndex < gMAXITEMS_READ; ++usItemIndex )
 	{
 		if ( Item[usItemIndex].usItemClass == 0 )
 			break;
 
 		//Can the item be sold by the arms dealer
-		if( CanDealerTransactItem( ubArmsDealer, usItemIndex, FALSE ) )
+		if ( possibleStock[usItemIndex] && CanDealerTransactItem( ubArmsDealer, usItemIndex, FALSE ) )
 		{
 			//Setup an initial amount for the items (treat items as new, how many are used isn't known yet)
 			ubNumItems = DetermineInitialInvItems( ubArmsDealer, usItemIndex, GetDealersMaxItemAmount( ubArmsDealer, usItemIndex ), FALSE );
@@ -472,11 +495,11 @@ void DailyCheckOnItemQuantities()
 			}
 		}
 
-		//loop through all items of the same type
+		const auto possibleStock = BuildDealerStockFilter( ubArmsDealer );
 		for ( usItemIndex = 1; usItemIndex < gMAXITEMS_READ; ++usItemIndex )
 		{
 			//if the dealer can sell the item type
-			if( CanDealerTransactItem( ubArmsDealer, usItemIndex, FALSE ) )
+			if ( possibleStock[usItemIndex] && CanDealerTransactItem( ubArmsDealer, usItemIndex, FALSE ) )
 			{
 				//if there are no items on order
 				if ( itemsAreOnOrder.count( usItemIndex ) == 0 )
