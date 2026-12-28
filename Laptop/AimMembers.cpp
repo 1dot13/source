@@ -500,7 +500,6 @@ UINT32		guiTransSnow;
 UINT32		guiVideoContractCharge;
 //UINT32		guiAnsweringMachineImage;
 UINT32		guiVideoTitleBar;
-INT32			iAimMembersBoxId = -1;
 
 UINT8			gbCurrentSoldier = 0;
 UINT8			gbCurrentSoldierBio = 0;
@@ -926,8 +925,6 @@ BOOLEAN EnterAIMMembers()
 	InitAimMenuBar();
 	InitAimDefaults();
 
-	//LoadTextMercPopupImages( BASIC_MERC_POPUP_BACKGROUND, BASIC_MERC_POPUP_BORDER);
-
 	RenderAIMMembers();
 	gfIsNewMailFlagSet = FALSE;
 	gfAimMemberCanMercSayOpeningQuote = TRUE;
@@ -989,9 +986,6 @@ void ExitAIMMembers()
 	ExitAimMenuBar();
 
 	InitCreateDeleteAimPopUpBox(AIM_POPUP_DELETE, NULL, NULL, 0, 0, 0);
-
-	RemoveTextMercPopupImages( );
-
 }
 
 void HandleAIMMembers()
@@ -2510,22 +2504,13 @@ BOOLEAN DisplayVideoConferencingDisplay()
 	{
 		UINT16 usActualWidth;
 		UINT16 usActualHeight;
-		UINT16 usPosX;
-//never use it anymore
-//	SET_USE_WINFONTS( TRUE );
-//	SET_WINFONT( giSubTitleWinFont );
-
-	iAimMembersBoxId = PrepareMercPopupBox( iAimMembersBoxId ,BASIC_MERC_POPUP_BACKGROUND, BASIC_MERC_POPUP_BORDER, gsTalkingMercText, 300, 0, 0, 0, &usActualWidth, &usActualHeight);
-
-//	SET_USE_WINFONTS( FALSE );
-
-		usPosX = iScreenWidthOffset + ( 613 - usActualWidth ) / 2 ;
-
-		RenderMercPopUpBoxFromIndex( iAimMembersBoxId, usPosX, TEXT_POPUP_WINDOW_Y, FRAME_BUFFER);
-
-		if( RemoveMercPopupBoxFromIndex( iAimMembersBoxId ) )
+		const INT32 box = PrepareMercPopupBox( -1, BASIC_MERC_POPUP_BACKGROUND, BASIC_MERC_POPUP_BORDER,
+			gsTalkingMercText, 300, 0, 0, 0, &usActualWidth, &usActualHeight );
+		if( box != -1 )
 		{
-			iAimMembersBoxId = -1;
+			const UINT16 usPosX = iScreenWidthOffset + ( 613 - usActualWidth ) / 2;
+			RenderMercPopUpBoxFromIndex( box, usPosX, TEXT_POPUP_WINDOW_Y, FRAME_BUFFER );
+			RemoveMercPopupBoxFromIndex( box );
 		}
 	}
 
