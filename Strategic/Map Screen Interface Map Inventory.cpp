@@ -5078,10 +5078,6 @@ void SortSectorInventoryEmptyLBE() {
 
 void SortSectorInventorySeparateAttachments()
 {
-	// attachment ref and pointer
-	//OBJECTTYPE gTempObject;
-	OBJECTTYPE * gpTempObject = NULL;
-
 	// current item
 	WORLDITEM * pInventoryItem = NULL;
 
@@ -5108,23 +5104,17 @@ void SortSectorInventorySeparateAttachments()
 				// under OAS, recheck the list size every iteration in order to calculate an rindex.
 				while ((size = pInventoryItem->object[x]->attachments.size()) != cnt)
 				{
-					OBJECTTYPE * pNewObj = new OBJECTTYPE();
+					OBJECTTYPE detached;
 
 					// Flugente: prevent an underflow
 					UINT8 attindex = size > cnt ? size - 1 - cnt : 0;
 
-					gpTempObject = pInventoryItem->object[x]->GetAttachmentAtIndex( attindex );
+					OBJECTTYPE *pAttachment = pInventoryItem->object[x]->GetAttachmentAtIndex( attindex );
 
 					//WarmSteel - This actually still works with NAS, be it by accident
-					if (gpTempObject != NULL && pInventoryItem->object.RemoveAttachment(gpTempObject, pNewObj, x))
+					if (pAttachment != NULL && pInventoryItem->object.RemoveAttachment(pAttachment, &detached, x))
 					{
-						gpTempObject = pNewObj;
-
-						AutoPlaceObjectToWorld(pSoldier, gpTempObject, TRUE);
-						if (gpTempObject != NULL)
-						{
-							DeleteObj(gpTempObject);
-						}
+						AutoPlaceObjectToWorld(pSoldier, &detached, TRUE);
 					}
 					else
 					{
