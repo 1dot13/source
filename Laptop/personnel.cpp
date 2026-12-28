@@ -239,7 +239,7 @@ INT32 giDepartedButton[ 2 ];
 
 // buttons for ATM
 INT32 giPersonnelATMStartButton[PERSONNEL_NUM_BTN];
-INT32 giPersonnelATMStartButtonImage[PERSONNEL_NUM_BTN];
+static INT32 giPersonnelATMStartButtonImage = -1;
 INT32 giPersonnelATMButton;
 INT32 giPersonnelATMButtonImage;
 
@@ -390,7 +390,7 @@ INT32 GetAvgStatOfPastTeamStat( INT32 iStat );
 BOOLEAN RenderAtmPanel( void );
 
 // create destroy ATM button
-void CreateDestroyStartATMButton( void );
+static void CreateDestroyStartATMButton( HVOBJECT panel );
 
 
 // atm misc functions
@@ -592,7 +592,7 @@ void ExitPersonnel( void )
 	}
 
 	showPersonnelButtons = false;
-	CreateDestroyStartATMButton( );
+	CreateDestroyStartATMButton( NULL );
 
 	gubPersonnelInfoState = PERSONNEL_STAT_BTN;
 
@@ -5513,26 +5513,36 @@ BOOLEAN RenderAtmPanel( void )
 	BltVideoObject(FRAME_BUFFER, hHandle, 1,( INT16 ) ( ATM_UL_X + 1 ), ( INT16 ) ( ATM_UL_Y + 18), VO_BLT_SRCTRANSPARENCY,NULL);
 
 	// create destroy
-	CreateDestroyStartATMButton( );
+	CreateDestroyStartATMButton( hHandle );
 
 	return( TRUE );
 }
 
-void CreateDestroyStartATMButton( void )
+static void CreateDestroyStartATMButton( HVOBJECT panel )
 {
-	static BOOLEAN fCreated = FALSE;
-
-	if( ( fCreated == FALSE ) && showPersonnelButtons )
+	if( giPersonnelATMStartButtonImage < 0 && showPersonnelButtons )
 	{
+		// The panel owns the image until RemovePersonnelGraphics.
+		// All four buttons use frames 2 and 3 with separate labels and state.
+		const INT32 image = UseVObjAsButtonImage( panel, -1, 2, -1, 3, -1 );
+		if ( image < 0 )
+			return;
+
 		INT16 x = iScreenWidthOffset + 519;
 		INT16 y = iScreenHeightOffset + 74;
 
 		for ( int i = 0; i < PERSONNEL_NUM_BTN; ++i )
 		{
-			giPersonnelATMStartButtonImage[i] = LoadButtonImage( "LAPTOP\\AtmButtons.sti", -1, 2, -1, 3, -1 );
-			giPersonnelATMStartButton[i] = QuickCreateButton( giPersonnelATMStartButtonImage[i], x, y,
-															  BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
-															  MSYS_NO_CALLBACK, (GUI_CALLBACK)PersonnelDataButtonCallback );
+			giPersonnelATMStartButton[i] = QuickCreateButton( image, x, y,
+				BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
+				MSYS_NO_CALLBACK, (GUI_CALLBACK)PersonnelDataButtonCallback );
+			if ( giPersonnelATMStartButton[i] < 0 )
+			{
+				for ( int j = 0; j < i; ++j )
+					RemoveButton( giPersonnelATMStartButton[j] );
+				UnloadButtonImage( image );
+				return;
+			}
 
 			// set text and what not
 			SpecifyButtonText( giPersonnelATMStartButton[i], gsAtmStartButtonText[i] );
@@ -5543,18 +5553,15 @@ void CreateDestroyStartATMButton( void )
 			y += 24;
 		}
 		
-		fCreated = TRUE;
+		giPersonnelATMStartButtonImage = image;
 	}
-	else if( ( fCreated == TRUE ) && !showPersonnelButtons )
+	else if( giPersonnelATMStartButtonImage >= 0 && !showPersonnelButtons )
 	{
-		// stop showing
 		for ( int i = 0; i < PERSONNEL_NUM_BTN; ++i )
-		{
 			RemoveButton( giPersonnelATMStartButton[i] );
-			UnloadButtonImage( giPersonnelATMStartButtonImage[i] );
-		}
 
-		fCreated = FALSE;
+		UnloadButtonImage( giPersonnelATMStartButtonImage );
+		giPersonnelATMStartButtonImage = -1;
 	}
 }
 
@@ -5703,7 +5710,7 @@ INT32 GetFundsOnMerc( SOLDIERTYPE *pSoldier )
 
 void UpDateStateOfStartButton( void )
 {
-	if (!showPersonnelButtons)
+	if (!showPersonnelButtons || giPersonnelATMStartButtonImage < 0)
 		return;
 
 	for ( int i = 0; i < PERSONNEL_NUM_BTN; ++i )
