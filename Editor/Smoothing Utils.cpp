@@ -294,26 +294,6 @@ void EraseVerticalWall( INT32 iMapIndex )
 	}
 }
 
-void ChangeHorizontalWall( INT32 iMapIndex, UINT16 usNewPiece )
-{
-	LEVELNODE *pWall;
-	UINT32 uiTileType;
-	UINT16 usTileIndex;
-	INT16 sIndex;
-	pWall = GetHorizontalWall( iMapIndex );
-	if( pWall )
-	{
-		GetTileType( pWall->usIndex, &uiTileType );
-		if( uiTileType >= FIRSTWALL && uiTileType <= LASTWALL )
-		{ //Okay, we have the wall, now change it's type.
-			sIndex = PickAWallPiece( usNewPiece );
-			AddToUndoList( iMapIndex );
-			GetTileIndexFromTypeSubIndex( uiTileType, sIndex, &usTileIndex );
-			ReplaceStructIndex( iMapIndex, pWall->usIndex, usTileIndex );
-		}
-	}
-}
-
 void ChangeVerticalWall( INT32 iMapIndex, UINT16 usNewPiece )
 {
 	LEVELNODE *pWall;
