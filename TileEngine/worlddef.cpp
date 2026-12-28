@@ -1462,49 +1462,11 @@ static void CompileTileMovementCosts( INT32 usGridNo )
 	}
 }
 
-#define LOCAL_RADIUS 4
-
 void RecompileLocalMovementCosts( INT32 sCentreGridNo )
 {
-	INT32		usGridNo;
-	INT16		sGridX, sGridY;
-	INT16		sCentreGridX, sCentreGridY;
-	INT8		bDirLoop;
-
-	ConvertGridNoToXY( sCentreGridNo, &sCentreGridX, &sCentreGridY );
-	for( sGridY = sCentreGridY - LOCAL_RADIUS; sGridY < sCentreGridY + LOCAL_RADIUS; sGridY++ )
-	{
-		for( sGridX = sCentreGridX - LOCAL_RADIUS; sGridX < sCentreGridX + LOCAL_RADIUS; sGridX++ )
-		{
-			usGridNo = MAPROWCOLTOPOS( sGridY, sGridX );
-			// times 2 for 2 levels, times 2 for UINT16s
-//			memset( &(gubWorldMovementCosts[usGridNo]), 0, MAXDIR * 2 * 2 );
-			if (usGridNo < WORLD_MAX)
-			{
-				for( bDirLoop = 0; bDirLoop < MAXDIR; bDirLoop++)
-				{
-					gubWorldMovementCosts[usGridNo][bDirLoop][0] = 0;
-					gubWorldMovementCosts[usGridNo][bDirLoop][1] = 0;
-				}
-			}
-		}
-	}
-
-	// note the radius used in this loop is larger, to guarantee that the
-	// edges of the recompiled areas are correct (i.e. there could be spillover)
-	for( sGridY = sCentreGridY - LOCAL_RADIUS - 1; sGridY < sCentreGridY + LOCAL_RADIUS + 1; sGridY++ )
-	{
-		for( sGridX = sCentreGridX - LOCAL_RADIUS - 1; sGridX < sCentreGridX + LOCAL_RADIUS + 1; sGridX++ )
-		{
-			usGridNo = MAPROWCOLTOPOS( sGridY, sGridX );
-			if (usGridNo < WORLD_MAX)
-			{
-				CompileTileMovementCosts( usGridNo );
-			}
-		}
-	}
+	const INT8 localRadius = 4;
+	RecompileLocalMovementCostsFromRadius( sCentreGridNo, localRadius );
 }
-
 
 void RecompileLocalMovementCostsFromRadius( INT32 sCentreGridNo, INT8 bRadius )
 {
