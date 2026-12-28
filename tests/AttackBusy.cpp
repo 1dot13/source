@@ -34,6 +34,8 @@ TEST_F(CombatWaits, AnimationHandoffDoesNotFinishSuppression)
 	busy.begin(AttackWait::Animation, &soldier, 3, 10);
 	busy.begin(AttackWait::Suppression, &soldier, 3, 2);
 	busy.begin(AttackWait::Animation, &soldier, 3, 11);
+	ASSERT_EQ(2u, busy.pending().size());
+	EXPECT_EQ(11, busy.pending().front().slot);
 	EXPECT_EQ(2, count);
 	EXPECT_FALSE(busy.finish(AttackWait::Animation, &soldier));
 	EXPECT_EQ(1, count);
@@ -111,6 +113,20 @@ TEST_F(CombatWaits, LegacyAndNamedWaitsCannotReleaseEachOther)
 	EXPECT_TRUE(busy.finish(AttackWait::Animation, &soldier));
 	EXPECT_TRUE(busy.finishLegacy());
 	EXPECT_EQ(0, count);
+}
+
+TEST_F(CombatWaits, LegacyReleaseRespectsOwnershipAtTheByteLimit)
+{
+	std::array<int, UINT8_MAX> slots;
+	for (int& slot : slots)
+		busy.begin(AttackWait::Bullet, &slot, 3, 0);
+
+	busy.beginLegacy();
+	EXPECT_FALSE(busy.finishLegacy());
+	EXPECT_FALSE(busy.finishLegacy());
+	EXPECT_EQ(UINT8_MAX, count);
+	EXPECT_FALSE(busy.finish(AttackWait::Bullet, &slots.back()));
+	EXPECT_EQ(UINT8_MAX - 1, count);
 }
 
 TEST_F(CombatWaits, AFullBulletPoolCannotWrapTheSavedByte)

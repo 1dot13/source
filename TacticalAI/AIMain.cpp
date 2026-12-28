@@ -481,6 +481,11 @@ void HandleSoldierAI( SOLDIERTYPE *pSoldier ) // FIXME - this function is named 
 		//#endif
 	}
 
+#ifdef DEBUG_ATTACKBUSY
+	if (pSoldier->flags.fGettingHit)
+		TraceBlockedAttack( pSoldier, true );
+#endif
+
 	if ( pSoldier->aiData.fAIFlags & AI_HANDLE_EVERY_FRAME ) // if set to handle every frame, ignore delay!
 	{
 		if (pSoldier->ubQuoteActionID != QUOTE_ACTION_ID_TURNTOWARDSPLAYER)
@@ -493,9 +498,6 @@ void HandleSoldierAI( SOLDIERTYPE *pSoldier ) // FIXME - this function is named 
 	// if this NPC is getting hit, abort
 	if (pSoldier->flags.fGettingHit)
 	{
-#ifdef DEBUG_ATTACKBUSY
-		TraceBlockedAttack( pSoldier, true );
-#endif
 		return;
 	}
 

@@ -9903,8 +9903,8 @@ void TraceBlockedAttack( const SOLDIERTYPE* soldier, bool gettingHit )
     lastEvent = attackEvent;
     lastSoldier = soldier;
     lastHit = gettingHit;
-    DebugAttackBusy( String( "AI %d blocked by %s after event %u, animation %d, busy %d\n",
-        soldier->ubID.i, gettingHit ? "hit reaction" : "attack waits", attackEvent,
+    DebugAttackBusy( String( "AI %d %s after event %u, animation %d, busy %d\n",
+        soldier->ubID.i, gettingHit ? "has hit reaction flag set" : "waiting for attack effects", attackEvent,
         soldier->usAnimState, gTacticalStatus.ubAttackBusyCount ) );
     for (const auto& wait : attackBusy.pending())
     {
