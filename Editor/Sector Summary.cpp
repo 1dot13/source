@@ -115,9 +115,6 @@ void SummaryToggleLevelCallback( GUI_BUTTON *btn, INT32 reason );
 void SummaryLoadMapCallback( GUI_BUTTON *btn, INT32 reason );
 void SummarySaveMapCallback( GUI_BUTTON *btn, INT32 reason );
 void SummaryOverrideCallback( GUI_BUTTON *btn, INT32 reason );
-void SummaryNewGroundLevelCallback( GUI_BUTTON *btn, INT32 reason );
-void SummaryNewBasementLevelCallback( GUI_BUTTON *btn, INT32 reason );
-void SummaryNewCaveLevelCallback( GUI_BUTTON *btn, INT32 reason );
 void SummaryUpdateCallback( GUI_BUTTON *btn, INT32 reason );
 void SummaryToggleAlternateCallback( GUI_BUTTON *btn, INT32 reason );
 void SummarySciFiCallback( GUI_BUTTON *btn, INT32 reason );
@@ -2501,39 +2498,6 @@ void WriteSectorSummaryUpdate(STR8 sFileName, UINT8 ubLevel, SUMMARYFILE* pSumma
 			gpSectorSummary[x][y][ubLevel] = NULL;
 		}
 		gpSectorSummary[x][y][ubLevel] = pSummaryFileInfo;
-	}
-}
-
-void SummaryNewGroundLevelCallback( GUI_BUTTON *btn, INT32 reason )
-{
-	if( reason & MSYS_CALLBACK_REASON_LBUTTON_UP )
-	{
-		gfPendingBasement = FALSE;
-		gfPendingCaves = FALSE;
-		if( gfWorldLoaded )
-		{
-			iCurrentAction = ACTION_NEW_MAP;
-		}
-		else
-		{
-			CreateNewMap();
-		}
-	}
-}
-
-void SummaryNewBasementLevelCallback( GUI_BUTTON *btn, INT32 reason )
-{
-	if( reason & MSYS_CALLBACK_REASON_LBUTTON_UP )
-	{
-
-	}
-}
-
-void SummaryNewCaveLevelCallback( GUI_BUTTON *btn, INT32 reason )
-{
-	if( reason & MSYS_CALLBACK_REASON_LBUTTON_UP )
-	{
-
 	}
 }
 

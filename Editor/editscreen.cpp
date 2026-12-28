@@ -2666,7 +2666,7 @@ UINT32 PerformSelectedAction( void )
 	return( uiRetVal );
 }
 
-void CreateNewMap()
+static void CreateNewMap()
 {
 	if( gfSummaryWindowActive )
 		DestroySummaryWindow();
