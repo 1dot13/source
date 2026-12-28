@@ -1619,6 +1619,7 @@ void DisplayItemStatistics()
 
 void ScrollEditorItemsInfo(BOOLEAN fForward)//dnl ch80 011213
 {
+	const INT16 previous = eInfo.sScrollIndex;
 	if(fForward)
 	{
 		if(eInfo.sScrollIndex < max(0, (eInfo.sNumItems+1)/2-6))
@@ -1654,7 +1655,8 @@ void ScrollEditorItemsInfo(BOOLEAN fForward)//dnl ch80 011213
 		}
 	}
 	DetermineItemsScrolling();
-	gfRenderTaskbar = TRUE;
+	if( eInfo.sScrollIndex != previous )
+		gfRenderTaskbar = TRUE;
 }
 
 //dnl ch86 120214
