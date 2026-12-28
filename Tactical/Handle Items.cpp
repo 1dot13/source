@@ -4188,276 +4188,80 @@ extern void HandleAnyMercInSquadHasCompatibleStuff( UINT8 ubSquad, OBJECTTYPE *p
 
 BOOLEAN DrawItemPoolList( ITEM_POOL *pItemPool, INT32 sGridNo, UINT8 bCommand, INT8 bZLevel, INT16 sXPos, INT16 sYPos )
 {
-	INT16 sY;
-	INVTYPE			*pItem;
-	ITEM_POOL		*pTempItemPool;
-	CHAR16 pStr[ 100 ];
-	INT16		cnt = 0, sHeight = 0;
-	INT16	sLargeLineWidth = 0, sLineWidth;
-	BOOLEAN			fSelectionDone = FALSE;
-
-	INT8				gbCurrentItemSel = 0;
-	INT8				bNumItemsListed = 0;
-	INT16				sFontX, sFontY;
-	INT16				sLargestLineWidth = 30;
-	INT8				bCurStart = 0;
-	BOOLEAN			fDoBack;
-
-
-	// Take a look at each guy in current sqaud and check for compatible ammo...
-
-	// Determine how many there are
-	// MOVE HEAD TO CURRENT START
-	cnt = 0;
-	pTempItemPool = pItemPool;
-	while( pTempItemPool != NULL )
+	// Measure the same labels we draw, including the optional "More" row.
+	CHAR16 lines[NUM_ITEMS_LISTED + 1][100];
+	INT16 rows = 0;
+	INT16 width = 0;
+	for ( ITEM_POOL* entry = pItemPool; entry; entry = entry->pNext )
 	{
-		if ( cnt == bCurStart )
+		if ( !ItemPoolOKForDisplay( entry, bZLevel ) )
+			continue;
+
+		WORLDITEM& worldItem = gWorldItems[entry->iItemIndex];
+		OBJECTTYPE& object = worldItem.object;
+		HandleAnyMercInSquadHasCompatibleStuff( (INT8)CurrentSquad(), &object, FALSE );
+		if ( rows > NUM_ITEMS_LISTED )
+			continue;
+
+		auto& line = lines[rows];
+		if ( rows == NUM_ITEMS_LISTED )
 		{
-			break;
+			swprintf( line, L"%s", TacticalStr[ITEMPOOL_POPUP_MORE_STR] );
 		}
-
-		// ATE: Put some conditions on this....
-		if ( ItemPoolOKForDisplay( pTempItemPool, bZLevel ) )
+		else
 		{
-			cnt++;
-		}
-
-		pTempItemPool = pTempItemPool->pNext;
-	}
-
-	cnt = bCurStart;
-	fDoBack = FALSE;
-	while( pTempItemPool != NULL )
-	{
-		// IF WE HAVE MORE THAN THE SET AMOUNT, QUIT NOW!
-		if ( cnt == ( bCurStart + NUM_ITEMS_LISTED ) )
-		{
-			cnt++;
-			fDoBack = TRUE;
-			break;
-		}
-
-		// ATE: Put some conditions on this....
-		if ( ItemPoolOKForDisplay( pTempItemPool, bZLevel ) )
-		{
-			cnt++;
-		}
-
-		sHeight += GetFontHeight( SMALLFONT1 ) - 2;
-
-		pTempItemPool = pTempItemPool->pNext;
-	}
-
-
-	pTempItemPool = pItemPool;
-	while( pTempItemPool != NULL )
-	{
-		// ATE: Put some conditions on this....
-		if ( ItemPoolOKForDisplay( pTempItemPool, bZLevel ) )
-		{
-			HandleAnyMercInSquadHasCompatibleStuff( (INT8)CurrentSquad( ), &(gWorldItems[ pTempItemPool->iItemIndex ].object ), FALSE );
-		}
-
-		pTempItemPool = pTempItemPool->pNext;
-	}
-
-	// IF COUNT IS ALREADY > MAX, ADD A PREV...
-	if ( bCurStart >= NUM_ITEMS_LISTED )
-	{
-		cnt++;
-	}
-
-	bNumItemsListed = (INT8)cnt;
-
-
-	//RENDER LIST!
-	// Determine max length
-	pTempItemPool = pItemPool;
-	while( pTempItemPool != NULL )
-	{
-		if ( ItemPoolOKForDisplay( pTempItemPool, bZLevel ) )
-		{
-			// GET ITEM
-			pItem = &Item[ gWorldItems[ pTempItemPool->iItemIndex ].object.usItem ];
-			// Set string
-			if ( gWorldItems[ pTempItemPool->iItemIndex ].object.ubNumberOfObjects > 1 )
+			const INVTYPE& item = Item[object.usItem];
+			const bool showOwner = gGameExternalOptions.gfShowBackpackOwner && item.usItemClass == IC_LBEGEAR &&
+				LoadBearingEquipment[item.ubClassIndex].lbeClass == BACKPACK && worldItem.soldierID != NOBODY;
+			const CHAR16* name = ShortItemNames[object.usItem];
+			if ( object.ubNumberOfObjects > 1 )
 			{
-				if (gGameExternalOptions.gfShowBackpackOwner &&
-					Item[gWorldItems[pItemPool->iItemIndex].object.usItem].usItemClass == IC_LBEGEAR &&
-					LoadBearingEquipment[Item[gWorldItems[pItemPool->iItemIndex].object.usItem].ubClassIndex].lbeClass == BACKPACK &&
-					gWorldItems[pItemPool->iItemIndex].soldierID != NOBODY)
-					swprintf(pStr, L"%s (%d) (%s)", ShortItemNames[gWorldItems[pTempItemPool->iItemIndex].object.usItem], gWorldItems[pTempItemPool->iItemIndex].object.ubNumberOfObjects, gWorldItems[pItemPool->iItemIndex].soldierID->GetName());
+				if ( showOwner )
+					swprintf( line, L"%s (%d) (%s)", name, object.ubNumberOfObjects, worldItem.soldierID->GetName() );
 				else
-					swprintf( pStr, L"%s (%d)", ShortItemNames[ gWorldItems[ pTempItemPool->iItemIndex ].object.usItem ], gWorldItems[ pTempItemPool->iItemIndex ].object.ubNumberOfObjects );
+					swprintf( line, L"%s (%d)", name, object.ubNumberOfObjects );
 			}
+			else if ( showOwner )
+				swprintf( line, L"%s (%s)", name, worldItem.soldierID->GetName() );
 			else
-			{
-				if (gGameExternalOptions.gfShowBackpackOwner &&
-					Item[gWorldItems[pItemPool->iItemIndex].object.usItem].usItemClass == IC_LBEGEAR &&
-					LoadBearingEquipment[Item[gWorldItems[pItemPool->iItemIndex].object.usItem].ubClassIndex].lbeClass == BACKPACK &&
-					gWorldItems[pItemPool->iItemIndex].soldierID != NOBODY)
-					swprintf(pStr, L"%s (%s)", ShortItemNames[gWorldItems[pTempItemPool->iItemIndex].object.usItem], gWorldItems[pItemPool->iItemIndex].soldierID->GetName());
-				else
-					swprintf( pStr, L"%s", ShortItemNames[ gWorldItems[ pTempItemPool->iItemIndex ].object.usItem ] );
-			}
-
-			// Get Width
-			sLineWidth = StringPixLength( pStr,SMALLFONT1 );
-
-			if ( sLineWidth > sLargeLineWidth )
-			{
-				sLargeLineWidth = sLineWidth;
-			}
-			sLargestLineWidth = sLargeLineWidth;
+				swprintf( line, L"%s", name );
 		}
-		pTempItemPool = pTempItemPool->pNext;
+
+		const INT16 lineWidth = StringPixLength( line, SMALLFONT1 );
+		if ( lineWidth > width )
+			width = lineWidth;
+		++rows;
 	}
 
-	// Determine where our mouse is!
-	if ( sXPos > ( SCREEN_WIDTH - sLargestLineWidth ) )
-	{
-		sFontX = sXPos - sLargestLineWidth;
-	}
-	else
-	{
-		sFontX = sXPos + 15;
-	}
-	sFontY = sYPos;
+	// Prefer the right of the pointer, then the left, and keep the list in view.
+	INT16 x = sXPos + 15 + width <= SCREEN_WIDTH ? sXPos + 15 : sXPos - width;
+	if ( x + width > SCREEN_WIDTH )
+		x = SCREEN_WIDTH - width;
+	if ( x < 0 )
+		x = 0;
 
-	// Move up if over interface....
-	if ( ( sFontY + sHeight ) > ( INV_INTERFACE_START_Y ) )
-	{
-		sFontY = ( INV_INTERFACE_START_Y ) - sHeight;
-	}
-
-	// Detertime vertiacal center
-	sFontY -= ( sHeight / 2 );
-
+	const INT16 step = GetFontHeight( SMALLFONT1 ) - 2;
+	// Rows overlap by two pixels. Keep the last glyph fully above the panel.
+	const INT16 height = rows * step + 2;
+	INT16 y = sYPos - rows * step / 2;
+	if ( y + height > gsVIEWPORT_WINDOW_END_Y )
+		y = gsVIEWPORT_WINDOW_END_Y - height;
+	if ( y < gsVIEWPORT_WINDOW_START_Y )
+		y = gsVIEWPORT_WINDOW_START_Y;
 
 	SetFont( SMALLFONT1 );
 	SetFontBackground( FONT_MCOLOR_BLACK );
 	SetFontForeground( FONT_MCOLOR_DKGRAY );
-
-	// MOVE HEAD TO CURRENT START
-	cnt = 0;
-	while( pItemPool != NULL )
-	{
-		if ( cnt == bCurStart )
-		{
-			break;
-		}
-
-		if ( ItemPoolOKForDisplay( pItemPool, bZLevel ) )
-		{
-			cnt++;
-		}
-
-		pItemPool = pItemPool->pNext;
-	}
-
-	// START DISPLAY LOOP
-	cnt = bCurStart;
-	sY	= sFontY;
-
-	// ADD PREV TO THIS LIST!
-	if ( bCurStart >= NUM_ITEMS_LISTED )
-	{
-		// Set string
-		if ( cnt == gbCurrentItemSel )
-		{
-			SetFontForeground( FONT_MCOLOR_LTGRAY );
-		}
-		else
-		{
-			SetFontForeground( FONT_MCOLOR_DKGRAY );
-		}
-		swprintf( pStr, TacticalStr[ ITEMPOOL_POPUP_PREV_STR ] );
-		gprintfdirty( sFontX, sY, pStr );
-		mprintf( sFontX, sY, pStr );
-		sY += GetFontHeight( SMALLFONT1 ) - 2;
-		cnt++;
-	}
-
-	while( pItemPool != NULL )
+	for ( INT16 row = 0; row < rows; ++row )
 	{
 		if ( bCommand == ITEMLIST_HANDLE )
-		{
-			if ( cnt == gbCurrentItemSel )
-			{
-				SetFontForeground( FONT_MCOLOR_LTGRAY );
-			}
-			else
-			{
-				SetFontForeground( FONT_MCOLOR_DKGRAY );
-			}
-		}
-
-
-		if ( ItemPoolOKForDisplay( pItemPool, bZLevel ) )
-		{
-			// GET ITEM
-			pItem = &Item[ gWorldItems[ pItemPool->iItemIndex ].object.usItem ];
-			// Set string
-
-			if ( gWorldItems[ pItemPool->iItemIndex ].object.ubNumberOfObjects > 1 )
-			{
-				if (gGameExternalOptions.gfShowBackpackOwner &&
-					Item[gWorldItems[pItemPool->iItemIndex].object.usItem].usItemClass == IC_LBEGEAR &&
-					LoadBearingEquipment[Item[gWorldItems[pItemPool->iItemIndex].object.usItem].ubClassIndex].lbeClass == BACKPACK &&
-					gWorldItems[pItemPool->iItemIndex].soldierID != NOBODY)
-					swprintf(pStr, L"%s (%d) (%s)", ShortItemNames[gWorldItems[pItemPool->iItemIndex].object.usItem], gWorldItems[pItemPool->iItemIndex].object.ubNumberOfObjects, gWorldItems[pItemPool->iItemIndex].soldierID->GetName());
-				else
-					swprintf( pStr, L"%s (%d)", ShortItemNames[ gWorldItems[ pItemPool->iItemIndex ].object.usItem ], gWorldItems[ pItemPool->iItemIndex ].object.ubNumberOfObjects );
-			}
-			else
-			{
-				if (gGameExternalOptions.gfShowBackpackOwner &&
-					Item[gWorldItems[pItemPool->iItemIndex].object.usItem].usItemClass == IC_LBEGEAR &&
-					LoadBearingEquipment[Item[gWorldItems[pItemPool->iItemIndex].object.usItem].ubClassIndex].lbeClass == BACKPACK &&
-					gWorldItems[pItemPool->iItemIndex].soldierID != NOBODY)
-					swprintf(pStr, L"%s (%s)", ShortItemNames[gWorldItems[pItemPool->iItemIndex].object.usItem], gWorldItems[pItemPool->iItemIndex].soldierID->GetName());
-				else
-					swprintf( pStr, L"%s", ShortItemNames[ gWorldItems[ pItemPool->iItemIndex ].object.usItem ] );
-			}
-
-			gprintfdirty( sFontX, sY, pStr );
-			mprintf( sFontX, sY, pStr );
-
-			sY += GetFontHeight( SMALLFONT1 ) - 2;
-			cnt++;
-		}
-		pItemPool = pItemPool->pNext;
-
-		if ( fDoBack )
-		{
-			if ( cnt == ( bNumItemsListed - 1) )
-			{
-				break;
-			}
-		}
+			SetFontForeground( row == 0 ? FONT_MCOLOR_LTGRAY : FONT_MCOLOR_DKGRAY );
+		gprintfdirty( x, y, L"%s", lines[row] );
+		mprintf( x, y, L"%s", lines[row] );
+		y += step;
 	}
-	if ( fDoBack )
-	{
-		if ( cnt == ( bNumItemsListed - 1) )
-		{
-			// Set string
-			if ( cnt == gbCurrentItemSel )
-			{
-					SetFontForeground( FONT_MCOLOR_LTGRAY );
-				}
-				else
-				{
-					SetFontForeground( FONT_MCOLOR_DKGRAY );
-				}
-			swprintf( pStr, TacticalStr[ ITEMPOOL_POPUP_MORE_STR ] );
-				gprintfdirty( sFontX, sY, pStr );
-				mprintf( sFontX, sY, pStr );
-			}
-			}
 
-	return( fSelectionDone );
-
+	return FALSE;
 }
 
 
