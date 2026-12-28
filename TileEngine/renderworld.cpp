@@ -101,7 +101,7 @@ enum
 //#define SHORT_ROUND( x ) ( (INT16)( ( x * 1000 ) / 1000 ) )
 #define SHORT_ROUND( x ) ( x )
 
-#define	NUM_ITEM_CYCLE_COLORS				60
+#define	NUM_ITEM_CYCLE_COLORS				20
 
 UINT16	us16BPPItemCycleWhiteColors[ NUM_ITEM_CYCLE_COLORS ];
 UINT16	us16BPPItemCycleRedColors[ NUM_ITEM_CYCLE_COLORS ];
@@ -119,213 +119,6 @@ INT16 gCenterWorldX;
 
 //UINT8		gubIntTileCheckFlags	 = INTILE_CHECK_FULL;
 UINT8		gubIntTileCheckFlags	 = INTILE_CHECK_SELECTIVE;
-
-UINT8		ubRGBItemCycleWhiteColors[] =
-{
-	25,		25,		25,
-	50,		50,		50,
-	75,		75,		75,
-	100,	100,	100,
-	125,	125,	125,
-	150,	150,	150,
-	175,	175,	175,
-	200,	200,	200,
-	225,	225,	225,
-	250,	250,	250,
-
-	250,	250,	250,
-	225,	225,	225,
-	200,	200,	200,
-	175,	175,	175,
-	150,	150,	150,
-	125,	125,	125,
-	100,	100,	100,
-	75,		75,		75,
-	50,		50,		50,
-	25,		25,		25,
-
-	25,		25,		25,
-	50,		50,		50,
-	75,		75,		75,
-	100,	100,	100,
-	125,	125,	125,
-	150,	150,	150,
-	175,	175,	175,
-	200,	200,	200,
-	225,	225,	225,
-	250,	250,	250,
-
-	250,	250,	250,
-	225,	225,	225,
-	200,	200,	200,
-	175,	175,	175,
-	150,	150,	150,
-	125,	125,	125,
-	100,	100,	100,
-	75,		75,		75,
-	50,		50,		50,
-	25,		25,		25,
-
-	25,		25,		25,
-	50,		50,		50,
-	75,		75,		75,
-	100,	100,	100,
-	125,	125,	125,
-	150,	150,	150,
-	175,	175,	175,
-	200,	200,	200,
-	225,	225,	225,
-	250,	250,	250,
-
-	250,	250,	250,
-	225,	225,	225,
-	200,	200,	200,
-	175,	175,	175,
-	150,	150,	150,
-	125,	125,	125,
-	100,	100,	100,
-	75,		75,		75,
-	50,		50,		50,
-	25,		25,		25
-};
-
-UINT8		ubRGBItemCycleRedColors[] =
-{
-	25,		0,		0,
-	50,		0,		0,
-	75,		0,		0,
-	100,	0,		0,
-	125,	0,		0,
-	150,	0,		0,
-	175,	0,		0,
-	200,	0,		0,
-	225,	0,		0,
-	250,	0,		0,
-
-	250,	0,		0,
-	225,	0,		0,
-	200,	0,		0,
-	175,	0,		0,
-	150,	0,		0,
-	125,	0,		0,
-	100,	0,		0,
-	75,		0,		0,
-	50,		0,		0,
-	25,		0,		0,
-
-	25,		0,		0,
-	50,		0,		0,
-	75,		0,		0,
-	100,	0,		0,
-	125,	0,		0,
-	150,	0,		0,
-	175,	0,		0,
-	200,	0,		0,
-	225,	0,		0,
-	250,	0,		0,
-
-	250,	0,		0,
-	225,	0,		0,
-	200,	0,		0,
-	175,	0,		0,
-	150,	0,		0,
-	125,	0,		0,
-	100,	0,		0,
-	75,		0,		0,
-	50,		0,		0,
-	25,		0,		0,
-
-	25,		0,		0,
-	50,		0,		0,
-	75,		0,		0,
-	100,	0,		0,
-	125,	0,		0,
-	150,	0,		0,
-	175,	0,		0,
-	200,	0,		0,
-	225,	0,		0,
-	250,	0,		0,
-
-	250,	0,		0,
-	225,	0,		0,
-	200,	0,		0,
-	175,	0,		0,
-	150,	0,		0,
-	125,	0,		0,
-	100,	0,		0,
-	75,		0,		0,
-	50,		0,		0,
-	25,		0,		0,
-};
-
-UINT8		ubRGBItemCycleYellowColors[] =
-{
-	25,		25,		0,
-	50,		50,		0,
-	75,		75,		0,
-	100,	100,	0,
-	125,	125,	0,
-	150,	150,	0,
-	175,	175,	0,
-	200,	200,	0,
-	225,	225,	0,
-	250,	250,	0,
-
-	250,	250,	0,
-	225,	225,	0,
-	200,	200,	0,
-	175,	175,	0,
-	150,	150,	0,
-	125,	125,	0,
-	100,	100,	0,
-	75,		75,		0,
-	50,		50,		0,
-	25,		25,		0,
-
-	25,		25,		0,
-	50,		50,		0,
-	75,		75,		0,
-	100,	100,	0,
-	125,	125,	0,
-	150,	150,	0,
-	175,	175,	0,
-	200,	200,	0,
-	225,	225,	0,
-	250,	250,	0,
-
-	250,	250,	0,
-	225,	225,	0,
-	200,	200,	0,
-	175,	175,	0,
-	150,	150,	0,
-	125,	125,	0,
-	100,	100,	0,
-	75,		75,		0,
-	50,		50,		0,
-	25,		25,		0,
-
-	25,		25,		0,
-	50,		50,		0,
-	75,		75,		0,
-	100,	100,	0,
-	125,	125,	0,
-	150,	150,	0,
-	175,	175,	0,
-	200,	200,	0,
-	225,	225,	0,
-	250,	250,	0,
-
-	250,	250,	0,
-	225,	225,	0,
-	200,	200,	0,
-	175,	175,	0,
-	150,	150,	0,
-	125,	125,	0,
-	100,	100,	0,
-	75,		75,		0,
-	50,		50,		0,
-	25,		25,		0,
-};
 
 #define NUMSPEEDS		5
 
@@ -4497,7 +4290,6 @@ void InitializeViewPort()
 void InitRenderParams( UINT8 ubRestrictionID )
 {
 		INT16 gsTilesX, gsTilesY;
-		UINT32 cnt, cnt2;
 		DOUBLE  dWorldX, dWorldY;
 
 		switch( ubRestrictionID )
@@ -4583,11 +4375,14 @@ void InitRenderParams( UINT8 ubRestrictionID )
 		gdScaleX = (DOUBLE)RADAR_WINDOW_WIDTH /  dWorldX;
 		gdScaleY = (DOUBLE)RADAR_WINDOW_HEIGHT / dWorldY;
 
-		for ( cnt = 0, cnt2 = 0; cnt2 < NUM_ITEM_CYCLE_COLORS; cnt+=3, cnt2++ )
+		// The glow holds each end of the ramp for two frames.
+		for ( UINT32 i = 0; i < NUM_ITEM_CYCLE_COLORS; ++i )
 		{
-			us16BPPItemCycleWhiteColors[ cnt2 ] = Get16BPPColor( FROMRGB( ubRGBItemCycleWhiteColors[ cnt ], ubRGBItemCycleWhiteColors[ cnt + 1 ], ubRGBItemCycleWhiteColors[ cnt + 2] ) );
-			us16BPPItemCycleRedColors[ cnt2 ] = Get16BPPColor( FROMRGB( ubRGBItemCycleRedColors[ cnt ], ubRGBItemCycleRedColors[ cnt + 1 ], ubRGBItemCycleRedColors[ cnt + 2] ) );
-			us16BPPItemCycleYellowColors[ cnt2 ] = Get16BPPColor( FROMRGB( ubRGBItemCycleYellowColors[ cnt ], ubRGBItemCycleYellowColors[ cnt + 1 ], ubRGBItemCycleYellowColors[ cnt + 2] ) );
+			const UINT32 step = i < NUM_ITEM_CYCLE_COLORS / 2 ? i + 1 : NUM_ITEM_CYCLE_COLORS - i;
+			const UINT32 level = 25 * step;
+			us16BPPItemCycleWhiteColors[i]  = Get16BPPColor( FROMRGB( level, level, level ) );
+			us16BPPItemCycleRedColors[i]    = Get16BPPColor( FROMRGB( level, 0, 0 ) );
+			us16BPPItemCycleYellowColors[i] = Get16BPPColor( FROMRGB( level, level, 0 ) );
 		}
 
 		gsLobOutline = Get16BPPColor( FROMRGB( 10, 200, 10 ) );
