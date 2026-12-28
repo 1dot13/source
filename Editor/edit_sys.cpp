@@ -642,12 +642,11 @@ void PasteStructureCommon( INT32 iMapIndex )
 //
 //	Places a river bank or cliff into the world
 //
-void PasteBanks( INT32 iMapIndex, UINT16 usStructIndex , BOOLEAN fReplace)
+void PasteBanks( INT32 iMapIndex )
 {
 	BOOLEAN				fDoPaste = FALSE;
 	UINT16				usUseIndex;
 	UINT16				usUseObjIndex;
-	UINT16 usIndex;
 
 	pSelList = SelBanks;
 	pNumSelList = &iNumBanksSelected;
@@ -675,9 +674,6 @@ void PasteBanks( INT32 iMapIndex, UINT16 usStructIndex , BOOLEAN fReplace)
 
 		if ( fDoPaste )
 		{
-
-			usIndex = gTileTypeStartIndex[ usUseObjIndex ] + usUseIndex;
-
 			AddToUndoList( iMapIndex );
 
 			{

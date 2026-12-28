@@ -54,7 +54,7 @@ UINT16 GetRandomIndexByRange( UINT16 usRangeStart, UINT16 usRangeEnd );
 
 void PasteFloor( INT32 iMapIndex, UINT16 usFloorIndex , BOOLEAN fReplace);
 
-void PasteBanks( INT32 iMapIndex, UINT16 usStructIndex, BOOLEAN fReplace );
+void PasteBanks( INT32 iMapIndex );
 void PasteRoads( INT32 iMapIndex );
 void PasteCliffs( INT32 iMapIndex, UINT16 usStructIndex , BOOLEAN fReplace);
 
