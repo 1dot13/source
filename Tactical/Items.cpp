@@ -8848,12 +8848,12 @@ BOOLEAN OBJECTTYPE::RemoveAttachment( OBJECTTYPE * pAttachment, OBJECTTYPE * pNe
 		*pNewObj = removedAttachment;
 	}
 
-	if (pNewObj->exists() && ItemIsGrenadeLauncher(pNewObj->usItem))//UNDER_GLAUNCHER)
+	if (pNewObj && pNewObj->exists() && ItemIsGrenadeLauncher(pNewObj->usItem))//UNDER_GLAUNCHER)
 	{
 		// look for any grenade; if it exists, we must make it an
 		// attachment of the grenade launcher
 		OBJECTTYPE* pGrenade = FindAttachmentByClass( this, IC_GRENADE );
-		if (pGrenade->exists())
+		if (pGrenade && pGrenade->exists())
 		{
 			// we might have to do it in this order, because if we attach first,
 			// the object is pretty much gone and RemoveAttachment won't work (returns right away)
