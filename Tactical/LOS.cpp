@@ -3920,7 +3920,17 @@ static bool CrossesRoofBeforeDrop( const BULLET *pBullet, FIXEDPT qWallHeight, F
 UINT8 CalcChanceToGetThrough( BULLET * pBullet )
 {
 	FIXEDPT qEntryIncrZ = 0;
-	INT32 iDropFrom = -1, iDropTo = -1;
+	// MoveBullet starts NCTH drop by tile distance. Keep that height separate
+	// from the step-based estimate used for other structures.
+	const bool trackRoofDrop = !is_networked && !pBullet->fFragment && pBullet->qIncrZ > 0 &&
+		pBullet->pFirer && pBullet->pFirer->sGridNo == pBullet->sOrigGridNo &&
+		pBullet->iRange > 0 && UsingNewCTHSystem();
+	// PythSpacesAway rounds down, so the first distance beyond range is a whole tile.
+	const INT64 firstDropTile = trackRoofDrop ?
+		(INT32)(pBullet->iRange * gGameCTHConstants.RANGE_COEFFICIENT) / CELL_X_SIZE + 1 : 0;
+	FIXEDPT qRoofZ = pBullet->qCurrZ;
+	FIXEDPT qRoofRise = pBullet->qIncrZ;
+
 	FIXEDPT	qLandHeight;
 	INT32		iCurrAboveLevelZ;
 	INT32		iCurrCubesAboveLevelZ;
@@ -3962,6 +3972,8 @@ UINT8 CalcChanceToGetThrough( BULLET * pBullet )
 
 	do
 	{
+		const INT32 iEntryStep = pBullet->iLoop;
+
 		// check a particular tile
 		// retrieve values from world for this particular tile
 		iGridNo = pBullet->iCurrTileX + pBullet->iCurrTileY * WORLD_COLS;
@@ -4143,18 +4155,16 @@ UINT8 CalcChanceToGetThrough( BULLET * pBullet )
 		iOldTileX = pBullet->iCurrTileX;
 		iOldTileY = pBullet->iCurrTileY;
 
-		if (pRoofStructure && !fIntended && !is_networked && qEntryIncrZ > 0 &&
-			pBullet->qIncrZ < qEntryIncrZ && CrossesRoofBeforeDrop( pBullet, qWallHeight, qEntryIncrZ ))
+		if (pRoofStructure && !fIntended && !is_networked && qEntryIncrZ > 0)
 		{
-			// A straight shot from the firer's tile moves monotonically out of range.
-			// Trust its entry height only if both paths started dropping on the same tile.
-			const FLOAT dropRange = pBullet->iRange * gGameCTHConstants.RANGE_COEFFICIENT;
-			if (!UsingNewCTHSystem() || (pBullet->pFirer->sGridNo == pBullet->sOrigGridNo &&
-				PythSpacesAway( pBullet->sOrigGridNo, iDropFrom ) * CELL_X_SIZE <= dropRange &&
-				PythSpacesAway( pBullet->sOrigGridNo, iDropTo ) * CELL_X_SIZE > dropRange))
+			BULLET entry = *pBullet;
+			if (trackRoofDrop)
 			{
-				return( 0 );
+				entry.qCurrZ = qRoofZ;
+				entry.qIncrZ = qRoofRise;
 			}
+			if (entry.qIncrZ < qEntryIncrZ && CrossesRoofBeforeDrop( &entry, qWallHeight, qEntryIncrZ ))
+				return( 0 );
 		}
 
 		DebugLOS(String("CalcChanceToGetThrough: checking for location within the tile"));
@@ -4382,16 +4392,25 @@ UINT8 CalcChanceToGetThrough( BULLET * pBullet )
 		DebugLOS(String("CalcChanceToGetThrough check for bullet drop"));
 		pBullet->sGridNo = MAPROWCOLTOPOS( pBullet->iCurrTileY , pBullet->iCurrTileX );
 
+		qEntryIncrZ = 0;
+		if (trackRoofDrop && qRoofRise > 0)
+		{
+			qRoofZ += qRoofRise * (pBullet->iLoop - iEntryStep);
+			if (PythSpacesAwaySquared( pBullet->sOrigGridNo, pBullet->sGridNo ) >= firstDropTile * firstDropTile)
+			{
+				qEntryIncrZ = qRoofRise;
+				// Match MoveBullet's conversion after subtracting the floating-point drop.
+				qRoofRise = static_cast<FIXEDPT>(qRoofRise -
+					INT32_TO_FIXEDPT( 100 ) / (pBullet->iRange * gGameCTHConstants.GRAVITY_COEFFICIENT));
+			}
+		}
+
 		// HEADROCK HAM 4: Using new gravity constant from INI. See also a second change below.
 		if ((UsingNewCTHSystem() == false && pBullet->iLoop > pBullet->iRange * 2) ||
 			(UsingNewCTHSystem() == true && pBullet->iLoop > (INT32)(pBullet->iRange * gGameCTHConstants.RANGE_COEFFICIENT)))
 		{
-			qEntryIncrZ = pBullet->qIncrZ;
-			if (iDropFrom < 0)
-			{
-				iDropFrom = iGridNo;
-				iDropTo = pBullet->sGridNo;
-			}
+			if (!UsingNewCTHSystem())
+				qEntryIncrZ = pBullet->qIncrZ;
 
 			// beyond max effective range, bullet starts to drop!
 			// since we're doing an increment based on distance, not time, the
