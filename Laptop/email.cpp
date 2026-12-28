@@ -2189,6 +2189,8 @@ void AddDeleteRegionsToMessageRegion(INT32 iViewerY)
 										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 										(GUI_CALLBACK)BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnNextEmailPageCallback );
 
+			SetButtonCursor(giMailMessageButtons[0], CURSOR_LAPTOP_SCREEN);
+			SetButtonCursor(giMailMessageButtons[1], CURSOR_LAPTOP_SCREEN);
 			gfPageButtonsWereCreated = TRUE;
 		}
 
@@ -2202,11 +2204,7 @@ void AddDeleteRegionsToMessageRegion(INT32 iViewerY)
 		SpecifyDisabledButtonStyle( giMailMessageButtons[1], DISABLED_STYLE_SHADED );
 		SpecifyDisabledButtonStyle( giMailMessageButtons[0], DISABLED_STYLE_SHADED );
 */
-		// set cursors
-		SetButtonCursor(giMailMessageButtons[0], CURSOR_LAPTOP_SCREEN);
-		SetButtonCursor(giMailMessageButtons[1], CURSOR_LAPTOP_SCREEN);
 		SetButtonCursor(giMailMessageButtons[2], CURSOR_LAPTOP_SCREEN);
-		SetButtonCursor(giMessageButton[0], CURSOR_LAPTOP_SCREEN);
 
 		// set up email message region
 		MSYS_DefineRegion( &pMailViewMessageRegion, VIEWER_X + 2, (INT16) ( VIEWER_Y + (INT16)iViewerY + 2), VIEWER_X + 416, (INT16) ( VIEWER_Y + (INT16)iViewerY + 72 + iTotalHeight), MSYS_PRIORITY_HIGH, 
