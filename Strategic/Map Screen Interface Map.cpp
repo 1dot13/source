@@ -4794,7 +4794,7 @@ void BlitMineText( INT16 sMapX, INT16 sMapY )
 
 	// display associated town name, followed by "mine"
 	//swprintf( wString, L"%s %s", pTownNames[ GetTownAssociatedWithMine( GetMineIndexForSector( sMapX, sMapY ) ) ],  pwMineStrings[ 0 ] );
-	swprintf( wString, L"%s %s", pTownNames[ GetTownAssociatedWithMine( GetMineIndexForSector( sMapX, sMapY ) ) ],  MineralsName[gMineStatus[ubMineIndex].ubMineType].sType );
+	swprintf( wString, L"%s %s", pTownNames[ GetTownAssociatedWithMine( ubMineIndex ) ],  MineralsName[gMineStatus[ubMineIndex].ubMineType].sType );
 	AdjustXForLeftMapEdge(wString, &sScreenX, MapMineLabelsFont);
 	mprintf( ( sScreenX - StringPixLength( wString, MapMineLabelsFont ) / 2 ) , sScreenY + ubLineCnt * GetFontHeight( MapMineLabelsFont ) , wString );
 	++ubLineCnt;
@@ -4827,7 +4827,8 @@ void BlitMineText( INT16 sMapX, INT16 sMapY )
 	if (PlayerControlsMine(ubMineIndex) && !gMineStatus[ ubMineIndex ].fEmpty)
 	{
 		// show current production
-		swprintf( wSubString, L"%s", FormatMoney(PredictDailyIncomeFromAMine(ubMineIndex, TRUE)).data());
+		const UINT32 uiDailyIncome = PredictDailyIncomeFromAMine(ubMineIndex, TRUE);
+		swprintf( wSubString, L"%s", FormatMoney(uiDailyIncome).data());
 		wcscpy( wString, wSubString );
 
 /*
@@ -4839,13 +4840,14 @@ void BlitMineText( INT16 sMapX, INT16 sMapY )
 		wcscat( wString, wSubString );
 */
 
-		// if potential is not nil, show percentage of the two
-		if (GetMaxPeriodicRemovalFromMine(ubMineIndex) > 0)
+		// Daily production can round down to zero as the mine runs out.
+		const UINT32 uiMaxDaily = GetMaxDailyRemovalFromMine(ubMineIndex);
+		if (uiMaxDaily > 0 && GetMaxPeriodicRemovalFromMine(ubMineIndex) > 0)
 		{
 			if ( g_lang == i18n::Lang::zh ) {
-				swprintf( wSubString, L" (%d%\uFF05%%)", (PredictDailyIncomeFromAMine(ubMineIndex, TRUE) * 100 ) / GetMaxDailyRemovalFromMine(ubMineIndex) );
+				swprintf( wSubString, L" (%d%\uFF05%%)", (uiDailyIncome * 100) / uiMaxDaily );
 			} else {
-				swprintf( wSubString, L" (%d%%%%)", (PredictDailyIncomeFromAMine(ubMineIndex, TRUE) * 100 ) / GetMaxDailyRemovalFromMine(ubMineIndex) );
+				swprintf( wSubString, L" (%d%%%%)", (uiDailyIncome * 100) / uiMaxDaily );
 			}
 			
 			wcscat( wString, wSubString );
