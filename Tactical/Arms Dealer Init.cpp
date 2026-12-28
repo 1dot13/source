@@ -716,11 +716,18 @@ void LimitArmsDealersInventory( UINT8 ubArmsDealer, UINT32 uiDealerItemType, UIN
 	if( gArmsDealerStatus[ ubArmsDealer ].fOutOfBusiness )
 		return;
 
+	DealerItemList& inventory = gArmsDealersInventory[ ubArmsDealer ];
+	const auto countsAgainstLimit = [uiDealerItemType]( DEALER_SPECIAL_ITEM& item )
+	{
+		return item.ItemIsInInventory() &&
+			( uiDealerItemType == ARMS_DEALER_AMMO ? !ItemIsSpecial( item ) : !item.IsUnderRepair() );
+	};
+
 	std::map< UINT16, UINT16> numTotalItems;
-	for (DealerItemList::iterator iter = gArmsDealersInventory[ ubArmsDealer ].begin(); iter != gArmsDealersInventory[ ubArmsDealer ].end(); ++iter) {
-		if (iter->ItemIsInInventory() == true && iter->IsUnderRepair() == false) {
-			numTotalItems[iter->object.usItem] += iter->object.ubNumberOfObjects;
-		}
+	for ( auto& item : inventory )
+	{
+		if ( countsAgainstLimit( item ) )
+			numTotalItems[item.object.usItem] += item.object.ubNumberOfObjects;
 	}
 
 	UINT32	uiTotalNumberOfItems = 0, uiRandomChoice;
@@ -770,9 +777,14 @@ void LimitArmsDealersInventory( UINT8 ubArmsDealer, UINT32 uiDealerItemType, UIN
 				usItemIndex = usAvailableItems[ uiIndex ];
 				if ( uiDealerItemType == ARMS_DEALER_AMMO )
 				{
-					// remove all of them, since each ammo item counts as only one "item" here
-					// ammo will always be only condition 100, there's never any in special slots
-					RemoveItemFromArmsDealerInventory( ubArmsDealer, usItemIndex, ubNumberOfAvailableItem[uiIndex] );
+					// Each ammo type gets one entry in the draw, regardless of stack size.
+					for ( auto it = inventory.begin(); it != inventory.end(); )
+					{
+						if ( it->object.usItem == usItemIndex && countsAgainstLimit( *it ) )
+							it = inventory.erase( it );
+						else
+							++it;
+					}
 				}
 				else
 				{
