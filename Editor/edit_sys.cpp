@@ -376,16 +376,15 @@ void PasteSingleToilet( INT32 iMapIndex )
 //
 void PasteSingleWallCommon( INT32 iMapIndex )
 {
-	UINT16				usUseIndex;
-	UINT16				usUseObjIndex;
 	UINT16				usTempIndex;
 
 	if ( iMapIndex < 0x80000000 )
 	{
 		AddToUndoList( iMapIndex );
 
-		usUseIndex = pSelList[ iCurBank ].usIndex;
-		usUseObjIndex = (UINT16)pSelList[ iCurBank ].uiObject;
+		const UINT16 usUseIndex = pSelList[ iCurBank ].usIndex;
+		const UINT16 usUseObjIndex = (UINT16)pSelList[ iCurBank ].uiObject;
+		const UINT16 usTileIndex = (UINT16)(gTileTypeStartIndex[ usUseObjIndex ] + usUseIndex);
 
 		// TEMP STUFF FOR ONROOF THINGS!
 		if ( ( (usUseObjIndex >= FIRSTONROOF) && (usUseObjIndex <= SECONDONROOF ) ) || ( gfRoofPlacement && FlatRoofAboveGridNo( iMapIndex ) ) )
@@ -395,11 +394,12 @@ void PasteSingleWallCommon( INT32 iMapIndex )
 			//RemoveAllOnRoofsOfTypeRange( iMapIndex, FIRSTONROOF, SECONDONROOF );
 
 			// Add to onroof section!
-			AddOnRoofToTail( iMapIndex, (UINT16)(gTileTypeStartIndex[ usUseObjIndex ] + usUseIndex) );
+			AddOnRoofToTail( iMapIndex, usTileIndex );
 
-			if ( gTileDatabase[ (UINT16)(gTileTypeStartIndex[ usUseObjIndex ] + usUseIndex) ].sBuddyNum != -1 )
+			const INT16 sBuddyNum = gTileDatabase[ usTileIndex ].sBuddyNum;
+			if ( sBuddyNum != -1 )
 			{
-				AddOnRoofToTail( iMapIndex, gTileDatabase[ (UINT16)(gTileTypeStartIndex[ usUseObjIndex ] + usUseIndex) ].sBuddyNum );
+				AddOnRoofToTail( iMapIndex, sBuddyNum );
 			}
 			return;
 		}
@@ -407,7 +407,7 @@ void PasteSingleWallCommon( INT32 iMapIndex )
 		// Make sure A-frames are on roof level!
 		if ( ( usUseIndex >= WALL_AFRAME_START && usUseIndex <= WALL_AFRAME_END ) )
 		{
-			AddRoofToTail( iMapIndex, (UINT16)(gTileTypeStartIndex[ usUseObjIndex ] + usUseIndex) );
+			AddRoofToTail( iMapIndex, usTileIndex );
 			return;
 		}
 
@@ -425,12 +425,12 @@ void PasteSingleWallCommon( INT32 iMapIndex )
 			if ( usUseIndex == 29 || usUseIndex == 30 )
 			{
 				if( !gfBasement )
-					AddExclusiveShadow( iMapIndex, (UINT16)(gTileTypeStartIndex[ usUseObjIndex ] + usUseIndex) );
+					AddExclusiveShadow( iMapIndex, usTileIndex );
 			}
 			else
 			{
 				// Slap down wall/window/door/decoration (no smoothing)
-				AddWallToStructLayer( iMapIndex, (UINT16)(gTileTypeStartIndex[ usUseObjIndex ] + usUseIndex), TRUE );
+				AddWallToStructLayer( iMapIndex, usTileIndex, TRUE );
 			}
 		}
 		// Is it a door/window/decoration?
@@ -438,14 +438,14 @@ void PasteSingleWallCommon( INT32 iMapIndex )
 				((usUseObjIndex >= FIRSTDECORATIONS) && (usUseObjIndex <= LASTDECORATIONS)) )
 		{
 			// Slap down wall/window/door/decoration (no smoothing)
-			AddWallToStructLayer( iMapIndex, (UINT16)(gTileTypeStartIndex[ usUseObjIndex ] + usUseIndex), TRUE );
+			AddWallToStructLayer( iMapIndex, usTileIndex, TRUE );
 		}
 		else if ( ((usUseObjIndex >= FIRSTROOF) && (usUseObjIndex <= LASTROOF))	||
 							((usUseObjIndex >= FIRSTSLANTROOF) && (usUseObjIndex <= LASTSLANTROOF)) )
 		{
 			// Put a roof on this tile (even if nothing else is here)
 			RemoveAllRoofsOfTypeRange( iMapIndex, FIRSTROOF, LASTROOF );
-			AddRoofToTail( iMapIndex, (UINT16)(gTileTypeStartIndex[ usUseObjIndex ] + usUseIndex) );
+			AddRoofToTail( iMapIndex, usTileIndex );
 		}
 		else if ( (usUseObjIndex >= FIRSTFLOOR) && (usUseObjIndex <= LASTFLOOR) )
 		{
@@ -453,7 +453,7 @@ void PasteSingleWallCommon( INT32 iMapIndex )
 			if ( TypeExistsInLandLayer( iMapIndex, usUseObjIndex, &usTempIndex ) )
 				RemoveLand( iMapIndex, usTempIndex );
 
-			AddLandToHead( iMapIndex, (UINT16)(gTileTypeStartIndex[ usUseObjIndex ] + usUseIndex) );
+			AddLandToHead( iMapIndex, usTileIndex );
 		}
 		else if( usUseObjIndex >= FIRSTWALLDECAL && usUseObjIndex <= LASTWALLDECAL ||
 						usUseObjIndex >= FIFTHWALLDECAL && usUseObjIndex <= EIGTHWALLDECAL )
@@ -462,16 +462,16 @@ void PasteSingleWallCommon( INT32 iMapIndex )
 			RemoveAllStructsOfTypeRange( iMapIndex, FIRSTWALLDECAL, LASTWALLDECAL );
 			RemoveAllStructsOfTypeRange( iMapIndex, FIFTHWALLDECAL, EIGTHWALLDECAL );
 
-			AddStructToTail( iMapIndex, (UINT16)( gTileTypeStartIndex[ usUseObjIndex ] + usUseIndex ) );
+			AddStructToTail( iMapIndex, usTileIndex );
 		}
 		else if ( usUseObjIndex >= FIRSTISTRUCT && usUseObjIndex <= LASTISTRUCT ||
 							usUseObjIndex >= FIFTHISTRUCT && usUseObjIndex <= EIGHTISTRUCT )
 		{
-			AddStructToHead( iMapIndex, (UINT16)( gTileTypeStartIndex[ usUseObjIndex ] + usUseIndex ) );
+			AddStructToHead( iMapIndex, usTileIndex );
 		}
 		else if( usUseObjIndex == FIRSTSWITCHES )
 		{
-			AddStructToTail( iMapIndex, (UINT16)( gTileTypeStartIndex[ usUseObjIndex ] + usUseIndex ) );
+			AddStructToTail( iMapIndex, usTileIndex );
 		}
 
  	}
