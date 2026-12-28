@@ -2212,6 +2212,18 @@ void ClickOverheadRegionCallback(MOUSE_REGION *reg,INT32 reason)
 	{
 		reg->uiFlags &= (~BUTTON_CLICKED_ON );
 
+		// Center on the same terrain tile as the overhead map cursor.
+		INT32 sGridNo;
+		if ( !gfEditMode && GetOverheadMouseGridNo( &sGridNo ) && !TileIsOutOfBounds( sGridNo ) )
+		{
+			INT16 sX, sY;
+			ConvertGridNoToCenterCellXY( sGridNo, &sX, &sY );
+			SetRenderCenter( sX, sY );
+			KillOverheadMap();
+			return;
+		}
+
+		// Keep the editor and clicks outside the map on their original path.
 		// Smaller maps
 		if (gsStartRestrictedX > 0)
 		{
