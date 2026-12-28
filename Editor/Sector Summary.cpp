@@ -676,7 +676,6 @@ void RenderItemDetails()
 	INT32 index, i;
 	CHAR16 str[100];
 	UINT32 uiQuantity, uiExistChance, uiStatus;
-	UINT32 uiTriggerQuantity[8], uiActionQuantity[8], uiTriggerExistChance[8], uiActionExistChance[8];
 	UINT32 xp, yp;
 	INT8 bFreqIndex;
 	SetFont( FONT10ARIAL );
@@ -691,10 +690,11 @@ void RenderItemDetails()
 
 	if( gubSummaryItemMode != ITEMMODE_ENEMY && gpWorldItemsSummaryArray )
 	{
-		memset( uiTriggerQuantity, 0, 32 );
-		memset( uiActionQuantity, 0, 32 );
-		memset( uiTriggerExistChance, 0, 32 );
-		memset( uiActionExistChance, 0, 32 );
+		UINT32 uiTriggerQuantity[8] = {};
+		UINT32 uiActionQuantity[8] = {};
+		UINT32 uiTriggerExistChance[8] = {};
+		UINT32 uiActionExistChance[8] = {};
+
 		for( index = 1; index < MAXITEMS; index++ )
 		{
 			if ( Item[index].usItemClass  == 0 )
