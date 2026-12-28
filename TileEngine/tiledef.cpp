@@ -835,33 +835,13 @@ BOOLEAN SetLandIndex( INT32 iMapIndex, UINT16 usIndex, UINT32 uiNewType, BOOLEAN
 		return( TRUE );
 	}
 
+	if ( TypeExistsInLandLayer( iMapIndex, uiNewType, &usTempIndex ) )
+		return ReplaceLandIndex( iMapIndex, usTempIndex, usIndex );
+
 	if ( AnyHeigherLand( iMapIndex, uiNewType, &ubLastHighLevel ) )
-	{
-		// Check if type exists and get it's index if so
-		if ( TypeExistsInLandLayer( iMapIndex, uiNewType, &usTempIndex ) )
-		{
-			// Replace with new index
-			return( ReplaceLandIndex( iMapIndex, usTempIndex, usIndex ) );
-		}
-		else
-		{
-			return( InsertLandIndexAtLevel( iMapIndex, usIndex, (UINT8)(ubLastHighLevel+1) ) );
-		}
-	}
-	else
-	{
-		// Check if type exists and get it's index if so
-		if ( TypeExistsInLandLayer( iMapIndex, uiNewType, &usTempIndex ) )
-		{
-			// Replace with new index
-			return( ReplaceLandIndex( iMapIndex, usTempIndex, usIndex ) );
-		}
-		else
-		{
-			// Otherwise, add to head
-			return( AddLandToHead( iMapIndex, usIndex ) );
-		}
-	}
+		return InsertLandIndexAtLevel( iMapIndex, usIndex, (UINT8)(ubLastHighLevel+1) );
+
+	return AddLandToHead( iMapIndex, usIndex );
 }
 
 
