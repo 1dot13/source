@@ -1020,8 +1020,12 @@ void StartInterrupt( void )
 			}
 		}
 
-		// here we have to rebuilt the AI list!
-		BuildAIListForTeam( bTeam );
+		if ( !BuildAIListForTeam( bTeam ) && !is_networked )
+		{
+			// Resume the interrupted turn here only when no network handoff is needed.
+			EndInterrupt( FALSE );
+			return;
+		}
 
 		// set to the new first interrupter
 		SoldierID id = RemoveFirstAIListEntry();
