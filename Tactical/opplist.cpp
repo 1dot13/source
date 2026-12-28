@@ -5360,14 +5360,11 @@ UINT8 MovementNoise(SOLDIERTYPE *pSoldier)
 		iStealthSkill -= (iStealthSkill * (50 - pSoldier->bBreath)) / 100;
 	}
 
-	// if sneaker is moving through water
-	if (Water(pSoldier->sGridNo, pSoldier->pathing.bLevel))
+	// Water includes deep water and takes the soldier's level into account.
+	const BOOLEAN fInWater = Water(pSoldier->sGridNo, pSoldier->pathing.bLevel);
+	if (fInWater)
 	{
 		iStealthSkill -= 10; // 10% penalty
-	}
-	else if (DeepWater(pSoldier->sGridNo, pSoldier->pathing.bLevel))
-	{
-		iStealthSkill -= 20; // 20% penalty
 	}
 
 	iStealthSkill = __max(iStealthSkill, 0);
@@ -5377,7 +5374,7 @@ UINT8 MovementNoise(SOLDIERTYPE *pSoldier)
 		//ubMaxVolume = MAX_MOVEMENT_NOISE - (iStealthSkill / 16);	// 9 - (0 to 6) => 3 to 9
 		sMaxVolume = MAX_MOVEMENT_NOISE - (iStealthSkill / 16) + bGroundVolumeModifier;	// 9 - (0 to 6) => 3 to 9
 
-		if (Water(pSoldier->sGridNo, pSoldier->pathing.bLevel))
+		if (fInWater)
 		{
 			sMaxVolume++;		// in water, can be even louder
 		}
