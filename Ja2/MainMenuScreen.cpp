@@ -156,7 +156,15 @@ UINT32	MainMenuScreenHandle( )
 		return MAINMENU_SCREEN;
 	}
 
-	SetCurrentCursorFromDatabase( CURSOR_NORMAL );
+	// RefreshScreen moves the cursor every frame. Rebuild its image on entry,
+	// after another screen or a failed draw, and when the mouse buffer changed.
+	static UINT32 lastCursorFrame = 0;
+	static BOOLEAN normalCursorSet = FALSE;
+	if ( gfMainMenuScreenEntry || !normalCursorSet || guiGameCycleCounter != lastCursorFrame + 1 || !CanBlitToMouseBuffer() )
+	{
+		normalCursorSet = SetCurrentCursorFromDatabase( CURSOR_NORMAL );
+	}
+	lastCursorFrame = guiGameCycleCounter;
 
 	if( gfMainMenuScreenEntry )
 	{
