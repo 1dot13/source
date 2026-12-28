@@ -6723,7 +6723,7 @@ void SetupProfileInsertionDataForSoldier( SOLDIERTYPE *pSoldier )
 				gMercProfiles[pSoldier->ubProfile].fUseProfileInsertionInfo = TRUE;
 				gMercProfiles[pSoldier->ubProfile].ubStrategicInsertionCode = INSERTION_CODE_GRIDNO;
 				gMercProfiles[pSoldier->ubProfile].ubQuoteActionID = pSoldier->ubQuoteActionID;
-				gMercProfiles[pSoldier->ubProfile].ubQuoteRecord = pSoldier->ubQuoteActionID;
+				gMercProfiles[pSoldier->ubProfile].ubQuoteRecord = pSoldier->ubQuoteRecord;
 			}
 		}
 		else
