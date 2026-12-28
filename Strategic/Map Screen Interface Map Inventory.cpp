@@ -1341,6 +1341,13 @@ void MapInvenPoolSlotsMove( MOUSE_REGION * pRegion, INT32 iReason  )
 }
 
 
+static void ResetStashPlacement( WORLDITEM& slot )
+{
+	// An empty slot can retain the previous item's container height or relocation request.
+	slot.usFlags &= ~( WORLD_ITEM_DONTRENDER | WOLRD_ITEM_FIND_SWEETSPOT_FROM_GRIDNO | WORLD_ITEM_GRIDNO_NOT_SET_USE_ENTRY_POINT );
+	slot.bRenderZHeightAboveLevel = 0;
+}
+
 void MapInvenPoolSlots(MOUSE_REGION * pRegion, INT32 iReason )
 {
 	// btn callback handler for assignment screen mask region
@@ -1772,6 +1779,7 @@ void MapInvenPoolSlots(MOUSE_REGION * pRegion, INT32 iReason )
 						pInventoryPoolList[(iCurrentInventoryPoolPage*MAP_INVENTORY_POOL_SLOT_COUNT) + iCounter].ubLevel = bLevel;
 						pInventoryPoolList[(iCurrentInventoryPoolPage*MAP_INVENTORY_POOL_SLOT_COUNT) + iCounter].bVisible = 1;
 						pInventoryPoolList[(iCurrentInventoryPoolPage*MAP_INVENTORY_POOL_SLOT_COUNT) + iCounter].fExists = TRUE;
+						ResetStashPlacement( pInventoryPoolList[(iCurrentInventoryPoolPage*MAP_INVENTORY_POOL_SLOT_COUNT) + iCounter] );
 					}
 					if (sGridNo == -1)
 					{
@@ -2739,6 +2747,7 @@ BOOLEAN AutoPlaceObjectInInventoryStash( OBJECTTYPE *pItemPtr, INT32 sGridNo, IN
 				pInventoryPoolList[cnt].ubLevel = ubLevel;
 				pInventoryPoolList[cnt].bVisible = 1;
 				pInventoryPoolList[cnt].fExists = TRUE;
+				ResetStashPlacement( pInventoryPoolList[cnt] );
 			}
 			if(sGridNo == -1)
 				pInventoryPoolList[cnt].usFlags |= WORLD_ITEM_GRIDNO_NOT_SET_USE_ENTRY_POINT;
