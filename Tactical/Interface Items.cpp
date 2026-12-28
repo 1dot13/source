@@ -3178,6 +3178,8 @@ BOOLEAN HandleCompatibleAmmoUIForMapInventory(SOLDIERTYPE *pSoldier, INT32 bInvP
 }
 
 
+static OBJECTTYPE *gpPreviousCompatibleItem = NULL;
+
 BOOLEAN InternalHandleCompatibleAmmoUI( SOLDIERTYPE *pSoldier, OBJECTTYPE *pTestObject, BOOLEAN fOn  )
 {
 	BOOLEAN		fFound = FALSE;
@@ -3186,22 +3188,21 @@ BOOLEAN InternalHandleCompatibleAmmoUI( SOLDIERTYPE *pSoldier, OBJECTTYPE *pTest
 	BOOLEAN		fFoundAttachment = FALSE;
 
 	//Moa 09/26/2013: this is a hack to avoid frequent recalc and rerender of screen when mouse is over an item, its less work and less error prone then rewriting several functions (various mousecallbacks, >4 renderfunctions and probalby some others too)
-	static OBJECTTYPE* previousObject = NULL;
 	//dont recalc when same item then before
-	if (pTestObject == previousObject && fOn)
+	if (pTestObject == gpPreviousCompatibleItem && fOn)
 	{
 		return FALSE;//nothing to rerender
 	}
 	else if ( fOn )
 	{
-		previousObject = pTestObject;
+		gpPreviousCompatibleItem = pTestObject;
 		//make something dirty?
 		fInterfacePanelDirty = DIRTYLEVEL2;
 		fTeamPanelDirty = TRUE;
 	}
 	else
 	{
-		previousObject = NULL;
+		gpPreviousCompatibleItem = NULL;
 	}
 	//end hack
 
@@ -3382,57 +3383,28 @@ void ResetCompatibleItemArray( )
 
 BOOLEAN HandleCompatibleAmmoUI( SOLDIERTYPE *pSoldier, INT8 bInvPos, BOOLEAN fOn )
 {
-	INT32 cnt;
-	OBJECTTYPE  *pTestObject;
-	BOOLEAN			fFound = FALSE;
+	OBJECTTYPE *pTestObject;
 
-	//if we are in the shopkeeper interface
 	if( guiTacticalInterfaceFlags & INTERFACE_SHOPKEEP_INTERFACE )
 	{
-		// if the inventory position is -1, this is a flag from the Shopkeeper interface screen
-		//indicating that we are to use a different object to do the search
-		if( bInvPos == -1 )
-		{
-			if( fOn )
-			{
-				if( gpHighLightedItemObject )
-				{
-					pTestObject = gpHighLightedItemObject;
-//					gubSkiDirtyLevel = SKI_DIRTY_LEVEL2;
-				}
-				else
-					return( FALSE );
-			}
-			else
-			{
-				gpHighLightedItemObject = NULL;
+		// The shop's stock and offer regions supply their own object instead of a merc slot.
+		pTestObject = bInvPos == NO_SLOT ? gpHighLightedItemObject : &pSoldier->inv[ bInvPos ];
+		if ( fOn && !pTestObject )
+			return FALSE;
 
-				for ( cnt = 0; cnt < NUM_INV_SLOTS; ++cnt )
-				{
-					if ( gbCompatibleAmmo[ cnt ] )
-					{
-						fFound = TRUE;
-						gbCompatibleAmmo[ cnt ] = FALSE;
-					}
-				}
+		// Level 1 refreshes the merc panel only. The shop must also redraw its item outlines.
+		if ( fOn ? pTestObject != gpPreviousCompatibleItem : gpHighLightedItemObject != NULL )
+			gubSkiDirtyLevel = SKI_DIRTY_LEVEL2;
+		gpHighLightedItemObject = fOn ? pTestObject : NULL;
 
-				gubSkiDirtyLevel = SKI_DIRTY_LEVEL1;
-				return( TRUE );
-			}
-		}
-		else
+		if ( bInvPos == NO_SLOT && !fOn )
 		{
-			if( fOn )
-			{
-				pTestObject = &(pSoldier->inv[ bInvPos ]);
-				gpHighLightedItemObject = pTestObject;
-			}
-			else
-			{
-				pTestObject = &(pSoldier->inv[ bInvPos ]);
-				gpHighLightedItemObject = NULL;
+			// This path skips InternalHandleCompatibleAmmoUI. Let the same item highlight again.
+			gpPreviousCompatibleItem = NULL;
+			ResetCompatibleItemArray();
+			if ( gubSkiDirtyLevel == SKI_DIRTY_LEVEL0 )
 				gubSkiDirtyLevel = SKI_DIRTY_LEVEL1;
-			}
+			return TRUE;
 		}
 	}
 	else

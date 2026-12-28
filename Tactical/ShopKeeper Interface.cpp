@@ -2108,8 +2108,6 @@ void SelectDealersInventoryMovementRegionCallBack(MOUSE_REGION * pRegion, INT32 
 		if( gpTempDealersInventory[ ubSelectedInvSlot ].fActive == FALSE )
 			return;
 
-		gpHighLightedItemObject = NULL;
-		gubSkiDirtyLevel = SKI_DIRTY_LEVEL1;	//ddd
 		HandleCompatibleAmmoUI( gpSMCurrentMerc, -1, FALSE );
 	}
 }
@@ -2136,8 +2134,6 @@ void SelectDealersOfferSlotsMovementRegionCallBack(MOUSE_REGION * pRegion, INT32
 		if( ArmsDealerOfferArea[ ubSelectedInvSlot ].fActive == FALSE )
 			return;
 
-		gpHighLightedItemObject = NULL;
-		gubSkiDirtyLevel = SKI_DIRTY_LEVEL1;//ddd
 		HandleCompatibleAmmoUI( gpSMCurrentMerc, -1, FALSE );
 	}
 }
@@ -2164,8 +2160,6 @@ void SelectPlayersOfferSlotsMovementRegionCallBack(MOUSE_REGION * pRegion, INT32
 		if( PlayersOfferArea[ ubSelectedInvSlot ].fActive == FALSE )
 			return;
 
-		gpHighLightedItemObject = NULL;
-		gubSkiDirtyLevel = SKI_DIRTY_LEVEL1;//ddd
 		HandleCompatibleAmmoUI( gpSMCurrentMerc, -1, FALSE );
 	}
 }
