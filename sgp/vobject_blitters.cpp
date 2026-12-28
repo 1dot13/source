@@ -6790,6 +6790,8 @@ BOOLEAN Blt8BPPDataTo16BPPBufferTransShadowZNBObscuredClip(UINT16 *pBuffer, UINT
 	// Add to start position of dest buffer
 	iTempX = iX + pTrav->sOffsetX;
 	iTempY = iY + pTrav->sOffsetY;
+	// The top-skip loop toggles the row parity for each clipped line.
+	uiLineFlag = iTempY & 1;
 
 	if(clipregion==NULL)
 	{
@@ -7080,6 +7082,8 @@ BOOLEAN Blt8BPPDataTo16BPPBufferTransShadowZNBObscuredClipAlpha(UINT16 *pBuffer,
 	// Add to start position of dest buffer
 	iTempX = iX + pTrav->sOffsetX;
 	iTempY = iY + pTrav->sOffsetY;
+	// The top-skip loop toggles the row parity for each clipped line.
+	uiLineFlag = iTempY & 1;
 
 	if (clipregion == NULL)
 	{
