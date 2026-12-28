@@ -10,6 +10,7 @@
 #define MERC_POPUP_PREPARE_FLAGS_SKULLICON			0x00000008
 
 BOOLEAN InitMercPopupBox( );
+BOOLEAN ShutDownPopUpBoxes( );
 
 
 // create a pop up box if needed, return id of box..a -1 means couldn't be added
