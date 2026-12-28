@@ -25,6 +25,10 @@
 #include "worlddef.h"
 #include "Timer Control.h"
 #include "Vehicles.h"
+#include "Squads.h"
+#include "Assignments.h"
+#include "GameSettings.h"
+#include "Interface Panels.h"
 
 extern UINT32 guiLastTacticalRealTime;		// Strategic/Strategic Turns.cpp (no header): the last real-time turn
 
@@ -522,6 +526,36 @@ namespace coop
 			sGridNo, bLevel, ubDirection, pSoldier->sGridNo != sGridNo ? ": ANOTHER TILE" : "" );
 	}
 
+	// What the engine does with the player's view when its merc gets in (AddSoldierToVehicle, EnterVehicle) or out
+	// (ExitVehicle): the vehicle's squad on the team panel, the selected merc again.
+	static void ClientSeatView( SOLDIERTYPE *pSoldier, BOOLEAN fIn, INT8 bVehicle )
+	{
+		fInterfacePanelDirty = DIRTYLEVEL2;
+		if ( guiCurrentScreen != GAME_SCREEN )
+			return;
+		SOLDIERTYPE	*pVehicle = fIn ? GetSoldierStructureForVehicle( bVehicle ) : NULL;
+		SoldierID	usSelected = gusSelectedSoldier;
+		BOOLEAN		fMine = ControlOwnerOf( pSoldier ) == LocalPlayerID();
+		INT8		bSquad = fIn ? ( pVehicle != NULL ? pVehicle->bAssignment : NO_ASSIGNMENT ) : pSoldier->bAssignment;
+		if ( bSquad >= ON_DUTY )
+			return;
+		if ( fIn && fMine && usSelected == pSoldier->ubID )
+		{
+			SetCurrentInterfacePanel( TEAM_PANEL );
+			SetCurrentSquad( bSquad, TRUE );
+		}
+		else if ( !fIn && fMine && ( usSelected == pSoldier->ubID || gGameExternalOptions.fPassengerLeavingSwitchToNewSquad ) )
+		{
+			SetCurrentSquad( bSquad, TRUE );		// the vehicle's squad may be gone
+			usSelected = pSoldier->ubID;
+		}
+		else
+			SetCurrentSquad( CurrentSquad(), TRUE );		// its slots on the panel
+		if ( usSelected != NOBODY )
+			SelectSoldier( usSelected, FALSE, TRUE );
+		Log( "client: my view: squad %d, selected %d", CurrentSquad(), gusSelectedSoldier != NOBODY ? (INT32)(UINT16)gusSelectedSoldier : -1 );
+	}
+
 	// The host's seat change (VEHICLE_SEAT). Display only, as the engine's AddSoldierToVehicle and ExitVehicle leave the
 	// soldier: in: off its tile, the seat flag, its vehicle; out: no flag, placed at the host's tile. The passenger list
 	// and the squads came just before (the team flush's STRAT entries).
@@ -574,7 +608,9 @@ namespace coop
 				pVehicleList[ bVehicle ].ubDriver = pSoldier->ubID;
 			if ( !TileIsOutOfBounds( sGridNo ) )
 				pSoldier->sGridNo = sGridNo;
-			fInterfacePanelDirty = DIRTYLEVEL2;
+			if ( GetSoldierStructureForVehicle( bVehicle ) != NULL )
+				UpdateAllVehiclePassengersGridNo( GetSoldierStructureForVehicle( bVehicle ) );
+			ClientSeatView( pSoldier, TRUE, bVehicle );
 			Log( "client: seq %u VEHICLE_SEAT %s (%u) in vehicle %d, seat %u%s", msg.Seq(), WideToUtf8( pSoldier->GetName() ).c_str(),
 				usID, bVehicle, ubSeat, fDriver ? " (driver)" : "" );
 			return;
@@ -600,7 +636,16 @@ namespace coop
 			Log( "client: seq %u VEHICLE_SEAT %s out of the vehicle on no tile", msg.Seq(), WideToUtf8( pSoldier->GetName() ).c_str() );
 			return;
 		}
-		if ( fWasSeated || !pSoldier->bInSector )
+		if ( fWasSeated && pSoldier->bInSector )
+		{
+			// As the engine (ExitVehicle): onto exactly that tile, its seat's, also where a placed merc would look for a free one.
+			INT16 sX, sY;
+			ConvertGridNoToCenterCellXY( sGridNo, &sX, &sY );
+			pSoldier->pathing.bLevel = bLevel;
+			pSoldier->EVENT_SetSoldierPosition( sX, sY );
+			pSoldier->EVENT_SetSoldierDirection( ubDirection );
+		}
+		else if ( !pSoldier->bInSector )
 		{
 			pSoldier->bInSector = FALSE;
 			pSoldier->pathing.bLevel = bLevel;
@@ -611,7 +656,7 @@ namespace coop
 			pSoldier->usStrategicInsertionData = (UINT16)sGridNo;
 			AddSoldierToSectorNoCalculateDirection( pSoldier->ubID );
 		}
-		fInterfacePanelDirty = DIRTYLEVEL2;
+		ClientSeatView( pSoldier, FALSE, -1 );
 		Log( "client: seq %u VEHICLE_SEAT %s (%u) out, at %d (host %d)", msg.Seq(), WideToUtf8( pSoldier->GetName() ).c_str(), usID,
 			pSoldier->sGridNo, sGridNo );
 	}

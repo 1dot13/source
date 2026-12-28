@@ -43,6 +43,8 @@
 #include "Soldier Add.h"
 #include "soldier tile.h"
 #include "Vehicles.h"
+#include "Squads.h"
+#include "Quests.h"
 #include "MiniGame.h"
 #include "gameloop.h"
 #include "renderworld.h"
@@ -1775,6 +1777,92 @@ namespace coop
 		ShowStatus( "/viewlevel: %d.", iLevel );
 	}
 
+	// Vehicles. "/car <x> <y>" (host): a Hummer there, free to use. "/seat <merc> <enter|swap> <seat>", "/seat <merc> exit": the vehicle menu's click and the
+	// panel's exit. "/drive <merc> <x> <y> [ram]": the driver's click (ram: Shift). "/cars": every vehicle with its people, the same line on both sides when
+	// they agree; then this player's own view.
+	static void AidCar( const std::string &sArgs )
+	{
+		if ( !IsHost() )
+			return ShowStatus( "/car: host only (test aid)." );
+		SetFactTrue( FACT_OK_USE_HUMMER );
+		TalkChatCommand( "/npc 160 " + sArgs );
+	}
+
+	static void AidSeat( const std::string &sArgs )
+	{
+		char	zWho[64], zOp[16];
+		int		iSeat = 0;
+		int		n = sscanf( sArgs.c_str(), "%63s %15s %d", zWho, zOp, &iSeat );
+		SOLDIERTYPE *pSoldier = n >= 2 ? AidMerc( zWho ) : NULL;
+		UINT8	ubOp = n < 2 ? 0xFF : !strcmp( zOp, "enter" ) ? VEHICLE_OP_ENTER : !strcmp( zOp, "swap" ) ? VEHICLE_OP_SWAP : !strcmp( zOp, "exit" ) ? VEHICLE_OP_EXIT : 0xFF;
+		if ( pSoldier == NULL || ubOp == 0xFF )
+			return ShowStatus( "Usage: /seat <merc> <enter|swap|exit> [seat]" );
+		SOLDIERTYPE *pVehicle = NULL;
+		for ( UINT16 i = 0; i < TOTAL_SOLDIERS && pVehicle == NULL && ubOp != VEHICLE_OP_EXIT; i++ )
+			if ( MercPtrs[i] != NULL && MercPtrs[i]->bActive && MercPtrs[i]->bInSector && OK_ENTERABLE_VEHICLE( MercPtrs[i] ) )
+				pVehicle = MercPtrs[i];
+		if ( pVehicle == NULL && ubOp != VEHICLE_OP_EXIT )
+			return ShowStatus( "/seat: no vehicle here." );
+		if ( UIVehicle( pSoldier, ubOp, pVehicle, (UINT8)iSeat ) )
+			return ShowStatus( "/seat: %s %s, sent to the host.", zWho, zOp );
+		std::string	sWhy;
+		BOOLEAN		fDone = ubOp == VEHICLE_OP_ENTER ? HostEnterVehicle( pSoldier, pVehicle, (UINT8)iSeat, sWhy ) :
+			ubOp == VEHICLE_OP_SWAP ? SwapVehicleSeat( pVehicle, pSoldier, (UINT8)iSeat ) : ExitVehicle( pSoldier );
+		ShowStatus( "/seat: %s %s: %s %s", zWho, zOp, fDone ? "done" : "refused", sWhy.c_str() );
+	}
+
+	static void AidDrive( const std::string &sArgs )
+	{
+		char	zWho[64], zRam[8] = "";
+		int		iX = -1, iY = -1;
+		INT32	sGridNo;
+		int		n = sscanf( sArgs.c_str(), "%63s %d %d %7s", zWho, &iX, &iY, zRam );
+		SOLDIERTYPE *pSoldier = n >= 3 && AidTile( iX, iY, sGridNo ) ? AidMerc( zWho ) : NULL;
+		SOLDIERTYPE *pVehicle = pSoldier != NULL && ( pSoldier->flags.uiStatusFlags & SOLDIER_DRIVER ) ? GetSoldierStructureForVehicle( pSoldier->iVehicleId ) : NULL;
+		if ( pVehicle == NULL )
+			return ShowStatus( "/drive: usage /drive <merc> <x> <y> [ram], or %s is not at a wheel.", n >= 1 ? zWho : "nobody" );
+		if ( !strcmp( zRam, "ram" ) )
+			pVehicle->usSoldierFlagMask2 |= SOLDIER_RAM_THROUGH_OBSTACLES;
+		else
+			pVehicle->usSoldierFlagMask2 &= ~SOLDIER_RAM_THROUGH_OBSTACLES;
+		pVehicle->usUIMovementMode = pVehicle->GetMoveStateBasedOnStance( gAnimControl[ pVehicle->usAnimState ].ubEndHeight );
+		if ( ControlInTurnBasedCombat() )		// as the click (UIHandleCMoveMerc)
+			SetUIBusy( pVehicle->ubID );
+		BOOLEAN fDone = pVehicle->EVENT_InternalGetNewSoldierPath( sGridNo, pVehicle->usUIMovementMode, TRUE, pVehicle->flags.fNoAPToFinishMove );
+		ShowStatus( "/drive: %s to %d: %s.", Name( pVehicle ).c_str(), sGridNo, fDone ? "ordered" : "refused here" );
+	}
+
+	static void AidCars( const std::string & )
+	{
+		std::string sText;
+		for ( UINT16 i = 0; i < TOTAL_SOLDIERS; i++ )
+		{
+			SOLDIERTYPE *p = MercPtrs[i];
+			if ( p == NULL || !p->bActive || !p->bInSector || !( p->flags.uiStatusFlags & SOLDIER_VEHICLE ) || pVehicleList == NULL ||
+				p->bVehicleID < 0 || p->bVehicleID >= ubNumberOfVehicles )
+				continue;
+			char z[ 200 ];
+			_snprintf( z, sizeof(z) - 1, " [%s %u team %d at %d facing %u life %d ap %d squad %d", Name( p ).c_str(), i, p->bTeam, p->sGridNo, p->ubDirection,
+				p->stats.bLife, p->bActionPoints, p->bAssignment );
+			z[ sizeof(z) - 1 ] = 0;
+			sText += z;
+			const VEHICLETYPE &v = pVehicleList[ p->bVehicleID ];
+			for ( int s = 0; s < MAXPASSENGERS; s++ )
+				if ( v.pPassengers[s] != NULL )
+				{
+					SOLDIERTYPE *q = v.pPassengers[s];
+					_snprintf( z, sizeof(z) - 1, ", seat %d %s%s at %d assignment %d vehicle %d", s, Name( q ).c_str(),
+						( q->flags.uiStatusFlags & SOLDIER_DRIVER ) && (UINT16)v.ubDriver == (UINT16)q->ubID ? " (driver)" : "", q->sGridNo, q->bAssignment, q->iVehicleId );
+					z[ sizeof(z) - 1 ] = 0;
+					sText += z;
+				}
+			sText += "]";
+		}
+		Log( "%s: /cars:%s", Side(), sText.empty() ? " none" : sText.c_str() );
+		Log( "%s: /cars view: squad %d, selected %d", Side(), CurrentSquad(), gusSelectedSoldier != NOBODY ? (INT32)(UINT16)gusSelectedSoldier : -1 );
+		ShowStatus( "/cars: see the log." );
+	}
+
 	static void RunAid( const std::string &sText )
 	{
 		size_t uiSpace = sText.find( ' ' );
@@ -1799,11 +1887,19 @@ namespace coop
 			AidPlan( sArgs );
 		else if ( sCmd == "/viewlevel" )
 			AidViewLevel( sArgs );
+		else if ( sCmd == "/car" )
+			AidCar( sArgs );
+		else if ( sCmd == "/seat" )
+			AidSeat( sArgs );
+		else if ( sCmd == "/drive" )
+			AidDrive( sArgs );
+		else if ( sCmd == "/cars" )
+			AidCars( sArgs );
 	}
 
 	BOOLEAN WorldCmdsChatCommand( const std::string &sText )
 	{
-		static const char *aNames[] = { "/interact ", "/doormenu ", "/climb ", "/swap ", "/use ", "/fence ", "/vitals ", "/mta ", "/plan ", "/viewlevel " };
+		static const char *aNames[] = { "/interact ", "/doormenu ", "/climb ", "/swap ", "/use ", "/fence ", "/vitals ", "/mta ", "/plan ", "/viewlevel ", "/car ", "/seat ", "/drive ", "/cars" };
 		for ( size_t i = 0; i < sizeof( aNames ) / sizeof( aNames[0] ); i++ )
 		{
 			if ( sText.compare( 0, strlen( aNames[i] ), aNames[i] ) != 0 )

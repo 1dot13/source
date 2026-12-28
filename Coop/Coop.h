@@ -75,6 +75,10 @@ namespace coop
 	BOOLEAN UITurn( SOLDIERTYPE *pSoldier, INT16 sXPos, INT16 sYPos, BOOLEAN &fResult );
 	// From InternalSelectSoldier. FALSE: this player may not select that soldier.
 	BOOLEAN MaySelect( UINT16 usSoldierID, BOOLEAN fFromUI );
+
+	// Vehicles: the driver's Shift key (through obstacles), and whether this player's view follows that merc.
+	BOOLEAN VehicleRams( SOLDIERTYPE *pVehicle );
+	BOOLEAN MyView( SOLDIERTYPE *pSoldier );
 	// From ScreenMsg, once the line is made. TRUE (host, running a client's command): the line is that player's (why
 	// the engine refused it), sent back with the command's result; do not show it here. Else a host line of the game
 	// events goes to every client as MAP_MESSAGE and is shown here too (FALSE).

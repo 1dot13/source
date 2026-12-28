@@ -17,6 +17,8 @@
 #include "Soldier Control.h"
 #include "Soldier macros.h"
 #include "Squads.h"
+#include "Vehicles.h"
+#include "Assignments.h"
 #include "strategicmap.h"
 #include "Soldier Profile.h"
 #include "Interface.h"
@@ -96,6 +98,15 @@ namespace coop
 		return p != NULL ? WideToUtf8( p->GetName() ) : std::string( "?" );
 	}
 
+	// The squad a merc leaves with: in a vehicle the vehicle's (its own assignment says only "vehicle"; OKForSectorExit).
+	static INT32 SquadOf( SOLDIERTYPE *p )
+	{
+		if ( p->bAssignment != VEHICLE || p->iVehicleId < 0 )
+			return p->bAssignment;
+		SOLDIERTYPE *pVehicle = GetSoldierStructureForVehicle( p->iVehicleId );
+		return pVehicle != NULL ? pVehicle->bAssignment : p->bAssignment;
+	}
+
 	// The mercs the engine moves (JumpIntoAdjacentSector): "all" the squad, "single" the merc alone.
 	static std::vector<SOLDIERTYPE *> Moved( SOLDIERTYPE *pSel, INT32 iSquad, BOOLEAN fAll )
 	{
@@ -109,7 +120,7 @@ namespace coop
 		for ( SoldierID id = gTacticalStatus.Team[ OUR_TEAM ].bFirstID; id <= gTacticalStatus.Team[ OUR_TEAM ].bLastID; ++id )
 		{
 			SOLDIERTYPE *p = id;
-			if ( OK_CONTROLLABLE_MERC( p ) && p->bAssignment == iSquad )
+			if ( OK_CONTROLLABLE_MERC( p ) && !( p->flags.uiStatusFlags & SOLDIER_VEHICLE ) && SquadOf( p ) == iSquad )
 				moved.push_back( p );
 		}
 		return moved;
@@ -407,7 +418,7 @@ namespace coop
 			sNot = MercName( pSel ) + " is not your merc";
 		else if ( !TimePlayerInTactical( ubPlayer ) )
 			sNot = "you are not in tactical";
-		else if ( ( ubFlags & 1 ) && pSel->bAssignment != iSquad )
+		else if ( ( ubFlags & 1 ) && SquadOf( pSel ) != iSquad )
 			sNot = MercName( pSel ) + " is not on that squad";
 		if ( !sNot.empty() )
 		{

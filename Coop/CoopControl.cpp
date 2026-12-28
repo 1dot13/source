@@ -17,6 +17,9 @@
 #include "Handle Items.h"
 #include "Handle UI.h"
 #include "Interface.h"
+#include "Vehicles.h"
+#include "input.h"
+#include "english.h"
 #include "Items.h"
 #include "Structure Wrap.h"
 #include "Text.h"
@@ -157,8 +160,26 @@ namespace coop
 	////////////////////////////////////////////////////////////////////////////////////////////////////////
 	// Table
 
+	// A vehicle's driver (it alone moves the vehicle). NULL: nobody at the wheel.
+	static SOLDIERTYPE *DriverOf( SOLDIERTYPE *pVehicle )
+	{
+		if ( pVehicleList == NULL || pVehicle->bVehicleID < 0 || pVehicle->bVehicleID >= ubNumberOfVehicles )
+			return NULL;
+		UINT16 usDriver = (UINT16)pVehicleList[ pVehicle->bVehicleID ].ubDriver;
+		SOLDIERTYPE *pDriver = usDriver < TOTAL_SOLDIERS ? MercPtrs[ usDriver ] : NULL;
+		return pDriver != NULL && pDriver->bActive && !( pDriver->flags.uiStatusFlags & SOLDIER_VEHICLE ) ? pDriver : NULL;
+	}
+
+	// A vehicle is its driver's player's; without a driver the host's, and nobody can move it.
 	static UINT8 OwnerOf( SOLDIERTYPE *pSoldier )
 	{
+		if ( pSoldier->flags.uiStatusFlags & SOLDIER_VEHICLE )
+		{
+			SOLDIERTYPE *pDriver = DriverOf( pSoldier );
+			if ( pDriver == NULL )
+				return 0;
+			pSoldier = pDriver;
+		}
 		if ( pSoldier->ubProfile == NO_PROFILE )
 			return 0;
 		std::map<UINT8, UINT8>::iterator it = gOwners.find( pSoldier->ubProfile );
@@ -168,6 +189,17 @@ namespace coop
 	static std::string SoldierName( SOLDIERTYPE *pSoldier )
 	{
 		return WideToUtf8( pSoldier->GetName() );
+	}
+
+	// Why a merc or vehicle is not this player's.
+	static std::string OwnedText( SOLDIERTYPE *pSoldier )
+	{
+		std::string sOwner = PlayerName( OwnerOf( pSoldier ) );
+		if ( !( pSoldier->flags.uiStatusFlags & SOLDIER_VEHICLE ) )
+			return SoldierName( pSoldier ) + " is " + sOwner + "'s merc.";
+		if ( DriverOf( pSoldier ) == NULL )
+			return "Nobody is at the wheel of " + SoldierName( pSoldier ) + ".";
+		return SoldierName( pSoldier ) + " is driven by " + sOwner + "'s " + SoldierName( DriverOf( pSoldier ) ) + ".";
 	}
 
 	// A merc of the players' team, in the game.
@@ -195,7 +227,7 @@ namespace coop
 			return;
 		gusLastRefuseSoldier = pSoldier->ubID;
 		guiLastRefuseTime = uiNow;
-		ShowStatus( "%s is %s's merc.", SoldierName( pSoldier ).c_str(), PlayerName( OwnerOf( pSoldier ) ).c_str() );
+		ShowStatus( "%s", OwnedText( pSoldier ).c_str() );
 	}
 
 	static std::string LowerName( const std::string &sName )
@@ -803,7 +835,7 @@ namespace coop
 		}
 		if ( !fAnyOwner && OwnerOf( pSoldier ) != ubPlayer )
 		{
-			sWhy = SoldierName( pSoldier ) + " is " + PlayerName( OwnerOf( pSoldier ) ) + "'s merc.";
+			sWhy = OwnedText( pSoldier );
 			return NULL;
 		}
 		if ( fAnyOwner && !MercInLoadedSector( pSoldier ) )		// the map screen: a merc in any sector
@@ -833,6 +865,8 @@ namespace coop
 			return "";
 		if ( ShopLends( pSoldier ) )		// its player changes these slots in the shop now
 			return ShopLentText();
+		if ( ( pSoldier->flags.uiStatusFlags & SOLDIER_VEHICLE ) && DriverOf( pSoldier ) == NULL )
+			return "";		// nobody's
 		UINT8 ubOwner = OwnerOf( pSoldier );
 		if ( gTacticalStatus.uiFlags & INCOMBAT )
 			return SoldierName( pSoldier ) + " is " + PlayerName( ubOwner ) + "'s merc: in combat its items stay with it.";
@@ -1153,7 +1187,7 @@ namespace coop
 		UINT8	ubReverse = msg.U8();
 		UINT8	ubThroughPeople = msg.U8();
 		UINT8	ubKind = msg.U8();
-		UINT8	ubFast = msg.U8();
+		UINT8	ubRam = msg.U8();
 
 		if ( !msg.OK() || TileIsOutOfBounds( sDest ) || usAnim >= NUMANIMATIONSTATES || usUIMode >= NUMANIMATIONSTATES ||
 			!( gAnimControl[ usAnim ].uiFlags & ANIM_MOVING ) )
@@ -1177,10 +1211,14 @@ namespace coop
 		INT8	bOldReverse = pSoldier->bReverse;
 		UINT8	ubPathFlags = ubThroughPeople ? PATH_THROUGH_PEOPLE : 0;
 
-		// ubFast is not used: the click clears the run flag before its path call (Handle UI.cpp:2409), so it
-		// came as 0 for runs; a host-side choice from it turned every run into a walk. The client's
-		// mode decides, as before; its stored mode now follows its stance changes (CMD_STANCE result, code 499).
-		(void)ubFast;
+		// A driver's Shift: through obstacles (Handle UI.cpp sets the flag at the click; VehicleRams gives it to the path search).
+		if ( pSoldier->flags.uiStatusFlags & SOLDIER_VEHICLE )
+		{
+			if ( ubRam )
+				pSoldier->usSoldierFlagMask2 |= SOLDIER_RAM_THROUGH_OBSTACLES;
+			else
+				pSoldier->usSoldierFlagMask2 &= ~SOLDIER_RAM_THROUGH_OBSTACLES;
+		}
 
 		pSoldier->usUIMovementMode = usUIMode;
 		pSoldier->bReverse = ubReverse ? TRUE : FALSE;
@@ -1838,7 +1876,7 @@ namespace coop
 		msg.U8( pSoldier->bReverse ? 1 : 0 );
 		msg.U8( gfGetNewPathThroughPeople ? 1 : 0 );
 		msg.U8( ubKind );
-		msg.U8( pSoldier->flags.fUIMovementFast ? 1 : 0 );
+		msg.U8( ( pSoldier->flags.uiStatusFlags & SOLDIER_VEHICLE ) && ( pSoldier->usSoldierFlagMask2 & SOLDIER_RAM_THROUGH_OBSTACLES ) ? 1 : 0 );
 		SendToHost( msg );
 		if ( InTurnBasedCombat() )
 			gWalkLock[ (UINT16)pSoldier->ubID ] = 0;
@@ -1846,6 +1884,21 @@ namespace coop
 			(UINT16)pSoldier->ubID, sDestGridNo, usMovementAnim, ubKind == MOVE_CONTINUE ? ", going on" : "",
 			gAnimControl[ pSoldier->usAnimState ].zAnimStr, pSoldier->usAnimState,
 			gAnimControl[ pSoldier->usAnimState ].ubEndHeight, pSoldier->flags.fUIMovementFast ? 1 : 0 );
+	}
+
+	// The path search asks whether this vehicle rams through obstacles: the engine reads Shift on this computer, another
+	// player's vehicle has its driver's (the flag of its last order).
+	BOOLEAN VehicleRams( SOLDIERTYPE *pVehicle )
+	{
+		if ( HooksOn() && pVehicle != NULL && pVehicle->bTeam == OUR_TEAM && OwnerOf( pVehicle ) != LocalPlayerID() )
+			return ( pVehicle->usSoldierFlagMask2 & SOLDIER_RAM_THROUGH_OBSTACLES ) ? TRUE : FALSE;
+		return _KeyDown( SHIFT ) ? TRUE : FALSE;
+	}
+
+	// The engine moves the player's view along with a merc (its squad, the selection, the panel): not with another player's.
+	BOOLEAN MyView( SOLDIERTYPE *pSoldier )
+	{
+		return !HooksOn() || pSoldier == NULL || OwnerOf( pSoldier ) == LocalPlayerID();
 	}
 
 	// The engine's own way (lock the UI, then its path call) ends at NewPath's "no path" on a client: nothing would come from

@@ -1047,7 +1047,9 @@ namespace coop
 		hashes.clear();
 		for ( size_t g = 0; g < NUM_GROUPS; g++ )
 		{
-			if ( fMoving && ( gGroups[g].ubFlags & GROUP_STANDING ) )
+			// A seated merc is where its vehicle is, and that is compared.
+			BOOLEAN fSeated = ( pSoldier->flags.uiStatusFlags & ( SOLDIER_DRIVER | SOLDIER_PASSENGER ) ) != 0;
+			if ( ( fMoving || fSeated ) && ( gGroups[g].ubFlags & GROUP_STANDING ) )
 				continue;
 			hashes.push_back( std::make_pair( gGroups[g].ubID, GroupHash( gGroups[g], pSoldier ) ) );
 		}
