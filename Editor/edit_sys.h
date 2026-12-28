@@ -3,28 +3,7 @@
 #ifndef __EDIT_SYS_H
 #define __EDIT_SYS_H
 
-#define	SMALLBRUSH		0
-#define	MEDIUMBRUSH		1
-#define	LARGEBRUSH		2
-
-#define	NO_BANKS		0 
-#define	DRAW_BANKS		1
-#define	DRAW_BANK_WATER 2
-#define	DRAW_ERASE		3
-
-#define	NO_CLIFFS		0 
-#define	DRAW_CLIFFS		1
-#define	DRAW_CLIFF_LAND 2
-
-extern BOOLEAN	gfWarning;	
-
-extern BOOLEAN	gfDoFill;	
 extern UINT16	CurrentPaste;
-extern UINT16	gDebrisPaste;
-extern UINT16	gChangeElevation;
-extern UINT16	CurrentStruct;
-extern UINT32	gDoBanks;
-extern UINT32	gDoCliffs;
 
 void EraseMapTile( INT32 iMapIndex );
 void QuickEraseMapTile( INT32 iMapIndex );
