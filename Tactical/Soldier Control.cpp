@@ -5921,10 +5921,8 @@ void SOLDIERTYPE::EVENT_SoldierGotHit( UINT16 usWeaponIndex, INT16 sDamage, INT1
 					ubReason = TAKE_DAMAGE_ELECTRICITY;
 
 					// use up 8-12 percent of batteries
-					if ( Item[pBatteries->usItem].percentstatusdrainreduction > 0 )
-						(*pBatteries)[0]->data.objectStatus -= (INT8)((8 + Random( 5 )) * (100 - Item[(*pBatteries)[0]->data.objectStatus].percentstatusdrainreduction) / 100);
-					else
-						(*pBatteries)[0]->data.objectStatus -= (INT8)((8 + Random( 5 )));
+					const INT32 iReduction = min(100, max(0, Item[pBatteries->usItem].percentstatusdrainreduction));
+					(*pBatteries)[0]->data.objectStatus -= (INT8)((8 + Random(5)) * (100 - iReduction) / 100);
 					if ( (*pBatteries)[0]->data.objectStatus <= 0 )
 					{
 						// destroy batteries
