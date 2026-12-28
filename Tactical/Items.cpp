@@ -4865,6 +4865,10 @@ BOOLEAN OBJECTTYPE::AttachObjectNAS( SOLDIERTYPE * pSoldier, OBJECTTYPE * pAttac
 	//WarmSteel - if uiItemPos is -1, we're not checking for a specific slot, but scrolling through them all.
 	if(iItemPos == -1){
 
+		// The target and its attachments stay unchanged while we look for a slot.
+		if (usAttachmentSlotIndexVector.empty() && !(*this)[0]->attachments.empty())
+			usAttachmentSlotIndexVector = GetItemSlots(this, subObject);
+
 		//WarmSteel - repeat this for every slot
 		for(curSlot = 0; curSlot < (INT32)(*this)[0]->attachments.size(); curSlot++)
 		{	
