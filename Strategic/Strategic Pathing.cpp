@@ -474,7 +474,6 @@ PathStPtr BuildAStrategicPath(PathStPtr pPath , INT16 iStartSectorNum, INT16 iEn
 	 INT32 iPathLength;
 	 INT32 iCount=0;
 	 PathStPtr pNode=NULL;
-	 PathStPtr pDeleteNode=NULL;
 	 PathStPtr pHeadOfPathList = pPath;
 	 INT32 iOldDelta = 0;
 	 iCurrentSectorNum=iStartSectorNum;
@@ -523,28 +522,12 @@ PathStPtr BuildAStrategicPath(PathStPtr pPath , INT16 iStartSectorNum, INT16 iEn
 		// create new node
 		iCurrentSectorNum+=iDelta;
 
-		if(!AddSectorToPathList(pHeadOfPathList, (UINT16)iCurrentSectorNum))
+		if ( !AddSectorToPathList( pNode, (UINT16)iCurrentSectorNum ) )
 		{
-			pNode=pHeadOfPathList;
-
-			// intersected previous node, delete path to date
-			if(!pNode)
-				return NULL;
-
-			while(pNode->pNext)
-				pNode=pNode->pNext;
-
-			// start backing up
-			while(pNode->uiSectorId!=(UINT32)iStartSectorNum)
-			{
-				pDeleteNode=pNode;
-				pNode=pNode->pPrev;
-				pNode->pNext=NULL;
-				MemFree(pDeleteNode);
-			}
-	 
+			ClearStrategicPathList( pHeadOfPathList, 0 );
 			return NULL;
 		}
+		pNode = pNode->pNext;
 
 	// for strategic mvt events
 	// we are at the new node, check if previous node was a change in deirection, ie change in delta..add waypoint
@@ -564,29 +547,12 @@ PathStPtr BuildAStrategicPath(PathStPtr pPath , INT16 iStartSectorNum, INT16 iEn
 	}
 	*/
 		iOldDelta = iDelta;
-
-		pHeadOfPathList = pNode;
-
-		if(!pNode)
-			return NULL;
-
-		while(pNode->pNext)
-			pNode=pNode->pNext;
 	}
-
-	pNode=pHeadOfPathList;
-
-	if(!pNode)
-		return NULL;
-	while(pNode->pNext)
-		pNode=pNode->pNext;
 
 	if (!pNode->pPrev)
 	{
 		MemFree(pNode);
-		pHeadOfPathList = NULL;
-		pPath = pHeadOfPathList;
-		return FALSE;
+		return NULL;
 	}
 
 	/*
@@ -598,9 +564,7 @@ PathStPtr BuildAStrategicPath(PathStPtr pPath , INT16 iStartSectorNum, INT16 iEn
 	}
 	*/
 
-	pPath=pHeadOfPathList;
-
-	return pPath;
+	return pHeadOfPathList;
 }
 
 
