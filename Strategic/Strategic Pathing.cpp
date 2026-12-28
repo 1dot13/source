@@ -1665,7 +1665,8 @@ void RebuildWayPointsForGroupPath( PathStPtr pHeadOfPath, INT16 sMvtGroup )
 	//		group would add new arrival events without removing the existing one(s).
 	DeleteStrategicEvent( EVENT_GROUP_ARRIVAL, sMvtGroup );
 
-	RemoveGroupWaypoints( ( UINT8 )sMvtGroup );
+	Assert( pGroup );
+	RemovePGroupWaypoints( pGroup );
 
 
 	if ( pGroup->usGroupTeam == OUR_TEAM )
