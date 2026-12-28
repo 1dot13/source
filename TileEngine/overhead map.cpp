@@ -468,7 +468,7 @@ void DisplayMercNameInOverhead(SOLDIERTYPE* pSoldier)
 void HandleOverheadMap( )
 {
 	static BOOLEAN fFirst = TRUE;
-	SOLDIERTYPE *pSoldier;
+	SOLDIERTYPE *pHoveredSoldier = NULL;
 
 	if ( fFirst )
 	{
@@ -598,14 +598,13 @@ void HandleOverheadMap( )
 
     if ( GetOverheadMouseGridNoForFullSoldiersGridNo( &usMapPos ) )
 	{
-		if ( GetClosestMercInOverheadMap( usMapPos, &pSoldier, 1 ) )
+		if ( GetClosestMercInOverheadMap( usMapPos, &pHoveredSoldier, 1 ) )
 		{
-			if ( pSoldier->bTeam == gbPlayerNum )
+			if ( pHoveredSoldier->bTeam == gbPlayerNum )
 			{
 				gfUIHandleSelectionAboveGuy = TRUE;
-				gsSelectedGuy = pSoldier->ubID;
+				gsSelectedGuy = pHoveredSoldier->ubID;
 			}
-			DisplayMercNameInOverhead( pSoldier );
 		}
 	}
 
@@ -615,10 +614,17 @@ void HandleOverheadMap( )
 	RenderOverheadOverlays();
 
 
-	if( !gfEditMode && !gfTacticalPlacementGUIActive && gusSelectedSoldier != NOBODY )
+	if ( !gfEditMode && !gfTacticalPlacementGUIActive )
 	{
-		pSoldier = gusSelectedSoldier;
-		DisplayMercNameInOverhead( pSoldier );
+		// Keep the hovered name above the markers and the selected name.
+		if ( gusSelectedSoldier != NOBODY )
+		{
+			SOLDIERTYPE *pSelected = gusSelectedSoldier;
+			if ( pSelected != pHoveredSoldier )
+				DisplayMercNameInOverhead( pSelected );
+		}
+		if ( pHoveredSoldier )
+			DisplayMercNameInOverhead( pHoveredSoldier );
 	}
 
 	RenderButtons( );
