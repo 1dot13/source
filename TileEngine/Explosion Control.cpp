@@ -668,6 +668,66 @@ void HandleFencePartnerCheck( INT32 sStructGridNo )
 
 
 
+static bool HasGroundItemsOnTop( const STRUCTURE *pBase )
+{
+	if ( !(pBase->fFlags & STRUCTURE_GENERIC) || (pBase->fFlags & STRUCTURE_OPENABLE) )
+		return false;
+
+	if ( pBase->sCubeOffset == STRUCTURE_ON_GROUND && (pBase->fFlags & STRUCTURE_HASITEMONTOP) )
+		return true;
+
+	// Placement marks the supporting piece but stores the pool on the base tile.
+	for ( UINT8 i = BASE_TILE + 1; i < pBase->pDBStructureRef->pDBStructure->ubNumberOfTiles; ++i )
+	{
+		const INT32 grid = AddPosRelToBase( pBase->sGridNo, pBase->pDBStructureRef->ppTile[i] );
+		if ( TileIsOutOfBounds( grid ) )
+			continue;
+		const STRUCTURE *piece = FindStructureByID( grid, pBase->usStructureID );
+		if ( piece && piece->sCubeOffset == STRUCTURE_ON_GROUND && (piece->fFlags & STRUCTURE_HASITEMONTOP) )
+			return true;
+	}
+	return false;
+}
+
+static void DropUnsupportedItems( INT32 sGridNo )
+{
+	ITEM_POOL *head;
+	if ( !GetItemPool( sGridNo, &head, 0 ) )
+		return;
+
+	const UINT32 supports = STRUCTURE_GENERIC | STRUCTURE_OPENABLE;
+	for ( STRUCTURE *p = FindStructure( sGridNo, supports ); p; p = FindNextStructure( p, supports ) )
+	{
+		if ( p->sCubeOffset == STRUCTURE_ON_GROUND && !(p->fFlags & (STRUCTURE_PERSON | STRUCTURE_CORPSE)) )
+			return;
+	}
+
+	// Hover and pickup use the first raised item, even if hidden. Do not split a mixed pool.
+	for ( const ITEM_POOL *p = head; p; p = p->pNext )
+	{
+		const WORLDITEM& item = gWorldItems[p->iItemIndex];
+		if ( p->bRenderZHeightAboveLevel != item.bRenderZHeightAboveLevel )
+			return;
+		if ( p->bRenderZHeightAboveLevel <= 0 )
+			continue;
+		if ( !item.fExists || item.sGridNo != sGridNo || item.ubLevel != 0 ||
+			p->sGridNo != sGridNo || p->ubLevel != 0 ||
+			item.bVisible == BURIED || item.bVisible == HIDDEN_IN_OBJECT ||
+			((item.usFlags | p->usFlags) & (WORLD_ITEM_DONTRENDER | WORLD_ITEM_ARMED_BOMB)) ||
+			item.object.usItem == SWITCH || item.object.usItem == ACTION_ITEM || item.object.usItem == OWNERSHIP )
+			return;
+	}
+
+	for ( ITEM_POOL *p = head; p; p = p->pNext )
+	{
+		if ( p->bRenderZHeightAboveLevel > 0 )
+		{
+			p->bRenderZHeightAboveLevel = 0;
+			gWorldItems[p->iItemIndex].bRenderZHeightAboveLevel = 0;
+		}
+	}
+}
+
 INT8 ExplosiveDamageStructureAtGridNo( STRUCTURE * pCurrent, STRUCTURE **ppNextCurrent,  INT32 sGridNo, INT16 sWoundAmt,
  UINT32 uiDist,
 	BOOLEAN *pfRecompileMovementCosts, BOOLEAN fOnlyWalls, BOOLEAN fSubSequentMultiTilesTransitionDamage, SoldierID ubOwner, INT8 bLevel,
@@ -1282,11 +1342,15 @@ INT8 ExplosiveDamageStructureAtGridNo( STRUCTURE * pCurrent, STRUCTURE **ppNextC
 					RecompileLocalMovementCostsForWall( pBase->sGridNo, pBase->ubWallOrientation );
 				}
 
+				const bool dropItems = docontinue == 1 && ubReason == STRUCTURE_DAMAGE_EXPLOSION && HasGroundItemsOnTop( pBase );
 				// Remove!
 				//Set a flag indicating that the following changes are to go the the maps, temp file
 				ApplyMapChangesToMapTempFile( TRUE );
-				RemoveStructFromLevelNode( pBase->sGridNo, pNode );
+				const BOOLEAN removed = RemoveStructFromLevelNode( sBaseGridNo, pNode );
 				ApplyMapChangesToMapTempFile( FALSE );
+
+				if ( removed && dropItems )
+					DropUnsupportedItems( sBaseGridNo );
 
 				// OK, if we are to swap structures, do it now...
 				if ( docontinue == 2 )
