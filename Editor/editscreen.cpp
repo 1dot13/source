@@ -121,8 +121,6 @@ BOOLEAN			gfConfirmExitPending = FALSE;
 BOOLEAN			gfIntendOnEnteringEditor = FALSE;
 
 //original
-INT16				gsBanksSubIndex = 0;
-INT16				gsOldBanksSubIndex = 1;
 INT16				gsCliffsSubIndex = 0;
 INT16				gsOldCliffsSubIndex = 1;
 BOOLEAN			gfSwitchScreen = FALSE;
@@ -3567,7 +3565,7 @@ void HandleMouseClicksInGameScreen()
 				gfRenderWorld = fPrevState;
 				break;
 			case DRAW_MODE_BANKS:
-				PasteBanks( iMapIndex, gsBanksSubIndex, TRUE );
+				PasteBanks( iMapIndex );
 				break;
 			case DRAW_MODE_ROADS:
 				PasteRoads( iMapIndex );
@@ -3844,7 +3842,7 @@ void HandleMouseClicksInGameScreen()//dnl ch80 011213
 				KillBuilding(iMapIndex);
 				break;
 			case DRAW_MODE_BANKS:
-				PasteBanks(iMapIndex, gsBanksSubIndex, TRUE);
+				PasteBanks(iMapIndex);
 				break;
 			case DRAW_MODE_ROADS:
 				PasteRoads(iMapIndex);
