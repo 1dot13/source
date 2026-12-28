@@ -2782,10 +2782,14 @@ void HandleArmedObjectImpact( REAL_OBJECT *pObject )
 	{
 		if (ItemIsFlare(pObject->Obj.usItem))
 		{
-			//if the light object will be created OFF the ground
-			if( pObject->Position.z > 0 && FindBuilding(pObject->sGridNo) )
+			// A raised floor or a piece of furniture can put a flare above zero.
+			// Keep confirmed roof hits and the networked height test.
+			const bool onRoof = pObject->Position.z > 0 &&
+				( is_networked || pObject->iOldCollisionCode == COLLISION_ROOF ||
+				  GET_OBJECT_LEVEL( pObject->Position.z - CONVERT_PIXELS_TO_HEIGHTUNITS( gpWorldLevelData[ pObject->sGridNo ].sHeight ) ) > 0 );
+			if ( onRoof && FindBuilding( pObject->sGridNo ) )
 			{
-				//we cannot create the light source above the ground, or on a roof.	The system doesnt support it.
+				// Roof lighting is unsupported. Leave the flare as an item.
 				AddItemToPool( pObject->sGridNo, &( pObject->Obj ), 1, 1, 0, -1 );
 			}
 			else
