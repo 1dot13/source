@@ -757,57 +757,35 @@ BOOLEAN GetNumberOfWorldItemsFromTempItemFile( INT16 sMapX, INT16 sMapY, INT8 bM
 	return( TRUE );
 }
 
+static UINT32 CountMovableItems( const std::vector<WORLDITEM>& items, UINT32 count )
+{
+	UINT32 validItems = 0;
+	for ( UINT32 i = 0; i < count; ++i )
+	{
+		const auto& item = items[i];
+		if ( item.fExists && (item.usFlags & WORLD_ITEM_REACHABLE) &&
+			!(item.usFlags & WORLD_ITEM_MOVE_ASSIGNMENT_IGNORE) && item.bVisible > 0 && item.object.exists() )
+		{
+			++validItems;
+		}
+	}
+	return validItems;
+}
+
 UINT32 GetNumberOfMovableItems( INT16 sMapX, INT16 sMapY, INT8 bMapZ )
 {
 	// not underground!
 	if ( bMapZ )
 		return 0;
 
-	// open the inventory of the sector we are taking stuff from
-	SECTORINFO *pSectorInfo_Target = &(SectorInfo[SECTOR( sMapX, sMapY )]);
-	UINT32 uiTotalNumberOfRealItems_Target = 0;
+	if ( gWorldSectorX == sMapX && gWorldSectorY == sMapY && gbWorldSectorZ == bMapZ )
+		return CountMovableItems( gWorldItems, guiNumWorldItems );
 
-	// use the new map
-	std::vector<WORLDITEM> pWorldItem_Target;
+	const auto ii = FindWorldItemSector( sMapX, sMapY, bMapZ );
+	if ( ii == -1 )
+		return 0;
 
-	if ( (gWorldSectorX == sMapX) && (gWorldSectorY == sMapY) && (gbWorldSectorZ == bMapZ) )
-	{
-		uiTotalNumberOfRealItems_Target = guiNumWorldItems;
-		pWorldItem_Target = gWorldItems;
-	}
-	else
-	{
-		const auto ii = FindWorldItemSector(sMapX, sMapY, bMapZ);
-		if (ii != -1)
-		{
-			uiTotalNumberOfRealItems_Target = gAllWorldItems.NumItems[ii];
-			pWorldItem_Target = gAllWorldItems.Items[ii];
-		}
-		else
-		{
-			uiTotalNumberOfRealItems_Target = 0;
-		}
-	}
-	
-
-	UINT32 validitems = 0;
-	for ( UINT32 uiCount = 0; uiCount < uiTotalNumberOfRealItems_Target; ++uiCount )				// ... for all items in the world ...
-	{
-		if ( pWorldItem_Target[uiCount].fExists )										// ... if item exists ...
-		{
-			// test wether item is reachable and allowed to be moved by this assignment
-			if ( (pWorldItem_Target[uiCount].usFlags & WORLD_ITEM_REACHABLE) && !(pWorldItem_Target[uiCount].usFlags & WORLD_ITEM_MOVE_ASSIGNMENT_IGNORE) && pWorldItem_Target[uiCount].bVisible > 0 )
-			{
-				OBJECTTYPE* pObj = &(pWorldItem_Target[uiCount].object);			// ... get pointer for this item ...
-
-				if ( pObj != NULL && pObj->exists( ) )												// ... if pointer is not obviously useless ...
-				{
-					++validitems;
-				}
-			}
-		}
-	}
-	return validitems;
+	return CountMovableItems( gAllWorldItems.Items[ii], gAllWorldItems.NumItems[ii] );
 }
 
 BOOLEAN AddWorldItemsToUnLoadedSector(INT16 sMapX, INT16 sMapY, INT8 bMapZ, INT32 sGridNo, UINT32 uiNumberOfItemsToAdd, std::vector<WORLDITEM>& pWorldItem, BOOLEAN fOverWrite)
