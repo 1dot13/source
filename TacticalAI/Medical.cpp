@@ -123,6 +123,15 @@ BOOLEAN CanAutoBandage( BOOLEAN fDoFullCheck )
 	SOLDIERTYPE * pSoldier;
 	static SoldierID 	ubIDForFullCheck = NOBODY;
 
+	// A patient can recover or leave the team before their turn to be checked.
+	if ( fDoFullCheck && ubIDForFullCheck != NOBODY &&
+		( ubIDForFullCheck < gTacticalStatus.Team[ gbPlayerNum ].bFirstID ||
+		  ubIDForFullCheck > gTacticalStatus.Team[ gbPlayerNum ].bLastID ||
+		  !CanCharacterBeAutoBandagedByTeammate( ubIDForFullCheck ) ) )
+	{
+		ubIDForFullCheck = NOBODY;
+	}
+
 	// run though the list of chars on team
 	SoldierID cnt = gTacticalStatus.Team[ gbPlayerNum ].bFirstID;
 	for ( ; cnt <= gTacticalStatus.Team[ gbPlayerNum ].bLastID; ++cnt)
