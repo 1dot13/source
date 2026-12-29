@@ -13,6 +13,7 @@
 	#include "PostalService.h"
 	#include "input.h"
 	#include "english.h"
+	#include <algorithm>
 
 
 
@@ -45,7 +46,6 @@
 #define		BOBBYR_SHIPMENT_HOME_BUTTON_Y							BOBBYR_SHIPMENT_BACK_BUTTON_Y
 
 #define		BOBBYR_SHIPMENT_NUM_PREVIOUS_SHIPMENTS		13
-#define     MAX_SHIPMENTS_THAT_FIT_ON_SCREEN 13
 
 
 
@@ -124,6 +124,11 @@ void GameInitBobbyRShipments()
 }
 
 
+static UINT32 VisibleShipmentCount()
+{
+	return (UINT32)std::min<size_t>( gShipmentTable.size(), BOBBYR_SHIPMENT_NUM_PREVIOUS_SHIPMENTS );
+}
+
 BOOLEAN EnterBobbyRShipments()
 {
 	VOBJECT_DESC	VObjectDesc;
@@ -164,46 +169,17 @@ BOOLEAN EnterBobbyRShipments()
 	giBobbyRShipmentSelectedShipment = -1;
 	gubPurchaseAtTopOfList = 0;
 
-	/*
-	//if there are shipments
-	if( giNumberOfNewBobbyRShipment != 0 )
+	// Orders can be placed without returning to Bobby Ray's home page.
+	gShipmentTable.clear();
+	for ( auto& shipment : gPostalService.LookupShipmentList() )
 	{
-		INT32 iCnt;
-
-		// WDS - If there are more than 13 shipments only show 13 because
-		// that is all that will fit on the screen.  If you show more things
-		// get corrupted.
-		INT32 max = giNumberOfNewBobbyRShipment;
-		if (max > MAX_SHIPMENTS_THAT_FIT_ON_SCREEN)
-			max = MAX_SHIPMENTS_THAT_FIT_ON_SCREEN;
-
-		//get the first shipment #
-		for( iCnt=0; iCnt<max; iCnt++ )
+		if ( shipment.ShipmentStatus == SHIPMENT_INTRANSIT )
 		{
-			if( gpNewBobbyrShipments[iCnt].fActive )
-				giBobbyRShipmentSelectedShipment = iCnt;
+			giBobbyRShipmentSelectedShipment = (INT32)gShipmentTable.size();
+			gShipmentTable.push_back( &shipment );
 		}
 	}
-	*/
-	//if there are shipments
-	if( gShipmentTable.size() != 0 )
-	{
-		INT32 iCnt=0;
 
-		//get the first shipment #
-		vector<PShipmentStruct>::iterator psi = gShipmentTable.begin();
-
-		while(psi != gShipmentTable.end())
-		{
-			if(((PShipmentStruct)*psi)->ShipmentStatus == SHIPMENT_INTRANSIT)
-			{
-				giBobbyRShipmentSelectedShipment = iCnt;
-			}
-			psi++;
-			iCnt++;
-		}
-	}
-	
 	if (gfDrawGridArrowMouseRegions == TRUE)
 	{
 		MSYS_DisableRegion( &gSelectedUpDownArrowOnGridScrollAreaRegion[0]);
@@ -243,6 +219,8 @@ void ExitBobbyRShipments()
 	RemoveButton( guiBobbyRShipmentHome );
 
 	RemovePreviousShipmentsMouseRegions();
+	gShipmentTable.clear();
+	giBobbyRShipmentSelectedShipment = -1;
 	if (gfDrawGridArrowMouseRegions == TRUE)
 	{
 		MSYS_DisableRegion( &gSelectedUpDownArrowOnGridScrollAreaRegion[0]);
@@ -447,16 +425,11 @@ void DisplayPreviousShipments()
 	UINT32 uiCnt;
 	CHAR16	zText[512];
 	UINT16	usPosY = BOBBYR_SHIPMENT_ORDER_NUM_START_Y;
-	UINT32	uiNumItems; // = CountNumberValidShipmentForTheShipmentsPage();
 	UINT32	uiNumberItemsInShipments = 0;
 	UINT32	uiItemCnt;
 	UINT8		ubFontColor = BOBBYR_SHIPMENT_STATIC_TEXT_COLOR;
 	
-	ShipmentListIterator sli = gPostalService.LookupShipmentList().begin();
-
-	uiNumItems = (UINT32)gPostalService.LookupShipmentList().size();
-	if(uiNumItems > BOBBYR_SHIPMENT_NUM_PREVIOUS_SHIPMENTS)
-		uiNumItems = BOBBYR_SHIPMENT_NUM_PREVIOUS_SHIPMENTS;
+	const UINT32 uiNumItems = VisibleShipmentCount();
 
 	//loop through all the shipments
 	for( uiCnt=0; uiCnt<uiNumItems; uiCnt++ )
@@ -513,17 +486,9 @@ void CreatePreviousShipmentsMouseRegions()
 	UINT16	usPosY = BOBBYR_SHIPMENT_ORDER_NUM_START_Y;
 	UINT16	usWidth = BOBBYR_SHIPMENT_DELIVERY_GRID_WIDTH;
 	UINT16	usHeight = GetFontHeight( BOBBYR_SHIPMENT_STATIC_TEXT_FONT );
-	//UINT32	uiNumItems = CountNumberOfBobbyPurchasesThatAreInTransit();
-	UINT32	uiNumItems = gPostalService.GetShipmentCount(SHIPMENT_INTRANSIT);
+	const UINT32 uiNumItems = VisibleShipmentCount();
 
-		// WDS - If there are more than 13 shipments only show 13 because
-		// that is all that will fit on the screen.  If you show more things
-		// get corrupted.
-		UINT32 max = uiNumItems;
-		if (max > MAX_SHIPMENTS_THAT_FIT_ON_SCREEN)
-			max = MAX_SHIPMENTS_THAT_FIT_ON_SCREEN;
-
-	for( uiCnt=0; uiCnt<max; uiCnt++ )
+	for( uiCnt=0; uiCnt<uiNumItems; uiCnt++ )
 	{
 		MSYS_DefineRegion( &gSelectedPreviousShipmentsRegion[uiCnt], BOBBYR_SHIPMENT_ORDER_NUM_X, usPosY, (UINT16)(BOBBYR_SHIPMENT_ORDER_NUM_X+usWidth), (UINT16)(usPosY+usHeight), MSYS_PRIORITY_HIGH,
 								CURSOR_WWW, MSYS_NO_CALLBACK, SelectPreviousShipmentsRegionCallBack );
@@ -535,14 +500,10 @@ void CreatePreviousShipmentsMouseRegions()
 
 void RemovePreviousShipmentsMouseRegions()
 {
-	UINT32 uiCnt;
-	//UINT32	uiNumItems = CountNumberOfBobbyPurchasesThatAreInTransit();
-	UINT32	uiNumItems = gPostalService.GetShipmentCount(SHIPMENT_INTRANSIT);
-
-
-	for( uiCnt=0; uiCnt<uiNumItems; uiCnt++ )
+	const UINT32 uiNumItems = VisibleShipmentCount();
+	for( UINT32 uiCnt=0; uiCnt<uiNumItems; uiCnt++ )
 	{
-	MSYS_RemoveRegion( &gSelectedPreviousShipmentsRegion[uiCnt] );
+		MSYS_RemoveRegion( &gSelectedPreviousShipmentsRegion[uiCnt] );
 	}
 }
 
@@ -554,33 +515,9 @@ void SelectPreviousShipmentsRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason
 	else if(iReason & MSYS_CALLBACK_REASON_LBUTTON_UP)
 	{
 		gubPurchaseAtTopOfList = 0;
-		INT32 iSlotID = MSYS_GetRegionUserData( pRegion, 0 );
-
-
-//		if( CountNumberOfBobbyPurchasesThatAreInTransit() > iSlotID )
-		if( gPostalService.GetShipmentCount(SHIPMENT_INTRANSIT) > iSlotID )
-		{
-			INT32 iCnt;
-			INT32	iValidShipmentCounter=0;
-
-			giBobbyRShipmentSelectedShipment = -1;
-
-			//loop through and get the "x" iSlotID shipment
-//			for( iCnt=0; iCnt<giNumberOfNewBobbyRShipment; iCnt++ )
-			for( iCnt=0; iCnt<gPostalService.GetShipmentCount(SHIPMENT_INTRANSIT); iCnt++ )
-			{
-//				if( gpNewBobbyrShipments[iCnt].fActive )
-				if( gShipmentTable[iCnt]->ShipmentStatus == SHIPMENT_INTRANSIT )
-				{
-					if( iValidShipmentCounter == iSlotID )
-					{
-						giBobbyRShipmentSelectedShipment = iCnt;
-					}
-
-					iValidShipmentCounter++;
-				}
-			}
-		}
+		const INT32 iSlotID = MSYS_GetRegionUserData( pRegion, 0 );
+		if ( iSlotID >= 0 && (UINT32)iSlotID < VisibleShipmentCount() )
+			giBobbyRShipmentSelectedShipment = iSlotID;
 
 		gfBobbyRShipmentsDirty = TRUE;
 	}

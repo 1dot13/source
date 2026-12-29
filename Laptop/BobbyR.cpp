@@ -176,7 +176,6 @@ BOOLEAN gfBobbyRInitialized = 0;
 extern CPostalService gPostalService;
 extern UINT8 guiNumOfDisplayedCities;
 extern vector < PDestinationStruct > gDestinationTable;
-extern vector < PShipmentStruct > gShipmentTable;
 extern MOUSE_REGION *gSelectedDropDownRegion;
 extern MOUSE_REGION *gSelectedScrollAreaDropDownRegion;
 extern void BobbyRDeliveryCallback(RefToCShipmentManipulator ShipmentManipulator);
@@ -208,15 +207,10 @@ BOOLEAN EnterBobbyR()
 	UINT8 i;
 
 	//Dealtar's Airport Externalization.
-	// Update the destination and shipment tables upon entering Bobby R
+	// Update the destination table upon entering Bobby R
 	if (!gDestinationTable.empty())
 	{
 		gDestinationTable.erase(gDestinationTable.begin(), gDestinationTable.end());
-	}
-
-	if (!gShipmentTable.empty())
-	{
-		gShipmentTable.erase(gShipmentTable.begin(), gShipmentTable.end());
 	}
 
 	DestinationListIterator dli = gPostalService.LookupDestinationList().begin();
@@ -226,14 +220,6 @@ BOOLEAN EnterBobbyR()
 		gDestinationTable.push_back(&DESTINATION(dli));
 		dli++;
 
-	}
-
-	ShipmentListIterator sli = gPostalService.LookupShipmentList().begin();
-
-	while (sli != gPostalService.LookupShipmentList().end())
-	{
-		gShipmentTable.push_back(&SHIPMENT(sli));
-		sli++;
 	}
 
 	// Dealtar: The following code had to be put here, because GameInitBobbyR() is called
