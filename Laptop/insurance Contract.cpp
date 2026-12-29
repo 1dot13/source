@@ -1648,37 +1648,20 @@ void PurchaseOrExtendInsuranceForSoldier( SOLDIERTYPE *pSoldier, UINT32 uiInsura
 	if( pSoldier == NULL )
 		AssertMsg( 0, "Soldier pointer is NULL!" );
 
-	//if the user doesnt have insruance already,
-	if( !(pSoldier->usLifeInsurance ) )
-	{
-		//specify the start date of the contract
-		pSoldier->iStartOfInsuranceContract = CalcStartDayOfInsurance( pSoldier );
-		pSoldier->uiStartTimeOfInsuranceContract = GetWorldTotalMin();
-	}
-
-	//transfer money
 	iAmountOfMoneyTransfer = CalculateInsuranceContractCost( uiInsuranceLength, pSoldier->ubProfile );
 
-	//if the user did have insruance already,
 	if( pSoldier->usLifeInsurance )
 	{
-		//specify the start date of the contract
 		pSoldier->iStartOfInsuranceContract = CalcStartDayOfInsurance( pSoldier );
-	}
-
-	//add transaction to finaces page
-	//if the player has life insurance
-	if( pSoldier->usLifeInsurance )
-	{
-		//if the player is extending the contract
 		if( iAmountOfMoneyTransfer > 0 )
-			AddTransactionToPlayersBook(	EXTENDED_INSURANCE, pSoldier->ubProfile, GetWorldTotalMin(), -( iAmountOfMoneyTransfer ) );
+			AddTransactionToPlayersBook( EXTENDED_INSURANCE, pSoldier->ubProfile, GetWorldTotalMin(), -iAmountOfMoneyTransfer );
 		else
 			Assert(0);
+
+		pSoldier->iTotalLengthOfInsuranceContract += uiInsuranceLength;
 	}
 	else
 	{
-		//if the player doesnt have enough money, tell him
 		if( LaptopSaveInfo.iCurrentBalance < iAmountOfMoneyTransfer )
 		{
 			CHAR16		sText[800];
@@ -1688,23 +1671,16 @@ void PurchaseOrExtendInsuranceForSoldier( SOLDIERTYPE *pSoldier, UINT32 uiInsura
 				DoLapTopMessageBox( MSG_BOX_RED_ON_WHITE, sText, LAPTOP_SCREEN, MSG_BOX_FLAG_OK, NULL);
 			else
 				DoMapMessageBox( MSG_BOX_RED_ON_WHITE, sText, MAP_SCREEN, MSG_BOX_FLAG_OK, NULL);
+			return;
 		}
-		else
-		{
-			//else if the player has enought to cover the bill, let him
 
-			//the player just purchased life insurance
-			AddTransactionToPlayersBook(	PURCHASED_INSURANCE, pSoldier->ubProfile, GetWorldTotalMin(), -( iAmountOfMoneyTransfer ) );
-
-			//add an entry in the history page for the purchasing of life insurance
-			AddHistoryToPlayersLog(HISTORY_PURCHASED_INSURANCE, pSoldier->ubProfile, GetWorldTotalMin(), -1, -1 );
-
-			//Set that we have life insurance
-			pSoldier->usLifeInsurance = 1;
-		}
+		pSoldier->iStartOfInsuranceContract = CalcStartDayOfInsurance( pSoldier );
+		pSoldier->uiStartTimeOfInsuranceContract = GetWorldTotalMin();
+		AddTransactionToPlayersBook( PURCHASED_INSURANCE, pSoldier->ubProfile, GetWorldTotalMin(), -iAmountOfMoneyTransfer );
+		AddHistoryToPlayersLog( HISTORY_PURCHASED_INSURANCE, pSoldier->ubProfile, GetWorldTotalMin(), -1, -1 );
+		pSoldier->usLifeInsurance = 1;
+		pSoldier->iTotalLengthOfInsuranceContract = uiInsuranceLength;
 	}
-
-	pSoldier->iTotalLengthOfInsuranceContract += uiInsuranceLength;
 
 	//make sure the length doesnt exceed the contract length
 	if( ( GetTimeRemainingOnSoldiersInsuranceContract( pSoldier ) ) > GetTimeRemainingOnSoldiersContract( pSoldier ) )
