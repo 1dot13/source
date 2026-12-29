@@ -744,6 +744,10 @@ void ChangeSoldiersAssignment( SOLDIERTYPE *pSoldier, INT8 bAssignment )
 	if ( pSoldier->bAssignment == ASSIGNMENT_POW )
 		pSoldier->usSoldierFlagMask2 &= ~SOLDIER_MERC_POW_LOCATIONKNOWN;
 
+	// A new order can have a different source sector, even for an existing mover.
+	if ( bAssignment == MOVE_EQUIPMENT )
+		pSoldier->flags.fDoneAssignmentAndNothingToDoFlag = FALSE;
+
 	pSoldier->bAssignment = bAssignment;
 /// don't kill iVehicleId, though, 'cause militia training tries to put guys back in their vehicles when it's done(!)
 
@@ -18595,6 +18599,10 @@ void ReEvaluateEveryonesNothingToDo( BOOLEAN aDoExtensiveCheck )
 							}
 
 							fNothingToDo = (numberOfMovableItemsCache[targetX][targetY] == 0);
+						}
+						else
+						{
+							fNothingToDo = pSoldier->flags.fDoneAssignmentAndNothingToDoFlag;
 						}
 					}
 					break;
