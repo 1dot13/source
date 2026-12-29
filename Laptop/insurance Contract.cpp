@@ -1406,6 +1406,12 @@ void StartInsuranceInvestigation( UINT16	ubPayoutID )
 }
 
 
+static void ReleaseInsurancePayout( UINT16 ubPayoutID )
+{
+	LaptopSaveInfo.pLifeInsurancePayouts[ ubPayoutID ].fActive = FALSE;
+	--LaptopSaveInfo.ubNumberLifeInsurancePayoutUsed;
+}
+
 void EndInsuranceInvestigation( UINT16	ubPayoutID )
 {
 	const auto mercID = LaptopSaveInfo.pLifeInsurancePayouts[ubPayoutID].ubMercID;
@@ -1453,7 +1459,11 @@ void EndInsuranceInvestigation( UINT16	ubPayoutID )
 
 		// only now make a payment (immediately)
 		InsuranceContractPayLifeInsuranceForDeadMerc( ubPayoutID );
+		return;
 	}
+
+	// A denied claim has no further events. Other events still use their original indices.
+	ReleaseInsurancePayout( ubPayoutID );
 }
 
 
@@ -1463,12 +1473,11 @@ void InsuranceContractPayLifeInsuranceForDeadMerc( UINT16 ubPayoutID )
 	const auto mercID = LaptopSaveInfo.pLifeInsurancePayouts[ubPayoutID].ubMercID;
 	const auto payoutPrice = LaptopSaveInfo.pLifeInsurancePayouts[ubPayoutID].iPayOutPrice;
 
-	//if the mercs id number is the same what is in the soldier array
-	if( LaptopSaveInfo.pLifeInsurancePayouts[ ubPayoutID ].ubSoldierID == LaptopSaveInfo.pLifeInsurancePayouts[ ubPayoutID ].ubSoldierID->ubID )
+	// The deceased merc's slot may have been reused while the claim was pending.
+	SoldierID soldier = LaptopSaveInfo.pLifeInsurancePayouts[ubPayoutID].ubSoldierID;
+	if ( soldier == soldier->ubID && soldier->bActive && soldier->ubProfile == mercID )
 	{
-		// and if the soldier is still active ( player hasn't removed carcass yet ), reset insurance flag
-		if( LaptopSaveInfo.pLifeInsurancePayouts[ ubPayoutID ].ubSoldierID->bActive )
-			LaptopSaveInfo.pLifeInsurancePayouts[ ubPayoutID ].ubSoldierID->usLifeInsurance = 0;
+		soldier->usLifeInsurance = 0;
 	}
 
 	//add transaction to players account
@@ -1494,9 +1503,7 @@ void InsuranceContractPayLifeInsuranceForDeadMerc( UINT16 ubPayoutID )
 #endif
 	}
 
-	LaptopSaveInfo.ubNumberLifeInsurancePayoutUsed --;
-	LaptopSaveInfo.pLifeInsurancePayouts[ ubPayoutID ].fActive = FALSE;
-//	MemFree( pPayoutStruct );
+	ReleaseInsurancePayout( ubPayoutID );
 }
 
 
