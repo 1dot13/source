@@ -793,7 +793,7 @@ UINT32	CalculateHowMuchPlayerOwesSpeck()
 	UINT32			uiContractCharge=0;
 	UINT16			usMercID;
 
-	for(i=0; i<(NUMBER_OF_MERCS - 1); i++)
+	for(i=0; i<NUMBER_OF_MERCS; i++)
 	{
 		// WANNE: If we have drunken merc, then skip otherwise is will exist 2 times!
 		if (gConditionsForMercAvailability[ i ].Drunk)
