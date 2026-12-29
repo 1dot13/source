@@ -1317,6 +1317,7 @@ void StartEnemyTaunt( SOLDIERTYPE *pCiv, TAUNTTYPE iTauntType, SOLDIERTYPE *pTar
 		return;
 	}
 
+	INT16 progress = -1;
 	// anv: check all taunts, and remember those applicable
 	for(UINT16 i=0; i<num_found_taunt; ++i)
 	{
@@ -1724,15 +1725,16 @@ void StartEnemyTaunt( SOLDIERTYPE *pCiv, TAUNTTYPE iTauntType, SOLDIERTYPE *pTar
 				continue;
 		}
 
-		// game progress
-		if( zTaunt[ i ].value[TAUNT_PROGRESS_GT] != -1 )
+		// Calculate campaign progress only when a candidate needs it.
+		const INT16 progressGT = zTaunt[ i ].value[TAUNT_PROGRESS_GT];
+		const INT16 progressLT = zTaunt[ i ].value[TAUNT_PROGRESS_LT];
+		if ( progressGT != -1 || progressLT != -1 )
 		{
-			if( zTaunt[ i ].value[TAUNT_PROGRESS_GT] >= CurrentPlayerProgressPercentage() )
-				continue;
-		}
-		if( zTaunt[ i ].value[TAUNT_PROGRESS_LT] != -1 )
-		{
-			if( zTaunt[ i ].value[TAUNT_PROGRESS_GT] <= CurrentPlayerProgressPercentage() )
+			if ( progress == -1 )
+				progress = CurrentPlayerProgressPercentage();
+
+			if ( (progressGT != -1 && progress <= progressGT) ||
+				 (progressLT != -1 && progress >= progressLT) )
 				continue;
 		}
 

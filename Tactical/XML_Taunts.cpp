@@ -817,12 +817,12 @@ tauntEndElementHandle(void *userData, const XML_Char *name)
 		else if(strcmp(name, "progress_gt") == 0)
 		{
 			pData->curElement = ELEMENT;
-			pData->curTaunt.value[TAUNT_MORALE_GT] = (INT16) atol(pData->szCharData);
+			pData->curTaunt.value[TAUNT_PROGRESS_GT] = (INT16) atol(pData->szCharData);
 		}
 		else if(strcmp(name, "progress_lt") == 0)
 		{
 			pData->curElement = ELEMENT;
-			pData->curTaunt.value[TAUNT_MORALE_LT] = (INT16) atol(pData->szCharData);
+			pData->curTaunt.value[TAUNT_PROGRESS_LT] = (INT16) atol(pData->szCharData);
 		}
 		else if(strcmp(name, "fact_true") == 0)
 		{
