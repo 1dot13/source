@@ -7,21 +7,24 @@
 	#include "Sys Globals.h"
 #endif
 
-UINT32	guiNumTileCacheStructs = 0;
+#include <cstdint>
+#include <cstring>
+#include <string>
+#include <vector>
+#include <vfs/Core/vfs.h>
+
 UINT32 guiMaxTileCacheSize		= 50;
 UINT32 guiCurTileCacheSize		= 0;
 INT32	giDefaultStructIndex	= -1;
 
 TILE_CACHE_ELEMENT		*gpTileCache = NULL;
-TILE_CACHE_STRUCT			*gpTileCacheStructInfo = NULL;
+static std::vector<TILE_CACHE_STRUCT> gpTileCacheStructInfo;
 
 
 
 BOOLEAN InitTileCache(	)
 {
 	UINT32				cnt;
-	GETFILESTRUCT FileInfo;
-	INT16					sFiles = 0;
 
 	gpTileCache = (TILE_CACHE_ELEMENT *)MemAlloc( sizeof( TILE_CACHE_ELEMENT ) * guiMaxTileCacheSize );
 
@@ -33,58 +36,41 @@ BOOLEAN InitTileCache(	)
 	}
 
 	guiCurTileCacheSize = 0;
-	guiNumTileCacheStructs = 0;
+	gpTileCacheStructInfo.clear();
 	giDefaultStructIndex = -1;
 
-	// OK, look for JSD files in the tile cache directory and
-	// load any we find....
-	if( GetFileFirst("TILECACHE\\*.jsd", &FileInfo) )
+	// Own the VFS iterator locally so an early exit also releases the directory scan.
+	for ( auto file = getVFS()->begin( "TILECACHE\\*.jsd" ); !file.end(); file.next() )
 	{
-		do
+		// Cache entries store a signed 16-bit index, with -1 for no structure.
+		if ( gpTileCacheStructInfo.size() > INT16_MAX )
+			break;
+
+		TILE_CACHE_STRUCT entry = {};
+		const std::string name = file.value()->getName().to_string();
+		const size_t length = strcspn( name.c_str(), "." );
+		if ( length >= sizeof( entry.zRootName ) )
 		{
-			sFiles++;
-		} while( GetFileNext(&FileInfo) );
-		GetFileClose(&FileInfo);
-	}
-
-	// Allocate memory...
-	if ( sFiles > 0 )
-	{
-		cnt = 0;
-
-		gpTileCacheStructInfo = (TILE_CACHE_STRUCT *)MemAlloc( sizeof( TILE_CACHE_STRUCT ) * sFiles );
-
-		// Loop through and set filenames
-		if( GetFileFirst("TILECACHE\\*.jsd", &FileInfo) )
-		{
-			do
-			{
-				sprintf( gpTileCacheStructInfo[ cnt ].Filename, "TILECACHE\\%s", FileInfo.zFileName );
-
-				// Get root name
-				GetRootName( gpTileCacheStructInfo[ cnt ].zRootName, gpTileCacheStructInfo[ cnt ].Filename );
-
-				// Load struc data....
-				gpTileCacheStructInfo[ cnt ].pStructureFileRef = LoadStructureFile( gpTileCacheStructInfo[ cnt ].Filename );
-
-				if ( gpTileCacheStructInfo[ cnt ].pStructureFileRef == NULL )
-				{
 #ifdef JA2TESTVERSION
-					SET_ERROR(	"Cannot load tilecache JSD: %s", gpTileCacheStructInfo[ cnt ].Filename );
+			SET_ERROR( "Tilecache JSD name too long: %s", name.c_str() );
 #endif
-					continue;
-				}
-
-				if ( _stricmp( gpTileCacheStructInfo[ cnt ].zRootName, "l_dead1" ) == 0 )
-				{
-					giDefaultStructIndex = cnt;
-				}
-
-				cnt++;
-			} while( GetFileNext(&FileInfo) );
-			GetFileClose(&FileInfo);
-			guiNumTileCacheStructs = cnt;
+			continue;
 		}
+		memcpy( entry.zRootName, name.c_str(), length );
+
+		std::string filename = "TILECACHE\\" + name;
+		entry.pStructureFileRef = LoadStructureFile( filename.data() );
+		if ( !entry.pStructureFileRef )
+		{
+#ifdef JA2TESTVERSION
+			SET_ERROR( "Cannot load tilecache JSD: %s", filename.c_str() );
+#endif
+			continue;
+		}
+
+		gpTileCacheStructInfo.push_back( entry );
+		if ( _stricmp( entry.zRootName, "l_dead1" ) == 0 )
+			giDefaultStructIndex = static_cast<INT32>( gpTileCacheStructInfo.size() - 1 );
 	}
 
 	return( TRUE );
@@ -106,13 +92,11 @@ void DeleteTileCache( )
 			}
 		}
 		MemFree( gpTileCache );
+		gpTileCache = NULL;
 	}
 
-	if ( gpTileCacheStructInfo != NULL )
-	{
-		MemFree( gpTileCacheStructInfo );
-	}
-
+	std::vector<TILE_CACHE_STRUCT>().swap( gpTileCacheStructInfo );
+	giDefaultStructIndex = -1;
 	guiCurTileCacheSize = 0;
 }
 
@@ -120,7 +104,7 @@ INT16 FindCacheStructDataIndex( STR8 cFilename )
 {
 	UINT32 cnt;
 
-	for ( cnt = 0; cnt < guiNumTileCacheStructs; cnt++ )
+	for ( cnt = 0; cnt < gpTileCacheStructInfo.size(); cnt++ )
 	{
 		if ( _stricmp( gpTileCacheStructInfo[ cnt ].zRootName, cFilename ) == 0 )
 		{
