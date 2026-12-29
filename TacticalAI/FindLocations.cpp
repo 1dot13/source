@@ -2448,7 +2448,7 @@ INT32 FindClosestBoxingRingSpot( SOLDIERTYPE * pSoldier, BOOLEAN fInRing )
 			if (!TileIsOutOfBounds(sGridNo) &&
 				InARoom(sGridNo, &usRoom))
 			{
-				if ((fInRing && usRoom == BOXING_RING) || (!fInRing && usRoom != BOXING_RING) &&
+				if (((fInRing && usRoom == BOXING_RING) || (!fInRing && usRoom != BOXING_RING)) &&
 					LegalNPCDestination(pSoldier, sGridNo, IGNORE_PATH, NOWATER, 0))
 				{
 					// sevenfm: for player merc, find spot closest to Darren
