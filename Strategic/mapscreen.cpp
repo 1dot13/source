@@ -6920,6 +6920,26 @@ UINT32 HandleMapUI( )
 }
 
 
+static void SelectMercSector( const SOLDIERTYPE *pSoldier )
+{
+	if ( pSoldier->stats.bLife > 0 && pSoldier->bAssignment != ASSIGNMENT_POW &&
+		pSoldier->bAssignment != ASSIGNMENT_MINIEVENT && pSoldier->bAssignment != ASSIGNMENT_REBELCOMMAND )
+	{
+		ChangeSelectedMapSector( pSoldier->sSectorX, pSoldier->sSectorY, pSoldier->bSectorZ );
+	}
+}
+
+static void NavigateMapRoster( void (*navigate)() )
+{
+	const INT16 previous = bSelectedInfoChar;
+	navigate();
+
+	// Keep the current map view if navigation was blocked or wrapped back to the same merc.
+	if ( bSelectedInfoChar != previous && bSelectedInfoChar != -1 )
+		SelectMercSector( gCharactersList[bSelectedInfoChar].usSolID );
+}
+
+
 // WANNE - BMP: This method is used only for multiplayer
 void InitializeWorldSize(INT16 sSectorX, INT16 sSectorY , INT8 bSectorZ)
 {
@@ -7177,12 +7197,12 @@ void GetMapKeyboardInput( UINT32 *puiNewEvent )
 				case LEFTARROW:
 					// previous character
 					fResetMapCoords = TRUE;
-					GoToPrevCharacterInList( );
+					NavigateMapRoster( GoToPrevCharacterInList );
 					break;
 				case RIGHTARROW:
 					// next character
 					fResetMapCoords = TRUE;
-					GoToNextCharacterInList( );
+					NavigateMapRoster( GoToNextCharacterInList );
 					break;
 
 				case UPARROW:
@@ -7203,7 +7223,7 @@ void GetMapKeyboardInput( UINT32 *puiNewEvent )
 					{
 						// WANNE: Jump to first merc in list
 						fResetMapCoords = TRUE;
-						GoToFirstCharacterInList();
+						NavigateMapRoster( GoToFirstCharacterInList );
 					}
 
 					break;
@@ -7216,7 +7236,7 @@ void GetMapKeyboardInput( UINT32 *puiNewEvent )
 					{
 						// WANNE: Jump to last merc in list
 						fResetMapCoords = TRUE;
-						GoToLastCharacterInList();
+						NavigateMapRoster( GoToLastCharacterInList );
 					}
 					break;
 
@@ -8555,11 +8575,11 @@ void GetMapKeyboardInput( UINT32 *puiNewEvent )
 			{
 				case LEFTARROW:
 					// previous character
-					GoToPrevCharacterInList( );
+					NavigateMapRoster( GoToPrevCharacterInList );
 					break;
 				case RIGHTARROW:
 					// next character
-					GoToNextCharacterInList( );
+					NavigateMapRoster( GoToNextCharacterInList );
 					break;
 				case UPARROW:
 					// up a line
@@ -11315,11 +11335,7 @@ void TeamListInfoRegionBtnCallBack(MOUSE_REGION *pRegion, INT32 iReason )
 			fPlotForHelicopter = FALSE;
 			fPlotForMilitia = FALSE;
 
-			// if not dead or POW, select his sector
-			if( ( pSoldier->stats.bLife > 0 ) && ( pSoldier->bAssignment != ASSIGNMENT_POW ) && ( pSoldier->bAssignment != ASSIGNMENT_MINIEVENT ) && ( pSoldier->bAssignment != ASSIGNMENT_REBELCOMMAND ) )//&& !SPY_LOCATION( pSoldier->bAssignment ) )
-			{
-				ChangeSelectedMapSector( pSoldier->sSectorX, pSoldier->sSectorY, pSoldier->bSectorZ );
-			}
+			SelectMercSector( pSoldier );
 
 			// unhilight contract line
 			giContractHighLine = -1;
@@ -14374,7 +14390,7 @@ void PrevInventoryMapBtnCallback( GUI_BUTTON *btn, INT32 reason )
 		{
 			btn->uiFlags&= ~(BUTTON_CLICKED_ON);
 			fResetMapCoords = TRUE;
-			GoToPrevCharacterInList( );
+			NavigateMapRoster( GoToPrevCharacterInList );
 
 			UpdateMercBodyRegionHelpText();
 		}
@@ -14394,7 +14410,7 @@ void NextInventoryMapBtnCallback( GUI_BUTTON *btn, INT32 reason )
 		{
 			btn->uiFlags&= ~(BUTTON_CLICKED_ON);
 			fResetMapCoords = TRUE;
-			GoToNextCharacterInList( );
+			NavigateMapRoster( GoToNextCharacterInList );
 
 			UpdateMercBodyRegionHelpText( );
 		}
