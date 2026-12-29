@@ -2887,8 +2887,6 @@ LEVELNODE *AddItemGraphicToWorld( INVTYPE *pItem, INT32 sGridNo, UINT8 ubLevel )
 	// DIRTY INTERFACE
 	fInterfacePanelDirty = DIRTYLEVEL2;
 
-	// DIRTY TILE
-	gpWorldLevelData[ sGridNo ].uiFlags |= MAPELEMENT_REDRAW;
 	SetRenderFlags(RENDER_FLAG_MARKED);
 
 	return( pNode );
@@ -2933,8 +2931,6 @@ void RemoveItemGraphicFromWorld( INVTYPE *pItem, INT32 sGridNo, UINT8 ubLevel, L
 	// DIRTY INTERFACE
 	fInterfacePanelDirty = DIRTYLEVEL2;
 
-	// DIRTY TILE
-	gpWorldLevelData[ sGridNo ].uiFlags |= MAPELEMENT_REDRAW;
 	SetRenderFlags(RENDER_FLAG_MARKED);
 
 	//TEMP RENDER FULL!!!

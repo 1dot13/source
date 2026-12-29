@@ -544,7 +544,6 @@ UINT8 RenderFXStartIndex[] =
 void ExamineZBufferForHiddenTiles( INT16 sStartPointX_M, INT16 sStartPointY_M, INT16 sStartPointX_S, INT16 sStartPointY_S, INT16 sEndXS, INT16 sEndYS );
 
 //void ReRenderWorld(INT16 sLeft, INT16 sTop, INT16 sRight, INT16 sBottom);
-void ClearMarkedTiles(void);
 void CorrectRenderCenter( INT16 sRenderX, INT16 sRenderY, INT16 *pSNewX, INT16 *pSNewY );
 void ScrollBackground(UINT32 uiDirection, INT16 sScrollXIncrement, INT16 sScrollYIncrement );
 void CalcRenderParameters(INT16 sLeft, INT16 sTop, INT16 sRight, INT16 sBottom );
@@ -1532,17 +1531,7 @@ static void RenderTiles(UINT32 uiFlags, INT32 iStartPointX_M, INT32 iStartPointY
 							}
 						}
 
-						if ((uiFlags&TILES_MARKED) && !(gpWorldLevelData[uiTileIndex].uiFlags&MAPELEMENT_REDRAW))
-						{
-							pNode = NULL;
-						}
-						else
-						{
-							//pNode = gpWorldLevelData[ uiTileIndex ].pLevelNodes[ RenderFXStartIndex[ psLevelIDs[ cnt ] ] ];
-							//pNode = gpWorldLevelData[ uiTileIndex ].pLevelNodes[ 0 ];
-							//pNode=NULL;
-							pNode = gpWorldLevelData[uiTileIndex].pLevelNodes[ubLevelNodeStartIndex[cnt]];
-						}
+						pNode = gpWorldLevelData[uiTileIndex].pLevelNodes[ubLevelNodeStartIndex[cnt]];
 
 						bItemCount = 0;
 						bVisibleItemCount = 0;
@@ -1591,13 +1580,6 @@ static void RenderTiles(UINT32 uiFlags, INT32 iStartPointX_M, INT32 iStartPointY
 									}
 								}
 							}
-
-							// Force z-buffer blitting for marked tiles ( even ground!)
-							if ((uiFlags&TILES_MARKED))
-							{
-								fZBlitter = TRUE;
-							}
-
 
 							//Looking up height every time here is alot better than doing it above!
 							sTileHeight = gpWorldLevelData[uiTileIndex].sHeight;
@@ -3437,12 +3419,7 @@ UINT32 cnt = 0;
 	}
 	else if(gRenderFlags&RENDER_FLAG_MARKED)
 	{
-		// FIXME: RenderMarkedWorld() causes plenty of difficult to debug visual glitches with lighting on dark maps
-		// such as rocks, rubble and sandbags not updating their light level when a merc with a fake light active walks towards them
-		// Easier to just rerender the whole screen for now, which fixes it. Fortunately we're not in 1999 anymore
-		ResetLayerOptimizing();
-		RenderStaticWorld(); 
-		//RenderMarkedWorld();
+		RenderMarkedWorld();
 		if(!(gRenderFlags&RENDER_FLAG_SAVEOFF))
 			UpdateSaveBuffer();
 
@@ -3476,10 +3453,6 @@ UINT32 cnt = 0;
 
 	//RenderStaticWorldRect( gsVIEWPORT_START_X, gsVIEWPORT_START_Y, gsVIEWPORT_END_X, gsVIEWPORT_END_Y );
 	//AddBaseDirtyRect(gsVIEWPORT_START_X, gsVIEWPORT_START_Y, gsVIEWPORT_END_X, gsVIEWPORT_END_Y );
-
-
-	if(gRenderFlags&RENDER_FLAG_MARKED)
-		ClearMarkedTiles();
 
 	if ( gRenderFlags&RENDER_FLAG_CHECKZ && !(gTacticalStatus.uiFlags & NOHIDE_REDUNDENCY) )
 	{
@@ -3689,54 +3662,10 @@ void RenderStaticWorld(  )
 
 void RenderMarkedWorld(void)
 {
-	UINT32 uiLevelFlags[4];
-	UINT16		sLevelIDs[4];
-
-	CalcRenderParameters( gsVIEWPORT_START_X, gsVIEWPORT_START_Y, gsVIEWPORT_END_X, gsVIEWPORT_END_Y );
-
-
-
-	RestoreBackgroundRects();
-	FreeBackgroundRectType(BGND_FLAG_ANIMATED);
-	InvalidateBackgroundRects();
-
+	// Redrawing individual tiles left rocks and other structures at the
+	// wrong light level when a merc moved on a dark map.
 	ResetLayerOptimizing();
-
-	uiLevelFlags[0] = TILES_STATIC_LAND;
-	uiLevelFlags[1] = TILES_STATIC_OBJECTS;
-	sLevelIDs[0]		= RENDER_STATIC_LAND;
-	sLevelIDs[1]		= RENDER_STATIC_OBJECTS;
-	RenderTiles(TILES_MARKED,  gsStartPointX_M, gsStartPointY_M, gsStartPointX_S, gsStartPointY_S, gsEndXS, gsEndYS, 2, uiLevelFlags, sLevelIDs );
-
-	if(gRenderFlags&RENDER_FLAG_SHADOWS)
-	{
-		uiLevelFlags[0] = TILES_STATIC_SHADOWS;
-		sLevelIDs[0]		= RENDER_STATIC_SHADOWS;
-		RenderTiles(TILES_MARKED, gsStartPointX_M, gsStartPointY_M, gsStartPointX_S, gsStartPointY_S, gsEndXS, gsEndYS, 1, uiLevelFlags, sLevelIDs );
-	}
-
-	uiLevelFlags[0] = TILES_STATIC_STRUCTURES;
-	sLevelIDs[0]		= RENDER_STATIC_STRUCTS;
-	RenderTiles(TILES_MARKED, gsStartPointX_M, gsStartPointY_M, gsStartPointX_S, gsStartPointY_S, gsEndXS, gsEndYS, 1, uiLevelFlags, sLevelIDs );
-
-	uiLevelFlags[0] = TILES_STATIC_ROOF;
-	sLevelIDs[0]		= RENDER_STATIC_ROOF;
-	RenderTiles(TILES_MARKED, gsStartPointX_M, gsStartPointY_M, gsStartPointX_S, gsStartPointY_S, gsEndXS, gsEndYS, 1, uiLevelFlags, sLevelIDs );
-
-	uiLevelFlags[0] = TILES_STATIC_ONROOF;
-	sLevelIDs[0]		= RENDER_STATIC_ONROOF;
-	RenderTiles(TILES_MARKED, gsStartPointX_M, gsStartPointY_M, gsStartPointX_S, gsStartPointY_S, gsEndXS, gsEndYS, 1, uiLevelFlags, sLevelIDs );
-
-	uiLevelFlags[0] = TILES_STATIC_TOPMOST;
-	sLevelIDs[0]		= RENDER_STATIC_TOPMOST;
-	RenderTiles(TILES_MARKED, gsStartPointX_M, gsStartPointY_M, gsStartPointX_S, gsStartPointY_S, gsEndXS, gsEndYS, 1, uiLevelFlags, sLevelIDs );
-
-
-	 AddBaseDirtyRect(gsVIEWPORT_START_X, gsVIEWPORT_WINDOW_START_Y, gsVIEWPORT_END_X, gsVIEWPORT_WINDOW_END_Y );
-
-
-	ResetRenderParameters( );
-
+	RenderStaticWorld();
 }
 
 void RenderDynamicWorld(  )
@@ -4962,15 +4891,6 @@ BOOLEAN ApplyScrolling( INT16 sTempRenderCenterX, INT16 sTempRenderCenterY, BOOL
 	//return ( FALSE );
 }
 
-
-void ClearMarkedTiles(void)
-{
-	INT32 uiCount;
-
-	for(uiCount=0; uiCount < WORLD_MAX; uiCount++)
-		gpWorldLevelData[uiCount].uiFlags&=(~MAPELEMENT_REDRAW);
-
-}
 
 // @@ATECLIP TO WORLD!
 void InvalidateWorldRedundencyRadius(INT16 sX, INT16 sY, INT16 sRadius)
