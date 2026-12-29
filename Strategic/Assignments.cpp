@@ -18677,7 +18677,7 @@ void ReEvaluateEveryonesNothingToDo( BOOLEAN aDoExtensiveCheck )
 	fMapPanelDirty = TRUE;
 }
 
-void SetAssignmentForList( INT8 bAssignment, INT8 bParam )
+void SetAssignmentForList( INT8 bAssignment, INT8 bParam, BOOLEAN fMoveItemRestricted )
 {
 	INT32 iCounter = 0;
 	SOLDIERTYPE *pSelectedSoldier = NULL;
@@ -18834,12 +18834,13 @@ void SetAssignmentForList( INT8 bAssignment, INT8 bParam )
 					break;
 
 				case MOVE_EQUIPMENT:
-					//if( CanCharacterTrainStat( pSoldier, bParam, TRUE, FALSE ) )
-					{
-						pSoldier->bOldAssignment = pSoldier->bAssignment;
-						SetSoldierAssignment( pSoldier, bAssignment, bParam, 0,0 );
-						fItWorked = TRUE;
-					}
+					pSoldier->bOldAssignment = pSoldier->bAssignment;
+					SetSoldierAssignment( pSoldier, bAssignment, bParam, 0, 0 );
+					if ( fMoveItemRestricted )
+						pSoldier->usSoldierFlagMask |= SOLDIER_MOVEITEM_RESTRICTED;
+					else
+						pSoldier->usSoldierFlagMask &= ~SOLDIER_MOVEITEM_RESTRICTED;
+					fItWorked = TRUE;
 					break;
 
 				case SNITCH_SPREAD_PROPAGANDA:
@@ -22725,7 +22726,8 @@ void MoveItemMenuBtnCallback( MOUSE_REGION * pRegion, INT32 iReason )
 			AssignMercToAMovementGroup( pSoldier );
 
 			// set assignment for group
-			SetAssignmentForList( ( INT8 ) MOVE_EQUIPMENT, pSoldier->usItemMoveSectorID );
+			SetAssignmentForList( MOVE_EQUIPMENT, pSoldier->usItemMoveSectorID,
+				( pSoldier->usSoldierFlagMask & SOLDIER_MOVEITEM_RESTRICTED ) != 0 );
 			fShowAssignmentMenu = FALSE;
 		}
 		else
