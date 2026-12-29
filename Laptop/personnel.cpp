@@ -2276,41 +2276,17 @@ void DisplayCharPersonality(SoldierID iId, INT32 iSlot)
 
 void SetPersonnelButtonStates( void )
 {
-	// this function will look at what page we are viewing, enable and disable buttons as needed
-
-	if( ! PrevPersonnelFace( ) )
+	const bool canCycle = fCurrentTeamMode ? maxCurrentTeamIndex > 0 : GetNumberOfPastMercsOnPlayersTeam() > 1;
+	if ( canCycle )
 	{
-		// first page, disable left buttons
-
-//		DisableButton( 	giPersonnelButton[ 2 ] );
-		DisableButton( 	giPersonnelButton[ 0 ] );
-	}
-	else
-	{
-		// enable buttons
-	NextPersonnelFace( );
-
-		// enable buttons
-//		EnableButton( giPersonnelButton[ 2 ] );
 		EnableButton( giPersonnelButton[ 0 ] );
-	}
-
-	if( ! NextPersonnelFace( ) )
-	{
-
-//		DisableButton( 	giPersonnelButton[ 3 ] );
-		DisableButton( 	giPersonnelButton[ 1 ] );
-	}
-	else
-	{
-	// decrement page
-	PrevPersonnelFace( );
-			// enable buttons
-//		EnableButton( giPersonnelButton[ 3 ] );
 		EnableButton( giPersonnelButton[ 1 ] );
 	}
-
-	return;
+	else
+	{
+		DisableButton( giPersonnelButton[ 0 ] );
+		DisableButton( giPersonnelButton[ 1 ] );
+	}
 }
 
 
@@ -4691,6 +4667,7 @@ void PersonnelCurrentTeamCallback( MOUSE_REGION * pRegion, INT32 iReason ) {
 			currentTeamIndex = -1;
 		} // else
 		fReDrawScreenFlag = TRUE;
+		SetPersonnelButtonStates( );
 	} // if
 }
 
@@ -4702,6 +4679,7 @@ void PersonnelDepartedTeamCallback( MOUSE_REGION * pRegion, INT32 iReason ) {
 		//Switch the panel on the right to be the stat panel
 		gubPersonnelInfoState = PERSONNEL_STAT_BTN;
 		fReDrawScreenFlag = TRUE;
+		SetPersonnelButtonStates( );
 	}
 }
 
@@ -5862,6 +5840,7 @@ void HandlePersonnelKeyboard( void )
 					}
 					fReDrawScreenFlag = TRUE;
 					fPausedReDrawScreenFlag = TRUE;
+					SetPersonnelButtonStates( );
 				break;
 				default:
 					HandleKeyBoardShortCutsForLapTop( InputEvent.usEvent, InputEvent.usParam, InputEvent.usKeyState );
