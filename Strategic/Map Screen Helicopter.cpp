@@ -2584,14 +2584,8 @@ BOOLEAN CanHelicopterTakeOff( void )
 
 static void AddHeliPiece( INT32 iGridNo, UINT16 sOStruct )
 {
-	UINT16 usDummy;
-
-	// ATE: Check first if already exists....
-	if ( !TypeExistsInStructLayer( iGridNo, sOStruct, &usDummy ) )
-	{
-		// place in the world
+	if ( !FindStruct( iGridNo, 0, sOStruct ) )
 		AddStructToTail( iGridNo, sOStruct );
-	}
 }
 
 
