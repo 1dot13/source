@@ -516,7 +516,7 @@ BOOLEAN		gfVideoFaceActive=FALSE;
 
 UINT8			gubPopUpBoxAction = AIM_POPUP_NOTHING;
 BOOLEAN		gfRedrawScreen = FALSE;
-extern UINT8	gubContractLength; // symbol already declared globally in Merc Contract.cpp (jonathanl)
+static UINT8 gubContractLength = AIM_CONTRACT_LENGTH_ONE_DAY; // Selected A.I.M. button index.
 BOOLEAN		gfBuyEquipment;
 INT32			giContractAmount=0;
 INT32			giMercFaceIndex;

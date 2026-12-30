@@ -70,7 +70,7 @@ extern CHAR16		gzUserDefinedButton2[ 128 ];
 
 SOLDIERTYPE *pContractReHireSoldier = NULL;
 
-UINT8		gubContractLength = 0;		//used when extending a mercs insurance contract
+static UINT8 gubContractLength = 0; // Days in the pending life insurance offer.
 SOLDIERTYPE *gpInsuranceSoldier=NULL;
 
 // WDS - make number of mercenaries, etc. be configurable
