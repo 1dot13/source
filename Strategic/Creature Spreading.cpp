@@ -136,10 +136,6 @@ INT32 giDestroyedLairID = 0;
 INT16 gsCreatureInsertionCode = 0;
 INT32 gsCreatureInsertionGridNo = 0;
 UINT16 gubNumCreaturesAttackingTown = 0;
-UINT16 gubYoungMalesAttackingTown = 0;
-UINT16 gubYoungFemalesAttackingTown = 0;
-UINT16 gubAdultMalesAttackingTown = 0;
-UINT16 gubAdultFemalesAttackingTown = 0;
 UINT8 gubCreatureBattleCode = CREATURE_BATTLE_CODE_NONE;
 UINT8 gubSectorIDOfCreatureAttack = 0;
 
@@ -149,7 +145,6 @@ UINT8 guCreatureAttackType = CREATURE_ATTACK_TYPE_CREATURE;
 extern UNDERGROUND_SECTORINFO* FindUnderGroundSector( INT16 sMapX, INT16 sMapY, UINT8 bMapZ );
 extern UNDERGROUND_SECTORINFO* NewUndergroundNode( UINT8 ubSectorX, UINT8 ubSectorY, UINT8 ubSectorZ );
 extern void BuildUndergroundSectorInfoList();
-void DeleteCreatureDirectives();
 
 extern SECTOR_EXT_DATA	SectorExternalData[256][4];
 
@@ -2043,7 +2038,7 @@ void CreatureNightPlanning()
 }
 
 
-void CheckConditionsForTriggeringCreatureQuest( INT16 sSectorX, INT16 sSectorY, INT8 bSectorZ )
+void CheckConditionsForTriggeringCreatureQuest()
 {
 
 // move to Scripts/StrategicTownLoyalty.lua
@@ -2368,10 +2363,6 @@ void ResetCreatureAttackVariables()
 	gsCreatureInsertionCode = 0;
 	gsCreatureInsertionGridNo = 0;
 	gubNumCreaturesAttackingTown = 0;
-	gubYoungMalesAttackingTown = 0;
-	gubYoungFemalesAttackingTown = 0;
-	gubAdultMalesAttackingTown = 0;
-	gubAdultFemalesAttackingTown = 0;
 	gubCreatureBattleCode = CREATURE_BATTLE_CODE_NONE;
 	gubSectorIDOfCreatureAttack = 0;
 }

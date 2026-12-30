@@ -17,7 +17,7 @@ void CreatureNightPlanning();
 void CreatureAttackTown( UINT8 ubSectorID, BOOLEAN fOverrideTest );
 void CreatureAttackTown_OtherCreatures( UINT8 ubSectorID, UINT8 ubType );
 
-void CheckConditionsForTriggeringCreatureQuest( INT16 sSectorX, INT16 sSectorY, INT8 bSectorZ );
+void CheckConditionsForTriggeringCreatureQuest();
 
 void ForceCreaturesToAvoidMineTemporarily( UINT8 ubMineIndex );
 
@@ -31,10 +31,6 @@ BOOLEAN GetWarpOutOfMineCodes( INT16 *psSectorX, INT16 *psSectorY, INT8 *pbSecto
 extern INT16 gsCreatureInsertionCode;
 extern INT32 gsCreatureInsertionGridNo;
 extern UINT16 gubNumCreaturesAttackingTown;
-extern UINT16 gubYoungMalesAttackingTown;
-extern UINT16 gubYoungFemalesAttackingTown;
-extern UINT16 gubAdultMalesAttackingTown;
-extern UINT16 gubAdultFemalesAttackingTown;
 extern UINT8 gubSectorIDOfCreatureAttack;
 enum{
 	CREATURE_BATTLE_CODE_NONE,

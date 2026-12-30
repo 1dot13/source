@@ -5,6 +5,7 @@
 	#include "Assignments.h"
 	#include "strategic.h"
 	#include "Queen Command.h"
+	#include "Creature Spreading.h"
 	#include "Animation Data.h"
 	#include "Quests.h"
 	#include "message.h"
@@ -207,8 +208,6 @@ void HandleTownTheft( void );
 */
 
 extern void MapScreenDefaultOkBoxCallback( UINT8 bExitValue );
-
-extern void CheckConditionsForTriggeringCreatureQuest( INT16 sSectorX, INT16 sSectorY, INT8 bSectorZ );
 
 void InitTownLoyalty( void )
 {
@@ -1677,11 +1676,11 @@ void HandleGlobalLoyaltyEvent( UINT8 ubEventType, INT16 sSectorX, INT16 sSectorY
 	switch (ubEventType)
 	{
 		case GLOBAL_LOYALTY_BATTLE_WON:
-			CheckConditionsForTriggeringCreatureQuest( sSectorX, sSectorY, bSectorZ );
+			CheckConditionsForTriggeringCreatureQuest();
 			iLoyaltyChange = 500;
 			break;
 		case GLOBAL_LOYALTY_QUEEN_BATTLE_WON:
-			CheckConditionsForTriggeringCreatureQuest( sSectorX, sSectorY, bSectorZ );
+			CheckConditionsForTriggeringCreatureQuest();
 			iLoyaltyChange = 1000;
 			break;
 		case GLOBAL_LOYALTY_BATTLE_LOST:
