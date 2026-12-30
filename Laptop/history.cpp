@@ -96,6 +96,8 @@ HistoryUnitPtr pHistoryListHead=NULL;
 HistoryUnitPtr pCurrentHistory=NULL;
 
 
+static UINT32 gHistoryButtonCount = 0;
+
 // last page in list
 UINT32 guiLastPageInHistoryRecordsList = 0;
 
@@ -405,32 +407,43 @@ void DrawHistoryTitleText( void )
 void CreateHistoryButtons( void )
 {
 
-	// the prev page button
-	giHistoryButtonImage[PREV_PAGE_BUTTON]=	LoadButtonImage( "LAPTOP\\arrows.sti" ,-1,0,-1,1,-1 );
-	giHistoryButton[PREV_PAGE_BUTTON] = QuickCreateButton( giHistoryButtonImage[PREV_PAGE_BUTTON], PREV_BTN_X, BTN_Y,
-										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
-										(GUI_CALLBACK)BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnHistoryDisplayPrevPageCallBack);
+	if (gHistoryButtonCount)
+		return;
 
-	// the next page button
-	giHistoryButtonImage[NEXT_PAGE_BUTTON]=	LoadButtonImage( "LAPTOP\\arrows.sti" ,-1,6,-1,7,-1 );
-	giHistoryButton[NEXT_PAGE_BUTTON] = QuickCreateButton( giHistoryButtonImage[NEXT_PAGE_BUTTON], NEXT_BTN_X, BTN_Y,
-										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
-											(GUI_CALLBACK)BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnHistoryDisplayNextPageCallBack);
+	const struct { INT32 frame, x; GUI_CALLBACK click; } arrows[] =
+	{
+		{ 0, PREV_BTN_X,   BtnHistoryDisplayPrevPageCallBack },
+		{ 6, NEXT_BTN_X,   BtnHistoryDisplayNextPageCallBack },
+		{ 3, FIRST_PAGE_X, BtnHistoryFirstLastPageCallBack },
+		{ 9, LAST_PAGE_X,  BtnHistoryFirstLastPageCallBack }
+	};
 
-	//button to go to the first page
-	giHistoryButtonImage[FIRST_PAGE_BUTTON]=	LoadButtonImage( "LAPTOP\\arrows.sti" ,-1,3,-1,4,-1 );
-	giHistoryButton[FIRST_PAGE_BUTTON] = QuickCreateButton( giHistoryButtonImage[FIRST_PAGE_BUTTON], FIRST_PAGE_X, BTN_Y,
-										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
-											(GUI_CALLBACK)BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnHistoryFirstLastPageCallBack);
-	
+	for (const auto& arrow : arrows)
+	{
+		const INT32 image = gHistoryButtonCount == 0
+			? LoadButtonImage( "LAPTOP\\arrows.sti", -1, arrow.frame, -1, arrow.frame + 1, -1 )
+			: UseLoadedButtonImage( giHistoryButtonImage[PREV_PAGE_BUTTON], -1, arrow.frame, -1, arrow.frame + 1, -1 );
+		if (image == BUTTON_NO_IMAGE)
+		{
+			DestroyHistoryButtons();
+			return;
+		}
+
+		const INT32 button = QuickCreateButton( image, arrow.x, BTN_Y, BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
+			BtnGenericMouseMoveButtonCallback, arrow.click );
+		if (button == BUTTON_NO_SLOT)
+		{
+			UnloadButtonImage( image );
+			DestroyHistoryButtons();
+			return;
+		}
+
+		giHistoryButtonImage[gHistoryButtonCount] = image;
+		giHistoryButton[gHistoryButtonCount] = button;
+		++gHistoryButtonCount;
+	}
+
 	MSYS_SetBtnUserData( giHistoryButton[FIRST_PAGE_BUTTON], 0, 0 );
-
-	//button to go to the last page
-	giHistoryButtonImage[LAST_PAGE_BUTTON]=	LoadButtonImage( "LAPTOP\\arrows.sti" ,-1,9,-1,10,-1 );
-	giHistoryButton[LAST_PAGE_BUTTON] = QuickCreateButton( giHistoryButtonImage[LAST_PAGE_BUTTON], LAST_PAGE_X, BTN_Y,
-										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
-											(GUI_CALLBACK)BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnHistoryFirstLastPageCallBack);
-
 	MSYS_SetBtnUserData( giHistoryButton[LAST_PAGE_BUTTON], 0, 1 );
 
 	// set buttons
@@ -448,11 +461,12 @@ void DestroyHistoryButtons( void )
 	// remove History buttons and images from memory
 	UINT32 uiCnt;
 
-	for( uiCnt=0; uiCnt<4; uiCnt++ )
+	for (uiCnt = 0; uiCnt < gHistoryButtonCount; ++uiCnt)
 	{
 		RemoveButton( giHistoryButton[ uiCnt ] );
 		UnloadButtonImage( giHistoryButtonImage[ uiCnt ] );
 	}
+	gHistoryButtonCount = 0;
 }
 
 void BtnHistoryDisplayPrevPageCallBack(GUI_BUTTON *btn,INT32 reason)
@@ -1270,6 +1284,9 @@ void DrawHistoryLocation( INT16 sSectorX, INT16 sSectorY )
 
 void SetHistoryButtonStates( void )
 {
+	if (!gHistoryButtonCount)
+		return;
+
 	// this function will look at what page we are viewing, enable and disable buttons as needed
 
 	if( iCurrentHistoryPage == 1 )
