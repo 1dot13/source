@@ -165,28 +165,12 @@ INT16		gsRecompileAreaBottom = 0;
 
 BOOLEAN DoorAtGridNo( INT32 iMapIndex )
 {
-	STRUCTURE *pStruct;
-	pStruct = gpWorldLevelData[ iMapIndex ].pStructureHead;
-	while( pStruct )
-	{
-		if( pStruct->fFlags & STRUCTURE_ANYDOOR )
-			return TRUE;
-		pStruct = pStruct->pNext;
-	}
-	return FALSE;
+	return FindStructure( iMapIndex, STRUCTURE_ANYDOOR ) != NULL;
 }
 
 BOOLEAN OpenableAtGridNo( INT32 iMapIndex )
 {
-	STRUCTURE *pStruct;
-	pStruct = gpWorldLevelData[ iMapIndex ].pStructureHead;
-	while( pStruct )
-	{
-		if( pStruct->fFlags & STRUCTURE_OPENABLE )
-			return TRUE;
-		pStruct = pStruct->pNext;
-	}
-	return FALSE;
+	return FindStructure( iMapIndex, STRUCTURE_OPENABLE ) != NULL;
 }
 
 BOOLEAN FloorAtGridNo( INT32 iMapIndex )
