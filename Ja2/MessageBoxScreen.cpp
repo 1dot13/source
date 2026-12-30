@@ -79,11 +79,19 @@ CHAR16		gzUserDefinedButton[ NUM_CUSTOM_BUTTONS ][ 128 ];
 // sevenfm: added color for buttons
 UINT16	gzUserDefinedButtonColor[ NUM_CUSTOM_BUTTONS ];
 
+static void RemoveMessageBoxPopup()
+{
+	RemoveMercPopupBoxFromIndex( gMsgBox.iBoxId );
+	gMsgBox.iBoxId = -1;
+}
+
 INT32 DoMessageBox( UINT8 ubStyle, const STR16 zString, UINT32 uiExitScreen, UINT32 usFlags, MSGBOX_CALLBACK ReturnCallback, SGPRect *pCenteringRect, UINT8 ubDefaultButton )
 {
-	VSURFACE_DESC		vs_desc;
-	UINT16	usTextBoxWidth;
-	UINT16	usTextBoxHeight;
+	VSURFACE_DESC vs_desc = {};
+	UINT16 usTextBoxWidth = 0;
+	UINT16 usTextBoxHeight = 0;
+	STR8 buttonImage;
+	INT32 buttonFrame = 0;
 	SGPRect	aRect;
 	UINT32 uiDestPitchBYTES, uiSrcPitchBYTES;
 	UINT8	*pDestBuf, *pSrcBuf;
@@ -114,8 +122,7 @@ INT32 DoMessageBox( UINT8 ubStyle, const STR16 zString, UINT32 uiExitScreen, UIN
 			ubMercBoxBackground = DIALOG_MERC_POPUP_BACKGROUND;
 			ubMercBoxBorder			= DIALOG_MERC_POPUP_BORDER;
 
-			// Add button images
-			gMsgBox.iButtonImages			= LoadButtonImage( "INTERFACE\\popupbuttons.sti", -1,0,-1,1,-1 );
+			buttonImage = "INTERFACE\\popupbuttons.sti";
 			ubFontColor	= FONT_MCOLOR_WHITE;
 			ubFontShadowColor = DEFAULT_SHADOW;
 			usCursor = CURSOR_NORMAL;
@@ -126,8 +133,7 @@ INT32 DoMessageBox( UINT8 ubStyle, const STR16 zString, UINT32 uiExitScreen, UIN
 			ubMercBoxBackground = WHITE_MERC_POPUP_BACKGROUND;
 			ubMercBoxBorder			= RED_MERC_POPUP_BORDER;
 
-			// Add button images
-			gMsgBox.iButtonImages			= LoadButtonImage( "INTERFACE\\msgboxRedButtons.sti", -1,0,-1,1,-1 );
+			buttonImage = "INTERFACE\\msgboxRedButtons.sti";
 
 			ubFontColor	= 2;
 			ubFontShadowColor = NO_SHADOW;
@@ -138,8 +144,7 @@ INT32 DoMessageBox( UINT8 ubStyle, const STR16 zString, UINT32 uiExitScreen, UIN
 			ubMercBoxBackground = GREY_MERC_POPUP_BACKGROUND;
 			ubMercBoxBorder			= BLUE_MERC_POPUP_BORDER;
 
-			// Add button images
-			gMsgBox.iButtonImages			= LoadButtonImage( "INTERFACE\\msgboxGreyButtons.sti", -1,0,-1,1,-1 );
+			buttonImage = "INTERFACE\\msgboxGreyButtons.sti";
 
 			ubFontColor	= 2;
 			ubFontShadowColor = FONT_MCOLOR_WHITE;
@@ -149,8 +154,7 @@ INT32 DoMessageBox( UINT8 ubStyle, const STR16 zString, UINT32 uiExitScreen, UIN
 			ubMercBoxBackground = IMP_POPUP_BACKGROUND;
 			ubMercBoxBorder			= DIALOG_MERC_POPUP_BORDER;
 
-			// Add button images
-			gMsgBox.iButtonImages			= LoadButtonImage( "INTERFACE\\msgboxGreyButtons.sti", -1,0,-1,1,-1 );
+			buttonImage = "INTERFACE\\msgboxGreyButtons.sti";
 
 			ubFontColor	= 2;
 			ubFontShadowColor = FONT_MCOLOR_WHITE;
@@ -161,8 +165,8 @@ INT32 DoMessageBox( UINT8 ubStyle, const STR16 zString, UINT32 uiExitScreen, UIN
 			ubMercBoxBackground = DIALOG_MERC_POPUP_BACKGROUND;
 			ubMercBoxBorder			= DIALOG_MERC_POPUP_BORDER;
 
-			// Add button images
-			gMsgBox.iButtonImages			= LoadButtonImage( "INTERFACE\\popupbuttons.sti", -1,2,-1,3,-1 );
+			buttonImage = "INTERFACE\\popupbuttons.sti";
+			buttonFrame = 2;
 			ubFontColor	= FONT_MCOLOR_WHITE;
 			ubFontShadowColor = DEFAULT_SHADOW;
 			usCursor = CURSOR_NORMAL;
@@ -173,8 +177,7 @@ INT32 DoMessageBox( UINT8 ubStyle, const STR16 zString, UINT32 uiExitScreen, UIN
 			ubMercBoxBackground = LAPTOP_POPUP_BACKGROUND;
 			ubMercBoxBorder			= LAPTOP_POP_BORDER;
 
-			// Add button images
-			gMsgBox.iButtonImages			= LoadButtonImage( "INTERFACE\\popupbuttons.sti", -1,0,-1,1,-1 );
+			buttonImage = "INTERFACE\\popupbuttons.sti";
 			ubFontColor	= FONT_MCOLOR_WHITE;
 			ubFontShadowColor = DEFAULT_SHADOW;
 			usCursor = CURSOR_LAPTOP_SCREEN;
@@ -184,8 +187,7 @@ INT32 DoMessageBox( UINT8 ubStyle, const STR16 zString, UINT32 uiExitScreen, UIN
 			ubMercBoxBackground = DIALOG_MERC_POPUP_BACKGROUND;
 			ubMercBoxBorder			= DIALOG_MERC_POPUP_BORDER;
 
-			// Add button images
-			gMsgBox.iButtonImages			= LoadButtonImage( "INTERFACE\\PreferencesButtons.sti", -1,0,-1,1,-1 );
+			buttonImage = "INTERFACE\\PreferencesButtons.sti";
 			ubFontColor	= FONT_MCOLOR_WHITE;
 			ubFontShadowColor = DEFAULT_SHADOW;
 			usCursor = CURSOR_NORMAL;
@@ -197,8 +199,7 @@ INT32 DoMessageBox( UINT8 ubStyle, const STR16 zString, UINT32 uiExitScreen, UIN
 			ubMercBoxBackground = DIALOG_MERC_POPUP_BACKGROUND;
 			ubMercBoxBorder			= DIALOG_MERC_POPUP_BORDER;
 
-			// Add button images
-			gMsgBox.iButtonImages			= LoadButtonImage( "INTERFACE\\msgboxbuttonwide.sti", -1,0,-1,1,-1 );
+			buttonImage = "INTERFACE\\msgboxbuttonwide.sti";
 			ubFontColor	= FONT_MCOLOR_WHITE;
 			ubFontShadowColor = DEFAULT_SHADOW;
 			usCursor = CURSOR_NORMAL;
@@ -209,8 +210,7 @@ INT32 DoMessageBox( UINT8 ubStyle, const STR16 zString, UINT32 uiExitScreen, UIN
 			ubMercBoxBackground = BASIC_MERC_POPUP_BACKGROUND;
 			ubMercBoxBorder			= BASIC_MERC_POPUP_BORDER;
 
-			// Add button images
-			gMsgBox.iButtonImages			= LoadButtonImage( "INTERFACE\\msgboxbuttons.sti", -1,0,-1,1,-1 );
+			buttonImage = "INTERFACE\\msgboxbuttons.sti";
 			ubFontColor	= FONT_MCOLOR_WHITE;
 			ubFontShadowColor = DEFAULT_SHADOW;
 			usCursor = CURSOR_NORMAL;
@@ -295,6 +295,14 @@ INT32 DoMessageBox( UINT8 ubStyle, const STR16 zString, UINT32 uiExitScreen, UIN
 		return 0;
 	}
 
+	// A failed text surface can return FALSE before setting the dimensions.
+	// Slot zero is valid, so only remove a popup after setup has succeeded.
+	if( !usTextBoxWidth || !usTextBoxHeight )
+	{
+		gMsgBox.iBoxId = -1;
+		return 0;
+	}
+
 	// Save height,width
 	gMsgBox.usWidth = usTextBoxWidth;
 	gMsgBox.usHeight = usTextBoxHeight;
@@ -302,6 +310,26 @@ INT32 DoMessageBox( UINT8 ubStyle, const STR16 zString, UINT32 uiExitScreen, UIN
 	// Determine position ( centered in rect )
 	gMsgBox.sX = (INT16)( ( ( ( aRect.iRight	- aRect.iLeft ) - usTextBoxWidth ) / 2 ) + aRect.iLeft );
 	gMsgBox.sY = (INT16)( ( ( ( aRect.iBottom - aRect.iTop ) - usTextBoxHeight ) / 2 ) + aRect.iTop );
+
+	// Init save buffer
+	vs_desc.fCreateFlags = VSURFACE_CREATE_DEFAULT | VSURFACE_SYSTEM_MEM_USAGE;
+	vs_desc.usWidth = usTextBoxWidth;
+	vs_desc.usHeight = usTextBoxHeight;
+	vs_desc.ubBitDepth = 16;
+
+	if( AddVideoSurface( &vs_desc, &gMsgBox.uiSaveBuffer) == FALSE )
+	{
+		RemoveMessageBoxPopup();
+		return( - 1 );
+	}
+
+	gMsgBox.iButtonImages = LoadButtonImage( buttonImage, -1, buttonFrame, -1, buttonFrame + 1, -1 );
+	if( gMsgBox.iButtonImages == -1 )
+	{
+		DeleteVideoSurfaceFromIndex( gMsgBox.uiSaveBuffer );
+		RemoveMessageBoxPopup();
+		return 0;
+	}
 
 	if ( guiCurrentScreen == GAME_SCREEN )
 	{
@@ -317,17 +345,6 @@ INT32 DoMessageBox( UINT8 ubStyle, const STR16 zString, UINT32 uiExitScreen, UIN
 
 	// Set pending screen
 	SetPendingNewScreen( MSG_BOX_SCREEN);
-
-	// Init save buffer
-	vs_desc.fCreateFlags = VSURFACE_CREATE_DEFAULT | VSURFACE_SYSTEM_MEM_USAGE;
-	vs_desc.usWidth = usTextBoxWidth;
-	vs_desc.usHeight = usTextBoxHeight;
-	vs_desc.ubBitDepth = 16;
-
-	if( AddVideoSurface( &vs_desc, &gMsgBox.uiSaveBuffer) == FALSE )
-	{
-		return( - 1 );
-	}
 
 	//Save what we have under here...
 	pDestBuf = LockVideoSurface( gMsgBox.uiSaveBuffer, &uiDestPitchBYTES);
@@ -1205,9 +1222,7 @@ UINT32	ExitMsgBox( INT8 ubExitCode )
 	UINT8	*pDestBuf, *pSrcBuf;
 	//SGPPoint pPosition;
 
-	// Delete popup!
-	RemoveMercPopupBoxFromIndex( gMsgBox.iBoxId );
-	gMsgBox.iBoxId = -1;
+	RemoveMessageBoxPopup();
 
 	//Delete buttons!
 	if ( gMsgBox.usFlags & MSG_BOX_FLAG_FOUR_NUMBERED_BUTTONS )
