@@ -79,6 +79,11 @@ CHAR16		gzUserDefinedButton[ NUM_CUSTOM_BUTTONS ][ 128 ];
 // sevenfm: added color for buttons
 UINT16	gzUserDefinedButtonColor[ NUM_CUSTOM_BUTTONS ];
 
+BOOLEAN IsMessageBoxOpen()
+{
+	return ( gMsgBox.BackRegion.uiFlags & MSYS_REGION_EXISTS ) != 0;
+}
+
 static void RemoveMessageBoxPopup()
 {
 	RemoveMercPopupBoxFromIndex( gMsgBox.iBoxId );
@@ -108,7 +113,7 @@ INT32 DoMessageBox( UINT8 ubStyle, const STR16 zString, UINT32 uiExitScreen, UIN
 
 	SetCurrentCursorFromDatabase( CURSOR_NORMAL );
 
-	if( gMsgBox.BackRegion.uiFlags & MSYS_REGION_EXISTS )
+	if( IsMessageBoxOpen() )
 	{
 		return( 0 );
 	}

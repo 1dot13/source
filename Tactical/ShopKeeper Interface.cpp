@@ -5824,11 +5824,8 @@ BOOLEAN DoSkiMessageBox( UINT8 ubStyle, STR16 zString, UINT32 uiExitScreen, UINT
 {
 	SGPRect pCenteringRect= {0, 0, SCREEN_WIDTH - 1, SCREEN_HEIGHT - INV_INTERFACE_HEIGHT };
 
-	// reset exit mode
-	gfExitSKIDueToMessageBox = TRUE;
-
-	// do message box and return
 	giSKIMessageBox = DoMessageBox( ubStyle, zString, uiExitScreen, ( UINT8 ) ( ubFlags| MSG_BOX_FLAG_USE_CENTERING_RECT ), ReturnCallback, &pCenteringRect );
+	gfExitSKIDueToMessageBox = IsMessageBoxOpen();
 
 	// send back return state
 	return( ( giSKIMessageBox != -1 ) );

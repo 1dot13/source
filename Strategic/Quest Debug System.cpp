@@ -3587,12 +3587,10 @@ BOOLEAN		DoQDSMessageBox( UINT8 ubStyle, STR16 zString, UINT32 uiExitScreen, UIN
 {
 	SGPRect pCenteringRect= {0, 0, 639, 479 };
 
-	// reset exit mode
-	gfExitQdsDueToMessageBox = TRUE;
-	gfQuestDebugEntry = TRUE;
-
-	// do message box and return
 	giQdsMessageBox = DoMessageBox(	ubStyle,	zString,	uiExitScreen, ( UINT8 ) ( ubFlags| MSG_BOX_FLAG_USE_CENTERING_RECT ),	ReturnCallback,	&pCenteringRect );
+	gfExitQdsDueToMessageBox = IsMessageBoxOpen();
+	if ( gfExitQdsDueToMessageBox )
+		gfQuestDebugEntry = TRUE;
 
 	// send back return state
 	return( ( giQdsMessageBox != -1 ) );

@@ -1279,12 +1279,9 @@ void HandleOptionToggle(UINT8 Button_UserData_0, UINT8 Button_UserData_1, BOOLEA
 BOOLEAN DoMessageBoxWithRect(UINT8 ubStyle, const STR16 zString, UINT32 uiExitScreen, UINT32 usFlags,
 	MSGBOX_CALLBACK ReturnCallback, SGPRect* pCenteringRect)
 {
-	// reset exit mode
-	gfExitFeaturesDueToMessageBox = TRUE;
-
-	// do message box and return
 	giFeaturesMessageBox = DoMessageBox(ubStyle, zString, uiExitScreen, (usFlags | MSG_BOX_FLAG_USE_CENTERING_RECT),
 		ReturnCallback, pCenteringRect);
+	gfExitFeaturesDueToMessageBox = IsMessageBoxOpen();
 
 	// send back return state
 	return((giFeaturesMessageBox != -1));
@@ -1294,12 +1291,9 @@ BOOLEAN DoMessageBox(UINT8 ubStyle, const STR16 zString, UINT32 uiExitScreen, UI
 {
 	SGPRect CenteringRect = { 0, 0, SCREEN_WIDTH - 1, SCREEN_HEIGHT - 1 };
 
-	// reset exit mode
-	gfExitFeaturesDueToMessageBox = TRUE;
-
-	// do message box and return
 	giFeaturesMessageBox = DoMessageBox(ubStyle, zString, uiExitScreen, (UINT16)(usFlags | MSG_BOX_FLAG_USE_CENTERING_RECT),
 		ReturnCallback, &CenteringRect);
+	gfExitFeaturesDueToMessageBox = IsMessageBoxOpen();
 
 	// send back return state
 	return((giFeaturesMessageBox != -1));

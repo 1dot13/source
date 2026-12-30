@@ -121,6 +121,7 @@ typedef struct
 
 
 extern		MESSAGE_BOX_STRUCT	gMsgBox;
+BOOLEAN IsMessageBoxOpen();
 extern		BOOLEAN							fRestoreBackgroundForMessageBox;
 
 //this variable can be unset if ur in a non gamescreen and DONT want the msg box to use the save buffer
