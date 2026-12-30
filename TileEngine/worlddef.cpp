@@ -80,7 +80,6 @@ INT32 guiWorldRows = OLD_WORLD_ROWS;
 // size must be multiple of 8
 //SB: resize all service array due to tactical map size change
 extern UINT8 *gubGridNoMarkers;
-extern INT16 gsFullTileDirections[MAX_FULLTILE_DIRECTIONS];
 extern INT32 dirDelta[8];
 extern INT16 DirIncrementer[8];
 extern INT32 gsTempActionGridNo;
