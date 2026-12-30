@@ -34,12 +34,6 @@ extern UINT16 NumEnemyInSector();
 
 void HandleRPCDescription(	)
 {
-// WDS - make number of mercenaries, etc. be configurable
-	std::vector<UINT16>	ubMercsInSector (CODE_MAXIMUM_NUMBER_OF_PLAYER_SLOTS, 0);
-//	UINT8	ubMercsInSector[ CODE_MAXIMUM_NUMBER_OF_PLAYER_SLOTS ] = { 0 };
-	UINT16	ubNumMercs = 0;
-	UINT16	ubChosenMerc = 0;
-	SOLDIERTYPE *pTeamSoldier;
 	BOOLEAN fSAMSite = FALSE;
 
 
@@ -88,12 +82,12 @@ void HandleRPCDescription(	)
 	{
 		gTacticalStatus.fCountingDownForGuideDescription = FALSE;
 
-		// OK, count how many rpc guys we have....
-		// set up soldier ptr as first element in mercptrs list
+		UINT16 ubNumMercs = 0;
+		SOLDIERTYPE *pTeamSoldier;
 		SoldierID cnt2 = gTacticalStatus.Team[ gbPlayerNum ].bFirstID;
 		if (gTacticalStatus.ubGuideDescriptionToUse != 100)
 		{
-			// run through list
+			SOLDIERTYPE *guides[CODE_MAXIMUM_NUMBER_OF_PLAYER_SLOTS];
 			for ( ; cnt2 <= gTacticalStatus.Team[gbPlayerNum].bLastID; ++cnt2 )
 			{
 				pTeamSoldier = cnt2;
@@ -110,19 +104,16 @@ void HandleRPCDescription(	)
 							pTeamSoldier->ubProfile == CARLOS ||
 							pTeamSoldier->ubProfile == DIMITRI )
 						{
-							ubMercsInSector[ubNumMercs] = (UINT16)cnt2;
-							++ubNumMercs;
+							guides[ubNumMercs++] = pTeamSoldier;
 						}
 					}
 				}
 			}
 
-			// If we are > 0
 			if ( ubNumMercs > 0 )
 			{
-				ubChosenMerc = (UINT16)Random( ubNumMercs );
-
-				TacticalCharacterDialogueWithSpecialEvent( MercPtrs[ubMercsInSector[ubChosenMerc]], gTacticalStatus.ubGuideDescriptionToUse, DIALOGUE_SPECIAL_EVENT_USE_ALTERNATE_FILES, 0, 0 );
+				SOLDIERTYPE * const guide = guides[Random( ubNumMercs )];
+				TacticalCharacterDialogueWithSpecialEvent( guide, gTacticalStatus.ubGuideDescriptionToUse, DIALOGUE_SPECIAL_EVENT_USE_ALTERNATE_FILES, 0, 0 );
 			}
 		}
 
