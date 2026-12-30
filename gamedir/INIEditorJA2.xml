@@ -32,7 +32,7 @@
 		  <Description_FRE>Mettre "TRUE", si vous jouez JA2 1.13 sous windows 98.</Description_FRE>
         </Property>
         <Property name="USE_WINFONTS" datatype="numeric" minvalue="0" maxvalue="1" defaultvalue="0" interval="1">
-          <Description_ENG>Only set this to 1, if you are running the Chinese version of the game.</Description_ENG>
+          <Description_ENG>Use 0 for bitmap fonts or 1 for Windows fonts in all 20 slots. Keep 1 for Chinese because the bitmap fonts have no Chinese characters. To override a slot, see the example in Ja2.ini.</Description_ENG>
           <Description_GER></Description_GER>
           <Description_RUS></Description_RUS>
           <Description_POL></Description_POL>
