@@ -25,9 +25,7 @@ void AddSectorToFrontOfMercPath( PathStPtr *ppMercPath, UINT8 ubSectorX, UINT8 u
 //#define FOOT_MVT_MODIFIER 2
 
 
-UINT16 gusPlottedPath[256];
 static UINT16 gusMapPathingData[256];
-UINT16 gusPathDataSize;
 BOOLEAN gfPlotToAvoidPlayerInfuencedSectors = FALSE;
 
 //UINT16 gusEndPlotGridNo;
@@ -449,9 +447,6 @@ INT32 FindStratPath(INT16 sStart, INT16 sDestination, INT16 sMvtGroupNumber, BOO
 
 			z = trailStratTreeB[z].nextLink;
 		}
-
-		gusPathDataSize = (UINT16) iCnt;
-
 
 		// return path length : serves as a "successful" flag and a path length counter
 		return(iCnt);
