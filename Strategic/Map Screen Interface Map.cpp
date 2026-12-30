@@ -6577,66 +6577,27 @@ void DrawTownMilitiaForcesOnMap( void )
 
 void CheckAndUpdateStatesOfSelectedMilitiaSectorButtons( void )
 {
-	// now set the militia map button text
-	INT32 iNumberOfGreens = 0, iNumberOfRegulars = 0, iNumberOfElites = 0;
-	INT16 sBaseSectorValue = 0, sGlobalMapSector = 0;
-	
-	if( !fMilitiaMapButtonsCreated )
+	if ( !fMilitiaMapButtonsCreated )
 	{
 		EnableButton( giMapMilitiaButton[ 4 ] );
 		return;
 	}
 
-	// grab the appropriate global sector value in the world
-	sBaseSectorValue = GetBaseSectorForCurrentTown( );
-	sGlobalMapSector = sBaseSectorValue + ( ( sSectorMilitiaMapSector % MILITIA_BOX_ROWS ) + ( sSectorMilitiaMapSector / MILITIA_BOX_ROWS ) * ( 16 ) );
+	const INT16 sector = GetBaseSectorForCurrentTown() + sSectorMilitiaMapSector % MILITIA_BOX_ROWS
+		+ sSectorMilitiaMapSector / MILITIA_BOX_ROWS * 16;
+	const INT32 onCursor[MAX_MILITIA_LEVELS] = { sGreensOnCursor, sRegularsOnCursor, sElitesOnCursor };
 
-	iNumberOfGreens = MilitiaInSectorOfRankStationary( SECTORX( sGlobalMapSector ), SECTORY( sGlobalMapSector ), GREEN_MILITIA ) + sGreensOnCursor;
-	iNumberOfRegulars = MilitiaInSectorOfRankStationary( SECTORX( sGlobalMapSector ), SECTORY( sGlobalMapSector ), REGULAR_MILITIA ) + sRegularsOnCursor;
-	iNumberOfElites = MilitiaInSectorOfRankStationary( SECTORX( sGlobalMapSector ), SECTORY( sGlobalMapSector ), ELITE_MILITIA ) + sElitesOnCursor;
-
-	// HEADROCK HAM 3.6: This button is no longer disabled when there are unassigned militia. In fact,
-	// clicking the button when militia are unassigned will prompt the player to authorize disbanding them.
-	if( ( sGreensOnCursor > 0 ) || ( sRegularsOnCursor > 0 ) || ( sElitesOnCursor > 0 ) )
+	for ( UINT8 rank = GREEN_MILITIA; rank < MAX_MILITIA_LEVELS; ++rank )
 	{
-	//	DisableButton( giMapMilitiaButton[ 4 ] );	// DONE
-		SpecifyButtonText( giMapMilitiaButton[ 4 ], pMilitiaButtonString[ 2 ] );
-	}
-	else
-	{
-	//	EnableButton( giMapMilitiaButton[ 4 ] );	// DONE
-		SpecifyButtonText( giMapMilitiaButton[ 4 ], pMilitiaButtonString[ 1 ] );
+		if ( MilitiaInSectorOfRankStationary( SECTORX( sector ), SECTORY( sector ), rank ) + onCursor[rank] != 0 )
+			EnableButton( giMapMilitiaButton[rank] );
+		else
+			DisableButton( giMapMilitiaButton[rank] );
 	}
 
-	// greens button
-	if( !iNumberOfGreens )
-	{
-		DisableButton( giMapMilitiaButton[ 0 ] );
-	}
-	else
-	{
-		EnableButton( giMapMilitiaButton[ 1 ] );
-	}
-
-	// regulars button
-	if( !iNumberOfRegulars )
-	{
-		DisableButton( giMapMilitiaButton[ 1 ] );
-	}
-	else
-	{
-		EnableButton( giMapMilitiaButton[ 1 ] );
-	}
-
-	// elites button
-	if( !iNumberOfElites )
-	{
-		DisableButton( giMapMilitiaButton[ 2 ] );
-	}
-	else
-	{
-		EnableButton( giMapMilitiaButton[ 2 ] );
-	}
+	// With unassigned militia, Done offers to disband them.
+	const bool unassigned = sGreensOnCursor > 0 || sRegularsOnCursor > 0 || sElitesOnCursor > 0;
+	SpecifyButtonText( giMapMilitiaButton[ 4 ], pMilitiaButtonString[ unassigned ? 2 : 1 ] );
 }
 
 
