@@ -495,7 +495,11 @@ BOOLEAN CPostalService::DeliverShipment(UINT16 usShipmentID)
 					{
 						pObject[ uiCount ] = tempObject;
 						uiCount++;
-						fPablosStoleLastItem = FALSE;
+						// Only this airport can return stolen stacks. Keep the one-theft limit elsewhere.
+						if ( shs.pDestination->ubMapX == BOBBYR_SHIPPING_DEST_SECTOR_X &&
+							shs.pDestination->ubMapY == BOBBYR_SHIPPING_DEST_SECTOR_Y &&
+							shs.pDestination->ubMapZ == BOBBYR_SHIPPING_DEST_SECTOR_Z )
+							fPablosStoleLastItem = FALSE;
 					}
 				}
 
