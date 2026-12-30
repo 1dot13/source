@@ -531,6 +531,9 @@ void HelpScreenHandler()
 
 BOOLEAN EnterHelpScreen()
 {
+	// Discard wheel input from the previous screen before processing any Help keys.
+	_WheelValue = 0;
+
 	VOBJECT_DESC	VObjectDesc;
 	UINT16 usPosX, usPosY;//, usWidth, usHeight;
 //	INT32	iStartLoc;
