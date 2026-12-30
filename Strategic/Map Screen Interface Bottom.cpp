@@ -424,14 +424,14 @@ BOOLEAN CreateButtonsForMapScreenInterfaceBottom( void )
 										(GUI_CALLBACK)BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnLaptopCallback);
 
 	// tactical
-	guiMapBottomExitButtonsImage[ MAP_EXIT_TO_TACTICAL ]=	LoadButtonImage( "INTERFACE\\map_border_buttons.sti" ,-1,7,-1,16,-1 );
+	guiMapBottomExitButtonsImage[ MAP_EXIT_TO_TACTICAL ] = UseLoadedButtonImage( guiMapBottomExitButtonsImage[ MAP_EXIT_TO_LAPTOP ], -1, 7, -1, 16, -1 );
 
 	guiMapBottomExitButtons[ MAP_EXIT_TO_TACTICAL ] = QuickCreateButton( guiMapBottomExitButtonsImage[ MAP_EXIT_TO_TACTICAL ], UI_BOTTOM.Button.Tactical.iX, UI_BOTTOM.Button.Tactical.iY,
 									BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 									(GUI_CALLBACK)BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnTacticalCallback);
 
 	// options
-	guiMapBottomExitButtonsImage[ MAP_EXIT_TO_OPTIONS ]=	LoadButtonImage( "INTERFACE\\map_border_buttons.sti" ,-1,18,-1,19,-1 );
+	guiMapBottomExitButtonsImage[ MAP_EXIT_TO_OPTIONS ] = UseLoadedButtonImage( guiMapBottomExitButtonsImage[ MAP_EXIT_TO_LAPTOP ], -1, 18, -1, 19, -1 );
 	guiMapBottomExitButtons[ MAP_EXIT_TO_OPTIONS ] = QuickCreateButton( guiMapBottomExitButtonsImage[ MAP_EXIT_TO_OPTIONS ], UI_BOTTOM.Button.Options.iX, UI_BOTTOM.Button.Options.iY,
 										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 										(GUI_CALLBACK)BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnOptionsFromMapScreenCallback);
@@ -452,7 +452,7 @@ BOOLEAN CreateButtonsForMapScreenInterfaceBottom( void )
 										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 2 ,
 										(GUI_CALLBACK)BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnTimeCompressMoreMapScreenCallback);
 
-	guiMapBottomTimeButtonsImage[ MAP_TIME_COMPRESS_LESS ]=	LoadButtonImage( "INTERFACE\\map_screen_bottom_arrows.sti" ,9,0,-1,2,-1 );
+	guiMapBottomTimeButtonsImage[ MAP_TIME_COMPRESS_LESS ] = UseLoadedButtonImage( guiMapBottomTimeButtonsImage[ MAP_TIME_COMPRESS_MORE ], 9, 0, -1, 2, -1 );
 	guiMapBottomTimeButtons[ MAP_TIME_COMPRESS_LESS ] = QuickCreateButton( guiMapBottomTimeButtonsImage[ MAP_TIME_COMPRESS_LESS ], UI_BOTTOM.Button.CompressLess.iX, UI_BOTTOM.Button.CompressLess.iY,
 										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 2,
 					(GUI_CALLBACK)BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnTimeCompressLessMapScreenCallback);
@@ -467,8 +467,8 @@ BOOLEAN CreateButtonsForMapScreenInterfaceBottom( void )
 
  // scroll buttons
 // CHRISL: Changed coordinates to dynamically place scroll buttons from the right edge of screen.
-  guiMapMessageScrollButtonsImage[ MAP_SCROLL_MESSAGE_UP ]=  LoadButtonImage( "INTERFACE\\map_screen_bottom_arrows.sti" ,11,4,-1,6,-1 );
-	guiMapMessageScrollButtonsImage[ MAP_SCROLL_MESSAGE_DOWN ]=  LoadButtonImage( "INTERFACE\\map_screen_bottom_arrows.sti" ,12,5,-1,7,-1 );
+	guiMapMessageScrollButtonsImage[ MAP_SCROLL_MESSAGE_UP ] = UseLoadedButtonImage( guiMapBottomTimeButtonsImage[ MAP_TIME_COMPRESS_MORE ], 11, 4, -1, 6, -1 );
+	guiMapMessageScrollButtonsImage[ MAP_SCROLL_MESSAGE_DOWN ] = UseLoadedButtonImage( guiMapBottomTimeButtonsImage[ MAP_TIME_COMPRESS_MORE ], 12, 5, -1, 7, -1 );
 
 	guiMapMessageScrollButtons[ MAP_SCROLL_MESSAGE_UP ] = QuickCreateButton( guiMapMessageScrollButtonsImage[ MAP_SCROLL_MESSAGE_UP ], UI_BOTTOM.Button.ScrollUp.iX, UI_BOTTOM.Button.ScrollUp.iY,
 										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
