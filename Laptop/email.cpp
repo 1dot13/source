@@ -1970,15 +1970,13 @@ INT32 DisplayEmailMessage(EmailPtr pMail)
 	// set shadow
 	SetFontShadow(NO_SHADOW);
 
-	// get a handle to the bitmap of EMAIL VIEWER
-	GetVideoObject(&hHandle, guiEmailMessage);
-
 	// place the graphic on the frame buffer
 	BltVideoObject(FRAME_BUFFER, hHandle, 0,VIEWER_X, VIEWER_Y + iViewerPositionY, VO_BLT_SRCTRANSPARENCY,NULL);
 	
 	// the icon for the title of this box
-	GetVideoObject( &hHandle, guiTITLEBARICONS );
-	BltVideoObject( FRAME_BUFFER, hHandle, 0,VIEWER_X + 5, VIEWER_Y + iViewerPositionY + 2, VO_BLT_SRCTRANSPARENCY,NULL );
+	HVOBJECT hTitleIcon;
+	GetVideoObject( &hTitleIcon, guiTITLEBARICONS );
+	BltVideoObject( FRAME_BUFFER, hTitleIcon, 0,VIEWER_X + 5, VIEWER_Y + iViewerPositionY + 2, VO_BLT_SRCTRANSPARENCY,NULL );
 
 	// display header text
 	DisplayEmailMessageSubjectDateFromLines( pMail, iViewerPositionY );
@@ -1986,20 +1984,13 @@ INT32 DisplayEmailMessage(EmailPtr pMail)
 	// display title text
 	DrawEmailMessageDisplayTitleText( iViewerPositionY );
 	
-	iCounter=0;
 	// now blit the text background based on height
 	for (iCounter=2; iCounter < ( ( iTotalHeight ) / ( GetFontHeight( MESSAGE_FONT ) ) ); iCounter++ )
 	{
-	// get a handle to the bitmap of EMAIL VIEWER Background
-	GetVideoObject( &hHandle, guiEmailMessage );
-
-	// place the graphic on the frame buffer
-	BltVideoObject( FRAME_BUFFER, hHandle, 1,VIEWER_X, iViewerPositionY + VIEWER_MESSAGE_BODY_START_Y+( (GetFontHeight( MESSAGE_FONT ) ) * ( iCounter )), VO_BLT_SRCTRANSPARENCY,NULL );
+		BltVideoObject( FRAME_BUFFER, hHandle, 1,VIEWER_X, iViewerPositionY + VIEWER_MESSAGE_BODY_START_Y+( (GetFontHeight( MESSAGE_FONT ) ) * ( iCounter )), VO_BLT_SRCTRANSPARENCY,NULL );
 	}
 
 	// now the bottom piece to the message viewer
-	GetVideoObject( &hHandle, guiEmailMessage );
-
 	if( giNumberOfPagesToCurrentEmail <= 2 )
 	{
 		// place the graphic on the frame buffer
@@ -3153,18 +3144,13 @@ void DrawEmailMessageDisplayTitleText( INT32 iViewerY )
 
 void DrawLineDividers( void )
 {
-	// this function draws divider lines between lines of text
-	INT32 iCounter=0;
 	HVOBJECT hHandle;
-
-	for(iCounter=1; iCounter < 19; iCounter++)
-	{
 	GetVideoObject( &hHandle, guiMAILDIVIDER );
-	BltVideoObject(FRAME_BUFFER, hHandle, 0,INDIC_X-10, (MIDDLE_Y+iCounter*MIDDLE_WIDTH - 1), VO_BLT_SRCTRANSPARENCY,NULL);
+
+	for (INT32 iCounter = 1; iCounter < 19; ++iCounter)
+	{
+		BltVideoObject(FRAME_BUFFER, hHandle, 0,INDIC_X-10, (MIDDLE_Y+iCounter*MIDDLE_WIDTH - 1), VO_BLT_SRCTRANSPARENCY,NULL);
 	}
-
-
-	return;
 }
 
 
