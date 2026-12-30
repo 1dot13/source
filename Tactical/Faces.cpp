@@ -804,11 +804,13 @@ void SetAutoFaceInActive(INT32 iFaceIndex )
 	if ( pFace->fAutoRestoreBuffer )
 	{
 		DeleteVideoSurfaceFromIndex( pFace->uiAutoRestoreBuffer );
+		pFace->fAutoRestoreBuffer = FALSE;
 	}
 
 	if ( pFace->fAutoDisplayBuffer )
 	{
 		DeleteVideoSurfaceFromIndex( pFace->uiAutoDisplayBuffer );
+		pFace->fAutoDisplayBuffer = FALSE;
 	}
 
 	if ( pFace->iVideoOverlay != -1 )
