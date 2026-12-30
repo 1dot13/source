@@ -5901,7 +5901,7 @@ void HandlePersonnelKeyboard( void )
 			{
 				case UPARROW:
 				case 'w':
-					if ( fCurrentTeamMode )
+					if ( fCurrentTeamMode && currentTeamIndex >= 0 )
 					{
 						if( gubPersonnelInfoState > PERSONNEL_STAT_BTN )
 							gubPersonnelInfoState--;
@@ -5922,7 +5922,7 @@ void HandlePersonnelKeyboard( void )
 				break;
 				case DNARROW:
 				case 's':
-					if ( fCurrentTeamMode )
+					if ( fCurrentTeamMode && currentTeamIndex >= 0 )
 					{
 						if( gubPersonnelInfoState < PERSONNEL_NUM_BTN-1 )
 							gubPersonnelInfoState++;
