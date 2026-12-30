@@ -112,15 +112,15 @@ BOOLEAN fFirstIMPAttribTime = TRUE;
 BOOLEAN fReviewStats = FALSE;
 
 // buttons
-UINT32 giIMPAttributeSelectionButton[ 1 ];
-UINT32 giIMPAttributeSelectionButtonImage[ 1 ];
+INT32 giIMPAttributeSelectionButton[ 1 ];
+INT32 giIMPAttributeSelectionButtonImage[ 1 ];
 
 // STARTING LEVEL BUTTONS ADDED - SANDRO
-UINT32 giIMPStartingLevelButton[ 2 ];
+INT32 giIMPStartingLevelButton[ 2 ];
 
 
 // slider buttons
-UINT32 giIMPAttributeSelectionSliderButton[ 20 ];
+INT32 giIMPAttributeSelectionSliderButton[ 20 ];
 static INT32 gIMPLeftArrowImage = BUTTON_NO_IMAGE;
 static INT32 gIMPRightArrowImage = BUTTON_NO_IMAGE;
 
@@ -984,8 +984,10 @@ BOOLEAN DoWeHaveThisManyBonusPoints( INT32 iBonusPoints )
 
 void CreateIMPAttributeSelectionButtons( void )
 {
-	// the finished button
+	giIMPAttributeSelectionButton[0] = BUTTON_NO_SLOT;
 	giIMPAttributeSelectionButtonImage[0]=	LoadButtonImage( "LAPTOP\\button_5.sti" ,-1,0,-1,1,-1 );
+	if (giIMPAttributeSelectionButtonImage[0] == BUTTON_NO_IMAGE)
+		return;
 
 	giIMPAttributeSelectionButton[0] = CreateIconAndTextButton( giIMPAttributeSelectionButtonImage[0], pImpButtonText[24], FONT12ARIAL,
 														FONT_WHITE, DEFAULT_SHADOW,
@@ -994,16 +996,18 @@ void CreateIMPAttributeSelectionButtons( void )
 														LAPTOP_SCREEN_UL_X +	( 350 ), LAPTOP_SCREEN_WEB_UL_Y + ( 340 ), BUTTON_TOGGLE, MSYS_PRIORITY_HIGH,
 															BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnIMPAttributeFinishCallback);
 
-	SetButtonCursor(giIMPAttributeSelectionButton[0], CURSOR_WWW);
+	if (giIMPAttributeSelectionButton[0] != BUTTON_NO_SLOT)
+		SetButtonCursor(giIMPAttributeSelectionButton[0], CURSOR_WWW);
 }
 
 void DestroyIMPAttributeSelectionButtons( void )
 {
-	// this function will destroy the buttons needed for the IMP attrib enter page
-
-	// the begin	button
-	RemoveButton(giIMPAttributeSelectionButton[ 0 ] );
-	UnloadButtonImage(giIMPAttributeSelectionButtonImage[ 0 ] );
+	if (giIMPAttributeSelectionButton[0] != BUTTON_NO_SLOT)
+		RemoveButton(giIMPAttributeSelectionButton[0]);
+	if (giIMPAttributeSelectionButtonImage[0] != BUTTON_NO_IMAGE)
+		UnloadButtonImage(giIMPAttributeSelectionButtonImage[0]);
+	giIMPAttributeSelectionButton[0] = BUTTON_NO_SLOT;
+	giIMPAttributeSelectionButtonImage[0] = BUTTON_NO_IMAGE;
 }
 
 
@@ -1043,6 +1047,12 @@ void CreateIMPStartingLevelSelectionButtons( void )
 	giIMPStartingLevelButton[ 1 ] = QuickCreateButton( gIMPRightArrowImage, STARTING_LEVEL_BOX_POS_X + LAPTOP_SCREEN_UL_X + 166, STARTING_LEVEL_BOX_POS_Y + LAPTOP_SCREEN_WEB_UL_Y + 3,
 										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 										BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnIMPLevelSelectionRightCallback );
+
+	if (giIMPStartingLevelButton[0] == BUTTON_NO_SLOT || giIMPStartingLevelButton[1] == BUTTON_NO_SLOT)
+	{
+		DestroyAttributeSliderButtons();
+		return;
+	}
 
 	SetButtonCursor(giIMPStartingLevelButton[0], CURSOR_WWW);
 	SetButtonCursor(giIMPStartingLevelButton[1 ], CURSOR_WWW);
@@ -1381,6 +1391,12 @@ static bool CreateAttributeSliderButtons()
 		return false;
 	}
 
+	// The level controls share these images and may not have been created yet.
+	for (INT32 &button : giIMPAttributeSelectionSliderButton)
+		button = BUTTON_NO_SLOT;
+	for (INT32 &button : giIMPStartingLevelButton)
+		button = BUTTON_NO_SLOT;
+
 	for (INT32 iCounter = 0; iCounter < 20; iCounter += 2)
 	{
 		// left button - decrement stat
@@ -1392,6 +1408,13 @@ static bool CreateAttributeSliderButtons()
 		giIMPAttributeSelectionSliderButton[ iCounter + 1 ] = QuickCreateButton( gIMPRightArrowImage, LAPTOP_SCREEN_UL_X +	( 420 ), ( INT16 ) ( LAPTOP_SCREEN_WEB_UL_Y + ( 99 + iCounter / 2 * 20 ) ),
 											BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 											BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnIMPAttributeSliderRightCallback );
+
+		if (giIMPAttributeSelectionSliderButton[iCounter] == BUTTON_NO_SLOT ||
+			giIMPAttributeSelectionSliderButton[iCounter + 1] == BUTTON_NO_SLOT)
+		{
+			DestroyAttributeSliderButtons();
+			return false;
+		}
 
 		SetButtonCursor(giIMPAttributeSelectionSliderButton[iCounter], CURSOR_WWW);
 		SetButtonCursor(giIMPAttributeSelectionSliderButton[iCounter + 1 ], CURSOR_WWW);
@@ -1409,10 +1432,12 @@ void DestroyAttributeSliderButtons( void )
 	if (gIMPLeftArrowImage == BUTTON_NO_IMAGE)
 		return;
 
-	for (UINT32 button : giIMPAttributeSelectionSliderButton)
-		RemoveButton(button);
-	for (UINT32 button : giIMPStartingLevelButton)
-		RemoveButton(button);
+	for (INT32 button : giIMPAttributeSelectionSliderButton)
+		if (button != BUTTON_NO_SLOT)
+			RemoveButton(button);
+	for (INT32 button : giIMPStartingLevelButton)
+		if (button != BUTTON_NO_SLOT)
+			RemoveButton(button);
 
 	UnloadButtonImage(gIMPRightArrowImage);
 	UnloadButtonImage(gIMPLeftArrowImage);
