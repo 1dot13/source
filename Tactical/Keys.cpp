@@ -294,6 +294,22 @@ BOOLEAN AttemptToLockDoor( SOLDIERTYPE * pSoldier, DOOR * pDoor )
 }
 
 
+static void HandleFailedForceAttempt( SOLDIERTYPE *pSoldier, DOOR *pDoor, INT32 iResult )
+{
+	if ( iResult > -10 )
+	{
+		ScreenMsg( MSG_FONT_YELLOW, MSG_INTERFACE, TacticalStr[ LOCK_HAS_BEEN_HIT ] );
+		StatChange( pSoldier, STRAMT, 5, FALSE );
+
+		// Use the same signed-byte limit as gunfire and explosives.
+		pDoor->bLockDamage = (INT8)__min( 127, pDoor->bLockDamage + 10 + iResult );
+	}
+	else if ( iResult > -40 && pSoldier->sGridNo != pSoldier->sSkillCheckGridNo )
+	{
+		StatChange( pSoldier, STRAMT, 1, FALSE );
+	}
+}
+
 BOOLEAN AttemptToCrowbarLock( SOLDIERTYPE * pSoldier, DOOR * pDoor )
 {
 	INT32		iResult;
@@ -365,27 +381,9 @@ BOOLEAN AttemptToCrowbarLock( SOLDIERTYPE * pSoldier, DOOR * pDoor )
 
 		return( TRUE );
 	}
-	else
-	{
-		if (iResult > -10)
-		{
-			ScreenMsg( MSG_FONT_YELLOW, MSG_INTERFACE, TacticalStr[ LOCK_HAS_BEEN_HIT ] );
 
-			// STR GAIN - Damaged a lock by prying
-			StatChange( pSoldier, STRAMT, 5, FALSE );
-
-			// we came close... so do some damage to the lock
-			pDoor->bLockDamage += (INT8) (10 + iResult);
-		}
-		else if ( iResult > -40 && pSoldier->sGridNo != pSoldier->sSkillCheckGridNo )
-		{
-			// give token point for effort :-)
-			StatChange( pSoldier, STRAMT, 1, FALSE );
-		}
-
-		return( FALSE );
-	}
-
+	HandleFailedForceAttempt( pSoldier, pDoor, iResult );
+	return FALSE;
 }
 
 
@@ -449,25 +447,9 @@ BOOLEAN AttemptToSmashDoor( SOLDIERTYPE * pSoldier, DOOR * pDoor )
 
 		return( TRUE );
 	}
-	else
-	{
-		if (iResult > -10)
-		{
-			ScreenMsg( MSG_FONT_YELLOW, MSG_INTERFACE, TacticalStr[ LOCK_HAS_BEEN_HIT ] );
 
-			// STR GAIN - Damaged a lock by prying
-			StatChange( pSoldier, STRAMT, 5, FALSE );
-
-			// we came close... so do some damage to the lock
-			pDoor->bLockDamage += (INT8) (10 + iResult);
-		}
-		else if ( iResult > -40 && pSoldier->sGridNo != pSoldier->sSkillCheckGridNo )
-		{
-			// give token point for effort :-)
-			StatChange( pSoldier, STRAMT, 1, FALSE );
-		}
-		return( FALSE );
-	}
+	HandleFailedForceAttempt( pSoldier, pDoor, iResult );
+	return FALSE;
 }
 
 BOOLEAN AttemptToPickLock( SOLDIERTYPE * pSoldier, DOOR * pDoor )
