@@ -3,6 +3,7 @@
 	#include "expat.h"
 	#include "XML.h"
 	#include "Interface.h"
+	#include "Quests.h"
 
 struct
 {
@@ -166,6 +167,8 @@ tauntStartElementHandle(void *userData, const XML_Char *name, const XML_Char **a
 				strcmp(name, "morale_lt") == 0 ||
 				strcmp(name, "progress_gt") == 0 ||
 				strcmp(name, "progress_lt") == 0 ||
+				strcmp(name, "fact_true") == 0 ||
+				strcmp(name, "fact_false") == 0 ||
 
 				strcmp(name, "target_type") == 0 ||
 				strcmp(name, "target_male") == 0 ||
@@ -824,15 +827,18 @@ tauntEndElementHandle(void *userData, const XML_Char *name)
 			pData->curElement = ELEMENT;
 			pData->curTaunt.value[TAUNT_MORALE_LT] = (INT16) atol(pData->szCharData);
 		}
-		else if(strcmp(name, "fact_true") == 0)
+		else if(strcmp(name, "fact_true") == 0 || strcmp(name, "fact_false") == 0)
 		{
 			pData->curElement = ELEMENT;
-			pData->curTaunt.value[TAUNT_FACT_TRUE] = (INT16) atol(pData->szCharData);
-		}
-		else if(strcmp(name, "fact_false") == 0)
-		{
-			pData->curElement = ELEMENT;
-			pData->curTaunt.value[TAUNT_FACT_FALSE] = (INT16) atol(pData->szCharData);
+
+			// StartEnemyTaunt uses the value directly as an index into gubFact.
+			char *end;
+			const long fact = strtol(pData->szCharData, &end, 10);
+			if (end != pData->szCharData && end[strspn(end, " \t\r\n")] == '\0' && fact >= -1 && fact < NUM_FACTS)
+			{
+				const int field = strcmp(name, "fact_true") == 0 ? TAUNT_FACT_TRUE : TAUNT_FACT_FALSE;
+				pData->curTaunt.value[field] = (INT16)fact;
+			}
 		}
 		else if(strcmp(name, "veteran_profile") == 0)
 		{
