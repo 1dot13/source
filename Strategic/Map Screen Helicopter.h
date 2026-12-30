@@ -292,9 +292,13 @@ BOOLEAN IsSkyriderIsFlyingInSector( INT16 sSectorX, INT16 sSectorY );
 
 BOOLEAN IsGroupTheHelicopterGroup( GROUP *pGroup );
 
-INT16 GetNumSafeSectorsInPath( void );
+struct HelicopterPathCounts
+{
+	INT16 safe;
+	INT16 unsafe;
+};
 
-INT16 GetNumUnSafeSectorsInPath( void );
+HelicopterPathCounts GetHelicopterPathCounts();
 
 BOOLEAN SoldierAboardAirborneHeli( SOLDIERTYPE *pSoldier );
 
