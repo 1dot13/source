@@ -710,6 +710,11 @@ void SetCursorColor( UINT16 usCursorColor )
 	pColors->usCursorColor = usCursorColor;
 }
 
+static BOOLEAN HasSelectedText()
+{
+	return gfHiliteMode && gubStartHilite != gubEndHilite;
+}
+
 //All CTRL and ALT keys combinations, F1-F12 keys, ENTER and ESC are ignored allowing
 //processing to be done with your own input handler.	Otherwise, the keyboard event
 //is absorbed by this input handler, if used in the appropriate manner.
@@ -907,7 +912,7 @@ BOOLEAN HandleTextInput( InputAtom *Event )
 				gfHiliteMode = TRUE;
 				DeleteHilitedText();
 			}
-			else if( gfHiliteMode && gubStartHilite != gubEndHilite )
+			else if( HasSelectedText() )
 				DeleteHilitedText();
 			else
 			{
@@ -917,15 +922,19 @@ BOOLEAN HandleTextInput( InputAtom *Event )
 			break;
 		case BACKSPACE:
 			//Will delete the selected text, or the character to the left of the cursor if applicable.
-			if( gfHiliteMode)
+			if( HasSelectedText() )
 			{
 				PlayJA2Sample( ENTERING_TEXT, RATE_11025, BTNVOLUME, 1, MIDDLEPAN );
 				DeleteHilitedText();
 			}
-			else if( gubCursorPos > 0 )
+			else
 			{
-				PlayJA2Sample( ENTERING_TEXT, RATE_11025, BTNVOLUME, 1, MIDDLEPAN );
-				RemoveChar( --gubCursorPos );
+				gfHiliteMode = FALSE;
+				if( gubCursorPos > 0 )
+				{
+					PlayJA2Sample( ENTERING_TEXT, RATE_11025, BTNVOLUME, 1, MIDDLEPAN );
+					RemoveChar( --gubCursorPos );
+				}
 			}
 			break;
 		default:	//check for typing keys
@@ -1101,8 +1110,9 @@ void AddChar(UINT32 uiKey)
 void DeleteHilitedText()
 {
 	UINT8 ubStart, ubEnd;
+	const BOOLEAN fSelected = HasSelectedText();
 	gfHiliteMode = FALSE;
-	if( gubStartHilite != gubEndHilite )
+	if( fSelected )
 	{
 		if( gubStartHilite < gubEndHilite )
 		{
@@ -1343,7 +1353,7 @@ void RenderActiveTextField()
 	}
 	// end scroll string code
 
-	if( gfHiliteMode && gubStartHilite != gubEndHilite )
+	if( HasSelectedText() )
 	{ //Some or all of the text is hilighted, so we will use a different method.
 		UINT16 i;
 		UINT16 usStart, usEnd;
@@ -1672,7 +1682,7 @@ void ExecuteCopyCommand()
 	//Delete the current contents in the clipboard
 	KillClipboard();
 	//Calculate the start and end of the hilight
-	if( gubStartHilite != gubEndHilite )
+	if( HasSelectedText() )
 	{
 		if( gubStartHilite < gubEndHilite )
 		{
