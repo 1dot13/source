@@ -6728,6 +6728,11 @@ static UINT8 TopOffMagazines(SOLDIERTYPE* pSoldier, UINT16 item, UINT16 capacity
 		if (stack.usItem != item)
 			continue;
 
+		// The shop keeps a separate copy of items offered for sale.
+		if ((guiTacticalInterfaceFlags & INTERFACE_SHOPKEEP_INTERFACE) &&
+			ShouldSoldierDisplayHatchOnItem(pSoldier->ubProfile, slot))
+			continue;
+
 		for (int i = 0; i < stack.ubNumberOfObjects && rounds && filled < limit; ++i)
 		{
 			UINT16& shots = stack[i]->data.ubShotsLeft;
