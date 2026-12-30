@@ -11,6 +11,7 @@
 	#include "Game Clock.h"
 	#include "Overhead.h"
 	#include "Debug Control.h"
+	#include "connect.h"
 
 /*
  * Smell & Blood system
@@ -159,12 +160,21 @@ void DecaySmells( void )
 	{
 		if (pMapElement->ubSmellInfo)
 		{
-			// decay smell strength!
-			DECAY_SMELL_STRENGTH( pMapElement->ubSmellInfo );
-			// if the strength left is 0, wipe the whole byte to clear the type
-			if (SMELL_STRENGTH( pMapElement->ubSmellInfo ) == 0)
+			// Network games retain the original decay and AI input.
+			if ( is_networked || SMELL_STRENGTH( pMapElement->ubSmellInfo ) > 0 )
 			{
-				pMapElement->ubSmellInfo = 0;
+				DECAY_SMELL_STRENGTH( pMapElement->ubSmellInfo );
+			}
+
+			if ( SMELL_STRENGTH( pMapElement->ubSmellInfo ) == 0 )
+			{
+				// The low bits also identify creature blood on each level.
+				UINT8 bloodTypes = 0;
+				if ( !is_networked && BLOOD_FLOOR_STRENGTH( pMapElement->ubBloodInfo ) )
+					bloodTypes |= CREATURE_ON_FLOOR;
+				if ( !is_networked && BLOOD_ROOF_STRENGTH( pMapElement->ubBloodInfo ) )
+					bloodTypes |= CREATURE_ON_ROOF;
+				pMapElement->ubSmellInfo &= bloodTypes;
 			}
 		}
 	}

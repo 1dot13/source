@@ -996,9 +996,11 @@ INT32 TrackScent( SOLDIERTYPE * pSoldier )
 				{
 					// check this location out
 					pMapElement = &(gpWorldLevelData[iGridNo]);
-					if (pMapElement->ubSmellInfo && (SMELL_TYPE( pMapElement->ubSmellInfo ) == ubSoughtSmell))
+					ubStrength = SMELL_STRENGTH( pMapElement->ubSmellInfo );
+					// A blood type marker alone has no scent to follow.
+					if ( ( ubStrength > 0 || ( is_networked && pMapElement->ubSmellInfo ) ) &&
+						 SMELL_TYPE( pMapElement->ubSmellInfo ) == ubSoughtSmell )
 					{
-						ubStrength = SMELL_STRENGTH( pMapElement->ubSmellInfo );
 						if (ubStrength > ubBestStrength )
 						{
 							iBestGridNo = iGridNo;
