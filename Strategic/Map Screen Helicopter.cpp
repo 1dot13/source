@@ -1769,6 +1769,13 @@ void HandleSkyRiderMonologueEvent( UINT32 uiEventCode, UINT32 uiSpecialCode )
 }
 
 
+static void QueueSkyriderMapEvent( UINT16 quote, UINT32 event, UINT32 step )
+{
+	// Like the lines they accompany, map highlights must not wait for a tactical turn.
+	CharacterDialogueWithSpecialEvent( SKYRIDER, quote, uiExternalStaticNPCFaces[ SKYRIDER_EXTERNAL_FACE ],
+		DIALOGUE_EXTERNAL_NPC_UI, FALSE, FALSE, DIALOGUE_SPECIAL_EVENT_SKYRIDERMAPSCREENEVENT, event, step );
+}
+
 void HandleSkyRiderMonologueAboutEstoniRefuel( UINT32 uiSpecialCode )
 {
 	// once estoni is free tell player about refueling
@@ -1776,11 +1783,10 @@ void HandleSkyRiderMonologueAboutEstoniRefuel( UINT32 uiSpecialCode )
 	switch( uiSpecialCode )
 	{
 		case( 0 ):
-			CharacterDialogueWithSpecialEvent( SKYRIDER, SPIEL_ABOUT_ESTONI_AIRSPACE, uiExternalStaticNPCFaces[ SKYRIDER_EXTERNAL_FACE ] , DIALOGUE_EXTERNAL_NPC_UI , FALSE , FALSE , DIALOGUE_SPECIAL_EVENT_SKYRIDERMAPSCREENEVENT ,SKYRIDER_MONOLOGUE_EVENT_ESTONI_REFUEL, 1 );
-			// if special event data 2 is true, then do dialogue, else this is just a trigger for an event
-		CharacterDialogue( SKYRIDER, SPIEL_ABOUT_ESTONI_AIRSPACE, uiExternalStaticNPCFaces[ SKYRIDER_EXTERNAL_FACE ], DIALOGUE_EXTERNAL_NPC_UI, FALSE, FALSE );
+			QueueSkyriderMapEvent( SPIEL_ABOUT_ESTONI_AIRSPACE, SKYRIDER_MONOLOGUE_EVENT_ESTONI_REFUEL, 1 );
+			CharacterDialogue( SKYRIDER, SPIEL_ABOUT_ESTONI_AIRSPACE, uiExternalStaticNPCFaces[ SKYRIDER_EXTERNAL_FACE ], DIALOGUE_EXTERNAL_NPC_UI, FALSE, FALSE );
 
-			CharacterDialogueWithSpecialEvent( SKYRIDER, SPIEL_ABOUT_ESTONI_AIRSPACE, uiExternalStaticNPCFaces[ SKYRIDER_EXTERNAL_FACE ] , DIALOGUE_EXTERNAL_NPC_UI , FALSE , FALSE , DIALOGUE_SPECIAL_EVENT_SKYRIDERMAPSCREENEVENT ,SKYRIDER_MONOLOGUE_EVENT_ESTONI_REFUEL, 2 );
+			QueueSkyriderMapEvent( SPIEL_ABOUT_ESTONI_AIRSPACE, SKYRIDER_MONOLOGUE_EVENT_ESTONI_REFUEL, 2 );
 			break;
 
 		case( 1 ):
@@ -1804,9 +1810,8 @@ void HandleSkyRiderMonologueAboutDrassenSAMSite( UINT32 uiSpecialCode )
 			//gpCurrentTalkingFace = &gFacesData[ uiExternalStaticNPCFaces[ SKYRIDER_EXTERNAL_FACE ] ];
 			//gubCurrentTalkingID = SKYRIDER;
 
-			// if special event data 2 is true, then do dialogue, else this is just a trigger for an event
 			CharacterDialogue( SKYRIDER, MENTION_DRASSEN_SAM_SITE, uiExternalStaticNPCFaces[ SKYRIDER_EXTERNAL_FACE ], DIALOGUE_EXTERNAL_NPC_UI, FALSE, FALSE );
-			CharacterDialogueWithSpecialEvent( SKYRIDER, MENTION_DRASSEN_SAM_SITE, uiExternalStaticNPCFaces[ SKYRIDER_EXTERNAL_FACE ], DIALOGUE_EXTERNAL_NPC_UI , FALSE , TRUE , DIALOGUE_SPECIAL_EVENT_SKYRIDERMAPSCREENEVENT ,SKYRIDER_MONOLOGUE_EVENT_DRASSEN_SAM_SITE, 1 );
+			QueueSkyriderMapEvent( MENTION_DRASSEN_SAM_SITE, SKYRIDER_MONOLOGUE_EVENT_DRASSEN_SAM_SITE, 1 );
 
 			if( SAMSitesUnderPlayerControl( gpSamSectorX[1], gpSamSectorY[1] ) == FALSE )
 			{
@@ -1822,7 +1827,7 @@ void HandleSkyRiderMonologueAboutDrassenSAMSite( UINT32 uiSpecialCode )
 				}
 			}
 
-			CharacterDialogueWithSpecialEvent( SKYRIDER, MENTION_DRASSEN_SAM_SITE, uiExternalStaticNPCFaces[ SKYRIDER_EXTERNAL_FACE ], DIALOGUE_EXTERNAL_NPC_UI , FALSE , TRUE , DIALOGUE_SPECIAL_EVENT_SKYRIDERMAPSCREENEVENT ,SKYRIDER_MONOLOGUE_EVENT_DRASSEN_SAM_SITE, 2 );
+			QueueSkyriderMapEvent( MENTION_DRASSEN_SAM_SITE, SKYRIDER_MONOLOGUE_EVENT_DRASSEN_SAM_SITE, 2 );
 			break;
 
 		case( 1 ):
@@ -1847,11 +1852,10 @@ void HandleSkyRiderMonologueAboutCambriaHospital( UINT32 uiSpecialCode )
 			//gpCurrentTalkingFace = &gFacesData[ uiExternalStaticNPCFaces[ SKYRIDER_EXTERNAL_FACE ] ];
 			//gubCurrentTalkingID = SKYRIDER;
 
-			// if special event data 2 is true, then do dialogue, else this is just a trigger for an event
 			CharacterDialogue( SKYRIDER, MENTION_HOSPITAL_IN_CAMBRIA, uiExternalStaticNPCFaces[ SKYRIDER_EXTERNAL_FACE ], DIALOGUE_EXTERNAL_NPC_UI, FALSE, FALSE );
-			CharacterDialogueWithSpecialEvent( SKYRIDER, MENTION_HOSPITAL_IN_CAMBRIA, uiExternalStaticNPCFaces[ SKYRIDER_EXTERNAL_FACE ], DIALOGUE_EXTERNAL_NPC_UI , FALSE , TRUE , DIALOGUE_SPECIAL_EVENT_SKYRIDERMAPSCREENEVENT ,SKYRIDER_MONOLOGUE_EVENT_CAMBRIA_HOSPITAL, 1 );
+			QueueSkyriderMapEvent( MENTION_HOSPITAL_IN_CAMBRIA, SKYRIDER_MONOLOGUE_EVENT_CAMBRIA_HOSPITAL, 1 );
 
-			// highlight Drassen hospital sector
+			// highlight Cambria hospital sector
 			fShowCambriaHospitalHighLight = TRUE;
 			break;
 
@@ -1874,12 +1878,11 @@ void HandleSkyRiderMonologueAboutOtherSAMSites( UINT32 uiSpecialCode )
 			gpCurrentTalkingFace = &gFacesData[ uiExternalStaticNPCFaces[ SKYRIDER_EXTERNAL_FACE ] ];
 			gubCurrentTalkingID = SKYRIDER;
 
-			// if special event data 2 is true, then do dialogue, else this is just a trigger for an event
 			CharacterDialogue( SKYRIDER, SPIEL_ABOUT_OTHER_SAM_SITES, uiExternalStaticNPCFaces[ SKYRIDER_EXTERNAL_FACE ], DIALOGUE_EXTERNAL_NPC_UI, FALSE, FALSE );
-			CharacterDialogueWithSpecialEvent( SKYRIDER, SPIEL_ABOUT_OTHER_SAM_SITES, uiExternalStaticNPCFaces[ SKYRIDER_EXTERNAL_FACE ] , DIALOGUE_EXTERNAL_NPC_UI , FALSE , FALSE , DIALOGUE_SPECIAL_EVENT_SKYRIDERMAPSCREENEVENT ,SKYRIDER_MONOLOGUE_EVENT_OTHER_SAM_SITES, 1 );
+			QueueSkyriderMapEvent( SPIEL_ABOUT_OTHER_SAM_SITES, SKYRIDER_MONOLOGUE_EVENT_OTHER_SAM_SITES, 1 );
 
 			CharacterDialogue( SKYRIDER, SECOND_HALF_OF_SPIEL_ABOUT_OTHER_SAM_SITES, uiExternalStaticNPCFaces[ SKYRIDER_EXTERNAL_FACE ], DIALOGUE_EXTERNAL_NPC_UI, FALSE, FALSE );
-			CharacterDialogueWithSpecialEvent( SKYRIDER, SPIEL_ABOUT_OTHER_SAM_SITES, uiExternalStaticNPCFaces[ SKYRIDER_EXTERNAL_FACE ] , DIALOGUE_EXTERNAL_NPC_UI , FALSE , FALSE , DIALOGUE_SPECIAL_EVENT_SKYRIDERMAPSCREENEVENT ,SKYRIDER_MONOLOGUE_EVENT_OTHER_SAM_SITES, 2 );
+			QueueSkyriderMapEvent( SPIEL_ABOUT_OTHER_SAM_SITES, SKYRIDER_MONOLOGUE_EVENT_OTHER_SAM_SITES, 2 );
 
 			break;
 
