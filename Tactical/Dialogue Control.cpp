@@ -2504,8 +2504,13 @@ BOOLEAN MercHasItemOrGunQuote( UINT8 ubProfile, UINT16 usQuoteNum )
 
 	// An IMP gets the next free profile slot, independently of the selected voice.
 	const UINT32 voice = profile.usVoiceIndex;
-	if ( voice < NUM_PROFILES && QuoteExp[voice].QuoteExpGotGunOrUsedGun )
-		return QuoteExp[voice].QuoteExpGotGunOrUsedGun == usQuoteNum;
+	if ( voice < NUM_PROFILES )
+	{
+		// A localized voice set may lack the line preferred by MercQuote.xml.
+		const UINT16 preferred = QuoteExp[voice].QuoteExpGotGunOrUsedGun;
+		if ( preferred && HasDialogueText( GetDialogueDataFilename( ubProfile, preferred, FALSE ), preferred ) )
+			return preferred == usQuoteNum;
+	}
 
 	// Voice sets without a MercQuote.xml entry can be outside the profile table.
 	// GetDialogue requires text. Prefer recorded lines, but allow text-only sets.
