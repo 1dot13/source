@@ -1636,10 +1636,69 @@ void RestoreTacticalBackGround()
 	BltVSurfaceUsingDD( hDestVSurface, hSrcVSurface, VO_BLT_SRCTRANSPARENCY, SrcRect.iLeft, SrcRect.iTop, (RECT*)&SrcRect );
 }
 
+static void ChangeDealerInventoryPage( bool up, MOUSE_REGION *hovered = NULL )
+{
+	if ( up ? gSelectArmsDealerInfo.ubCurrentPage <= 1 :
+		 gSelectArmsDealerInfo.ubCurrentPage >= gSelectArmsDealerInfo.ubNumberOfPages )
+		return;
+
+	// Paging with the wheel changes the item under a stationary pointer.
+	if ( hovered )
+	{
+		if ( hovered->uiFlags & MSYS_GOT_BACKGROUND )
+		{
+			FreeBackgroundRectPending( hovered->FastHelpRect );
+			hovered->uiFlags &= ~(MSYS_GOT_BACKGROUND | MSYS_HAS_BACKRECT | MSYS_FASTHELP_RESET);
+		}
+		if ( hovered->MovementCallback )
+			hovered->MovementCallback( hovered, MSYS_CALLBACK_REASON_LOST_MOUSE );
+	}
+
+	gSelectArmsDealerInfo.ubCurrentPage += up ? -1 : 1;
+	if ( hovered && hovered->MovementCallback )
+	{
+		CalculateFirstItemIndexOnPage();
+		hovered->MovementCallback( hovered, MSYS_CALLBACK_REASON_GAIN_MOUSE );
+	}
+
+	gubSkiDirtyLevel = SKI_DIRTY_LEVEL2;
+	EnableDisableDealersInventoryPageButtons();
+}
+
+static void HandleDealerInventoryWheel()
+{
+	const bool repairs = armsDealerInfo[gbSelectedArmsDealerID].ubTypeOfArmsDealer == ARMS_DEALER_REPAIRS;
+	for ( int slot = 0; slot < gDealersInventoryActiveRegions; ++slot )
+	{
+		MOUSE_REGION *region = &gDealersInventoryMouseRegions[slot];
+		if ( repairs && (gRepairmanInventorySmallFaceMouseRegions[slot].uiFlags & MSYS_MOUSE_IN_AREA) )
+			region = &gRepairmanInventorySmallFaceMouseRegions[slot];
+		if ( !(region->uiFlags & MSYS_MOUSE_IN_AREA) || !region->WheelState )
+			continue;
+
+		const bool up = (region->WheelState > 0) != (gGameSettings.fOptions[TOPTION_INVERT_WHEEL] != FALSE);
+		ResetWheelState( region );
+		_WheelValue = 0;
+
+		const INT32 buttonID = up ? guiSKI_InvPageUpButton : guiSKI_InvPageDownButton;
+		const GUI_BUTTON *button = GetButtonPtr( buttonID );
+		if ( button && (button->uiFlags & BUTTON_ENABLED) && (region->uiFlags & MSYS_REGION_ENABLED) &&
+			 !region->ButtonState && !gpItemPointer && !InItemDescriptionBox() && !InItemStackPopup() &&
+			 !InKeyRingPopup() && !gfUserHasRequestedToLeave && !gfSKIScreenExit )
+		{
+			ChangeDealerInventoryPage( up, region );
+		}
+		return;
+	}
+}
+
 void		GetShopKeeperInterfaceUserInput()
 {
 	InputAtom Event;
 	POINT MousePos;
+
+	if ( _WheelValue )
+		HandleDealerInventoryWheel();
 
 	GetCursorPos(&MousePos);
 	ScreenToClient(ghWindow, &MousePos); // In window coords!
@@ -1741,12 +1800,7 @@ void BtnSKI_InvPageUpButtonCallback(GUI_BUTTON *btn,INT32 reason)
 	{
 		btn->uiFlags &= (~BUTTON_CLICKED_ON );
 
-		if( gSelectArmsDealerInfo.ubCurrentPage > 1 )
-		{
-			gSelectArmsDealerInfo.ubCurrentPage--;
-			gubSkiDirtyLevel = SKI_DIRTY_LEVEL2;
-			EnableDisableDealersInventoryPageButtons();
-		}
+		ChangeDealerInventoryPage( true );
 
 		InvalidateRegion(btn->Area.RegionTopLeftX, btn->Area.RegionTopLeftY, btn->Area.RegionBottomRightX, btn->Area.RegionBottomRightY);
 	}
@@ -1763,12 +1817,7 @@ void BtnSKI_InvPageDownButtonCallback(GUI_BUTTON *btn,INT32 reason)
 	{
 		btn->uiFlags &= (~BUTTON_CLICKED_ON );
 
-		if( gSelectArmsDealerInfo.ubCurrentPage < gSelectArmsDealerInfo.ubNumberOfPages )
-		{
-			gSelectArmsDealerInfo.ubCurrentPage++;
-			gubSkiDirtyLevel = SKI_DIRTY_LEVEL2;
-			EnableDisableDealersInventoryPageButtons();
-		}
+		ChangeDealerInventoryPage( false );
 
 		InvalidateRegion(btn->Area.RegionTopLeftX, btn->Area.RegionTopLeftY, btn->Area.RegionBottomRightX, btn->Area.RegionBottomRightY);
 	}
