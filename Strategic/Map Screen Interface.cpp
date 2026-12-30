@@ -3768,6 +3768,12 @@ void CreatePopUpBoxForMovementBox( void )
 
 UINT32 gColumnEntries[MAX_POPUP_BOX_COLUMNS];
 
+static bool IsOtherMovementAssignment( const SOLDIERTYPE& soldier )
+{
+	return soldier.bAssignment >= ON_DUTY && soldier.bAssignment != VEHICLE;
+}
+
+
 void AddStringsToMoveBox( void )
 {
 	INT32 iCount = 0, iCountB = 0;
@@ -4007,7 +4013,7 @@ void AddStringsToMoveBox( void )
 	for( iCount = 0; iCount < giNumberOfSoldiersInSectorMoving; iCount++ )
 	{
 		// not on duty, not in a vehicle
-		if( ( pSoldierMovingList[ iCount ]->bAssignment >= ON_DUTY ) && ( pSoldierMovingList[ iCount ]->bAssignment != VEHICLE ) )
+		if ( IsOtherMovementAssignment( *pSoldierMovingList[ iCount ] ) )
 		{
 			if ( fFirstOne )
 			{
@@ -4423,7 +4429,7 @@ void BuildMouseRegionsForMoveBox( void )
 		for( iCount = 0; iCount < giNumberOfSoldiersInSectorMoving; iCount++ )
 		{
 			// this guy is not in a squad or vehicle
-			if( ( pSoldierMovingList[ iCount ]->bAssignment >= ON_DUTY )&&( pSoldierMovingList[ iCount ]->bAssignment != VEHICLE ) )
+			if ( IsOtherMovementAssignment( *pSoldierMovingList[ iCount ] ) )
 			{
 				// this line gets place only once...
 				if( !fDefinedOtherRegion )
@@ -4781,7 +4787,7 @@ void SelectAllOtherSoldiersInList( void )
 
 	for( iCounter = 0; iCounter < giNumberOfSoldiersInSectorMoving; iCounter++ )
 	{
-		if( ( pSoldierMovingList[ iCounter ]->bAssignment >= ON_DUTY ) && ( pSoldierMovingList[ iCounter ]->bAssignment != VEHICLE ) )
+		if ( IsOtherMovementAssignment( *pSoldierMovingList[ iCounter ] ) )
 		{
 			if ( CanMoveBoxSoldierMoveStrategically( pSoldierMovingList[ iCounter ], FALSE ) )
 			{
@@ -4809,7 +4815,7 @@ void DeselectAllOtherSoldiersInList( void )
 
 	for( iCounter = 0; iCounter < giNumberOfSoldiersInSectorMoving; iCounter++ )
 	{
-		if( ( pSoldierMovingList[ iCounter ]->bAssignment >= ON_DUTY ) && ( pSoldierMovingList[ iCounter ]->bAssignment != VEHICLE ) )
+		if ( IsOtherMovementAssignment( *pSoldierMovingList[ iCounter ] ) )
 		{
 			fSoldierIsMoving[ iCounter ] = FALSE;
 		}
@@ -5045,7 +5051,7 @@ BOOLEAN AllOtherSoldiersInListAreSelected( void )
 
 	for( iCounter = 0; iCounter < giNumberOfSoldiersInSectorMoving; iCounter++ )
 	{
-		if( ( pSoldierMovingList[ iCounter ]->bAssignment >= ON_DUTY ) && (	pSoldierMovingList[ iCounter ]->bAssignment >= VEHICLE ) )
+		if ( IsOtherMovementAssignment( *pSoldierMovingList[ iCounter ] ) )
 		{
 			if( fSoldierIsMoving[ iCounter ] == FALSE )
 			{
