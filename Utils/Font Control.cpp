@@ -89,7 +89,7 @@ HVOBJECT				gvo14PointHumanist;
 
 BOOLEAN					gfFontsInit = FALSE;
 
-UINT16 CreateFontPaletteTables(HVOBJECT pObj );
+static UINT16 CreateFontPaletteTables(HVOBJECT pObj );
 
 
 extern UINT16 gzFontName[32];
@@ -285,30 +285,9 @@ BOOLEAN SetFontShade( UINT32 uiFontID, INT8 bColorID )
 	return( TRUE );
 }
 
-UINT16 CreateFontPaletteTables(HVOBJECT pObj )
+// Each call initializes the empty shade slots of a newly loaded font.
+static UINT16 CreateFontPaletteTables(HVOBJECT pObj )
 {
-	UINT32 count;
-	SGPPaletteEntry Pal[256];
-
-	for( count = 0; count < 16; count++ )
-	{
-		if ( (count == 4) && (pObj->p16BPPPalette == pObj->pShades[ count ]) )
-			pObj->pShades[ count ] = NULL;
-		else if ( pObj->pShades[ count ] != NULL )
-		{
-			MemFree( pObj->pShades[ count ] );
-			pObj->pShades[ count ] = NULL;
-		}
-	}
-
-	// Build white palette
-	for(count=0; count < 256; count++)
-	{
-		Pal[count].peRed=(UINT8)255;
-		Pal[count].peGreen=(UINT8)255;
-		Pal[count].peBlue=(UINT8)255;
-	}
-
 	pObj->pShades[ FONT_SHADE_RED ]=Create16BPPPaletteShaded( pObj->pPaletteEntry, 255, 0, 0, TRUE);
 	pObj->pShades[ FONT_SHADE_BLUE ]=Create16BPPPaletteShaded( pObj->pPaletteEntry, 0, 0, 255, TRUE);
 	pObj->pShades[ FONT_SHADE_GREEN ]=Create16BPPPaletteShaded( pObj->pPaletteEntry, 0, 255, 0, TRUE);
@@ -333,11 +312,6 @@ UINT16 CreateFontPaletteTables(HVOBJECT pObj )
 	// Set current shade table to neutral color
 	pObj->pShadeCurrent=pObj->pShades[4];
 
-	// check to make sure every table got a palette
-	//for(count=0; (count < HVOBJECT_SHADE_TABLES) && (pObj->pShades[count]!=NULL); count++);
-
-	// return the result of the check
-	//return(count==HVOBJECT_SHADE_TABLES);
 	return(TRUE);
 }
 
