@@ -1273,14 +1273,14 @@ void RenderBackgroundField( TEXTINPUTNODE *pNode )
 void RenderActiveTextField()
 {
 	UINT32 uiCursorXPos;
-	UINT16 usOffset;
 	CHAR16 str[ 256 ];
 	if( !gpActive || !gpActive->szString )
 		return;
 
 	SaveFontSettings();
 	SetFont( pColors->usFont );
-	usOffset = (UINT16)(( gpActive->region.RegionBottomRightY - gpActive->region.RegionTopLeftY - GetFontHeight( pColors->usFont ) ) / 2);
+	const UINT16 usFontHeight = GetFontHeight( pColors->usFont );
+	const UINT16 usOffset = (UINT16)(( gpActive->region.RegionBottomRightY - gpActive->region.RegionTopLeftY - usFontHeight ) / 2);
 	RenderBackgroundField( gpActive );
 
 	// OJW - 20090426
@@ -1405,19 +1405,17 @@ void RenderActiveTextField()
 		DoublePercentileCharacterFromStringIntoString(  scrollStr, str );
 		mprintf( gpActive->region.RegionTopLeftX + 3, gpActive->region.RegionTopLeftY + usOffset, str );
 	}
-	//Draw the cursor in the correct position.
-	if( gfEditingText && scrollStr )
+
+	if( gfEditingText && GetJA2Clock() % 1000 < 500 )
 	{
-		DoublePercentileCharacterFromStringIntoString( scrollStr, str );
-		uiCursorXPos = StringPixLengthArg( pColors->usFont, scrollCursorPos, str ) + 2;
-		if( GetJA2Clock()%1000 < 500 )
-		{	//draw the blinking ibeam cursor during the on blink period.
-			ColorFillVideoSurfaceArea(FRAME_BUFFER,
-				gpActive->region.RegionTopLeftX + uiCursorXPos,
-				gpActive->region.RegionTopLeftY + usOffset,
-				gpActive->region.RegionTopLeftX + uiCursorXPos + 1,
-				gpActive->region.RegionTopLeftY + usOffset + GetFontHeight( pColors->usFont ), pColors->usCursorColor );
-		}
+		// The text has been drawn. Measure the visible prefix as a whole for Windows fonts.
+		scrollStr[scrollCursorPos] = L'\0';
+		uiCursorXPos = StringPixLength( scrollStr, pColors->usFont ) + 2;
+		ColorFillVideoSurfaceArea(FRAME_BUFFER,
+			gpActive->region.RegionTopLeftX + uiCursorXPos,
+			gpActive->region.RegionTopLeftY + usOffset,
+			gpActive->region.RegionTopLeftX + uiCursorXPos + 1,
+			gpActive->region.RegionTopLeftY + usOffset + usFontHeight, pColors->usCursorColor );
 	}
 	RestoreFontSettings();
 }
