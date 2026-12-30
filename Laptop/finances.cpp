@@ -1,3 +1,4 @@
+	#include <climits>
 	#include "laptop.h"
 	#include "finances.h"
 	#include "Game Clock.h"
@@ -169,15 +170,8 @@ BOOLEAN LoadPreviousPage( void );
 BOOLEAN LoadNextPage( void );
 
 INT32 GetPreviousBalanceToDate( void );
-INT32 GetPreviousDaysIncome( void );
-INT32 GetPreviousDaysBalance( void );
 
 void SetFinanceButtonStates( void );
-INT32 GetTodaysBalance( void );
-INT32 GetTodaysDebits( void );
-INT32 GetYesterdaysOtherDeposits( void );
-INT32 GetTodaysOtherDeposits( void );
-INT32 GetYesterdaysDebits( void );
 
 
 UINT32 AddTransactionToPlayersBook (UINT8 ubCode, UINT8 ubSecondCode, UINT32 uiDate, INT32 iAmount)
@@ -885,11 +879,111 @@ void InvalidateLapTopScreen( void )
 	return;
 }
 
+namespace
+{
+struct FinanceDay
+{
+	INT64 mineIncome = 0;
+	INT64 otherDeposits = 0;
+	INT64 debits = 0;
+};
+
+struct FinanceSummary
+{
+	FinanceDay today;
+	FinanceDay yesterday;
+	INT64 yesterdayBalance = 0;
+};
+
+FinanceSummary ReadFinanceSummary()
+{
+	FinanceSummary summary;
+	if ( !FileExists( FINANCES_DATA_FILE ) )
+		return summary;
+
+	HWFILE file = FileOpen( FINANCES_DATA_FILE, FILE_OPEN_EXISTING | FILE_ACCESS_READ, FALSE );
+	if ( !file )
+		return summary;
+
+	// AppendFinanceToEndOfFile writes packed fields after the current balance.
+	const UINT32 size = FileGetSize( file );
+	if ( size < sizeof(INT32) || !FileSeek( file, sizeof(INT32), FILE_SEEK_FROM_START ) )
+	{
+		FileClose( file );
+		return summary;
+	}
+
+	const UINT32 today = GetWorldTotalMin() / (24 * 60);
+	UINT32 remaining = (size - sizeof(INT32)) / RECORD_SIZE;
+	INT32 lastBalance = 0;
+	INT64 changesSinceMidnight = 0;
+
+	// Scripted transactions can be backdated. Read all complete records in batches.
+	const UINT32 batchSize = 128;
+	UINT8 records[batchSize][RECORD_SIZE];
+	while ( remaining )
+	{
+		const UINT32 count = __min( remaining, batchSize );
+		if ( !FileRead( file, records, count * RECORD_SIZE, NULL ) )
+		{
+			FileClose( file );
+			return FinanceSummary{};
+		}
+		remaining -= count;
+
+		for ( UINT32 i = 0; i < count; ++i )
+		{
+			const UINT8 code = records[i][0];
+			const UINT8 *fields = records[i] + 2 * sizeof(UINT8);
+			UINT32 date;
+			INT32 amount;
+			memcpy( &date, fields, sizeof(date) );
+			memcpy( &amount, fields + sizeof(date), sizeof(amount) );
+			memcpy( &lastBalance, fields + sizeof(date) + sizeof(amount), sizeof(lastBalance) );
+
+			const UINT32 day = date / (24 * 60);
+			if ( day >= today )
+				changesSinceMidnight += amount;
+			if ( day != today && day + 1 != today )
+				continue;
+
+			FinanceDay &totals = day == today ? summary.today : summary.yesterday;
+			if ( code == DEPOSIT_FROM_GOLD_MINE || code == DEPOSIT_FROM_SILVER_MINE )
+				totals.mineIncome += amount;
+			else if ( amount > 0 )
+				totals.otherDeposits += amount;
+			else
+				totals.debits -= amount;
+		}
+	}
+	FileClose( file );
+
+	// Carry the balance through quiet days, even if yesterday had no entries.
+	summary.yesterdayBalance = lastBalance - changesSinceMidnight;
+	return summary;
+}
+
+std::wstring FormatFinanceTotal( INT64 amount )
+{
+	// Gross daily flows can exceed the range of an individual ledger entry.
+	if ( amount > INT_MAX || amount < INT_MIN )
+		return L"$" + std::to_wstring(amount);
+	return FormatMoney( static_cast<INT32>(amount) );
+}
+}
+
+INT32 GetTodaysDaysIncome( void )
+{
+	const INT64 income = ReadFinanceSummary().today.mineIncome;
+	return static_cast<INT32>(__max( INT_MIN, __min( INT_MAX, income ) ));
+}
+
 void DrawSummaryText( void )
 {
 	INT16 usX, usY;
 	std::wstring tmp{};
-	INT32 iBalance = 0;
+	const FinanceSummary summary = ReadFinanceSummary();
+	INT64 iBalance = 0;
 
 
 	// setup the font stuff
@@ -915,8 +1009,7 @@ void DrawSummaryText( void )
 
 
 	// yesterdays income
-	iBalance =	GetPreviousDaysIncome( );
-	tmp = FormatMoney(iBalance);
+	tmp = FormatFinanceTotal( summary.yesterday.mineIncome );
 	FindFontRightCoordinates(0,0,iScreenWidthOffset + 580,0, tmp.data(), FINANCE_TEXT_FONT, &usX, &usY);
 
 	mprintf(usX,YESTERDAYS_INCOME,tmp.data());
@@ -924,8 +1017,7 @@ void DrawSummaryText( void )
 	SetFontForeground( FONT_BLACK );
 
 	// yesterdays other
-	iBalance =	GetYesterdaysOtherDeposits( );
-	tmp = FormatMoney(iBalance);
+	tmp = FormatFinanceTotal( summary.yesterday.otherDeposits );
 	FindFontRightCoordinates(0,0,iScreenWidthOffset + 580,0, tmp.data(),FINANCE_TEXT_FONT, &usX, &usY);
 
 	mprintf(usX,YESTERDAYS_OTHER,tmp.data());
@@ -933,12 +1025,7 @@ void DrawSummaryText( void )
 	SetFontForeground( FONT_RED );
 
 	// yesterdays debits
-	if( iBalance < 0 )
-	{
-		SetFontForeground( FONT_RED );
-		iBalance *= -1;
-	}
-	tmp = FormatMoney(iBalance);
+	tmp = FormatFinanceTotal( summary.yesterday.debits );
 
 	FindFontRightCoordinates(0,0,iScreenWidthOffset + 580,0, tmp.data(),FINANCE_TEXT_FONT, &usX, &usY);
 
@@ -946,14 +1033,14 @@ void DrawSummaryText( void )
 
 	SetFontForeground( FONT_BLACK );
 
-	// yesterdays balance..ending balance..so todays balance then
-	iBalance =	GetTodaysBalance( );
+	// Yesterday's closing balance
+	iBalance = summary.yesterdayBalance;
 	if( iBalance < 0 )
 	{
 		SetFontForeground( FONT_RED );
 		iBalance *= -1;
 	}
-	tmp = FormatMoney(iBalance);
+	tmp = FormatFinanceTotal(iBalance);
 
 	FindFontRightCoordinates(0,0,iScreenWidthOffset + 580,0, tmp.data(),FINANCE_TEXT_FONT, &usX, &usY);
 
@@ -962,8 +1049,7 @@ void DrawSummaryText( void )
 	SetFontForeground( FONT_BLACK );
 
 	// todays income
-	iBalance =	GetTodaysDaysIncome( );
-	tmp = FormatMoney(iBalance);
+	tmp = FormatFinanceTotal( summary.today.mineIncome );
 
 	FindFontRightCoordinates(0,0,iScreenWidthOffset + 580,0,tmp.data(),FINANCE_TEXT_FONT, &usX, &usY);
 
@@ -972,8 +1058,7 @@ void DrawSummaryText( void )
 	SetFontForeground( FONT_BLACK );
 
 	// todays other
-	iBalance =	GetTodaysOtherDeposits( );
-	tmp = FormatMoney(iBalance);
+	tmp = FormatFinanceTotal( summary.today.otherDeposits );
 
 	FindFontRightCoordinates(0,0,iScreenWidthOffset + 580,0,tmp.data(),FINANCE_TEXT_FONT, &usX, &usY);
 
@@ -982,15 +1067,7 @@ void DrawSummaryText( void )
 	SetFontForeground( FONT_RED );
 
 	// todays debits
-	iBalance =	GetTodaysDebits( );
-
-	// absolute value
-	if( iBalance < 0 )
-	{
-		iBalance *= ( -1 );
-	}
-
-	tmp = FormatMoney(iBalance);
+	tmp = FormatFinanceTotal( summary.today.debits );
 
 	FindFontRightCoordinates(0,0,iScreenWidthOffset + 580,0,tmp.data(),FINANCE_TEXT_FONT, &usX, &usY);
 
@@ -1006,7 +1083,7 @@ void DrawSummaryText( void )
 		iBalance *= -1;
 	}
 
-	tmp = FormatMoney(iBalance);
+	tmp = FormatFinanceTotal(iBalance);
 	FindFontRightCoordinates(0,0,iScreenWidthOffset + 580,0,tmp.data(),FINANCE_TEXT_FONT, &usX, &usY);
 	mprintf(usX,TODAYS_CURRENT_BALANCE,tmp.data());
 	SetFontForeground( FONT_BLACK );
@@ -1014,7 +1091,7 @@ void DrawSummaryText( void )
 
 	// todays forcast income
 	iBalance =	GetProjectedTotalDailyIncome( );
-	tmp = FormatMoney(iBalance);
+	tmp = FormatFinanceTotal(iBalance);
 
 	FindFontRightCoordinates(0,0,iScreenWidthOffset + 580,0,tmp.data(),FINANCE_TEXT_FONT, &usX, &usY);
 
@@ -1024,14 +1101,14 @@ void DrawSummaryText( void )
 
 
 	// todays forcast balance
-	iBalance = GetCurrentBalance( ) + GetProjectedTotalDailyIncome( );
+	iBalance = static_cast<INT64>(GetCurrentBalance( )) + GetProjectedTotalDailyIncome( );
 	if( iBalance < 0 )
 	{
 		SetFontForeground( FONT_RED );
 		iBalance *= -1;
 	}
 
-	tmp = FormatMoney(iBalance);
+	tmp = FormatFinanceTotal(iBalance);
 	FindFontRightCoordinates(0,0,iScreenWidthOffset + 580,0,tmp.data(),FINANCE_TEXT_FONT, &usX, &usY);
 	mprintf(usX,TODAYS_CURRENT_FORCAST_BALANCE,tmp.data());
 	SetFontForeground( FONT_BLACK );
@@ -1943,387 +2020,6 @@ INT32 GetPreviousBalanceToDate( void )
 }
 
 
-INT32 GetPreviousDaysBalance( void )
-{
-	// find out what today is, then go back 2 days, get balance for that day
-	HWFILE hFileHandle;
-	INT32 iBytesRead=0;
-	UINT32 iDateInMinutes = 0;
-	BOOLEAN fOkToContinue = FALSE;
-	UINT32 iByteCount = 0;
-	INT32 iCounter =1;
-	UINT8 ubCode;
-	UINT8 ubSecondCode;
-	UINT32 uiDate;
-	INT32 iAmount;
-	INT32 iBalanceToDate = 0;
-	BOOLEAN fGoneTooFar= FALSE;
-
-	// what day is it?
-	iDateInMinutes = GetWorldTotalMin( ) - ( 60 * 24 );
-
-	// error checking
-	// no file, return
-	if ( ! (FileExists( FINANCES_DATA_FILE ) ) )
-		return 0;
-
-	// open file
- 	hFileHandle=FileOpen( FINANCES_DATA_FILE,( FILE_OPEN_EXISTING |	FILE_ACCESS_READ ), FALSE );
-
-	// failed to get file, return
-	if(!hFileHandle)
-	{
-		// close file
-		FileClose( hFileHandle );
-
-		return 0;
-	}
-
-	// start at the end, move back until Date / 24 * 60 on the record is =	( iDateInMinutes /	( 24 * 60 ) ) - 2
-	iByteCount+= sizeof( INT32 );
-	// loop, make sure we don't pass beginning of file, if so, we have an error, and check for condifition above
-	while( ( iByteCount < FileGetSize( hFileHandle ) ) && ( ! fOkToContinue ) && ( ! fGoneTooFar ) )
-	{
-		FileSeek( hFileHandle,	RECORD_SIZE * iCounter , FILE_SEEK_FROM_END );
-
-	// incrment byte count
-	iByteCount += RECORD_SIZE;
-
-		FileRead( hFileHandle, &ubCode, sizeof(UINT8), (UINT32 *)&iBytesRead );
-		FileRead( hFileHandle, &ubSecondCode, sizeof(UINT8), (UINT32 *)&iBytesRead );
-		FileRead( hFileHandle, &uiDate, sizeof(UINT32), (UINT32 *)&iBytesRead );
-		FileRead( hFileHandle, &iAmount, sizeof(INT32), (UINT32 *)&iBytesRead );
-		FileRead( hFileHandle, &iBalanceToDate, sizeof(INT32), (UINT32 *)&iBytesRead );
-
-		// WANNE: Fix uiDate (add 1 day!)!
-		uiDate += 1500;
-
-		// check to see if we are far enough
-		if( ( uiDate / ( 24 * 60 ) ) == ( iDateInMinutes / ( 24 * 60 ) ) - 2 )
-		{
-			fOkToContinue = TRUE;
-		}
-
-		if( iDateInMinutes / ( 24 * 60 ) >= 2 )
-		{
-			// there are no entries for the previous day
-			if(	( uiDate / ( 24 * 60 ) ) < ( iDateInMinutes / ( 24 * 60 ) ) - 2 )
-			{
-				fGoneTooFar = TRUE;
-
-			}
-		}
-		else
-		{
-			fGoneTooFar = TRUE;
-		}
-		iCounter++;
-	}
-
-	if( fOkToContinue == FALSE )
-	{
-		// reached beginning of file, nothing found, return 0
-	// close file
-	FileClose( hFileHandle );
-		return 0;
-	}
-
-	FileClose( hFileHandle );
-
-	// reached 3 days ago, or beginning of file
-	return iBalanceToDate;
-
-}
-
-
-
-INT32 GetTodaysBalance( void )
-{
-	// find out what today is, then go back 2 days, get balance for that day
-	HWFILE hFileHandle;
-	INT32 iBytesRead=0;
-	UINT32 iDateInMinutes = 0;
-	BOOLEAN fOkToContinue = FALSE;
-	UINT32 iByteCount = 0;
-	INT32 iCounter = 1;
-	UINT8 ubCode;
-	UINT8 ubSecondCode;
-	UINT32 uiDate;
-	INT32 iAmount;
-	INT32 iBalanceToDate = 0;
-	BOOLEAN fGoneTooFar= FALSE;
-
-
-
-	// what day is it?
-	iDateInMinutes = GetWorldTotalMin( );
-
-	// error checking
-	// no file, return
-	if ( ! (FileExists( FINANCES_DATA_FILE ) ) )
-		return 0;
-
-	// open file
- 	hFileHandle=FileOpen( FINANCES_DATA_FILE,( FILE_OPEN_EXISTING |	FILE_ACCESS_READ ), FALSE );
-
-	// failed to get file, return
-	if(!hFileHandle)
-	{
-		// close file
-		FileClose( hFileHandle );
-
-		return 0;
-	}
-
-	// start at the end, move back until Date / 24 * 60 on the record is =	( iDateInMinutes /	( 24 * 60 ) ) - 2
-	iByteCount+= sizeof( INT32 );
-
-	// loop, make sure we don't pass beginning of file, if so, we have an error, and check for condifition above
-	while( ( iByteCount < FileGetSize( hFileHandle ) ) && ( ! fOkToContinue ) && ( ! fGoneTooFar ) )
-	{
-		FileSeek( hFileHandle,	RECORD_SIZE * iCounter , FILE_SEEK_FROM_END );
-
-	// incrment byte count
-	iByteCount += RECORD_SIZE;
-
-		FileRead( hFileHandle, &ubCode, sizeof(UINT8), (UINT32 *)&iBytesRead );
-		FileRead( hFileHandle, &ubSecondCode, sizeof(UINT8), (UINT32 *)&iBytesRead );
-		FileRead( hFileHandle, &uiDate, sizeof(UINT32), (UINT32 *)&iBytesRead );
-		FileRead( hFileHandle, &iAmount, sizeof(INT32), (UINT32 *)&iBytesRead );
-		FileRead( hFileHandle, &iBalanceToDate, sizeof(INT32), (UINT32 *)&iBytesRead );
-
-		AssertMsg( iBytesRead, "Failed To Read Data Entry");
-
-		// WANNE: Fix uiDate (add 1 day!)!
-		uiDate += 1500;
-
-		// check to see if we are far enough
-		if( ( uiDate / ( 24 * 60 ) ) == ( iDateInMinutes / ( 24 * 60 ) ) - 1 )
-		{
-			fOkToContinue = TRUE;
-		}
-
-		iCounter++;
-	}
-
-
-	FileClose( hFileHandle );
-
-	// not found ?
-	if( fOkToContinue == FALSE )
-	{
-		iBalanceToDate = 0;
-	}
-
-	// reached 3 days ago, or beginning of file
-	return iBalanceToDate;
-}
-
-
-
-INT32 GetPreviousDaysIncome( void )
-{
-	// will return the income from the previous day
-	// which is todays starting balance - yesterdays starting balance
-	HWFILE hFileHandle;
-	INT32 iBytesRead=0;
-	UINT32 iDateInMinutes = 0;
-	BOOLEAN fOkToContinue = FALSE;
-	BOOLEAN fOkToIncrement = FALSE;
-	UINT32 iByteCount = 0;
-	INT32 iCounter = 1;
-	UINT8 ubCode;
-	UINT8 ubSecondCode;
-	UINT32 uiDate;
-	INT32 iAmount;
-	INT32 iBalanceToDate;
-	BOOLEAN fGoneTooFar = FALSE;
-	INT32 iTotalPreviousIncome = 0;
-
-	// what day is it?
-	iDateInMinutes = GetWorldTotalMin( );
-
-	// error checking
-	// no file, return
-	if ( ! (FileExists( FINANCES_DATA_FILE ) ) )
-		return 0;
-
-	// open file
- 	hFileHandle=FileOpen( FINANCES_DATA_FILE,( FILE_OPEN_EXISTING |	FILE_ACCESS_READ ), FALSE );
-
-	// failed to get file, return
-	if(!hFileHandle)
-	{
-		// close file
-		FileClose( hFileHandle );
-
-		return 0;
-	}
-
-	// start at the end, move back until Date / 24 * 60 on the record is =	( iDateInMinutes /	( 24 * 60 ) ) - 2
-	iByteCount+= sizeof( INT32 );
-
-	// loop, make sure we don't pass beginning of file, if so, we have an error, and check for condifition above
-	while( ( iByteCount < FileGetSize( hFileHandle ) ) && ( ! fOkToContinue ) &&( !fGoneTooFar ) )
-	{
-	FileGetPos( hFileHandle );
-
-		FileSeek( hFileHandle,	RECORD_SIZE * iCounter , FILE_SEEK_FROM_END );
-
-	// incrment byte count
-	iByteCount += RECORD_SIZE;
-
-		FileGetPos( hFileHandle );
-
-		FileRead( hFileHandle, &ubCode, sizeof(UINT8), (UINT32 *)&iBytesRead );
-		FileRead( hFileHandle, &ubSecondCode, sizeof(UINT8), (UINT32 *)&iBytesRead );
-		FileRead( hFileHandle, &uiDate, sizeof(UINT32), (UINT32 *)&iBytesRead );
-		FileRead( hFileHandle, &iAmount, sizeof(INT32), (UINT32 *)&iBytesRead );
-		FileRead( hFileHandle, &iBalanceToDate, sizeof(INT32), (UINT32 *)&iBytesRead );
-
-		AssertMsg( iBytesRead, "Failed To Read Data Entry");
-
-		// WANNE: Fix uiDate (add 1 day!)!
-		uiDate += 1500;
-
-		// check to see if we are far enough
-		if( ( uiDate / ( 24 * 60 ) )== ( iDateInMinutes / ( 24 * 60 ) ) - 2 )
-		{
-			fOkToContinue = TRUE;
-		}
-
-			// there are no entries for the previous day
-		if(	( uiDate / ( 24 * 60 ) ) < ( iDateInMinutes / ( 24 * 60 ) ) - 2 )
-		{
-			fGoneTooFar = TRUE;
-
-		}
-
-		if( ( uiDate / ( 24 * 60 ) ) == ( iDateInMinutes / ( 24 * 60 ) ) - 1 )
-		{
-			// now ok to increment amount
-			fOkToIncrement = TRUE;
-		}
-
-		if( ( fOkToIncrement ) && ( ( ubCode == DEPOSIT_FROM_GOLD_MINE ) || ( ubCode == DEPOSIT_FROM_SILVER_MINE) ) )
-		{
-			// increment total
-			iTotalPreviousIncome += iAmount;
-		}
-
-		iCounter++;
-	}
-
-
-	// now run back one more day and add up the total of deposits
-
-	// close file
-	FileClose( hFileHandle );
-
-	return( iTotalPreviousIncome );
-
-}
-
-
-INT32 GetTodaysDaysIncome( void )
-{
-	// will return the income from the previous day
-	// which is todays starting balance - yesterdays starting balance
-	HWFILE hFileHandle;
-	INT32 iBytesRead=0;
-	UINT32 iDateInMinutes = 0;
-	BOOLEAN fOkToContinue = FALSE;
-	BOOLEAN fOkToIncrement = FALSE;
-	UINT32 iByteCount = 0;
-	INT32 iCounter = 1;
-	UINT8 ubCode;
-	UINT8 ubSecondCode;
-	UINT32 uiDate;
-	INT32 iAmount;
-	INT32 iBalanceToDate;
-	BOOLEAN fGoneTooFar = FALSE;
-	INT32 iTotalIncome = 0;
-
-	// what day is it?
-	iDateInMinutes = GetWorldTotalMin( );
-
-	// error checking
-	// no file, return
-	if ( ! (FileExists( FINANCES_DATA_FILE ) ) )
-		return 0;
-
-	// open file
- 	hFileHandle=FileOpen( FINANCES_DATA_FILE,( FILE_OPEN_EXISTING |	FILE_ACCESS_READ ), FALSE );
-
-	// failed to get file, return
-	if(!hFileHandle)
-	{
-		// close file
-	FileClose( hFileHandle );
-
-		return 0;
-	}
-
-	// start at the end, move back until Date / 24 * 60 on the record is =	( iDateInMinutes /	( 24 * 60 ) ) - 2
-	iByteCount+=sizeof( INT32 );
-
-	// loop, make sure we don't pass beginning of file, if so, we have an error, and check for condifition above
-	while( ( iByteCount < FileGetSize( hFileHandle ) ) && ( ! fOkToContinue ) &&( !fGoneTooFar ) )
-	{
-		FileSeek( hFileHandle,	RECORD_SIZE * iCounter , FILE_SEEK_FROM_END );
-
-	// incrment byte count
-	iByteCount += RECORD_SIZE;
-
-		FileRead( hFileHandle, &ubCode, sizeof(UINT8), (UINT32 *)&iBytesRead );
-		FileRead( hFileHandle, &ubSecondCode, sizeof(UINT8), (UINT32 *)&iBytesRead );
-		FileRead( hFileHandle, &uiDate, sizeof(UINT32), (UINT32 *)&iBytesRead );
-		FileRead( hFileHandle, &iAmount, sizeof(INT32), (UINT32 *)&iBytesRead );
-		FileRead( hFileHandle, &iBalanceToDate, sizeof(INT32), (UINT32 *)&iBytesRead );
-
-		AssertMsg( iBytesRead, "Failed To Read Data Entry");
-
-		// WANNE: Fix uiDate (add 1 day!)!
-		uiDate += 1500;
-
-		// check to see if we are far enough
-		if( ( uiDate / ( 24 * 60 ) ) == ( iDateInMinutes / ( 24 * 60 ) ) - 1 )
-		{
-			fOkToContinue = TRUE;
-		}
-
-		if( ( uiDate / ( 24 * 60 ) ) > ( iDateInMinutes / ( 24 * 60 ) ) - 1 )
-		{
-			// now ok to increment amount
-			fOkToIncrement = TRUE;
-		}
-
-		if( ( fOkToIncrement ) && ( ( ubCode == DEPOSIT_FROM_GOLD_MINE ) || ( ubCode == DEPOSIT_FROM_SILVER_MINE) ) )
-		{
-			// increment total
-			iTotalIncome += iAmount;
-			fOkToIncrement = FALSE;
-		}
-
-		iCounter++;
-	}
-
-		// no entries, return nothing - no income for the day
-	if( fGoneTooFar == TRUE )
-	{
-	FileClose( hFileHandle );
-		return 0;
-	}
-
-	// now run back one more day and add up the total of deposits
-
-	// close file
-	FileClose( hFileHandle );
-
-	return( iTotalIncome );
-
-}
-
 void SetFinanceButtonStates( void )
 {
 	// this function will look at what page we are viewing, enable and disable buttons as needed
@@ -2357,222 +2053,6 @@ void SetFinanceButtonStates( void )
 		DisableButton( giFinanceButton[ NEXT_PAGE_BUTTON ] );
 		DisableButton( giFinanceButton[ LAST_PAGE_BUTTON ] );
 	}
-}
-
-
-INT32 GetTodaysOtherDeposits( void )
-{
-	// grab todays other deposits
-
-	HWFILE hFileHandle;
-	INT32 iBytesRead=0;
-	UINT32 iDateInMinutes = 0;
-	BOOLEAN fOkToContinue = FALSE;
-	BOOLEAN fOkToIncrement = FALSE;
-	UINT32 iByteCount = 0;
-	INT32 iCounter = 1;
-	UINT8 ubCode;
-	UINT8 ubSecondCode;
-	UINT32 uiDate;
-	INT32 iAmount;
-	INT32 iBalanceToDate;
-	BOOLEAN fGoneTooFar = FALSE;
-	INT32 iTotalIncome = 0;
-
-	// what day is it?
-	iDateInMinutes = GetWorldTotalMin( );
-
-	// error checking
-	// no file, return
-	if ( ! (FileExists( FINANCES_DATA_FILE ) ) )
-		return 0;
-
-	// open file
- 	hFileHandle=FileOpen( FINANCES_DATA_FILE,( FILE_OPEN_EXISTING |	FILE_ACCESS_READ ), FALSE );
-
-	// failed to get file, return
-	if(!hFileHandle)
-	{
-		// close file
-		FileClose( hFileHandle );
-
-		return 0;
-	}
-
-	// start at the end, move back until Date / 24 * 60 on the record is =	( iDateInMinutes /	( 24 * 60 ) ) - 2
-	iByteCount+= sizeof( INT32 );
-
-	// loop, make sure we don't pass beginning of file, if so, we have an error, and check for condifition above
-	while( ( iByteCount < FileGetSize( hFileHandle ) ) && ( ! fOkToContinue ) &&( !fGoneTooFar ) )
-	{
-		FileSeek( hFileHandle,	RECORD_SIZE * iCounter , FILE_SEEK_FROM_END );
-
-		// incrment byte count
-		iByteCount += RECORD_SIZE;
-
-		FileRead( hFileHandle, &ubCode, sizeof(UINT8), (UINT32 *)&iBytesRead );
-		FileRead( hFileHandle, &ubSecondCode, sizeof(UINT8), (UINT32 *)&iBytesRead );
-		FileRead( hFileHandle, &uiDate, sizeof(UINT32), (UINT32 *)&iBytesRead );
-		FileRead( hFileHandle, &iAmount, sizeof(INT32), (UINT32 *)&iBytesRead );
-		FileRead( hFileHandle, &iBalanceToDate, sizeof(INT32), (UINT32 *)&iBytesRead );
-
-		AssertMsg( iBytesRead, "Failed To Read Data Entry");
-
-		// WANNE: Fix uiDate (add 1 day!)!
-		uiDate += 1500;
-
-		// check to see if we are far enough
-		if( ( uiDate / ( 24 * 60 ) ) == ( iDateInMinutes / ( 24 * 60 ) ) - 1 )
-		{
-			fOkToContinue = TRUE;
-		}
-
-		if( ( uiDate / ( 24 * 60 ) ) > ( iDateInMinutes / ( 24 * 60 ) ) - 1 )
-		{
-			// now ok to increment amount
-			fOkToIncrement = TRUE;
-		}
-
-		if( ( fOkToIncrement ) && ( ( ubCode != DEPOSIT_FROM_GOLD_MINE ) && ( ubCode != DEPOSIT_FROM_SILVER_MINE) ) )
-		{
-			if( iAmount > 0 )
-			{
-				// increment total
-				iTotalIncome += iAmount;
-				fOkToIncrement = FALSE;
-			}
-		}
-
-		iCounter++;
-	}
-
-		// no entries, return nothing - no income for the day
-	if( fGoneTooFar == TRUE )
-	{
-	FileClose( hFileHandle );
-		return 0;
-	}
-
-	// now run back one more day and add up the total of deposits
-
-	// close file
-	FileClose( hFileHandle );
-
-	return( iTotalIncome );
-}
-
-
-INT32 GetYesterdaysOtherDeposits( void )
-{
-	HWFILE hFileHandle;
-	INT32 iBytesRead=0;
-	UINT32 iDateInMinutes = 0;
-	BOOLEAN fOkToContinue = FALSE;
-	BOOLEAN fOkToIncrement = FALSE;
-	UINT32 iByteCount = 0;
-	INT32 iCounter = 1;
-	UINT8 ubCode;
-	UINT8 ubSecondCode;
-	UINT32 uiDate;
-	INT32 iAmount;
-	INT32 iBalanceToDate;
-	BOOLEAN fGoneTooFar = FALSE;
-	INT32 iTotalPreviousIncome = 0;
-
-	// what day is it?
-	iDateInMinutes = GetWorldTotalMin( );
-
-	// error checking
-	// no file, return
-	if ( ! (FileExists( FINANCES_DATA_FILE ) ) )
-		return 0;
-
-	// open file
- 	hFileHandle=FileOpen( FINANCES_DATA_FILE,( FILE_OPEN_EXISTING |	FILE_ACCESS_READ ), FALSE );
-
-	// failed to get file, return
-	if(!hFileHandle)
-	{
-		// close file
-		FileClose( hFileHandle );
-
-		return 0;
-	}
-
-	// start at the end, move back until Date / 24 * 60 on the record is =	( iDateInMinutes /	( 24 * 60 ) ) - 2
-	iByteCount+= sizeof( INT32 );
-
-	// loop, make sure we don't pass beginning of file, if so, we have an error, and check for condifition above
-	while( ( iByteCount < FileGetSize( hFileHandle ) ) && ( ! fOkToContinue ) &&( !fGoneTooFar ) )
-	{
-		FileSeek( hFileHandle,	RECORD_SIZE * iCounter , FILE_SEEK_FROM_END );
-
-	// incrment byte count
-	iByteCount += RECORD_SIZE;
-
-		FileRead( hFileHandle, &ubCode, sizeof(UINT8), (UINT32 *)&iBytesRead );
-		FileRead( hFileHandle, &ubSecondCode, sizeof(UINT8), (UINT32 *)&iBytesRead );
-		FileRead( hFileHandle, &uiDate, sizeof(UINT32), (UINT32 *)&iBytesRead );
-		FileRead( hFileHandle, &iAmount, sizeof(INT32), (UINT32 *)&iBytesRead );
-		FileRead( hFileHandle, &iBalanceToDate, sizeof(INT32), (UINT32 *)&iBytesRead );
-
-		AssertMsg( iBytesRead, "Failed To Read Data Entry");
-
-		// WANNE: Fix uiDate (add 1 day!)!
-		uiDate += 1500;
-
-		// check to see if we are far enough
-		if( ( uiDate / ( 24 * 60 ) )== ( iDateInMinutes / ( 24 * 60 ) ) - 2 )
-		{
-			fOkToContinue = TRUE;
-		}
-
-			// there are no entries for the previous day
-		if(	( uiDate / ( 24 * 60 ) ) < ( iDateInMinutes / ( 24 * 60 ) ) - 2 )
-	{
-			fGoneTooFar = TRUE;
-
-		}
-
-		if( ( uiDate / ( 24 * 60 ) ) == ( iDateInMinutes / ( 24 * 60 ) ) - 1 )
-		{
-			// now ok to increment amount
-			fOkToIncrement = TRUE;
-		}
-
-		if( ( fOkToIncrement ) && ( ( ubCode != DEPOSIT_FROM_GOLD_MINE ) && ( ubCode != DEPOSIT_FROM_SILVER_MINE) ) )
-		{
-			if( iAmount > 0 )
-			{
-				// increment total
-				iTotalPreviousIncome += iAmount;
-			}
-		}
-
-		iCounter++;
-	}
-
-	// close file
-	FileClose( hFileHandle );
-
-	return( iTotalPreviousIncome );
-}
-
-
-INT32 GetTodaysDebits( void )
-{
-	// return the expenses for today
-
-	// currentbalance - todays balance - Todays income - other deposits
-
-	return( GetCurrentBalance( ) - GetTodaysBalance( ) - GetTodaysDaysIncome( ) - GetTodaysOtherDeposits( ) );
-}
-
-INT32 GetYesterdaysDebits( void )
-{
-	// return the expenses for yesterday
-
-	return( GetTodaysBalance( ) - GetPreviousDaysBalance( ) - GetPreviousDaysIncome( ) - GetYesterdaysOtherDeposits( ) );
 }
 
 
