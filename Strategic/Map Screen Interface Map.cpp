@@ -537,7 +537,7 @@ void ShowHighLightedSectorOnMilitiaMap( void );
 void SetMilitiaMapButtonsText( void );
 void MilitiaButtonCallback(GUI_BUTTON *btn,INT32 reason);
 void DisplayUnallocatedMilitia( void );
-BOOLEAN IsThisMilitiaTownSectorAllowable( INT16 sSectorIndexValue );
+static BOOLEAN IsThisMilitiaTownSectorAllowable( INT16 sSectorIndexValue );
 void DrawTownMilitiaName( void );
 void HandleShutDownOfMilitiaPanelIfPeopleOnTheCursor( INT16 sTownValue );
 void HandleRemovalOfAllTroopsAmongstSectors( void );
@@ -5896,37 +5896,18 @@ void DisplayUnallocatedMilitia( void )
 	}
 }
 
-BOOLEAN IsThisMilitiaTownSectorAllowable( INT16 sSectorIndexValue )
+static BOOLEAN IsThisMilitiaTownSectorAllowable( INT16 sSectorIndexValue )
 {
-	INT16 sBaseSectorValue = 0, sGlobalMapSector = 0;
-	INT16 sSectorX, sSectorY;
+	const INT16 sector = GetBaseSectorForCurrentTown() + sSectorIndexValue % MILITIA_BOX_ROWS
+		+ sSectorIndexValue / MILITIA_BOX_ROWS * 16;
+	if ( sector > SEC_P16 )
+		return FALSE;
 
-	// is this sector allowed to be clicked on?
-	sBaseSectorValue = GetBaseSectorForCurrentTown( );
-	sGlobalMapSector = sBaseSectorValue + ( ( sSectorIndexValue % MILITIA_BOX_ROWS ) + ( sSectorIndexValue / MILITIA_BOX_ROWS ) * 16 );
-	
-	// skip sectors that's beyond sector P16
-	if( sGlobalMapSector > SEC_P16 )
-	{
-		return( FALSE );
-	}	
-
-	sSectorX = SECTORX( sGlobalMapSector );
-	sSectorY = SECTORY( sGlobalMapSector );
-
-	// is this in fact part of a town?
-	if( StrategicMap[ CALCULATE_STRATEGIC_INDEX( sSectorX, sSectorY ) ].bNameId == BLANK_SECTOR )
-	{
-		return( FALSE );
-	}
-
-	if( !SectorOursAndPeaceful( sSectorX, sSectorY, 0 ) )
-	{
-		return( FALSE );
-	}
-
-	// valid
-	return( TRUE );
+	// Match the sectors drawn in this panel and accepted by the pickup and drop actions.
+	const INT16 x = SECTORX( sector );
+	const INT16 y = SECTORY( sector );
+	return sSelectedMilitiaTown != BLANK_SECTOR && GetTownIdForSector( x, y ) == sSelectedMilitiaTown
+		&& SectorOursAndPeaceful( x, y, 0 );
 }
 
 
