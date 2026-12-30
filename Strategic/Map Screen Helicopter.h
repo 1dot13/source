@@ -209,6 +209,7 @@ void SkyriderDestroyed( void );
 
 // have pilot say different stuff
 void HelicopterDialogue( UINT8 ubDialogueCondition );
+void HeliCharacterDialogue( UINT16 usQuoteNum );
 
 // is the helicopter available for flight?
 BOOLEAN CanHelicopterFly( void );
