@@ -131,35 +131,15 @@ BOOLEAN LoadContractRenewalDataFromSaveGame(CHAR8** ppBuffer)
 
 void BeginContractRenewalSequence( )
 {
-	INT32 cnt;
-	SOLDIERTYPE *pSoldier;
-	BOOLEAN			fFoundAtLeastOne = FALSE;
-
-	if ( ubNumContractRenewals > 0)
+	for ( INT32 i = 0; i < ubNumContractRenewals; ++i )
 	{
-		for ( cnt = 0; cnt < ubNumContractRenewals; cnt++ )
-		{
-			// Get soldier - if there is none, adavance to next
-			pSoldier = FindSoldierByProfileID( ContractRenewalList[ cnt ].ubProfileID, FALSE ); // Steve Willis, 80
+		SOLDIERTYPE* pSoldier = FindSoldierByProfileID( ContractRenewalList[i].ubProfileID, FALSE );
+		if ( !pSoldier || !pSoldier->bActive || pSoldier->stats.bLife == 0 ||
+			pSoldier->bAssignment == IN_TRANSIT || pSoldier->bAssignment == ASSIGNMENT_POW )
+			continue;
 
-			if ( pSoldier )
-			{
-				if( ( pSoldier->bActive == FALSE ) || ( pSoldier->stats.bLife == 0 ) || ( pSoldier->bAssignment == IN_TRANSIT ) ||( pSoldier->bAssignment == ASSIGNMENT_POW ) )
-				{
-					// no
-					continue;
-				}
-
-				// Double check there are valid people here that still want to renew...
-				//if the user hasnt renewed yet, and is still leaving today
-				if ( ContractIsExpiring( pSoldier ) )
-				{
-					fFoundAtLeastOne = TRUE;
-				}
-			}
-		}
-
-		if ( fFoundAtLeastOne )
+		// One expiring contract is enough to start processing the full list.
+		if ( ContractIsExpiring( pSoldier ) )
 		{
 			// Set sequence on...
 			gfContractRenewalSquenceOn = TRUE;
@@ -174,6 +154,7 @@ void BeginContractRenewalSequence( )
 
 			// Go into mapscreen if not already...
 			SpecialCharacterDialogueEvent( DIALOGUE_SPECIAL_EVENT_ENTER_MAPSCREEN,0,0,0,0,0 );
+			return;
 		}
 	}
 }
