@@ -4913,6 +4913,10 @@ void SortSectorInventoryAmmo(bool useBoxes)
 						DistributeStatus(pCurObject, &newCrate, Magazine[Item[crateItem].ubClassIndex].ubMagSize);
 						// Place it in the sector inventory.
 						AutoPlaceObjectToWorld(pSoldier, &newCrate, TRUE);
+
+						// Placing the crate can grow the sector inventory and move its storage.
+						pCurObject = &pInventoryPoolList[iInvCounter].object;
+
 						// Ran out of magazines?
 						if(pCurObject->ubNumberOfObjects < 1)
 						{
