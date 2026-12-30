@@ -12373,6 +12373,10 @@ void RenderMapRegionBackground( void )
 
 	RestoreExternBackgroundRect( 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT );
 
+	// A full restore also erased the shading behind the open stack.
+	if ( InItemStackPopup() )
+		fTeamPanelDirty = TRUE;
+
 	// don't bother if showing sector inventory instead of the map!!!
 	if( !fShowMapInventoryPool )
 	{
