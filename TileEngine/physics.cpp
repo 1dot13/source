@@ -1887,7 +1887,8 @@ FLOAT CalculateLaunchItemAngle( SOLDIERTYPE *pSoldier, INT32 sGridNo, UINT8 ubHe
 
 
 
-void CalculateLaunchItemBasicParams( SOLDIERTYPE *pSoldier, OBJECTTYPE *pItem, INT32 sGridNo, UINT8 ubLevel, INT16 sEndZ,  FLOAT *pdMagForce, FLOAT *pdDegrees, INT32 *psFinalGridNo, BOOLEAN fArmed )
+// Return the height used to calculate the force so the preview and the projectile start there too.
+static INT16 CalculateLaunchItemBasicParams( SOLDIERTYPE *pSoldier, OBJECTTYPE *pItem, INT32 sGridNo, UINT8 ubLevel, INT16 sEndZ,  FLOAT *pdMagForce, FLOAT *pdDegrees, INT32 *psFinalGridNo, BOOLEAN fArmed )
 {
 	INT32		sInterGridNo = NOWHERE;
 	INT16		sStartZ;
@@ -1929,8 +1930,7 @@ void CalculateLaunchItemBasicParams( SOLDIERTYPE *pSoldier, OBJECTTYPE *pItem, I
 	DebugMsg(TOPIC_JA2,DBG_LEVEL_3,String("physics.cpp line 1741"));
 	if ( fArmed && (ItemIsMortar(usLauncher) || ItemIsMortar(pItem->usItem)) )
 	{
-		// Start at 0....
-		sStartZ = ( pSoldier->pathing.bLevel * 256 );
+		sStartZ = ( pSoldier->pathing.bLevel * HEIGHT_UNITS ) + 50;
 		fMortar = TRUE;
 		sMinRange = MIN_MORTAR_RANGE;
 		//fLauncher = TRUE;
@@ -2045,7 +2045,7 @@ void CalculateLaunchItemBasicParams( SOLDIERTYPE *pSoldier, OBJECTTYPE *pItem, I
 		if ( fThroughIntermediateGridNo )
 		{
 			// Given this power, now try and go through this window....
-			dDegrees = FindBestAngleForTrajectory( pSoldier->sGridNo, sInterGridNo, GET_SOLDIER_THROW_HEIGHT( pSoldier->pathing.bLevel ), 150, dMagForce, pItem, psFinalGridNo );
+			dDegrees = FindBestAngleForTrajectory( pSoldier->sGridNo, sInterGridNo, sStartZ, 150, dMagForce, pItem, psFinalGridNo );
 		}
 	}
 	else
@@ -2068,7 +2068,7 @@ void CalculateLaunchItemBasicParams( SOLDIERTYPE *pSoldier, OBJECTTYPE *pItem, I
 				dMagForce		=	(float)( dMagForce * 0.85 );
 
 				// Yep, try to get angle...
-				dNewDegrees = FindBestAngleForTrajectory( pSoldier->sGridNo, sGridNo, GET_SOLDIER_THROW_HEIGHT( pSoldier->pathing.bLevel ), 150, dMagForce, pItem, psFinalGridNo );
+				dNewDegrees = FindBestAngleForTrajectory( pSoldier->sGridNo, sGridNo, sStartZ, 150, dMagForce, pItem, psFinalGridNo );
 
 				if ( dNewDegrees != 0 )
 				{
@@ -2079,13 +2079,14 @@ void CalculateLaunchItemBasicParams( SOLDIERTYPE *pSoldier, OBJECTTYPE *pItem, I
 
 		if ( fThroughIntermediateGridNo )
 		{
-			dDegrees = FindBestAngleForTrajectory( pSoldier->sGridNo, sInterGridNo, GET_SOLDIER_THROW_HEIGHT( pSoldier->pathing.bLevel ), 150, dMagForce, pItem, psFinalGridNo );
+			dDegrees = FindBestAngleForTrajectory( pSoldier->sGridNo, sInterGridNo, sStartZ, 150, dMagForce, pItem, psFinalGridNo );
 		}
 	}
 
 
 	(*pdMagForce) = dMagForce;
 	(*pdDegrees )	= dDegrees;
+	return sStartZ;
 }
 
 BOOLEAN GrenadeRollingPossible(SOLDIERTYPE *pSoldier, INT32 sGridNo, INT16 *sXPos, INT16 *sYPos)
@@ -2192,7 +2193,7 @@ BOOLEAN CalculateLaunchItemChanceToGetThrough( SOLDIERTYPE *pSoldier, OBJECTTYPE
 		return FALSE;
 	}
 	// Ge7t basic launch params...
-	CalculateLaunchItemBasicParams( pSoldier, pItem, sGridNo, ubLevel, sEndZ, &dForce, &dDegrees, psFinalGridNo, fArmed );
+	const INT16 sStartZ = CalculateLaunchItemBasicParams( pSoldier, pItem, sGridNo, ubLevel, sEndZ, &dForce, &dDegrees, psFinalGridNo, fArmed );
 
 	// Get XY from gridno
 	ConvertGridNoToCenterCellXY( sGridNo, &sDestX, &sDestY );
@@ -2206,7 +2207,7 @@ BOOLEAN CalculateLaunchItemChanceToGetThrough( SOLDIERTYPE *pSoldier, OBJECTTYPE
 	// Set position
 	vPosition.x = sSrcX;
 	vPosition.y = sSrcY;
-	vPosition.z = GET_SOLDIER_THROW_HEIGHT( pSoldier->pathing.bLevel );
+	vPosition.z = sStartZ;
 
 	// OK, get direction normal
 	vDirNormal.x = (float)(sDestX - sSrcX);
@@ -2312,8 +2313,6 @@ void CalculateLaunchItemParamsForThrow( SOLDIERTYPE *pSoldier, INT32 sGridNo, UI
 	vector_3		vForce, vDirNormal;
 	INT32 sFinalGridNo;
 	BOOLEAN			fArmed = FALSE;
-	UINT16			usLauncher;
-	INT16				sStartZ;
 	INT8		bMinMissRadius, bMaxMissRadius, bMaxRadius;
 
 	DebugMsg (TOPIC_JA2,DBG_LEVEL_3,"CalculateLaunchItemParamsForThrow");
@@ -2353,7 +2352,7 @@ void CalculateLaunchItemParamsForThrow( SOLDIERTYPE *pSoldier, INT32 sGridNo, UI
 	sGridNo = RandomGridFromRadius( sGridNo, bMinMissRadius, bMaxMissRadius );
 
 	// Get basic launch params...
-	CalculateLaunchItemBasicParams( pSoldier, pItem, sGridNo, ubLevel, sEndZ, &dForce, &dDegrees, &sFinalGridNo, fArmed );
+	const INT16 sStartZ = CalculateLaunchItemBasicParams( pSoldier, pItem, sGridNo, ubLevel, sEndZ, &dForce, &dDegrees, &sFinalGridNo, fArmed );
 
 	// Get XY from gridno
 	ConvertGridNoToCenterCellXY( sGridNo, &sDestX, &sDestY );
@@ -2388,37 +2387,6 @@ void CalculateLaunchItemParamsForThrow( SOLDIERTYPE *pSoldier, INT32 sGridNo, UI
 	OBJECTTYPE::CopyToOrCreateAt( &pSoldier->pTempObject, pItem);
 	pSoldier->pThrowParams->dX = (float)sSrcX;
 	pSoldier->pThrowParams->dY = (float)sSrcY;
-
-
-	sStartZ = GET_SOLDIER_THROW_HEIGHT( pSoldier->pathing.bLevel );
-
-	//MM: Again, this only works if the launchers are all the same
-	//usLauncher = GetLauncherFromLaunchable( pItem->usItem );
-	//MM: Replacement:
-	OBJECTTYPE *pObj = NULL;
-	usLauncher = 0;
-	pObj = pSoldier->GetUsedWeapon( &pSoldier->inv[pSoldier->ubAttackingHand] );
-	if ( pObj != NULL )
-	{
-		if (Item[pObj->usItem].usItemClass == IC_LAUNCHER)
-			usLauncher = pObj->usItem;
-		else if (Item[pObj->usItem].usItemClass == IC_GUN)
-		{
-			usLauncher = GetAttachedGrenadeLauncher(pObj);
-		}
-	}
-	if ( usLauncher == 0) // fail back to the original
-		usLauncher = GetLauncherFromLaunchable( pItem->usItem );
-
-
-	DebugMsg(TOPIC_JA2,DBG_LEVEL_3,String("physics.cpp line 2103"));
-
-	if ( fArmed && ItemIsMortar(usLauncher))
-	{
-		// Start at 0....
-		sStartZ = ( pSoldier->pathing.bLevel * 256 ) + 50;
-	}
-
 	pSoldier->pThrowParams->dZ = (float)sStartZ;
 	pSoldier->pThrowParams->dForceX = vForce.x;
 	pSoldier->pThrowParams->dForceY = vForce.y;
