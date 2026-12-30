@@ -1248,6 +1248,65 @@ BOOLEAN IsHelicopterPilotAvailable( void )
 }
 
 
+static BOOLEAN IsHelicopterOnGroundAtRefuelingSite( UINT8 site )
+{
+	if ( fHelicopterDestroyed || fHelicopterIsAirBorne )
+		return FALSE;
+
+	// Before we meet Skyrider, the helicopter is always at Drassen.
+	if ( !fSkyRiderSetUp )
+		return site == DRASSEN_REFUELING_SITE;
+
+	Assert( iHelicopterVehicleId != -1 );
+	const VEHICLETYPE& helicopter = pVehicleList[ iHelicopterVehicleId ];
+	return sRefuelSectorX[site] == helicopter.sSectorX && sRefuelSectorY[site] == helicopter.sSectorY;
+}
+
+static void HandleHelicopterOnGround( bool updateGraphic )
+{
+	if ( gbWorldSectorZ != 0 )
+		return;
+
+	for ( UINT8 site = 0; site < NUMBER_OF_REFUEL_SITES; ++site )
+	{
+		if ( sRefuelSectorX[site] != gWorldSectorX || sRefuelSectorY[site] != gWorldSectorY )
+			continue;
+
+		const BOOLEAN landed = IsHelicopterOnGroundAtRefuelingSite( site );
+		if ( updateGraphic )
+			AddHelicopterToMaps( landed, site );
+
+		if ( fHelicopterAvailable )
+		{
+			MERCPROFILESTRUCT& pilot = gMercProfiles[ SKYRIDER ];
+			if ( landed )
+			{
+				pilot.sSectorX = gWorldSectorX;
+				pilot.sSectorY = gWorldSectorY;
+				if ( updateGraphic )
+				{
+					pilot.ubStrategicInsertionCode = INSERTION_CODE_GRIDNO;
+					pilot.usStrategicInsertionData = iRefuelSkyriderGridNo[site];
+					pilot.fUseProfileInsertionInfo = TRUE;
+				}
+			}
+			else
+			{
+				pilot.sSectorX = 0;
+				pilot.sSectorY = 0;
+				SOLDIERTYPE* soldier = FindSoldierByProfileID( SKYRIDER, FALSE );
+				if ( soldier && soldier->bTeam != gbPlayerNum )
+					TacticalRemoveSoldier( soldier->ubID );
+			}
+		}
+
+		if ( updateGraphic )
+			InvalidateWorldRedundency();
+
+		break;
+	}
+}
+
 void LandHelicopter( void )
 {
 	// set the helictoper down, call arrive callback for this mvt group
@@ -1260,7 +1319,6 @@ void LandHelicopter( void )
 	fHeliReturnStraightToBase = FALSE;
 
 	HandleHelicopterOnGroundGraphic( );
-	HandleHelicopterOnGroundSkyriderProfile( );
 
 	// if we'll be unable to take off again (because there are enemies in the sector, or we owe pilot money)
 	if ( CanHelicopterFly() == FALSE )
@@ -1292,7 +1350,6 @@ void TakeOffHelicopter( void )
 	fHoveringHelicopter = FALSE;
 
 	HandleHelicopterOnGroundGraphic( );
-	HandleHelicopterOnGroundSkyriderProfile( );
 }
 
 
@@ -2239,157 +2296,13 @@ INT32 GetTotalCostOfHelicopterTrip( void )
 
 void HandleHelicopterOnGroundGraphic( void )
 {
-	UINT8					ubSite = 0;
-	SOLDIERTYPE		*pSoldier;
-
-	// no worries if underground
-	if (gbWorldSectorZ != 0 )
-	{
-		return;
-	}
-
-	for( ubSite = 0; ubSite < NUMBER_OF_REFUEL_SITES; ubSite++ )
-	{
-		// is this refueling site sector the loaded sector ?
-		if ( ( sRefuelSectorX[ ubSite ] == gWorldSectorX ) && ( sRefuelSectorY[ ubSite ] == gWorldSectorY ) )
-		{
-			// YES, so find out if the chopper is landed here
-			if ( IsHelicopterOnGroundAtRefuelingSite( ubSite ) )
-			{
-				// Add....
-				AddHelicopterToMaps( TRUE, ubSite );
-				// ATE: Add skyridder too
-				// ATE: only if hired......
-				if ( fHelicopterAvailable	)
-				{
-					gMercProfiles[ SKYRIDER ].sSectorX = gWorldSectorX;
-					gMercProfiles[ SKYRIDER ].sSectorY = gWorldSectorY;
-					gMercProfiles[ SKYRIDER ].ubStrategicInsertionCode = INSERTION_CODE_GRIDNO;
-					gMercProfiles[ SKYRIDER ].usStrategicInsertionData = iRefuelSkyriderGridNo[ubSite]; // iRefuelHeliGridNo[ubSite] - 639, Stand near the heli
-					gMercProfiles[ SKYRIDER ].fUseProfileInsertionInfo = TRUE;
-				}
-			}
-			else
-			{
-				AddHelicopterToMaps( FALSE, ubSite );
-				// ATE: Remove skyridder....
-				if ( fHelicopterAvailable	)
-				{
-					gMercProfiles[ SKYRIDER ].sSectorX = 0;
-					gMercProfiles[ SKYRIDER ].sSectorY = 0;
-
-					// see if we can find him and remove him if so....
-					pSoldier = FindSoldierByProfileID( SKYRIDER, FALSE );
-
-			// ATE: Don't do this if buddy is on our team!
-					if ( pSoldier != NULL && pSoldier->bTeam != gbPlayerNum )
-					{
-						TacticalRemoveSoldier( pSoldier->ubID );
-					}
-				}
-			}
-
-			// Invalidate rendering
-			InvalidateWorldRedundency( );
-
-			// can't be 2 places at once!
-			break;
-		}
-	}
+	HandleHelicopterOnGround( true );
 }
-
 
 void HandleHelicopterOnGroundSkyriderProfile( void )
 {
-	UINT8					ubSite = 0;
-	SOLDIERTYPE		*pSoldier;
-
-	// no worries if underground
-	if (gbWorldSectorZ != 0 )
-	{
-		return;
-	}
-
-	for( ubSite = 0; ubSite < NUMBER_OF_REFUEL_SITES; ubSite++ )
-	{
-		// is this refueling site sector the loaded sector ?
-		if ( ( sRefuelSectorX[ ubSite ] == gWorldSectorX ) && ( sRefuelSectorY[ ubSite ] == gWorldSectorY ) )
-		{
-			// YES, so find out if the chopper is landed here
-			if ( IsHelicopterOnGroundAtRefuelingSite( ubSite ) )
-			{
-				// ATE: Add skyridder too
-				// ATE: only if hired......
-				if ( fHelicopterAvailable	)
-				{
-					gMercProfiles[ SKYRIDER ].sSectorX = gWorldSectorX;
-					gMercProfiles[ SKYRIDER ].sSectorY = gWorldSectorY;
-				}
-			}
-			else
-			{
-				// ATE: Remove skyridder....
-				if ( fHelicopterAvailable	)
-				{
-					gMercProfiles[ SKYRIDER ].sSectorX = 0;
-					gMercProfiles[ SKYRIDER ].sSectorY = 0;
-
-					// see if we can find him and remove him if so....
-					pSoldier = FindSoldierByProfileID( SKYRIDER, FALSE );
-
-			// ATE: Don't do this if buddy is on our team!
-					if ( pSoldier != NULL && pSoldier->bTeam != gbPlayerNum )
-					{
-						TacticalRemoveSoldier( pSoldier->ubID );
-					}
-				}
-			}
-
-			// can't be 2 places at once!
-			break;
-		}
-	}
-}
-
-
-BOOLEAN IsHelicopterOnGroundAtRefuelingSite( UINT8 ubRefuelingSite )
-{
-	if ( fHelicopterDestroyed )
-	{
-		return(FALSE);
-	}
-
-	if ( fHelicopterIsAirBorne )
-	{
-		return(FALSE);
-	}
-
-	// if we haven't even met SkyRider
-	if ( !fSkyRiderSetUp )
-	{
-		// then it's always at Drassen
-		if ( ubRefuelingSite == DRASSEN_REFUELING_SITE )
-		{
-			return(TRUE);
-		}
-		else
-		{
-			return(FALSE);
-		}
-	}
-
-	// skyrider is setup, helicopter isn't destroyed, so this ought to be a valid vehicle id
-	Assert( iHelicopterVehicleId != -1 );
-
-	// on the ground, but is it at this site or at another one?
-	if ( ( sRefuelSectorX[ ubRefuelingSite ] == pVehicleList[ iHelicopterVehicleId ].sSectorX ) &&
-			( sRefuelSectorY[ ubRefuelingSite ] == pVehicleList[ iHelicopterVehicleId ].sSectorY ) )
-	{
-		return(TRUE);
-	}
-
-	// not here
-	return(FALSE);
+	// Sector entry updates the profile before the map is ready for graphics.
+	HandleHelicopterOnGround( false );
 }
 
 

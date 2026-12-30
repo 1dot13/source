@@ -285,8 +285,6 @@ void HandleHelicopterOnGroundGraphic( void );
 
 void HandleHelicopterOnGroundSkyriderProfile( void );
 
-BOOLEAN IsHelicopterOnGroundAtRefuelingSite( UINT8 ubRefuelingSite );
-
 BOOLEAN HandleSAMSiteAttackOfHelicopterInSector( INT16 sSectorX, INT16 sSectorY );
 
 // is the helicopter capable of taking off for the player?
