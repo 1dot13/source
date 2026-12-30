@@ -5922,6 +5922,13 @@ void LaptopMinimizeProgramButtonCallback(GUI_BUTTON *btn,INT32 reason)
 {
 	if (!(btn->uiFlags & BUTTON_ENABLED))
 		return;
+
+	if ( fMaximizingProgram || fMinizingProgram )
+	{
+		btn->uiFlags &= ~BUTTON_CLICKED_ON;
+		return;
+	}
+
 	if(reason & MSYS_CALLBACK_REASON_LBUTTON_DWN )
 	{
 	if(!(btn->uiFlags & BUTTON_CLICKED_ON))
@@ -6686,7 +6693,9 @@ void DestroyMinimizeRegionsForLaptopProgramIcons( void )
 
 void LaptopProgramIconMinimizeCallback( MOUSE_REGION * pRegion, INT32 iReason )
 {
-	// callback handler for the minize region that is attatched to the laptop program icon
+	if ( fMaximizingProgram || fMinizingProgram )
+		return;
+
 	if(iReason & MSYS_CALLBACK_REASON_LBUTTON_UP)
 	{
 		switch( guiCurrentLaptopMode )
