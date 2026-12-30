@@ -2418,10 +2418,9 @@ void RemoveSpeckPopupTextBox()
 	if( gMercSiteSubTitleMouseRegion.uiFlags & MSYS_REGION_EXISTS )
 		MSYS_RemoveRegion( &gMercSiteSubTitleMouseRegion );
 
-	if( RemoveMercPopupBoxFromIndex( iMercPopUpBox ) )
-	{
-		iMercPopUpBox = -1;
-	}
+	// A failed refresh may already have released this slot.
+	RemoveMercPopupBoxFromIndex( iMercPopUpBox );
+	iMercPopUpBox = -1;
 
 	//redraw the screen
 	gfRedrawMercSite = TRUE;
