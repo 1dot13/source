@@ -111,7 +111,7 @@ void DestroyHistoryButtons( void );
 void CreateHistoryButtons( void );
 void DrawHistoryTitleText( void );
 UINT32 ProcessAndEnterAHistoryRecord( UINT8 ubCode, UINT32 uiDate, UINT8 ubSecondCode, INT16 sSectorX, INT16 sSectorY, INT8 bSectorZ, UINT8 ubColor );
-void OpenAndReadHistoryFile( void );
+void OpenAndReadHistoryFile( bool allowTrailingFragment = false );
 BOOLEAN OpenAndWriteHistoryFile( void );
 void ClearHistoryList( void );
 void DisplayHistoryListHeaders( void );
@@ -566,68 +566,12 @@ void BtnHistoryFirstLastPageCallBack(GUI_BUTTON *btn,INT32 reason)
 
 BOOLEAN IncrementCurrentPageHistoryDisplay( void )
 {
-	// run through list, from pCurrentHistory, to NUM_RECORDS_PER_PAGE +1 HistoryUnits
-	HWFILE hFileHandle;
-	UINT32	uiFileSize=0;
-	UINT32	uiSizeOfRecordsOnEachPage = 0;
+	const UINT32 records = ReadInLastElementOfHistoryListAndReturnIdNumber();
+	if ( !records || iCurrentHistoryPage > (INT32)(( records - 1 ) / NUM_RECORDS_PER_PAGE) )
+		return FALSE;
 
-	if ( ! (FileExists( HISTORY_DATA_FILE ) ) )
-		return( FALSE );
-
-	// open file
- 	hFileHandle=FileOpen( HISTORY_DATA_FILE,( FILE_OPEN_EXISTING |	FILE_ACCESS_READ ), FALSE );
-
-	// failed to get file, return
-	if(!hFileHandle)
-	{
-		return( FALSE );
-	}
-
-	// make sure file is more than 0 length
-	if ( FileGetSize( hFileHandle ) == 0 )
-	{
-	FileClose( hFileHandle );
-		return( FALSE );
-	}
-
-	uiFileSize = FileGetSize( hFileHandle ) - 1;
-	uiSizeOfRecordsOnEachPage = ( NUM_RECORDS_PER_PAGE * ( sizeof( UINT8 ) + sizeof( UINT32 ) + 3*sizeof( UINT8 )+ sizeof(INT16) + sizeof( INT16 ) ) );
-
-	// is the file long enough?
-//	if( ( FileGetSize( hFileHandle ) - 1 ) / ( NUM_RECORDS_PER_PAGE * ( sizeof( UINT8 ) + sizeof( UINT32 ) + 3*sizeof( UINT8 )+ sizeof(INT16) + sizeof( INT16 ) ) ) + 1 < ( UINT32 )( iCurrentHistoryPage + 1 ) )
-	if( uiFileSize / uiSizeOfRecordsOnEachPage + 1 < ( UINT32 )( iCurrentHistoryPage + 1 ) )
-	{
-		// nope
-		FileClose( hFileHandle );
-	return( FALSE );
-	}
-	else
-	{
-		iCurrentHistoryPage++;
-		FileClose( hFileHandle );
-	}
-
-
-	/*
-	// haven't reached end of list and not yet at beginning of next page
-	while( ( pTempHistory )&&( ! fOkToIncrementPage ) )
-	{
-	// found the next page,	first record thereof
-		if(iCounter==NUM_RECORDS_PER_PAGE+1)
-		{
-			fOkToIncrementPage=TRUE;
-		pCurrentHistory=pTempHistory->Next;
-		}
-
-		//next record
-		pTempHistory=pTempHistory->Next;
-	iCounter++;
-	}
-*/
-	// if ok to increment, increment
-
-
-	return( TRUE );
+	++iCurrentHistoryPage;
+	return TRUE;
 }
 
 
@@ -686,7 +630,7 @@ static BOOLEAN ReadHistoryRecords( HWFILE file, UINT32 count, UINT32 checkCode )
 	return TRUE;
 }
 
-void OpenAndReadHistoryFile( void )
+void OpenAndReadHistoryFile( bool allowTrailingFragment )
 {
 	ClearHistoryList();
 	if ( !FileExists( HISTORY_DATA_FILE ) )
@@ -698,7 +642,7 @@ void OpenAndReadHistoryFile( void )
 
 	// Quest updates can rewrite this list. Never give them a partial file.
 	const UINT32 bytes = FileGetSize( file );
-	if ( bytes % SIZE_OF_HISTORY_FILE_RECORD != 0 ||
+	if ( (!allowTrailingFragment && bytes % SIZE_OF_HISTORY_FILE_RECORD != 0) ||
 		!ReadHistoryRecords( file, bytes / SIZE_OF_HISTORY_FILE_RECORD, 1 ) )
 		ClearHistoryList();
 	FileClose( file );
@@ -1481,7 +1425,7 @@ UINT32 ReadInLastElementOfHistoryListAndReturnIdNumber( void )
 
 
 	HWFILE hFileHandle;
-	INT32 iFileSize = 0;
+	UINT32 iFileSize = 0;
 
 	// no file, return
 	if ( ! (FileExists( HISTORY_DATA_FILE ) ) )
@@ -1620,7 +1564,8 @@ UINT32 GetTimeQuestWasStarted( UINT8 ubCode )
 
 	SetLastPageInHistoryRecords( );
 
-	OpenAndReadHistoryFile( );
+	// Read complete records even if the final write was interrupted.
+	OpenAndReadHistoryFile( true );
 
 	pList = pHistoryListHead;
 
@@ -1702,38 +1647,9 @@ void PerformCheckOnHistoryRecord( UINT32 uiErrorCode, INT16 sSectorX, INT16 sSec
 
 INT32 GetNumberOfHistoryPages()
 {
-	HWFILE hFileHandle;
-	UINT32	uiFileSize=0;
-	UINT32	uiSizeOfRecordsOnEachPage = 0;
-	INT32		iNumberOfHistoryPages = 0;
-
-	if ( ! (FileExists( HISTORY_DATA_FILE ) ) )
-		return( 0 );
-
-	// open file
- 	hFileHandle=FileOpen( HISTORY_DATA_FILE,( FILE_OPEN_EXISTING |	FILE_ACCESS_READ ), FALSE );
-
-	// failed to get file, return
-	if(!hFileHandle)
-	{
-		return( 0 );
-	}
-
-	// make sure file is more than 0 length
-	if ( FileGetSize( hFileHandle ) == 0 )
-	{
-	FileClose( hFileHandle );
-		return( 0 );
-	}
-
-	uiFileSize = FileGetSize( hFileHandle ) - 1;
-	uiSizeOfRecordsOnEachPage = ( NUM_RECORDS_PER_PAGE * ( sizeof( UINT8 ) + sizeof( UINT32 ) + 3*sizeof( UINT8 )+ sizeof(INT16) + sizeof( INT16 ) ) );
-
-	iNumberOfHistoryPages = (INT32)( uiFileSize / uiSizeOfRecordsOnEachPage );
-
-	FileClose( hFileHandle );
-
-	return( iNumberOfHistoryPages );
+	// Callers expect the zero-based index of the last page of complete records.
+	const UINT32 records = ReadInLastElementOfHistoryListAndReturnIdNumber();
+	return records ? ( records - 1 ) / NUM_RECORDS_PER_PAGE : 0;
 }
 
 
