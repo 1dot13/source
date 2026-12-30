@@ -1142,43 +1142,20 @@ EmailPtr GetEmailMessage(INT32 iId)
 }
 
 
-static void AddEmailPage()
+static PagePtr AddEmailPage( PagePtr pPrevious )
 {
-	// simple adds a page to the list
-	PagePtr pPage=pPageList;
-	if(pPage)
-	{
-	while(pPage->Next)
-		pPage=pPage->Next;
-	}
+	PagePtr pPage = (PagePtr)MemAlloc( sizeof(Page) );
+	pPage->Prev = pPrevious;
+	pPage->Next = NULL;
+	pPage->iPageId = ++iLastPage;
+	memset( pPage->iIds, -1, sizeof(pPage->iIds) );
 
-
-	if(pPage)
-	{
-
-		// there is a page, add current page after it
-		pPage->Next = (pagemessages *) MemAlloc(sizeof(Page));
-		pPage->Next->Prev=pPage;
-	pPage=pPage->Next;
-		pPage->Next=NULL;
-		pPage->iPageId=pPage->Prev->iPageId+1;
-	memset(pPage->iIds, -1, sizeof(INT32) * MAX_MESSAGES_PAGE );
-	}
+	if( pPrevious )
+		pPrevious->Next = pPage;
 	else
-	{
+		pPageList = pPage;
 
-		// page becomes head of page list
-		pPageList = (PagePtr) MemAlloc(sizeof(Page));
-		pPage=pPageList;
-		pPage->Prev=NULL;
-		pPage->Next=NULL;
-		pPage->iPageId=0;
-	memset(pPage->iIds, -1, sizeof(INT32) * MAX_MESSAGES_PAGE );
-	pPageList=pPage;
-	}
-	iLastPage++;
-	return;
-
+	return pPage;
 }
 
 
@@ -1233,34 +1210,31 @@ static void RemoveEmailPage(INT32 iPageId)
 	iLastPage--;
 }
 
+static PagePtr AppendMessageToPage( PagePtr pPage, INT32 iMessageId )
+{
+	if( !pPage )
+		pPage = AddEmailPage( NULL );
+
+	while( pPage->Next && pPage->iIds[MAX_MESSAGES_PAGE - 1] != -1 )
+		pPage = pPage->Next;
+
+	INT32 i = 0;
+	while( i < MAX_MESSAGES_PAGE && pPage->iIds[i] != -1 )
+		++i;
+
+	if( i == MAX_MESSAGES_PAGE )
+	{
+		pPage = AddEmailPage( pPage );
+		i = 0;
+	}
+
+	pPage->iIds[i] = iMessageId;
+	return pPage;
+}
+
 void AddMessageToPages(INT32 iMessageId)
 {
-	// go to end of page list
-	PagePtr pPage=pPageList;
-	INT32 iCounter=0;
-	if(!pPage)
-	AddEmailPage();
-	pPage=pPageList;
-	while((pPage->Next)&&(pPage->iIds[MAX_MESSAGES_PAGE-1]!=-1))
-		pPage=pPage->Next;
-	// if list is full, add new page
-	while(iCounter <MAX_MESSAGES_PAGE)
-	{
-		if(pPage->iIds[iCounter]==-1)
-			break;
-		iCounter++;
-	}
-	if(iCounter==MAX_MESSAGES_PAGE)
-	{
-		AddEmailPage();
-		AddMessageToPages(iMessageId);
-	return;
-	}
-	else
-	{
-		pPage->iIds[iCounter]=iMessageId;
-	}
-	return;
+	AppendMessageToPage( pPageList, iMessageId );
 }
 
 static void SortMessages(INT32 iCriteria)
@@ -1501,15 +1475,13 @@ static void ClearPages()
 
 void PlaceMessagesinPages()
 {
-	EmailPtr pEmail=pEmailList;
-	// run through the list of messages and add to pages
 	ClearPages();
-	while(pEmail)
-	{
-		AddMessageToPages(pEmail->iId);
-		pEmail=pEmail->Next;
 
-	}
+	// Rebuilding in list order only needs the page we just filled.
+	PagePtr pPage = NULL;
+	for( EmailPtr pEmail = pEmailList; pEmail; pEmail = pEmail->Next )
+		pPage = AppendMessageToPage( pPage, pEmail->iId );
+
 	if(iCurrentPage >iLastPage)
 		iCurrentPage=iLastPage;
 	return;
