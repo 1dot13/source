@@ -1090,6 +1090,7 @@ void SetPositionSndsVolumeAndPanning()
 						}
 					}
 
+					bVolume = static_cast<INT8>( CalculateSoundEffectsVolume( bVolume ) );
 					SoundSetVolume( pPositionSnd->iSoundSampleID, bVolume );
 
 					ubPan = PositionSoundDir( pPositionSnd->sGridNo );
