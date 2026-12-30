@@ -1580,10 +1580,9 @@ BOOLEAN DisplayMERCMercsInventory(UINT8 ubMercID)
 				ubColumnCount++;
 
 				pItem = &Item[ usItem ];
-				GetVideoObject( &hVObject, GetInterfaceGraphicForItem( pItem ) );
-				/*JMich_MMG: this is the original one, but g_bUsePngItemImages is set to false, so I'm skipping it
-				UINT16 usGraphicNum = g_bUsePngItemImages ? 0 : pItem->ubGraphicNum;*/
-				UINT16 usGraphicNum = pItem->ubGraphicNum;
+				const UINT32 uiGraphic = GetInterfaceGraphicForItem( pItem );
+				GetVideoObject( &hVObject, uiGraphic );
+				UINT16 usGraphicNum = g_bUsePngItemImages ? 0 : pItem->ubGraphicNum;
 				
 				if(usGraphicNum < hVObject->usNumberOfObjects)
 				{
@@ -1603,10 +1602,10 @@ BOOLEAN DisplayMERCMercsInventory(UINT8 ubMercID)
 
 				//blt the shadow of the item
 				if(gGameSettings.fOptions[ TOPTION_SHOW_ITEM_SHADOW ]) 
-					BltVideoObjectOutlineShadowFromIndex( FRAME_BUFFER, GetInterfaceGraphicForItem( pItem ), usGraphicNum, sCenX-2, sCenY+2);
+					BltVideoObjectOutlineShadowFromIndex( FRAME_BUFFER, uiGraphic, usGraphicNum, sCenX-2, sCenY+2);
 				
 				//blt the item
-				BltVideoObjectOutlineFromIndex( FRAME_BUFFER, GetInterfaceGraphicForItem( pItem ), usGraphicNum, sCenX, sCenY, 0, FALSE );
+				BltVideoObjectOutline( FRAME_BUFFER, hVObject, usGraphicNum, sCenX, sCenY, 0, FALSE );
 
 				//if there are more then 1 piece of equipment in the current slot, display how many there are
 				if( gMercProfiles[ubMercID].bInvNumber[ i ] > 1 )
