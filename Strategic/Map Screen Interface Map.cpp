@@ -333,7 +333,8 @@ UINT16 MAP_MILITIA_BOX_POS_Y;
 
 
 // the militia box buttons and images
-INT32 giMapMilitiaButtonImage[ 6 ];
+static INT32 giMilitiaRankImage = -1;
+static INT32 giMilitiaPanelImage = -1;
 INT32 giMapMilitiaButton[ 6 ] = { -1, -1, -1, -1, -1, -1 };
 
 extern SECTOR_EXT_DATA	SectorExternalData[256][4];
@@ -485,7 +486,6 @@ BOOLEAN   fTempPathAlreadyDrawn = FALSE;
 // the regions for the mapscreen militia box
 #define MILITIA_BOXREGIONS	36
 MOUSE_REGION gMapScreenMilitiaBoxRegions[ MILITIA_BOXREGIONS ];
-MOUSE_REGION gMapScreenMilitiaRegion;
 
 // the mine icon
 UINT32 guiMINEICON;
@@ -542,7 +542,7 @@ void DrawTownMilitiaName( void );
 void HandleShutDownOfMilitiaPanelIfPeopleOnTheCursor( INT16 sTownValue );
 void HandleRemovalOfAllTroopsAmongstSectors( void );
 void HandleEveningOutOfTroopsAmongstSectors( void );
-void CreateMilitiaPanelBottomButton( void );
+static BOOLEAN CreateMilitiaPanelBottomButton( void );
 void DeleteMilitiaPanelBottomButton( void );
 void MilitiaDoneButtonCallback(GUI_BUTTON *btn,INT32 reason);
 void MilitiaAutoButtonCallback(GUI_BUTTON *btn,INT32 reason);
@@ -556,9 +556,6 @@ void ShowSAMSitesOnStrategicMap( void );
 
 //UINT8 NumActiveCharactersInSector( INT16 sSectorX, INT16 sSectorY, INT16 bSectorZ );
 //UINT8 NumFriendlyInSector( INT16 sX, INT16 sY, INT8 bZ );
-
-// callbacks
-void MilitiaBoxMaskBtnCallback(MOUSE_REGION * pRegion, INT32 iReason );
 
 // display potential path, yes or no?
 void ShowEnemiesInSector( INT16 sSectorX, INT16 sSectorY, INT16 sNumberOfEnemies, UINT16 usNumEnemyArmedVehicles, UINT8 ubIconPosition );
@@ -5380,6 +5377,14 @@ void CreateDestroyMilitiaPopUPRegions( void )
 
 	if( fShowMilitia && sSelectedMilitiaTown && !gfMilitiaPopupCreated )
 	{
+		if ( !CreateMilitiaPanelBottomButton() )
+		{
+			sSelectedMilitiaTown = 0;
+			sSectorMilitiaMapSector = -1;
+			CreateDestroyMilitiaSectorButtons();
+			return;
+		}
+
 		for( iCounter = 0; iCounter < MILITIA_BOXREGIONS; ++iCounter )
 		{
 			MSYS_DefineRegion( &gMapScreenMilitiaBoxRegions[ iCounter ], ( INT16 ) ( MAP_MILITIA_BOX_POS_X + MAP_MILITIA_MAP_X + ( iCounter % MILITIA_BOX_ROWS ) * MILITIA_BOX_BOX_WIDTH ), ( INT16 )( MAP_MILITIA_BOX_POS_Y + MAP_MILITIA_MAP_Y + ( iCounter / MILITIA_BOX_ROWS ) * MILITIA_BOX_BOX_HEIGHT ), ( INT16 )( MAP_MILITIA_BOX_POS_X + MAP_MILITIA_MAP_X + ( ( ( iCounter  ) % MILITIA_BOX_ROWS ) + 1 ) * MILITIA_BOX_BOX_WIDTH ), ( INT16 )( MAP_MILITIA_BOX_POS_Y + MAP_MILITIA_MAP_Y + ( ( ( iCounter ) / MILITIA_BOX_ROWS ) + 1 ) * MILITIA_BOX_BOX_HEIGHT ), MSYS_PRIORITY_HIGHEST - 3,
@@ -5388,9 +5393,6 @@ void CreateDestroyMilitiaPopUPRegions( void )
 			MSYS_SetRegionUserData( &gMapScreenMilitiaBoxRegions[ iCounter ], 0, iCounter );
 		}
 
-		// create militia panel buttons
-		CreateMilitiaPanelBottomButton( );
-		
 		gfMilitiaPopupCreated = TRUE;
 	}
 	else if( gfMilitiaPopupCreated  && ( !fShowMilitia || !sSelectedMilitiaTown ) )
@@ -5630,89 +5632,75 @@ void MilitiaRegionMoveCallback( MOUSE_REGION *pRegion, INT32 iReason )
 	}
 }
 
+// The sector and panel controls can be removed in either order. The button system
+// keeps the shared graphic alive until both sets of frames are released.
+static INT32 LoadMilitiaButtonImage( INT32 otherImage, INT32 normal, INT32 pressed )
+{
+	if ( otherImage >= 0 )
+		return UseLoadedButtonImage( otherImage, -1, normal, -1, pressed, -1 );
+
+	if ( iResolution >= _640x480 && iResolution < _800x600 )
+		return LoadButtonImage( "INTERFACE\\militia.sti", -1, normal, -1, pressed, -1 );
+	if ( iResolution < _1024x768 )
+		return LoadButtonImage( "INTERFACE\\militia_800x600.sti", -1, normal, -1, pressed, -1 );
+	return LoadButtonImage( "INTERFACE\\militia_1024x768.sti", -1, normal, -1, pressed, -1 );
+}
+
+static void RemoveMilitiaButtons( INT32 first, INT32 count, INT32& image )
+{
+	for ( INT32 i = first; i < first + count; ++i )
+	{
+		RemoveButton( giMapMilitiaButton[i] );
+		giMapMilitiaButton[i] = -1;
+	}
+	UnloadButtonImage( image );
+	image = -1;
+}
+
 void CreateDestroyMilitiaSectorButtons( void )
 {
-	static BOOLEAN fCreated = FALSE;
 	static INT16 sOldSectorValue = -1;
-	INT16 sX = 0, sY = 0;
-	INT32 iCounter = 0;
-	HVOBJECT						hVObject;
-	ETRLEObject						*pTrav;
+	const bool selected = fShowMilitia && sSelectedMilitiaTown && sSectorMilitiaMapSector != -1;
+	const bool sameSector = sOldSectorValue == sSectorMilitiaMapSector;
 
-	if( sOldSectorValue == sSectorMilitiaMapSector && fShowMilitia && sSelectedMilitiaTown && !fCreated && sSectorMilitiaMapSector != -1 )
+	if ( selected && sameSector && !fMilitiaMapButtonsCreated )
 	{
-		fCreated = TRUE;
+		giMilitiaRankImage = LoadMilitiaButtonImage( giMilitiaPanelImage, SMALL_NORMAL_BUTTON, SMALL_PRESSED_BUTTON );
+		if ( giMilitiaRankImage < 0 )
+			return;
 
-		// given sector..place down the 3 buttons
-
-		for( iCounter = 0; iCounter < 3; ++iCounter )
+		const INT16 x = MAP_MILITIA_BOX_POS_X + MAP_MILITIA_MAP_X + ( sSectorMilitiaMapSector % MILITIA_BOX_ROWS ) * MILITIA_BOX_BOX_WIDTH + MILITIA_BTN_OFFSET_X;
+		INT16 y = MAP_MILITIA_BOX_POS_Y + MAP_MILITIA_MAP_Y + ( sSectorMilitiaMapSector / MILITIA_BOX_ROWS ) * MILITIA_BOX_BOX_HEIGHT + 2;
+		for ( INT32 i = 0; i < 3; ++i, y += MILITIA_BTN_HEIGHT )
 		{
-			// set screen x and y positions
-			sX = MAP_MILITIA_BOX_POS_X + MAP_MILITIA_MAP_X + ( ( sSectorMilitiaMapSector % MILITIA_BOX_ROWS ) * MILITIA_BOX_BOX_WIDTH );
-			sY = MAP_MILITIA_BOX_POS_Y + MAP_MILITIA_MAP_Y + ( ( sSectorMilitiaMapSector / MILITIA_BOX_ROWS ) * MILITIA_BOX_BOX_HEIGHT );
-
-			// adjust offsets
-			sX += MILITIA_BTN_OFFSET_X;
-			sY += ( iCounter * ( MILITIA_BTN_HEIGHT ) + 2 );
-
-			// set the button image
-			if (iResolution >= _640x480 && iResolution < _800x600)
-				giMapMilitiaButtonImage[ iCounter ]=  LoadButtonImage( "INTERFACE\\militia.sti", -1,SMALL_NORMAL_BUTTON,-1,SMALL_PRESSED_BUTTON,-1 );
-			else if (iResolution < _1024x768)
-				giMapMilitiaButtonImage[ iCounter ]=  LoadButtonImage( "INTERFACE\\militia_800x600.sti", -1,SMALL_NORMAL_BUTTON,-1,SMALL_PRESSED_BUTTON,-1 );
-			else
-				giMapMilitiaButtonImage[ iCounter ]=  LoadButtonImage( "INTERFACE\\militia_1024x768.sti", -1,SMALL_NORMAL_BUTTON,-1,SMALL_PRESSED_BUTTON,-1 );
-
-			// set the button value
-			giMapMilitiaButton[ iCounter ] = QuickCreateButton( giMapMilitiaButtonImage[ iCounter ], sX, sY,
-										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
-										BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)MilitiaButtonCallback);
-
-			// set button user data
-			MSYS_SetBtnUserData( 	giMapMilitiaButton[ iCounter ], 0, iCounter );
-			SpecifyButtonFont( giMapMilitiaButton[ iCounter ], FONT10ARIAL );
-			SpecifyButtonUpTextColors( giMapMilitiaButton[ iCounter ], gsMilitiaSectorButtonColors[ iCounter ], FONT_BLACK );
-			SpecifyButtonDownTextColors( giMapMilitiaButton[ iCounter ], gsMilitiaSectorButtonColors[ iCounter ], FONT_BLACK );
-
-			GetVideoObject( &hVObject, guiMilitia );
-			pTrav = &(hVObject->pETRLEObject[ 0 ] );
-
-			SetButtonFastHelpText( giMapMilitiaButton[ iCounter ], pMilitiaButtonsHelpText[ iCounter ] );
+			const INT32 button = QuickCreateButton( giMilitiaRankImage, x, y, BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
+				BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)MilitiaButtonCallback );
+			if ( button < 0 )
+			{
+				RemoveMilitiaButtons( 0, i, giMilitiaRankImage );
+				return;
+			}
+			giMapMilitiaButton[i] = button;
+			MSYS_SetBtnUserData( button, 0, i );
+			SpecifyButtonFont( button, FONT10ARIAL );
+			SpecifyButtonUpTextColors( button, gsMilitiaSectorButtonColors[i], FONT_BLACK );
+			SpecifyButtonDownTextColors( button, gsMilitiaSectorButtonColors[i], FONT_BLACK );
+			SetButtonFastHelpText( button, pMilitiaButtonsHelpText[i] );
 		}
 
-		// mark here the militia box left click region
-		//MSYS_DefineRegion( &gMapScreenMilitiaRegion, ( INT16 ) ( MAP_MILITIA_BOX_POS_X ), ( INT16 )( MAP_MILITIA_BOX_POS_Y  ), ( INT16 )( MAP_MILITIA_BOX_POS_X + pTrav->usWidth ), ( INT16 )( MAP_MILITIA_BOX_POS_Y + pTrav->usHeight ), MSYS_PRIORITY_HIGHEST - 2,
-			//				MSYS_NO_CURSOR, MilitiaRegionMoveCallback, MilitiaBoxMaskBtnCallback );
-
-		CreateScreenMaskForMoveBox( );
-
-		// ste the fact that the buttons were in fact created
+		CreateScreenMaskForMoveBox();
 		fMilitiaMapButtonsCreated = TRUE;
 	}
-	else if( fCreated && ( sOldSectorValue != sSectorMilitiaMapSector || !fShowMilitia || !sSelectedMilitiaTown || sSectorMilitiaMapSector == -1 ) )
+	else if ( fMilitiaMapButtonsCreated && ( !selected || !sameSector ) )
 	{
-		sOldSectorValue = sSectorMilitiaMapSector;
-		fCreated = FALSE;
-
-		// the militia box left click region
-	//	MSYS_RemoveRegion( &gMapScreenMilitiaRegion );
-
-		// get rid of the buttons
-		for( iCounter = 0 ; iCounter < 3; iCounter++ )
-		{
-			RemoveButton( giMapMilitiaButton[ iCounter ] );
-			UnloadButtonImage( giMapMilitiaButtonImage[ iCounter ] );
-		}
-
-		if( !fShowMilitia || !sSelectedMilitiaTown )
+		RemoveMilitiaButtons( 0, 3, giMilitiaRankImage );
+		if ( !fShowMilitia || !sSelectedMilitiaTown )
 		{
 			sSectorMilitiaMapSector = -1;
 			sSelectedMilitiaTown = 0;
 		}
 
-		RemoveScreenMaskForMoveBox( );
-
-		// set the fact that the buttons were destroyed
+		RemoveScreenMaskForMoveBox();
 		fMilitiaMapButtonsCreated = FALSE;
 	}
 
@@ -6281,83 +6269,42 @@ DebugMsg (TOPIC_JA2,DBG_LEVEL_3,"Map Screen4");
 	SpecifyButtonText( giMapMilitiaButton[ 4 ], pMilitiaButtonString[ 1 ] );
 }
 
-void CreateMilitiaPanelBottomButton( void )
+static BOOLEAN CreateMilitiaPanelBottomButton( void )
 {
-	// set the button image
-	if (iResolution >= _640x480 && iResolution < _800x600)
+	giMilitiaPanelImage = LoadMilitiaButtonImage( giMilitiaRankImage, BIG_NORMAL_BUTTON, BIG_PRESSED_BUTTON );
+	if ( giMilitiaPanelImage < 0 )
+		return FALSE;
+
+	const INT16 offsets[] = { MAP_MILITIA_BOX_AUTO_BOX_X, MAP_MILITIA_BOX_DONE_BOX_X, MAP_MILITIA_BOX_REMOVE_BOX_X };
+	const GUI_CALLBACK callbacks[] = { MilitiaAutoButtonCallback, MilitiaDoneButtonCallback, MilitiaRemoveButtonCallback };
+	const INT32 labels[] = { 0, 1, 3 };
+	for ( INT32 i = 0; i < 3; ++i )
 	{
-		giMapMilitiaButtonImage[ 3 ]=  LoadButtonImage( "INTERFACE\\militia.sti" ,-1,BIG_NORMAL_BUTTON,-1,BIG_PRESSED_BUTTON,-1 );
-		giMapMilitiaButtonImage[ 4 ]=  LoadButtonImage( "INTERFACE\\militia.sti" ,-1,BIG_NORMAL_BUTTON,-1,BIG_PRESSED_BUTTON,-1 );
-		giMapMilitiaButtonImage[ 5 ]=  LoadButtonImage( "INTERFACE\\militia.sti" ,-1,BIG_NORMAL_BUTTON,-1,BIG_PRESSED_BUTTON,-1 );
-	}
-	else if (iResolution < _1024x768)
-	{
-		giMapMilitiaButtonImage[ 3 ]=  LoadButtonImage( "INTERFACE\\militia_800x600.sti" ,-1,BIG_NORMAL_BUTTON,-1,BIG_PRESSED_BUTTON,-1 );
-		giMapMilitiaButtonImage[ 4 ]=  LoadButtonImage( "INTERFACE\\militia_800x600.sti" ,-1,BIG_NORMAL_BUTTON,-1,BIG_PRESSED_BUTTON,-1 );
-		giMapMilitiaButtonImage[ 5 ]=  LoadButtonImage( "INTERFACE\\militia_800x600.sti" ,-1,BIG_NORMAL_BUTTON,-1,BIG_PRESSED_BUTTON,-1 );
-	}
-	else
-	{
-		giMapMilitiaButtonImage[ 3 ]=  LoadButtonImage( "INTERFACE\\militia_1024x768.sti" ,-1,BIG_NORMAL_BUTTON,-1,BIG_PRESSED_BUTTON,-1 );
-		giMapMilitiaButtonImage[ 4 ]=  LoadButtonImage( "INTERFACE\\militia_1024x768.sti" ,-1,BIG_NORMAL_BUTTON,-1,BIG_PRESSED_BUTTON,-1 );
-		giMapMilitiaButtonImage[ 5 ]=  LoadButtonImage( "INTERFACE\\militia_1024x768.sti" ,-1,BIG_NORMAL_BUTTON,-1,BIG_PRESSED_BUTTON,-1 );
-	}
-
-	giMapMilitiaButton[ 3 ] = QuickCreateButton( giMapMilitiaButtonImage[ 3 ], MAP_MILITIA_BOX_POS_X + MAP_MILITIA_BOX_AUTO_BOX_X, MAP_MILITIA_BOX_POS_Y + MAP_MILITIA_BOX_AUTO_BOX_Y,
-										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
-										BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK) MilitiaAutoButtonCallback );
-
-	giMapMilitiaButton[ 4 ] = QuickCreateButton( giMapMilitiaButtonImage[ 4 ], MAP_MILITIA_BOX_POS_X + MAP_MILITIA_BOX_DONE_BOX_X, MAP_MILITIA_BOX_POS_Y + MAP_MILITIA_BOX_AUTO_BOX_Y,
-										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
-										BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK) MilitiaDoneButtonCallback );
-
-	giMapMilitiaButton[ 5 ] = QuickCreateButton( giMapMilitiaButtonImage[ 3 ], MAP_MILITIA_BOX_POS_X + MAP_MILITIA_BOX_REMOVE_BOX_X, MAP_MILITIA_BOX_POS_Y + MAP_MILITIA_BOX_AUTO_BOX_Y,
-										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
-										BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK) MilitiaRemoveButtonCallback );
-
-
-	SpecifyButtonFont( giMapMilitiaButton[ 3 ], FONT10ARIAL );
-	SpecifyButtonUpTextColors( giMapMilitiaButton[ 3 ], FONT_BLACK, FONT_BLACK );
-	SpecifyButtonDownTextColors( giMapMilitiaButton[ 3 ], FONT_BLACK, FONT_BLACK );
-
-	SpecifyButtonFont( giMapMilitiaButton[ 4 ], FONT10ARIAL );
-	SpecifyButtonUpTextColors( giMapMilitiaButton[ 4 ], FONT_BLACK, FONT_BLACK );
-	SpecifyButtonDownTextColors( giMapMilitiaButton[ 4 ], FONT_BLACK, FONT_BLACK );
-
-	SpecifyButtonFont( giMapMilitiaButton[ 5 ], FONT10ARIAL );
-	SpecifyButtonUpTextColors( giMapMilitiaButton[ 5 ], FONT_BLACK, FONT_BLACK );
-	SpecifyButtonDownTextColors( giMapMilitiaButton[ 5 ], FONT_BLACK, FONT_BLACK );
-
-	SpecifyButtonText( giMapMilitiaButton[ 3 ], pMilitiaButtonString[ 0 ] );
-	SpecifyButtonText( giMapMilitiaButton[ 4 ], pMilitiaButtonString[ 1 ] );
-	SpecifyButtonText( giMapMilitiaButton[ 5 ], pMilitiaButtonString[ 3 ] );
-
-	// AUTO button help
-	SetButtonFastHelpText( giMapMilitiaButton[ 3 ], pMilitiaButtonsHelpText[ 3 ] );
-
-
-	// if auto-distribution is not possible
-	if ( !CanMilitiaAutoDistribute( ) )
-	{
-		// disable the AUTO button
-		DisableButton( giMapMilitiaButton[ 3 ] );
+		const INT32 button = QuickCreateButton( giMilitiaPanelImage, MAP_MILITIA_BOX_POS_X + offsets[i], MAP_MILITIA_BOX_POS_Y + MAP_MILITIA_BOX_AUTO_BOX_Y,
+			BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1, BtnGenericMouseMoveButtonCallback, callbacks[i] );
+		if ( button < 0 )
+		{
+			RemoveMilitiaButtons( 3, i, giMilitiaPanelImage );
+			return FALSE;
+		}
+		giMapMilitiaButton[3 + i] = button;
+		SpecifyButtonFont( button, FONT10ARIAL );
+		SpecifyButtonUpTextColors( button, FONT_BLACK, FONT_BLACK );
+		SpecifyButtonDownTextColors( button, FONT_BLACK, FONT_BLACK );
+		SpecifyButtonText( button, pMilitiaButtonString[labels[i]] );
 	}
 
-	return;
+	SetButtonFastHelpText( giMapMilitiaButton[3], pMilitiaButtonsHelpText[3] );
+	if ( !CanMilitiaAutoDistribute() )
+		DisableButton( giMapMilitiaButton[3] );
+
+	return TRUE;
 }
 
 
 void DeleteMilitiaPanelBottomButton( void )
 {
-
-	// delete militia panel bottom
-	RemoveButton( giMapMilitiaButton[ 3 ] );
-	RemoveButton( giMapMilitiaButton[ 4 ] );
-	RemoveButton( giMapMilitiaButton[ 5 ] );
-
-	UnloadButtonImage( giMapMilitiaButtonImage[ 3 ] );
-	UnloadButtonImage( giMapMilitiaButtonImage[ 4 ] );
-	UnloadButtonImage( giMapMilitiaButtonImage[ 5 ] );
+	RemoveMilitiaButtons( 3, 3, giMilitiaPanelImage );
 
 	if( sSelectedMilitiaTown != 0 )
 	{
@@ -6738,19 +6685,6 @@ void HandleLowerLevelMapBlit( void )
 	return;
 }
 
-
-void MilitiaBoxMaskBtnCallback(MOUSE_REGION * pRegion, INT32 iReason )
-{
-	// btn callback handler for assignment screen mask region
-	if( ( iReason & MSYS_CALLBACK_REASON_LBUTTON_UP )  )
-	{
-		sSectorMilitiaMapSector = -1;
-	}
-	else if( iReason & MSYS_CALLBACK_REASON_RBUTTON_UP )
-	{
-		sSectorMilitiaMapSector = -1;
-	}
-}
 
 //There is a special case flag used when players encounter enemies in a sector, then retreat.  The number of enemies
 //will display on mapscreen until time is compressed.  When time is compressed, the flag is cleared, and
