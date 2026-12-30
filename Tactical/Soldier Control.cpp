@@ -7188,6 +7188,15 @@ void SOLDIERTYPE::SoldierGotoStationaryStance( void )
 		}
 	}
 
+	// Match EVENT_SoldierBeginFirstAid when suppression forces a medic prone.
+	// Prone aid requires a prone patient and cannot be surgery.
+	if ( this->flags.fChangingStanceDueToSuppression && this->usAnimState == PRONE_DOWN &&
+		 !is_networked && this->ubServicePartner != NOBODY &&
+		 ( this->fDoingSurgery || gAnimControl[this->ubServicePartner->usAnimState].ubEndHeight != ANIM_PRONE ) )
+	{
+		this->InternalGivingSoldierCancelServices( FALSE );
+	}
+
 	// Check if we are in deep water!
 	if ( this->MercInDeepWater( ) )
 	{
