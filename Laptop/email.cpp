@@ -342,7 +342,6 @@ void UpdateStatusOfNextPreviousButtons( void );
 void DisplayWhichPageOfEmailProgramIsDisplayed( void );
 void OpenMostRecentUnreadEmail( void );
 BOOLEAN DisplayNumberOfPagesToThisEmail( INT32 iViewerY );
-INT32 GetNumberOfPagesToEmail( );
 void PreProcessEmail( EmailPtr pMail );
 void ModifyInsuranceEmails( UINT16 usMessageId, INT32 *iResults, EmailPtr pMail );
 BOOLEAN ReplaceMercNameAndAmountWithProperData( CHAR16 *pFinishedString, EmailPtr pMail );
@@ -2040,14 +2039,8 @@ INT32 DisplayEmailMessage(EmailPtr pMail)
 			// increment email record ptr
 			pTempRecord = pTempRecord->Next;
 
-			if( pTempRecord == NULL )
-			{
+			if (!pTempRecord || pTempRecord == pEmailPageInfo[giMessagePage].pLastRecord)
 				fDonePrintingMessage = TRUE;
-			}
-			else if( ( pTempRecord == pEmailPageInfo[ giMessagePage ].pLastRecord ) && (	pEmailPageInfo[ giMessagePage + 1 ].pFirstRecord != NULL ) )
-			{
-				fDonePrintingMessage = TRUE;
-			}
 		}
 	}
 
@@ -5385,27 +5378,6 @@ BOOLEAN DisplayNumberOfPagesToThisEmail( INT32 iViewerY )
 }
 
 
-INT32 GetNumberOfPagesToEmail( )
-{
-	RecordPtr pTempRecord;
-	INT32 iNumberOfPagesToEmail = 0;
-
-
-	// set temp record to head of list
-	pTempRecord=pMessageRecordList;
-
-	// run through messages, and find out how many
-	while( pTempRecord )
-	{
-		pTempRecord = GetFirstRecordOnThisPage( pMessageRecordList, MESSAGE_FONT, MESSAGE_WIDTH, MESSAGE_GAP, iNumberOfPagesToEmail, MAX_EMAIL_MESSAGE_PAGE_SIZE );
-		iNumberOfPagesToEmail++;
-	}
-
-
-	return( iNumberOfPagesToEmail );
-}
-
-
 void ShutDownEmailList()
 {
 UINT32  cnt;
@@ -5442,11 +5414,9 @@ UINT32  cnt;
 // Pre Process the mail, when clicking on a mail in the mail list
 void PreProcessEmail( EmailPtr pMail )
 {
-	RecordPtr pTempRecord, pCurrentRecord, pLastRecord , pTempList;
+	RecordPtr pTempRecord;
 	CHAR16 pString[MAIL_STRING_SIZE];
 	INT32 iCounter = 0, iHeight = 0, iOffSet = 0;
-	BOOLEAN fGoingOffCurrentPage = FALSE;
-	INT32 iYPositionOnPage = 0;
 
 	iOffSet=(INT32)pMail->usOffset;
 
@@ -5700,29 +5670,14 @@ void PreProcessEmail( EmailPtr pMail )
 		giPrevMessageId = giMessageId;
 	}
 
-	// set record ptr to head of list
-	pTempRecord=pMessageRecordList;
+	// Only the body is paginated. XML and I.M.P. records already start with it.
+	RecordPtr first = pMessageRecordList;
+	if (first && pMail->usOffset != IMP_EMAIL_PROFILE_RESULTS && pMail->EmailVersion != TYPE_EMAIL_XML)
+		first = first->Next;
 
-//def removed
-	// pass the subject line
-	if ( pTempRecord && pMail->usOffset != IMP_EMAIL_PROFILE_RESULTS && pMail->EmailVersion != TYPE_EMAIL_XML )
+	for (RecordPtr record = first; record; record = record->Next)
 	{
-		pTempRecord = pTempRecord->Next;
-	}
-
-	// get number of pages to this email
-	giNumberOfPagesToCurrentEmail = GetNumberOfPagesToEmail( );
-	
-	while( pTempRecord )
-	{
-		// copy over string
-		wcscpy(pString, pTempRecord->pRecord);
-
-		// get the height of the string, ONLY!...must redisplay ON TOP OF background graphic
-		iHeight += IanWrappedStringHeight(VIEWER_X + 9, ( UINT16 )( VIEWER_MESSAGE_BODY_START_Y + iHeight + GetFontHeight(MESSAGE_FONT)), MESSAGE_WIDTH, MESSAGE_GAP, MESSAGE_FONT, MESSAGE_COLOR,pString,0,FALSE,0);
-
-		// next message record string
-		pTempRecord = pTempRecord->Next;
+		iHeight += IanWrappedStringHeight( 0, 0, MESSAGE_WIDTH, MESSAGE_GAP, MESSAGE_FONT, 0, record->pRecord, 0, FALSE, 0 );
 	}
 
 	iViewerPositionY = ( 261 - iHeight ) / 2;
@@ -5751,84 +5706,27 @@ void PreProcessEmail( EmailPtr pMail )
 		iTotalHeight += 10;
 	}
 
-	pTempRecord=pMessageRecordList;
-
-	if( iTotalHeight < MAX_EMAIL_MESSAGE_PAGE_SIZE )
+	iCounter = 0;
+	if (iTotalHeight < MAX_EMAIL_MESSAGE_PAGE_SIZE)
 	{
 		fOnLastPageFlag = TRUE;
-
-		if( pTempRecord && pMail->usOffset != IMP_EMAIL_PROFILE_RESULTS && pMail->EmailVersion != TYPE_EMAIL_XML )
-		{
-			pTempRecord = pTempRecord->Next;
-		}
-
-/*
-//Def removed
-		if( pTempRecord )
-		{
-			pTempRecord = pTempRecord->Next;
-		}
-*/
-
-		pEmailPageInfo[ 0 ].pFirstRecord = pTempRecord ;
-		pEmailPageInfo[ 0 ].iPageNumber = 0;
-		
-		Assert(pTempRecord);		// required, otherwise we're testing pCurrentRecord when undefined later
-
-		while( pTempRecord )
-		{
-			pCurrentRecord = pTempRecord;
-
-			// increment email record ptr
-			pTempRecord = pTempRecord->Next;
-		}
-
-		// only one record to this email?..then set next to null
-		if( pCurrentRecord == pEmailPageInfo[ 0 ].pFirstRecord )
-		{
-			pCurrentRecord = NULL;
-		}
-
-		// set up the last record for the page
-		pEmailPageInfo[ 0 ].pLastRecord = pCurrentRecord;
-
-		// now set up the next page
-		pEmailPageInfo[ 1 ].pFirstRecord = NULL;
-		pEmailPageInfo[ 1 ].pLastRecord = NULL;
-		pEmailPageInfo[ 1 ].iPageNumber = 1;
+		pEmailPageInfo[0].pFirstRecord = first;
+		pEmailPageInfo[0].pLastRecord = NULL;
+		pEmailPageInfo[0].iPageNumber = 0;
+		++iCounter;
 	}
 	else
 	{
 		fOnLastPageFlag = FALSE;
-		pTempList = pMessageRecordList;
-
-		if( pTempList && pMail->usOffset != IMP_EMAIL_PROFILE_RESULTS && pMail->EmailVersion != TYPE_EMAIL_XML )
+		pTempRecord = first;
+		// Reserve the final entry for the end marker.
+		while (pTempRecord && iCounter < MAX_NUMBER_EMAIL_PAGES - 1)
 		{
-			pTempList = pTempList->Next;
-		}
+			INT32 iYPositionOnPage = 0;
+			EmailPageInfoStruct& page = pEmailPageInfo[iCounter];
+			page.pFirstRecord = pTempRecord;
+			page.iPageNumber = iCounter;
 
-/*
-//def removed
-		// skip the subject
-		if( pTempList )
-		{
-			pTempList = pTempList->Next;
-		}
-
-*/
-		iCounter = 0;
-
-		// more than one page
-		//for( iCounter = 0; iCounter < giNumberOfPagesToCurrentEmail; iCounter++ )
-		while( pTempRecord = GetFirstRecordOnThisPage( pTempList, MESSAGE_FONT, MESSAGE_WIDTH, MESSAGE_GAP, iCounter, MAX_EMAIL_MESSAGE_PAGE_SIZE ) )
-		{
-			iYPositionOnPage = 0;
-
-			pEmailPageInfo[ iCounter ].pFirstRecord = pTempRecord;
-			pEmailPageInfo[ iCounter ].iPageNumber = iCounter;
-			pLastRecord = NULL;
-
-			// go to the right record
 			while( pTempRecord )
 			{
 				// copy over string
@@ -5847,42 +5745,29 @@ void PreProcessEmail( EmailPtr pMail )
 	 			// now print it
 
 					iYPositionOnPage += IanWrappedStringHeight(VIEWER_X + 9, ( UINT16 )( VIEWER_MESSAGE_BODY_START_Y + 10 +iYPositionOnPage + iViewerPositionY), MESSAGE_WIDTH, MESSAGE_GAP, MESSAGE_FONT, MESSAGE_COLOR,pString,0,FALSE, IAN_WRAP_NO_SHADOW);
-					fGoingOffCurrentPage = FALSE;
 				}
 				else
 				{
-					// gonna get cut off...end now
-					fGoingOffCurrentPage = TRUE;
+					// Keep an oversized paragraph on a page of its own.
+					if (pTempRecord == page.pFirstRecord)
+						pTempRecord = pTempRecord->Next;
+					break;
 				}
-				
-				pCurrentRecord = pTempRecord;
+
 				pTempRecord = pTempRecord->Next;
-
-				if( fGoingOffCurrentPage == FALSE )
-				{
-					pLastRecord = pTempRecord;
-				}
-				// record get cut off?...end now
-
-				if( fGoingOffCurrentPage == TRUE )
-				{
-					pTempRecord = NULL;
-				}
 			}
 
-			if( pLastRecord == pEmailPageInfo[ iCounter ].pFirstRecord )
-			{
-				pLastRecord = NULL;
-			}
-
-			pEmailPageInfo[ iCounter ].pLastRecord = pLastRecord;
+			// The display loop stops just before the first record on the next page.
+			page.pLastRecord = pTempRecord;
 			++iCounter;
 		}
-
-		pEmailPageInfo[ iCounter ].pFirstRecord = NULL;
-		pEmailPageInfo[ iCounter ].pLastRecord = NULL;
-		pEmailPageInfo[ iCounter ].iPageNumber = iCounter;
 	}
+
+	// The viewer includes one empty entry after the last page in its count.
+	pEmailPageInfo[iCounter].pFirstRecord = NULL;
+	pEmailPageInfo[iCounter].pLastRecord = NULL;
+	pEmailPageInfo[iCounter].iPageNumber = iCounter;
+	giNumberOfPagesToCurrentEmail = iCounter + 1;
 }
 
 
