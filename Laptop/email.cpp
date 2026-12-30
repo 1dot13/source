@@ -244,6 +244,8 @@ MOUSE_REGION pSortMailRegions[3];
 
 // the message record list, for the currently displayed message
 RecordPtr pMessageRecordList=NULL;
+// Points to the empty link after the last paragraph, or the head for an empty message.
+static Record** nextMessageRecord = &pMessageRecordList;
 
 // video handles
 UINT32 guiEmailStamp;
@@ -3192,47 +3194,17 @@ void ClearOutEmailMessageRecordsList( void )
 		pEmailPageInfo[ iCounter ].iPageNumber = iCounter;
 	}
 
-	// null out list
-	pMessageRecordList = NULL;
-
-	return;
+	nextMessageRecord = &pMessageRecordList;
 }
 
 void AddEmailRecordToList( STR16 pString )
 {
-	RecordPtr pTempRecord;
+	Record* record = (Record*)MemAlloc( sizeof( Record ) );
+	record->Next = NULL;
+	wcscpy( record->pRecord, pString );
 
-	// set to head of list
-	pTempRecord=pMessageRecordList;
-
-	if(!pTempRecord)
-	{
-		// list empty, set this node to head
-		pTempRecord = (RecordPtr) MemAlloc( sizeof(Record));
-		pMessageRecordList = pTempRecord;
-	}
-	else
-	{
-		// run to end of list
-		while(pTempRecord->Next)
-		{
-			pTempRecord = pTempRecord->Next;
-		}
-
-		// found, alloc
-		pTempRecord->Next = (messagerecord *) MemAlloc( sizeof(Record) );
-
-		// move to node
-		pTempRecord = pTempRecord->Next;
-	}
-
-	// set next to null
-	pTempRecord->Next = NULL;
-
-	// copy in string
-	wcscpy( pTempRecord->pRecord, pString );
-
-	// done return
+	*nextMessageRecord = record;
+	nextMessageRecord = &record->Next;
 }
 
 void UpDateMessageRecordList( void )
