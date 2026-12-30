@@ -1712,11 +1712,13 @@ void DisplayEmailList()
 
 		++iCounter;
 
-		// too many messages onthis page, reset pEmail, so no more are drawn
-		if(iCounter >= MAX_MESSAGES_PAGE)
-			pEmail=NULL;
-		else
-			pEmail=GetEmailMessage(pPage->iIds[iCounter]);
+		if( iCounter >= MAX_MESSAGES_PAGE || pPage->iIds[iCounter] == -1 )
+			break;
+
+		// Pages normally follow list order. Fall back to the stored message ID if they differ.
+		pEmail = pEmail->Next;
+		if( !pEmail || pEmail->iId != pPage->iIds[iCounter] )
+			pEmail = GetEmailMessage(pPage->iIds[iCounter]);
 	}
 	
 	InvalidateRegion(LAPTOP_SCREEN_UL_X,LAPTOP_SCREEN_UL_Y,LAPTOP_SCREEN_LR_X,LAPTOP_SCREEN_LR_Y);
