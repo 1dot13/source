@@ -8372,8 +8372,6 @@ void DeleteItemDescriptionBox( )
 	// HEADROCK HAM 5: Transform Icon
 	DeleteVideoObjectFromIndex( guiTransformIconGraphic );
 	RenderBackpackButtons(ACTIVATE_BUTTON);	// CHRISL: Needed for new inventory backpack buttons 
-	if(guiCurrentItemDescriptionScreen == SHOPKEEPER_SCREEN && gGameSettings.fOptions[TOPTION_ENHANCED_DESC_BOX])
-		EnableDisableShopkeeperButtons(guiCurrentItemDescriptionScreen, ACTIVATE_BUTTON);
 	DeleteVideoObjectFromIndex( guiBullet );
 	DeleteEnhancedDescBox( guiCurrentItemDescriptionScreen );
 	// Delete item graphic
