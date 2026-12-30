@@ -4075,7 +4075,7 @@ BOOLEAN  ChangeZipperStatus(SOLDIERTYPE *pSoldier, BOOLEAN newStatus)
 	INT8	bNewStance;
 
 	//Set AP cost based on what we're doing
-	sAPCost = (newStatus) ? APBPConstants[AP_CLOSE_ZIPPER] : APBPConstants[AP_OPEN_ZIPPER];
+	sAPCost = newStatus ? APBPConstants[AP_OPEN_ZIPPER] : APBPConstants[AP_CLOSE_ZIPPER];
 		// SANDRO - ambidextrous bonus to handle things faster
 	if ( gGameOptions.fNewTraitSystem && HAS_SKILL_TRAIT( pSoldier, AMBIDEXTROUS_NT ) )
 		sAPCost = (INT16)(sAPCost * (100 - gSkillTraitValues.ubAMWorkBackpackAPsReduction) / 100.0f + 0.5f);
