@@ -281,7 +281,7 @@ BOOLEAN AddCharacterToPlayersTeam( void )
 	}		
 		
 	//if we succesfully hired the merc
-	if( !HireMerc( &HireMercStruct ) )
+	if ( HireMerc( &HireMercStruct ) != MERC_HIRE_OK )
 	{
 		return(FALSE);
 	}
@@ -1533,7 +1533,7 @@ BOOLEAN LoadImpCharacter( STR nickName )
 	}
 
 	// read in the portrait
-	if (!FileRead(hFile, &portrait, sizeof( INT32 ), &uiBytesRead))
+	if ( !FileRead(hFile, &portrait, sizeof( INT32 ), &uiBytesRead) || portrait < 0 || portrait >= NUM_PROFILES )
 	{
 		FileClose(hFile);
 		DoLapTopMessageBox( MSG_BOX_IMP_STYLE, pImpPopUpStrings[ 7 ], LAPTOP_SCREEN, MSG_BOX_FLAG_OK, NULL);
@@ -1610,6 +1610,11 @@ BOOLEAN LoadImpCharacter( STR nickName )
 				}
 		*/
 
+		const INT32 previousPortrait = iPortraitNumber;
+		const INT32 previousIndex = LaptopSaveInfo.iIMPIndex;
+		const BOOLEAN previousGender = fCharacterIsMale;
+		const BOOLEAN wasLoading = fLoadingCharacterForPreviousImpProfile;
+
 		iPortraitNumber = portrait;
 		LaptopSaveInfo.iIMPIndex = iProfileId;
 		fCharacterIsMale = ( gMercProfiles[ iProfileId ].bSex == MALE );
@@ -1617,14 +1622,26 @@ BOOLEAN LoadImpCharacter( STR nickName )
 
 		// The file may include the fee from a previous campaign.
 		gMercProfiles[iProfileId].uiTotalCostToDate = 0;
+
+		// Hiring can still fail after validation, including at the player limit.
+		const BOOLEAN hired = AddCharacterToPlayersTeam();
+		fLoadingCharacterForPreviousImpProfile = wasLoading;
+		if ( !hired )
+		{
+			CopyImpProfile( gMercProfiles[iProfileId], previous );
+			iPortraitNumber = previousPortrait;
+			LaptopSaveInfo.iIMPIndex = previousIndex;
+			fCharacterIsMale = previousGender;
+			DoLapTopMessageBox( MSG_BOX_IMP_STYLE, pImpPopUpStrings[ 7 ], LAPTOP_SCREEN, MSG_BOX_FLAG_OK, NULL);
+			return FALSE;
+		}
+
 		AddTransactionToPlayersBook( IMP_PROFILE, static_cast<UINT8>(iProfileId), GetWorldTotalMin(), -iIMPCost );
 		AddHistoryToPlayersLog( HISTORY_CHARACTER_GENERATED, 0,GetWorldTotalMin( ), -1, -1 );
-		AddCharacterToPlayersTeam( );
 		// WANNE: Email is sent immediatly after the imp was created. So no need to send it later again
 		//AddFutureDayStrategicEvent( EVENT_DAY2_ADD_EMAIL_FROM_IMP, 60 * 7, 0, 2 );
 		LaptopSaveInfo.fIMPCompletedFlag = TRUE;
 		fPausedReDrawScreenFlag = TRUE;
-		fLoadingCharacterForPreviousImpProfile = FALSE;
 
 		return TRUE;
 	}
