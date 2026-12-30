@@ -426,11 +426,9 @@ WRAPPED_STRING *LineWrap(INT32 iFont, UINT16 usLineWidthPixels, UINT16 *pusLineW
 UINT16 DisplayWrappedString(UINT16 usPosX, UINT16 usPosY, UINT16 usWidth, UINT8 ubGap, INT32 iFont, UINT8 ubColor, STR16 pString, UINT8 ubBackGroundColor, BOOLEAN fDirty, UINT32 uiFlags)
 {
 	WRAPPED_STRING *pFirstWrappedString, *pTempWrappedString;
-	UINT16	uiCounter=0;
-	UINT16	usLineWidthIfWordIsWiderThenWidth=0;
-	UINT16	usHeight;
-
-	usHeight = WFGetFontHeight(iFont);
+	UINT16 uiCounter = 0;
+	UINT16 usLineWidthIfWordIsWiderThenWidth = 0;
+	const UINT16 usLineHeight = WFGetFontHeight(iFont) + ubGap;
 
 	//If we are to a Single char for a word ( like in Taiwan )
 	if( gfUseSingleCharWordsForWordWrap )
@@ -441,6 +439,9 @@ UINT16 DisplayWrappedString(UINT16 usPosX, UINT16 usPosY, UINT16 usWidth, UINT8 
 	{
 		pFirstWrappedString = LineWrap(iFont, usWidth, &usLineWidthIfWordIsWiderThenWidth,	pString);
 	}
+
+	if ( uiFlags & DONT_DISPLAY_TEXT )
+		return DeleteWrappedString( pFirstWrappedString ) * usLineHeight;
 
 	//if an error occured and a word was bigger then the width passed in, reset the width
 	if( usLineWidthIfWordIsWiderThenWidth != usWidth )
@@ -459,10 +460,10 @@ UINT16 DisplayWrappedString(UINT16 usPosX, UINT16 usPosY, UINT16 usWidth, UINT8 
 
 		uiCounter++;
 
-		usPosY += usHeight + ubGap;
+		usPosY += usLineHeight;
 	}
 
-	return(uiCounter * (WFGetFontHeight(iFont) + ubGap));
+	return uiCounter * usLineHeight;
 }
 
 
