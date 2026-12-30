@@ -102,6 +102,7 @@ bool SurfaceCache::LoadSurface(AnimationSurfaceType* animSurfaceType, STRUCTURE_
 	else {
 		SET_ERROR("Invalid # of animations given");
 		DestroyImage(hImage);
+		DeleteVideoObject(hVObject);
 		return false;
 	}
 	if (pStructureFileRef != NULL) {
