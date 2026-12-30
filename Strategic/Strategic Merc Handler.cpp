@@ -1230,7 +1230,7 @@ void UpdateBuddyAndHatedCounters( void )
 									if (pProfile->bLearnToLikeCount == 0)
 									{
 										// add to liked!
-										// anv: nope, we don't want to overwrite possible standard buddy, instead added extra check to WhichBuddy(), DoesMercHaveABuddyOnTheTeam(), CanMercBeHired()
+										// anv: nope, we don't want to overwrite possible standard buddy, instead added extra check to WhichBuddy() and GetFirstBuddySlotOnTeam()
 										if (OKToCheckOpinion(ubOtherProfileID)) {
 										//pProfile->bBuddy[2] = pProfile->bLearnToLike;
 										pProfile->bMercOpinion[ubOtherProfileID] = BUDDY_OPINION;

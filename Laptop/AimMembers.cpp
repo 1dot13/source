@@ -3163,7 +3163,6 @@ BOOLEAN CanMercBeHired()
 {
 	UINT8	bMercID;
 	UINT8 toleratedSlot = NUMBER_HATED_MERCS_ONTEAM;
-	BOOLEAN	fBuddyOnTeam=FALSE;
 	
 	StopMercTalking();
 
@@ -3176,6 +3175,7 @@ BOOLEAN CanMercBeHired()
 		return( FALSE );
 	}
 
+	const INT8 buddySlot = GetFirstBuddySlotOnTeam( gbCurrentSoldier );
 
 	// loop through the list of people the merc hates
 	for ( UINT8 i = 0; i< NUMBER_HATED_MERCS_ONTEAM; ++i )
@@ -3206,55 +3206,17 @@ BOOLEAN CanMercBeHired()
 
 		if( IsMercOnTeam( bMercID, FALSE, FALSE ) )
 		{
-			//if the merc hates someone on the team, see if a buddy is on the team
-			for ( UINT8 j = 0; j< NUMBER_HATED_MERCS_ONTEAM; ++j )
+			// A buddy can convince the merc to join despite an enemy on the team.
+			if ( buddySlot >= 0 )
 			{
-				//if a buddy is on the team, the merc will join
-				if( j < NUMBER_HATED_MERCS_ONTEAM - 1 )
+				static const UINT16 buddyQuotes[] =
 				{
-					bMercID = gMercProfiles[ gbCurrentSoldier ].bBuddy[j];
-				}
-				else
-				{
-					bMercID = gMercProfiles[ gbCurrentSoldier ].bLearnToLike;
-
-					// ignore learn to like, if he's not a buddy yet
-					if( gMercProfiles[ gbCurrentSoldier ].bLearnToLikeCount > 0 )
-						continue;
-				}
-
-				if( bMercID == NUM_PROFILES )
-					continue;
-
-				if( IsMercOnTeam( bMercID, FALSE, FALSE ) && !IsMercDead( bMercID ) )
-				{
-					if ( j == 0 )
-					{
-						InitVideoFaceTalking(gbCurrentSoldier, QUOTE_JOINING_CAUSE_BUDDY_1_ON_TEAM);
-					}
-					else if(j == 1 )
-					{
-						InitVideoFaceTalking(gbCurrentSoldier, QUOTE_JOINING_CAUSE_BUDDY_2_ON_TEAM);
-					}
-					else if(j == 2 )
-					{
-						InitVideoFaceTalking(gbCurrentSoldier, QUOTE_JOINING_CAUSE_BUDDY_3_ON_TEAM);
-					}
-					else if(j == 3 )
-					{
-						InitVideoFaceTalking(gbCurrentSoldier, QUOTE_JOINING_CAUSE_BUDDY_4_ON_TEAM);
-					}
-					else if(j == 4 )
-					{
-						InitVideoFaceTalking(gbCurrentSoldier, QUOTE_JOINING_CAUSE_BUDDY_5_ON_TEAM);
-					}
-					else
-					{
-						InitVideoFaceTalking(gbCurrentSoldier, QUOTE_JOINING_CAUSE_LEARNED_TO_LIKE_BUDDY_ON_TEAM);
-					}
-
-					return(TRUE);
-				}
+					QUOTE_JOINING_CAUSE_BUDDY_1_ON_TEAM, QUOTE_JOINING_CAUSE_BUDDY_2_ON_TEAM,
+					QUOTE_JOINING_CAUSE_BUDDY_3_ON_TEAM, QUOTE_JOINING_CAUSE_BUDDY_4_ON_TEAM,
+					QUOTE_JOINING_CAUSE_BUDDY_5_ON_TEAM, QUOTE_JOINING_CAUSE_LEARNED_TO_LIKE_BUDDY_ON_TEAM
+				};
+				InitVideoFaceTalking( gbCurrentSoldier, buddyQuotes[buddySlot] );
+				return TRUE;
 			}
 
 			// Defer the first warning until all other hiring checks pass.
@@ -3276,11 +3238,7 @@ BOOLEAN CanMercBeHired()
 		}
 	}
 
-	//Is a buddy working on the team
-	fBuddyOnTeam = DoesMercHaveABuddyOnTheTeam( gbCurrentSoldier );
-
-	//If the merc doesnt have a buddy on the team
-	if( !fBuddyOnTeam )
+	if ( buddySlot < 0 )
 	{
 		// Check the players Death rate
 		if( MercThinksDeathRateTooHigh( gbCurrentSoldier ) )
