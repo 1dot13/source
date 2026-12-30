@@ -3306,37 +3306,32 @@ void DrawTextOnButton(GUI_BUTTON *b)
 
 		// print the text
 		SetFontBackground( FONT_MCOLOR_BLACK );
-		SetFontForeground( (UINT8)b->sForeColor );
-		sForeColor = b->sForeColor;
-		
-		if( b->sShadowColor != -1 )
-			SetFontShadow( (UINT8)b->sShadowColor );
-		//Override the colors if necessary.
-		if( b->uiFlags & BUTTON_ENABLED && b->Area.uiFlags & MSYS_MOUSE_IN_AREA && b->sForeColorHilited != -1 )
-		{
-			SetFontForeground( (UINT8)b->sForeColorHilited );
+		const bool highlighted = ( b->uiFlags & BUTTON_ENABLED ) && ( b->Area.uiFlags & MSYS_MOUSE_IN_AREA );
+		const bool clicked = ( b->uiFlags & BUTTON_CLICKED_ON ) != 0;
+
+		if ( highlighted && b->sForeColorHilited != -1 )
 			sForeColor = b->sForeColorHilited;
-		}
-		else if( b->uiFlags & BUTTON_CLICKED_ON && b->sForeColorDown != -1 )
-		{
-			SetFontForeground( (UINT8)b->sForeColorDown );
+		else if ( clicked && b->sForeColorDown != -1 )
 			sForeColor = b->sForeColorDown;
-		}
+		else
+			sForeColor = b->sForeColor;
 
-		if( b->uiFlags & BUTTON_ENABLED && b->Area.uiFlags & MSYS_MOUSE_IN_AREA && b->sShadowColorHilited != -1 )
-		{
+		SetFontForeground( (UINT8)sForeColor );
+
+		if ( highlighted && b->sShadowColorHilited != -1 )
 			SetFontShadow( (UINT8)b->sShadowColorHilited );
-		}
-		else if( b->uiFlags & BUTTON_CLICKED_ON && b->sShadowColorDown != -1 )
-		{
+		else if ( clicked && b->sShadowColorDown != -1 )
 			SetFontShadow( (UINT8)b->sShadowColorDown );
-		}
-		else if ( b->uiFlags & BUTTON_16BPPCOLOURTEXT )
+		else
 		{
-			SetRGBFontForeground( sForeColor );
+			const bool rgb = ( b->uiFlags & BUTTON_16BPPCOLOURTEXT ) != 0;
+			if ( rgb )
+				SetRGBFontForeground( sForeColor );
 
-			if ( b->sShadowColor < 1 )
+			if ( rgb && b->sShadowColor < 1 )
 				SetRGBFontShadow( 1 );
+			else if ( b->sShadowColor != -1 )
+				SetFontShadow( (UINT8)b->sShadowColor );
 		}
 
 		if( b->uiFlags & BUTTON_CLICKED_ON && b->fShiftText )
