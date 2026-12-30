@@ -821,59 +821,20 @@ BOOLEAN SoldierWantsToDelayRenewalOfContract( SOLDIERTYPE *pSoldier )
 // this is called once a day (daily update) for every merc working for the player
 void CheckIfMercGetsAnotherContract( SOLDIERTYPE *pSoldier )
 {
-	UINT32 uiFullDaysRemaining = 0;
-	INT32 iChance = 0;
-
-	// aim merc?
-	if( pSoldier->ubWhatKindOfMercAmI != MERC_TYPE__AIM_MERC )
+	if ( pSoldier->ubWhatKindOfMercAmI != MERC_TYPE__AIM_MERC )
 		return;
 
-	// ATE: check time we have and see if we can accept new contracts....
-	if ( GetWorldTotalMin() <= (UINT32) pSoldier->iTimeCanSignElsewhere )
-	{
-	return;
-	}
+	const UINT32 uiNow = GetWorldTotalMin();
+	if ( uiNow <= (UINT32)pSoldier->iTimeCanSignElsewhere || pSoldier->flags.fSignedAnotherContract )
+		return;
 
-	// if he doesn't already have another contract
-	if (!pSoldier->flags.fSignedAnotherContract)
-	{
-		// chance depends on how much time he has left in his contract, and his experience level (determines demand)
-		uiFullDaysRemaining = (pSoldier->iEndofContractTime - GetWorldTotalMin()) / (24 * 60);
+	// Each full day left reduces the chance by one percentage point per experience level.
+	const INT32 iDaysLeft = ( pSoldier->iEndofContractTime - uiNow ) / (24 * 60);
+	const INT32 iChance = iDaysLeft < 3 ? ( 3 - iDaysLeft ) * pSoldier->stats.bExpLevel : 0;
 
-		if (uiFullDaysRemaining == 0)
-		{
-			// less than a full day left on contract
-			// calc the chance merc will get another contract while working for ya (this is rolled once/day)
-			iChance = 3;
-		}
-		else
-		if (uiFullDaysRemaining == 1)
-		{
-			// < 2 days left
-			iChance = 2;
-		}
-		else
-		if (uiFullDaysRemaining == 2)
-		{
-			// < 3 days left
-			iChance = 1;
-		}
-		else
-		{
-			// 3+ days
-			iChance = 0;
-		}
-
-		// multiply by experience level
-		iChance *= pSoldier->stats.bExpLevel;
-
-		//tais: disabled mercs going on other assignment after being fired..
-		if( (INT32) Random( 100 ) < iChance && gGameExternalOptions.fMercsOnAssignment < 2 )
-		{
-			// B'bye!
-			pSoldier->flags.fSignedAnotherContract = TRUE;
-		}
-	}
+	// Keep the daily roll even when the chance is zero or outside offers are disabled.
+	if ( (INT32)Random( 100 ) < iChance && gGameExternalOptions.fMercsOnAssignment < 2 )
+		pSoldier->flags.fSignedAnotherContract = TRUE;
 }
 
 
