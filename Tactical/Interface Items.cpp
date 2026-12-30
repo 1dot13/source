@@ -3666,7 +3666,7 @@ void INVRenderSilhouette( UINT32 uiBuffer, INT16 PocketIndex, INT16 SilIndex, IN
 	sCenX =  sX + (INT16)( abs( sWidth - (double)usWidth ) / 2 ) - pTrav->sOffsetX;
 	sCenY =  sY + (INT16)( abs( sHeight - (double)usHeight ) / 2 ) - pTrav->sOffsetY;
 
-	BltVideoObjectOutlineFromIndex( uiBuffer, guiSILHOUETTE, SilIndex, sCenX, sCenY, 0 /*sOutlineColor*/, FALSE );
+	BltVideoObjectOutline( uiBuffer, hVObject, SilIndex, sCenX, sCenY, 0 /*sOutlineColor*/, FALSE );
 
 	if ( uiBuffer == FRAME_BUFFER )
 	{
@@ -3753,7 +3753,7 @@ void INVRenderItem( UINT32 uiBuffer, SOLDIERTYPE * pSoldier, OBJECTTYPE  *pObjec
 		if(gGameSettings.fOptions[ TOPTION_SHOW_ITEM_SHADOW ])
 			BltVideoObjectOutlineShadowFromIndex( uiBuffer, interfacegraphic, usGraphicNum, sCenX - 2, sCenY + 2 );
 
-		BltVideoObjectOutlineFromIndex( uiBuffer, interfacegraphic, usGraphicNum, sCenX, sCenY, sOutlineColor, fOutline );
+		BltVideoObjectOutline( uiBuffer, hVObject, usGraphicNum, sCenX, sCenY, sOutlineColor, fOutline );
 
 		if ( uiBuffer == FRAME_BUFFER )
 		{
