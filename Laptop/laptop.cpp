@@ -6061,28 +6061,13 @@ void SetCurrentToLastProgramOpened( void )
 			guiCurrentLaptopMode = LAPTOP_MODE_FILES;
 		break;
 		case( LAPTOP_PROGRAM_WEB_BROWSER ):
-		// last www mode
-			if ( guiCurrentLaptopMode == LAPTOP_MODE_BRIEFING_ROOM_PAGE || guiCurrentLaptopMode == LAPTOP_MODE_BRIEFING_ROOM || guiCurrentLaptopMode == LAPTOP_MODE_BRIEFING_ROOM_ENTER )
-			{
-				guiCurrentLaptopMode = LAPTOP_MODE_BRIEFING_ROOM_ENTER;
-			}
-#ifdef ENCYCLOPEDIA_WORKS
-			else if ( guiCurrentLaptopMode == LAPTOP_MODE_ENCYCLOPEDIA_DATA || guiCurrentLaptopMode == LAPTOP_MODE_ENCYCLOPEDIA )
-			{
-				guiCurrentLaptopMode = LAPTOP_MODE_ENCYCLOPEDIA;
-			}
-#endif
-			else if( guiCurrentWWWMode >= LAPTOP_MODE_FINANCES && guiCurrentWWWMode  <= LAPTOP_MODE_BOBBYR_SHIPMENTS  )
-			{
+			// Restore regular sites. The Briefing Room and Encyclopedia have separate menus.
+			if( (guiCurrentWWWMode > LAPTOP_MODE_WWW && guiCurrentWWWMode <= LAPTOP_MODE_BOBBYR_SHIPMENTS) ||
+				guiCurrentWWWMode == LAPTOP_MODE_REBEL_COMMAND )
 				guiCurrentLaptopMode = guiCurrentWWWMode;
-			}
 			else
-			{
 				guiCurrentLaptopMode = LAPTOP_MODE_WWW;
-			}
-			
-				guiCurrentLaptopMode = LAPTOP_MODE_WWW;
-			//gfShowBookmarks = TRUE;
+
 			fShowBookmarkInfo = TRUE;
 		break;
 	}
