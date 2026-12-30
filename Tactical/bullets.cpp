@@ -105,6 +105,13 @@ INT32	CreateBullet( SoldierID ubFirerID, BOOLEAN fFake, UINT16 usFlags,UINT16 fr
 }
 
 
+static INT16 GetBulletAnimationZ( FIXEDPT qZ, INT32 sGridNo )
+{
+	// Cached animations already include the height of the tile holding the animation node.
+	const INT16 sTileHeight = TileIsOutOfBounds( sGridNo ) ? 0 : gpWorldLevelData[ sGridNo ].sHeight;
+	return (INT16)( CONVERT_HEIGHTUNITS_TO_PIXELS( FIXEDPT_TO_INT32( qZ ) ) - sTileHeight );
+}
+
 void HandleBulletSpecialFlags( INT32 iBulletIndex )
 {
 	BULLET		*pBullet;
@@ -128,7 +135,7 @@ void HandleBulletSpecialFlags( INT32 iBulletIndex )
 			AniParams.uiFlags							= ANITILE_CACHEDTILE | ANITILE_FORWARD | ANITILE_LOOPING | ANITILE_USE_DIRECTION_FOR_START_FRAME;
 			AniParams.sX									= FIXEDPT_TO_INT32( pBullet->qCurrX );
 			AniParams.sY									= FIXEDPT_TO_INT32( pBullet->qCurrY );
-			AniParams.sZ									= CONVERT_HEIGHTUNITS_TO_PIXELS( FIXEDPT_TO_INT32( pBullet->qCurrZ ) );
+			AniParams.sZ									= GetBulletAnimationZ( pBullet->qCurrZ, AniParams.sGridNo );
 
 			if ( pBullet->usFlags & ( BULLET_FLAG_CREATURE_SPIT ) )
 			{
@@ -324,7 +331,7 @@ void UpdateBullets( )
 						{
 							gBullets[ uiCount ].pAniTile->sRelativeX	= (INT16) FIXEDPT_TO_INT32( gBullets[ uiCount ].qCurrX );
 							gBullets[ uiCount ].pAniTile->sRelativeY	= (INT16) FIXEDPT_TO_INT32( gBullets[ uiCount ].qCurrY );
-							gBullets[ uiCount ].pAniTile->pLevelNode->sRelativeZ	= (INT16) CONVERT_HEIGHTUNITS_TO_PIXELS( FIXEDPT_TO_INT32( gBullets[ uiCount ].qCurrZ ) );
+							gBullets[ uiCount ].pAniTile->pLevelNode->sRelativeZ	= GetBulletAnimationZ( gBullets[ uiCount ].qCurrZ, gBullets[ uiCount ].pAniTile->sGridNo );
 
 							if ( gBullets[ uiCount ].usFlags & ( BULLET_FLAG_KNIFE ) )
 							{
@@ -497,7 +504,7 @@ void AddMissileTrail( BULLET *pBullet, FIXEDPT qCurrX, FIXEDPT qCurrY, FIXEDPT q
 	AniParams.uiFlags							= ANITILE_CACHEDTILE | ANITILE_FORWARD | ANITILE_ALWAYS_TRANSLUCENT;
 	AniParams.sX									= FIXEDPT_TO_INT32( qCurrX );
 	AniParams.sY									= FIXEDPT_TO_INT32( qCurrY );
-	AniParams.sZ									= CONVERT_HEIGHTUNITS_TO_PIXELS( FIXEDPT_TO_INT32( qCurrZ ) );
+	AniParams.sZ									= GetBulletAnimationZ( qCurrZ, AniParams.sGridNo );
 
 
 	if ( pBullet->usFlags & ( BULLET_FLAG_MISSILE | BULLET_FLAG_TANK_CANNON ) )
