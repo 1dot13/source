@@ -1183,6 +1183,11 @@ void AddCrowToCorpse( ROTTING_CORPSE *pCorpse )
 	{
 		pSoldier = MercPtrs[ iNewIndex ];
 
+		// TacticalRemoveSoldier calls HandleCrowLeave even if we cannot place the crow.
+		pSoldier->aiData.uiPendingActionData1 = pCorpse->iID;
+		pSoldier->aiData.sPendingActionData2 = pCorpse->def.sGridNo;
+		pCorpse->def.bNumServicingCrows++;
+
 		sGridNo =	FindRandomGridNoFromSweetSpot( pSoldier, pCorpse->def.sGridNo, 2, &ubDirection );
 		
 		if (!TileIsOutOfBounds(sGridNo))
@@ -1200,12 +1205,10 @@ void AddCrowToCorpse( ROTTING_CORPSE *pCorpse )
 			//sGridNo =	FindRandomGridNoFromSweetSpot( pSoldier, pCorpse->def.sGridNo, 5, &ubDirection );
 			//pSoldier->usUIMovementMode = CROW_FLY;
 			//pSoldier->EVENT_GetNewSoldierPath( sGridNo, pSoldier->usUIMovementMode );
-
-			// Setup action data to point back to corpse....
-			pSoldier->aiData.uiPendingActionData1	=	pCorpse->iID;
-			pSoldier->aiData.sPendingActionData2		=	pCorpse->def.sGridNo;
-
-			pCorpse->def.bNumServicingCrows++;
+		}
+		else
+		{
+			TacticalRemoveSoldier( iNewIndex );
 		}
 	}
 }
