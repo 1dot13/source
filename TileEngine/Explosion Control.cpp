@@ -622,11 +622,15 @@ void RemoveExplosionData( INT32 iIndex )
 }
 
 
-static void ReplaceNeighboringWall( INT32 sGridNo, UINT8 ubOrientation, UINT16 usSubIndex )
+static void ReplaceNeighboringWall( INT32 origin, INT16 offset, UINT8 ubOrientation, UINT16 usSubIndex )
 {
+	const INT32 sGridNo = NewGridNo( origin, offset );
+	if ( sGridNo == origin )
+		return;
+
 	STRUCTURE *pWall;
 	LEVELNODE *pNode = GetWallLevelNodeAndStructOfSameOrientationAtGridNo( sGridNo, ubOrientation, &pWall );
-	if ( !pNode || !( pWall->fFlags & STRUCTURE_WALL ) )
+	if ( !pNode || pWall->sGridNo != sGridNo || !( pWall->fFlags & STRUCTURE_WALL ) )
 		return;
 
 	UINT16 usNewIndex;
@@ -638,7 +642,7 @@ static void ReplaceNeighboringWall( INT32 sGridNo, UINT8 ubOrientation, UINT16 u
 	ApplyMapChangesToMapTempFile( FALSE );
 }
 
-static void RemoveWallAttachments( INT32 sGridNo, UINT32 uiFlags, STRUCTURE **ppNextCurrent )
+static void RemoveWallAttachments( INT32 sGridNo, UINT32 uiFlags )
 {
 	while ( STRUCTURE *pAttached = FindStructure( sGridNo, uiFlags ) )
 	{
@@ -653,10 +657,6 @@ static void RemoveWallAttachments( INT32 sGridNo, UINT32 uiFlags, STRUCTURE **pp
 #endif
 			break;
 		}
-
-		// Deleting a multi-tile attachment also removes its parts on the blast tile.
-		while ( *ppNextCurrent && (*ppNextCurrent)->usStructureID == pBase->usStructureID )
-			*ppNextCurrent = (*ppNextCurrent)->pNext;
 
 		ApplyMapChangesToMapTempFile( TRUE );
 		RemoveStructFromLevelNode( pBase->sGridNo, pNode );
@@ -847,14 +847,6 @@ INT8 ExplosiveDamageStructureAtGridNo( STRUCTURE * pCurrent, STRUCTURE **ppNextC
 
 			if ( docontinue )
 			{
-				// Remove the beast!
-				while ( (*ppNextCurrent) != NULL && (*ppNextCurrent)->usStructureID == pCurrent->usStructureID )
-				{
-					// the next structure will also be deleted so we had better
-					// skip past it!
-					(*ppNextCurrent) = (*ppNextCurrent)->pNext;
-				}
-
 				// Replace with explosion debris if there are any....
 				// ( and there already sin;t explosion debris there.... )
 				if ( pBase->pDBStructureRef->pDBStructure->bDestructionPartner > 0 )
@@ -976,18 +968,18 @@ INT8 ExplosiveDamageStructureAtGridNo( STRUCTURE * pCurrent, STRUCTURE **ppNextC
 					{
 					case OUTSIDE_TOP_LEFT:
 					case INSIDE_TOP_LEFT:
-						ReplaceNeighboringWall( NewGridNo( pBase->sGridNo, DirectionInc( WEST ) ), ubOrientation, ubOrientation == OUTSIDE_TOP_LEFT ? 48 : 52 );
-						ReplaceNeighboringWall( NewGridNo( pBase->sGridNo, DirectionInc( EAST ) ), ubOrientation, ubOrientation == OUTSIDE_TOP_LEFT ? 49 : 53 );
-						RemoveWallAttachments( pBase->sGridNo, STRUCTURE_ON_LEFT_WALL, ppNextCurrent );
-						RemoveWallAttachments( NewGridNo( pBase->sGridNo, DirectionInc( SOUTH ) ), STRUCTURE_ON_LEFT_WALL, ppNextCurrent );
+						ReplaceNeighboringWall( pBase->sGridNo, DirectionInc( WEST ), ubOrientation, ubOrientation == OUTSIDE_TOP_LEFT ? 48 : 52 );
+						ReplaceNeighboringWall( pBase->sGridNo, DirectionInc( EAST ), ubOrientation, ubOrientation == OUTSIDE_TOP_LEFT ? 49 : 53 );
+						RemoveWallAttachments( pBase->sGridNo, STRUCTURE_ON_LEFT_WALL );
+						RemoveWallAttachments( NewGridNo( pBase->sGridNo, DirectionInc( SOUTH ) ), STRUCTURE_ON_LEFT_WALL );
 						break;
 
 					case OUTSIDE_TOP_RIGHT:
 					case INSIDE_TOP_RIGHT:
-						ReplaceNeighboringWall( NewGridNo( pBase->sGridNo, DirectionInc( NORTH ) ), ubOrientation, ubOrientation == OUTSIDE_TOP_RIGHT ? 51 : 55 );
-						ReplaceNeighboringWall( NewGridNo( pBase->sGridNo, DirectionInc( SOUTH ) ), ubOrientation, ubOrientation == OUTSIDE_TOP_RIGHT ? 50 : 54 );
-						RemoveWallAttachments( pBase->sGridNo, STRUCTURE_ON_RIGHT_WALL, ppNextCurrent );
-						RemoveWallAttachments( NewGridNo( pBase->sGridNo, DirectionInc( EAST ) ), STRUCTURE_ON_RIGHT_WALL, ppNextCurrent );
+						ReplaceNeighboringWall( pBase->sGridNo, DirectionInc( NORTH ), ubOrientation, ubOrientation == OUTSIDE_TOP_RIGHT ? 51 : 55 );
+						ReplaceNeighboringWall( pBase->sGridNo, DirectionInc( SOUTH ), ubOrientation, ubOrientation == OUTSIDE_TOP_RIGHT ? 50 : 54 );
+						RemoveWallAttachments( pBase->sGridNo, STRUCTURE_ON_RIGHT_WALL );
+						RemoveWallAttachments( NewGridNo( pBase->sGridNo, DirectionInc( EAST ) ), STRUCTURE_ON_RIGHT_WALL );
 						break;
 					}
 
@@ -1049,6 +1041,12 @@ INT8 ExplosiveDamageStructureAtGridNo( STRUCTURE * pCurrent, STRUCTURE **ppNextC
 				{
 					RecompileLocalMovementCostsForWall( pBase->sGridNo, pBase->ubWallOrientation );
 				}
+
+				// Wall cleanup may also have removed the next decal or attachment.
+				// Resume at the first surviving part after the structure being destroyed.
+				*ppNextCurrent = pCurrent->pNext;
+				while ( *ppNextCurrent && (*ppNextCurrent)->usStructureID == pCurrent->usStructureID )
+					*ppNextCurrent = (*ppNextCurrent)->pNext;
 
 				// Remove!
 				//Set a flag indicating that the following changes are to go the the maps, temp file
