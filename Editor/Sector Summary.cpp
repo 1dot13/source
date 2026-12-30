@@ -411,6 +411,10 @@ void CreateSummaryWindow()
 
 void AutoLoadMap()
 {
+	// The summary prompt skips the filename. Its answer takes effect on the next redraw.
+	if( gfRenderSummary || ( gusNumEntriesWithOutdatedOrNoSummaryInfo && !gfOutdatedDenied ) )
+		return;
+
 	SummaryLoadMapCallback( ButtonList[ iSummaryButton[ SUMMARY_LOAD ] ], MSYS_CALLBACK_REASON_LBUTTON_UP );
 	ButtonList[ iSummaryButton[ SUMMARY_LOAD ] ]->uiFlags &= ~BUTTON_CLICKED_ON;//dnl ch36 210909
 	if( gfWorldLoaded )
@@ -459,6 +463,7 @@ void DestroySummaryWindow()
 	MSYS_RemoveRegion( &MapRegion );
 	gfRenderTaskbar = TRUE;//dnl ch52 091009
 	gfSummaryWindowActive = FALSE;
+	gfAutoLoadA9 = FALSE;
 	gfPersistantSummary = FALSE;
 	MarkWorldDirty();
 	KillTextInputMode();
