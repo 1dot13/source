@@ -308,6 +308,9 @@ BOOLEAN HasPendingBackgroundRestore( const SGPRect &rect )
 
 BOOLEAN RestoreBackgroundRects(void)
 {
+	if (guiNumBackSaves == 0)
+		return TRUE;
+
 	UINT32 uiCount, uiDestPitchBYTES, uiSrcPitchBYTES;
 	UINT8	*pDestBuf, *pSrcBuf;
 
@@ -441,6 +444,9 @@ BOOLEAN EmptyBackgroundRects(void)
 
 BOOLEAN SaveBackgroundRects(void)
 {
+	if (guiNumBackSaves == 0)
+		return TRUE;
+
 	UINT32 uiCount, uiSrcPitchBYTES;
 	UINT8	*pSrcBuf;
 
