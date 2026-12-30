@@ -380,7 +380,6 @@ extern UINT32		guiRENDERBUFFER;
 extern UINT32		guiCLOSE;
 extern UINT32		guiDEAD;
 extern UINT32		guiHATCH;
-extern UINT32		guiINTEXT;
 
 extern UINT32		guiSILHOUETTE;
 extern UINT32		guiCOMPANEL;
@@ -389,7 +388,6 @@ extern UINT32		guiRADIO;
 extern UINT32		guiPORTRAITICONS;		// Default JA2 portrait icons (+ additional headgear icons from legion)
 extern UINT32		guiASSIGNMENTICONS;		// Flugente: icons for assignments
 extern UINT32		guiBURSTACCUM;
-extern UINT32		guiITEMPOINTERHATCHES;
 
 
 //legion
