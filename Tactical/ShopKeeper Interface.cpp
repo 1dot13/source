@@ -2467,9 +2467,8 @@ void InitializeShopKeeper( BOOLEAN fResetPage )
 	//Create the shopkeeper's temp inventory
 	DetermineArmsDealersSellingInventory( );
 
-	gSelectArmsDealerInfo.ubNumberOfPages = (UINT8)(gpTempDealersInventory.size( ) / (SKI_TRADER_INVENTORY_BOXES_PER_ROW * SKI_TRADER_INVENTORY_BOXES_PER_COL));
-	if( gpTempDealersInventory.size() % 15 != 0 )
-		gSelectArmsDealerInfo.ubNumberOfPages += 1;
+	const size_t slotsPerPage = SKI_TRADER_INVENTORY_BOXES_PER_ROW * SKI_TRADER_INVENTORY_BOXES_PER_COL;
+	gSelectArmsDealerInfo.ubNumberOfPages = static_cast<UINT8>( (gpTempDealersInventory.size() + slotsPerPage - 1) / slotsPerPage );
 	
 	//Should we reset the current inventory page being displayed
 	if( gpTempDealersInventory.empty() == true )
