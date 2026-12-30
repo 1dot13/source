@@ -324,10 +324,12 @@ INT32 PrepareMercPopupBox(	INT32 iBoxId, UINT8 ubBackgroundIndex, UINT8 ubBorder
 	INT16		sDispTextXPos;
 	MercPopUpBox *pPopUpTextBox = NULL;
 
-	// Existing boxes are still owned by their registry slot on failure.
-	const auto cancel = [iBoxId]() -> INT32
+	// Callers replace their only handle with the result, including on failure.
+	const auto cancel = [iBoxId, &pPopUpTextBox]() -> INT32
 	{
-		if ( iBoxId == -1 )
+		if ( iBoxId != -1 )
+			RemoveMercPopupBoxFromIndex( iBoxId );
+		else if ( pPopUpTextBox )
 		{
 			RemoveTextMercPopupImages( );
 			MemFree( gPopUpTextBox );
@@ -337,7 +339,7 @@ INT32 PrepareMercPopupBox(	INT32 iBoxId, UINT8 ubBackgroundIndex, UINT8 ubBorder
 	};
 
 	if( usWidth >= SCREEN_WIDTH )
-		return( -1 );
+		return cancel( );
 
 	if( usWidth <= MERC_TEXT_MIN_WIDTH )
 		usWidth = MERC_TEXT_MIN_WIDTH;
@@ -378,7 +380,7 @@ INT32 PrepareMercPopupBox(	INT32 iBoxId, UINT8 ubBackgroundIndex, UINT8 ubBorder
 			RemoveTextMercPopupImages( );
 			if( LoadTextMercPopupImages( ubBackgroundIndex, ubBorderIndex ) == FALSE )
 			{
-				return( -1 );
+				return cancel( );
 			}
 		}
 	}
@@ -620,6 +622,9 @@ BOOLEAN RemoveMercPopupBox()
 		//Delete the background and the border
 		RemoveTextMercPopupImages( );
 
+		// An override must not restore a pointer to a box we just retired.
+		if ( gOldPopUpTextBox == gPopUpTextBox )
+			gOldPopUpTextBox = NULL;
 		MemFree( gPopUpTextBox );
 
 		// reset current ptr

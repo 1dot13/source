@@ -1908,6 +1908,13 @@ void DisplayTextForSpeckVideoPopUp(STR16 pString)
 	//SET_WINFONT( giSubTitleWinFont );
 	//Create the popup box
 	iMercPopUpBox = PrepareMercPopupBox( iMercPopUpBox, BASIC_MERC_POPUP_BACKGROUND, BASIC_MERC_POPUP_BORDER, gsSpeckDialogueTextPopUp, 300, 0, 0, 0, &gusSpeckDialogueActualWidth, &usActualHeight);
+	if ( iMercPopUpBox == -1 )
+	{
+		gfDisplaySpeckTextBox = FALSE;
+		if ( gMercSiteSubTitleMouseRegion.uiFlags & MSYS_REGION_EXISTS )
+			MSYS_RemoveRegion( &gMercSiteSubTitleMouseRegion );
+		return;
+	}
 	//SET_USE_WINFONTS( FALSE );
 
 	gusSpeckDialogueX = iScreenWidthOffset + 111 + ((640 - 111) / 2 - (gusSpeckDialogueActualWidth / 2));
