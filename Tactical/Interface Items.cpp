@@ -248,7 +248,7 @@ UINT32      guiMapItemDescBox;
 UINT32			guiAttachmentSlot;
 
 // HEADROCK HAM 4: This replaces "Misc" icons.
-extern UINT32			guiItemInfoAdvancedIcon;	// added here by Flugente
+static UINT32 guiInventoryScopeIcons = 0;
 UINT32			guiItemInfoMoveItemDisplay;			// added here by Flugente. We need a second name, otherwise the two displays in Strategic Inventory and UDB will interfere with each other
 
 UINT32			guiItemGraphic;
@@ -1370,6 +1370,18 @@ void InitInventorySoldier(INV_REGION_DESC *pRegionDesc, MOUSE_CALLBACK INVMoveCa
 	}
 }
 
+// The team panel can draw a scope before the inventory slots are initialized.
+static BOOLEAN LoadInventoryScopeIcons()
+{
+	if ( guiInventoryScopeIcons != 0 )
+		return TRUE;
+
+	VOBJECT_DESC VObjectDesc;
+	VObjectDesc.fCreateFlags = VOBJECT_CREATE_FROMFILE;
+	strcpy( VObjectDesc.ImageFile, "INTERFACE\\ItemInfoAdvancedIcons.STI" );
+	return AddVideoObject( &VObjectDesc, &guiInventoryScopeIcons );
+}
+
 BOOLEAN InitInvSlotInterface( INV_REGION_DESC *pRegionDesc , INV_REGION_DESC *pCamoRegion, MOUSE_CALLBACK INVMoveCallback, MOUSE_CALLBACK INVClickCallback, MOUSE_CALLBACK INVMoveCammoCallback, MOUSE_CALLBACK INVClickCammoCallback, BOOLEAN fSetHighestPrioity )
 {
 	INT32 cnt;
@@ -1479,13 +1491,9 @@ BOOLEAN InitInvSlotInterface( INV_REGION_DESC *pRegionDesc , INV_REGION_DESC *pC
 	FilenameForBPP("INTERFACE\\gold_key_button.sti", VObjectDesc.ImageFile);
 	CHECKF( AddVideoObject( &VObjectDesc, &guiGoldKeyVO ) );
 
-	// added by Flugente
-	// HEADROCK HAM 4: Advanced Icons
 	if ( gGameExternalOptions.fScopeModes )
 	{
-		VObjectDesc.fCreateFlags = VOBJECT_CREATE_FROMFILE;
-		strcpy( VObjectDesc.ImageFile, "INTERFACE\\ItemInfoAdvancedIcons.STI" );
-		CHECKF( AddVideoObject( &VObjectDesc, &guiItemInfoAdvancedIcon) );
+		CHECKF( LoadInventoryScopeIcons() );
 	}
 	
 	// Add cammo region
@@ -1617,10 +1625,10 @@ void ShutdownInvSlotInterface( )
 
 	DeleteVideoObjectFromIndex( guiGoldKeyVO );
 
-	if ( guiItemInfoAdvancedIcon != 0 )
+	if ( guiInventoryScopeIcons != 0 )
 	{
-		DeleteVideoObjectFromIndex( guiItemInfoAdvancedIcon );
-		guiItemInfoAdvancedIcon = 0;
+		DeleteVideoObjectFromIndex( guiInventoryScopeIcons );
+		guiInventoryScopeIcons = 0;
 	}
 
 	// Remove regions
@@ -4014,29 +4022,19 @@ void INVRenderItem( UINT32 uiBuffer, SOLDIERTYPE * pSoldier, OBJECTTYPE  *pObjec
 				RestoreExternBackgroundRect( sNewX, sNewY, 15, 15 );
 			}
 
-			if ( gGameExternalOptions.fScopeModes && pSoldier && pObject == &(pSoldier->inv[HANDPOS] ) && ( Item[pSoldier->inv[HANDPOS].usItem].usItemClass & IC_BOBBY_GUN ) )
+			if ( gGameExternalOptions.fScopeModes && pSoldier && pObject == &(pSoldier->inv[HANDPOS] )
+				&& ( Item[pSoldier->inv[HANDPOS].usItem].usItemClass & IC_BOBBY_GUN )
+				&& LoadInventoryScopeIcons() )
 			{
 				sNewX = sX + 5; // rather arbitrary
 				sNewY = sY;
-
-				// added by Flugente
-				// HEADROCK HAM 4: Advanced Icons
-				if ( !guiItemInfoAdvancedIcon )
-				{
-					// added by Flugente
-					// HEADROCK HAM 4: Advanced Icons
-					VOBJECT_DESC    VObjectDesc;
-					VObjectDesc.fCreateFlags = VOBJECT_CREATE_FROMFILE;
-					strcpy( VObjectDesc.ImageFile, "INTERFACE\\ItemInfoAdvancedIcons.STI" );
-					AddVideoObject( &VObjectDesc, &guiItemInfoAdvancedIcon);
-				}
 
 				std::map<INT8, OBJECTTYPE*> ObjList;
 				GetScopeLists(pSoldier, &pSoldier->inv[HANDPOS], ObjList);
 				
 				if ( pSoldier->bScopeMode == USE_ALT_WEAPON_HOLD )
 				{		
-					BltVideoObjectFromIndex( guiSAVEBUFFER, guiItemInfoAdvancedIcon, 56, sNewX, sNewY, VO_BLT_TRANSSHADOW, NULL );
+					BltVideoObjectFromIndex( guiSAVEBUFFER, guiInventoryScopeIcons, 56, sNewX, sNewY, VO_BLT_TRANSSHADOW, NULL );
 
 					SetFontForeground( FONT_ORANGE );
 			
@@ -4047,7 +4045,7 @@ void INVRenderItem( UINT32 uiBuffer, SOLDIERTYPE * pSoldier, OBJECTTYPE  *pObjec
 				}
 				else if (ObjList[pSoldier->bScopeMode] != NULL && IsAttachmentClass(ObjList[pSoldier->bScopeMode]->usItem, AC_SCOPE ) )
 				{					
-					BltVideoObjectFromIndex( guiSAVEBUFFER, guiItemInfoAdvancedIcon, 54, sNewX, sNewY, VO_BLT_TRANSSHADOW, NULL );
+					BltVideoObjectFromIndex( guiSAVEBUFFER, guiInventoryScopeIcons, 54, sNewX, sNewY, VO_BLT_TRANSSHADOW, NULL );
 
 					SetFontForeground( FONT_ORANGE );
 					FLOAT scopemagfactor = Item[ObjList[pSoldier->bScopeMode]->usItem].scopemagfactor;
@@ -4074,7 +4072,7 @@ void INVRenderItem( UINT32 uiBuffer, SOLDIERTYPE * pSoldier, OBJECTTYPE  *pObjec
 				// improved iron sights are attachable iron sights (the 'normal' iron sight is the gun itself)
 				else if (ObjList[pSoldier->bScopeMode] != NULL &&  IsAttachmentClass(ObjList[pSoldier->bScopeMode]->usItem, AC_IRONSIGHT ) )
 				{
-					BltVideoObjectFromIndex( guiSAVEBUFFER, guiItemInfoAdvancedIcon, 52, sNewX, sNewY, VO_BLT_TRANSSHADOW, NULL );
+					BltVideoObjectFromIndex( guiSAVEBUFFER, guiInventoryScopeIcons, 52, sNewX, sNewY, VO_BLT_TRANSSHADOW, NULL );
 
 					SetFontForeground( FONT_ORANGE );
 
@@ -4094,13 +4092,13 @@ void INVRenderItem( UINT32 uiBuffer, SOLDIERTYPE * pSoldier, OBJECTTYPE  *pObjec
 				}
 				else if (ObjList[pSoldier->bScopeMode] != NULL && IsAttachmentClass(ObjList[pSoldier->bScopeMode]->usItem, AC_SIGHT ) )
 				{
-					BltVideoObjectFromIndex( guiSAVEBUFFER, guiItemInfoAdvancedIcon, 53, sNewX, sNewY, VO_BLT_TRANSSHADOW, NULL );
+					BltVideoObjectFromIndex( guiSAVEBUFFER, guiInventoryScopeIcons, 53, sNewX, sNewY, VO_BLT_TRANSSHADOW, NULL );
 
 					RestoreExternBackgroundRect( sNewX, sNewY, 15, 15 );
 				}
 				else
 				{
-					BltVideoObjectFromIndex( guiSAVEBUFFER, guiItemInfoAdvancedIcon, 52, sNewX, sNewY, VO_BLT_TRANSSHADOW, NULL );
+					BltVideoObjectFromIndex( guiSAVEBUFFER, guiInventoryScopeIcons, 52, sNewX, sNewY, VO_BLT_TRANSSHADOW, NULL );
 
 					RestoreExternBackgroundRect( sNewX, sNewY, 15, 15 );
 				}								
