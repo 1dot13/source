@@ -1763,6 +1763,10 @@ BOOLEAN ExitVehicle( SOLDIERTYPE *pSoldier )
 			sGridNo = FindGridNoFromSweetSpotWithStructDataFromSoldier( pSoldier, pSoldier->usUIMovementMode, 20, &ubDirection, 3, pVehicle );
 		}
 
+		// Keep the passenger's current position if neither search found an exit.
+		if ( TileIsOutOfBounds( sGridNo ) )
+			sGridNo = pSoldier->sGridNo;
+
 		// OK, remove....
 		RemoveSoldierFromVehicle( pSoldier, pVehicle->bVehicleID );
 
@@ -1777,7 +1781,7 @@ BOOLEAN ExitVehicle( SOLDIERTYPE *pSoldier )
 
 		// Add to sector....
 		INT16 sX, sY;
-		ConvertGridNoToCenterCellXY(pSoldier->sGridNo, &sX, &sY);
+		ConvertGridNoToCenterCellXY( sGridNo, &sX, &sY );
 		pSoldier->EVENT_SetSoldierPosition( sX, sY );
 
 		// anv: since now they can shoot it's important to set passenger to proper stance
