@@ -4158,7 +4158,8 @@ void GetKeyboardInput( UINT32 *puiNewEvent )
 				// HEADROCK HAM B2.8: Added call for CTRL-SHIFT-N to switch all soldiers to day/night.
 				else if ( fCtrl )
 				{
-					BOOLEAN fToNightVision;
+					// Use the game hour if nobody in the current squad wears face gear.
+					BOOLEAN fToNightVision = NightTime();
 
 					for ( id = gTacticalStatus.Team[gbPlayerNum].bFirstID; id <= gTacticalStatus.Team[gbPlayerNum].bLastID; ++id )
 					{
@@ -4169,11 +4170,6 @@ void GetKeyboardInput( UINT32 *puiNewEvent )
 							{
 								fToNightVision = (Item[pTeamSoldier->inv[HEAD1POS].usItem].brightlightvisionrangebonus > 0 || Item[pTeamSoldier->inv[HEAD2POS].usItem].brightlightvisionrangebonus > 0);
 								break;
-							}
-							if ( id == gTacticalStatus.Team[gbPlayerNum].bLastID )
-							{
-								// Default to night or day based on game hour
-								fToNightVision = NightTime();
 							}
 						}
 					}
