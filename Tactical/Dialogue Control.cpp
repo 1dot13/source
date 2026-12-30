@@ -381,19 +381,9 @@ static bool PopFromDialogueQueue(DIALOGUE_Q_STRUCT_PTR pDialogue)
 }
 
 
-BOOLEAN	DialogueQueueIsEmptyOrSomebodyTalkingNow( )
+BOOLEAN DialogueQueueIsEmptyAndNobodyIsTalking()
 {
-	if ( gpCurrentTalkingFace != NULL )
-	{
-		return( FALSE );
-	}
-
-	if ( !DialogueQueueIsEmpty( ) )
-	{
-		return( FALSE );
-	}
-
-	return( TRUE );
+	return gpCurrentTalkingFace == NULL && DialogueQueueIsEmpty();
 }
 
 
