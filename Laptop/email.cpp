@@ -4802,7 +4802,7 @@ void HandleIMPCharProfileResultsMessage( void)
 		}
 
 		// agility
-		if( (gMercProfiles[ iCurrentIMPSlot ].bAgility < NEEDS_TRAINING_STAT_VALUE )&&( gMercProfiles[ iCurrentIMPSlot ].bAgility <= NO_CHANCE_IN_HELL_STAT_VALUE ) )
+		if( (gMercProfiles[ iCurrentIMPSlot ].bAgility < NEEDS_TRAINING_STAT_VALUE )&&( gMercProfiles[ iCurrentIMPSlot ].bAgility > NO_CHANCE_IN_HELL_STAT_VALUE ) )
 		{
 			fSufficientAgi = TRUE;
 			iEndOfSection = 1;
@@ -4942,6 +4942,13 @@ void HandleIMPCharProfileResultsMessage( void)
 			iEndOfSection =1;
 		}
 
+		// leadership
+		if( gMercProfiles[ iCurrentIMPSlot ].bLeadership <= NO_CHANCE_IN_HELL_STAT_VALUE )
+		{
+			fSufficientLdr = TRUE;
+			iEndOfSection = 1;
+		}
+
 		while(iEndOfSection > iCounter)
 		{
 			// read one record from email file
@@ -4997,12 +5004,6 @@ void HandleIMPCharProfileResultsMessage( void)
 
 			// add to list
 			AddEmailRecordToList( pString );
-		}
-
-		// leadership
-		if( gMercProfiles[ iCurrentIMPSlot ].bLeadership <= NO_CHANCE_IN_HELL_STAT_VALUE )
-		{
-			fSufficientLdr = TRUE;
 		}
 
 		if( fSufficientLdr )
