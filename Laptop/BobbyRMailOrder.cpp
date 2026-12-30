@@ -1014,16 +1014,12 @@ void BtnBobbyRAcceptOrderCallback(GUI_BUTTON *btn,INT32 reason)
 
 void DisplayPurchasedItems( BOOLEAN fCalledFromOrderPage, UINT16 usGridX, UINT16 usGridY, BobbyRayPurchaseStruct *pBobbyRayPurchase, BOOLEAN fJustDisplayTitles, INT32 iOrderNum )
 {
-	UINT16	i,j;
+	UINT16	i;
 	CHAR16	sText[400];
 	CHAR16	sBack[400];
 	CHAR16	sTemp[20];
 	UINT16	usPosY, usPosX, usHeight;
-	UINT32	uiStartLoc=0;
 	UINT32	uiTotal;
-	UINT16	usStringLength;
-	UINT16	usPixLength;
-	CHAR16	OneChar[2];
 	INT32 iSubTotal = 0;
 	UINT32 uiDestPitchBYTES;
 	UINT8	*pDestBuf;
@@ -1094,38 +1090,13 @@ void DisplayPurchasedItems( BOOLEAN fCalledFromOrderPage, UINT16 usGridX, UINT16
 			//Display Items Name
 			if( pBobbyRayPurchase[i].fUsed )
 			{
-				uiStartLoc = BOBBYR_ITEM_DESC_FILE_SIZE * LaptopSaveInfo.BobbyRayUsedInventory[ pBobbyRayPurchase[i].usBobbyItemIndex ].usItemIndex;
-			}
-			else
-			{
-				uiStartLoc = BOBBYR_ITEM_DESC_FILE_SIZE * LaptopSaveInfo.BobbyRayInventory[ pBobbyRayPurchase[i].usBobbyItemIndex ].usItemIndex;
-			}
-
-
-			if( pBobbyRayPurchase[i].fUsed )
-			{
 				LoadBRName(pBobbyRayPurchase[i].usItemIndex,sBack);
 				swprintf(sText, L"%s %s", L"*", sBack);
 			}
 			else
 				LoadBRName(pBobbyRayPurchase[i].usItemIndex,sText);
 
-			//if the name is bigger then can fit into the slot, reduce the size
-			if( StringPixLength(sText, BOBBYR_ORDER_DYNAMIC_TEXT_FONT) > BOBBYR_GRID_THIRD_COLUMN_WIDTH-4 )
-			{
-				usStringLength = wcslen(sText);
-				usPixLength=0;
-				OneChar[1] = L'\0';
-				for(j=0; (j<usStringLength)&&(usPixLength < BOBBYR_GRID_THIRD_COLUMN_WIDTH-16); j++)
-				{
-					sBack[j] = sText[j];
-					OneChar[0] = sBack[j];
-					usPixLength += StringPixLength(OneChar, BOBBYR_ORDER_DYNAMIC_TEXT_FONT);
-				}
-				sBack[j] = 0;
-				swprintf(sText, L"%s...", sBack);
-			}
-
+			ReduceStringLength( sText, BOBBYR_GRID_THIRD_COLUMN_WIDTH - 4, BOBBYR_ORDER_DYNAMIC_TEXT_FONT );
 			DrawTextToScreen(sText, (UINT16)(usGridX+BOBBYR_GRID_THIRD_COLUMN_X+2), usPosY, BOBBYR_GRID_THIRD_COLUMN_WIDTH, BOBBYR_ORDER_DYNAMIC_TEXT_FONT, BOBBYR_ORDER_DYNAMIC_TEXT_COLOR, FONT_MCOLOR_BLACK, FALSE, LEFT_JUSTIFIED);
 
 			//unit price
