@@ -211,7 +211,7 @@ void CopyBuilding( INT32 iMapIndex )
 	AssertMsg( !gpBuildingLayoutList, "Error:	Attempting to copy building multiple times." );
 
 	//First step is to determine if we have a building in the area that we click.	If not, do nothing.
-	if( !BuildingAtGridNo( iMapIndex ) )
+	if( iMapIndex < 0 || iMapIndex >= WORLD_MAX || !BuildingAtGridNo( iMapIndex ) )
 		return;
 	//Okay, a building does exist here to some undetermined capacity.
 	//Allocate the basic structure, then calculate the layout.	The head node is
