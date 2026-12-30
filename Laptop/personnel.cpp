@@ -1510,26 +1510,16 @@ void DisplayCharStats( SoldierID iId, INT32 iSlot )
 			PrintCharStatText( x, y, iCounter, sString );
 			break;
 		case 6:
-			// exper
+			// experience level
 			if ( !fAmIaRobot )
 			{
-
-				if ( pMercProfile->bExpLevelDelta > 0 )
-				{
-					swprintf( sString, L"( %+d )", pMercProfile->bExpLevelDelta );
-					FindFontRightCoordinates( (INT16)(x + TEXT_BOX_WIDTH - 20 + TEXT_DELTA_OFFSET), 0, 30, 0, sString, PERS_FONT, &sX, &sY );
-					mprintf( sX, y, sString );
-				}
-				//else
-				//{
+				PrintStatChange( pMercProfile->bExpLevelDelta, x, y, sString );
 				swprintf( sString, L"%d", pSoldier->stats.bExpLevel );
-				//}
 			}
 			else
 			{
 				swprintf( sString, L"%s", gpStrategicString[STR_PB_NOTAPPLICABLE_ABBREVIATION] );
 			}
-
 
 			PrintCharStatText( x, y, iCounter, sString );
 			break;
