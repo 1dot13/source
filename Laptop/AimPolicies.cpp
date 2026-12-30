@@ -155,8 +155,6 @@ INT32		guiPoliciesMenuButtonImage;
 
 
 
-UINT32		guiBottomButton;
-UINT32		guiBottomButton2;
 UINT8		gubCurPageNum;
 BOOLEAN		gfInPolicyToc =	FALSE;
 BOOLEAN		gfInAgreementPage = FALSE;
@@ -222,15 +220,6 @@ BOOLEAN EnterAimPolicies()
 
 	gfInPolicyToc = FALSE;
 
-	// load the Bottom Buttons graphic and add it
-	VObjectDesc.fCreateFlags=VOBJECT_CREATE_FROMFILE;
-	FilenameForBPP("LAPTOP\\BottomButton.sti", VObjectDesc.ImageFile);
-	CHECKF(AddVideoObject(&VObjectDesc, &guiBottomButton));
-
-	VObjectDesc.fCreateFlags=VOBJECT_CREATE_FROMFILE;
-	FilenameForBPP("LAPTOP\\BottomButton2.sti", VObjectDesc.ImageFile);
-	CHECKF(AddVideoObject(&VObjectDesc, &guiBottomButton2));
-
 	// load the Content Buttons graphic and add it
 	VObjectDesc.fCreateFlags=VOBJECT_CREATE_FROMFILE;
 	FilenameForBPP("LAPTOP\\ContentButton.sti", VObjectDesc.ImageFile);
@@ -244,8 +233,6 @@ void ExitAimPolicies()
 {
 	gfExitingAimPolicy = TRUE;
 
-	DeleteVideoObjectFromIndex(guiBottomButton);
-	DeleteVideoObjectFromIndex(guiBottomButton2);
 	DeleteVideoObjectFromIndex(guiContentButton);
 
 	if( gfAimPolicyMenuBarLoaded )

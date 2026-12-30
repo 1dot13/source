@@ -142,8 +142,6 @@ UINT32		guiPolicies;
 UINT32		guiHistory;
 UINT32		guiLinks;
 UINT32		guiWarning;
-extern UINT32		guiBottomButton; // symbol already declared globally in AimPolicies.cpp (jonathanl)
-extern UINT32		guiBottomButton2; // symbol already declared globally in AimPolicies.cpp (jonathanl)
 UINT32		guiFlowerAdvertisement;
 UINT32		guiAdForAdsImages;
 UINT32		guiInsuranceAdImages;
