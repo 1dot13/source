@@ -115,7 +115,8 @@ UINT32 ButtonDestBPP = 16;
 //GUI_BUTTON *ButtonList[MAX_BUTTONS];
 std::vector<GUI_BUTTON *> ButtonList(MAX_BUTTONS);
 
-INT32 ButtonsInList=0;
+// One past the highest occupied slot. Earlier slots may be empty.
+static INT32 gButtonScanLimit = 0;
 
 UINT16 GetWidthOfButtonPic( UINT16 usButtonPicID, INT32 iSlot )
 {
@@ -1022,6 +1023,7 @@ BOOLEAN InitButtonSystem(void)
 	RegisterDebugTopic(TOPIC_BUTTON_HANDLER,"Button System & Button Image Manager");
 
 	// Clear out button list
+	gButtonScanLimit = 0;
 	for(x=0;x<MAX_BUTTONS;x++)
 	{
 		ButtonList[x]=NULL;
@@ -1033,8 +1035,6 @@ BOOLEAN InitButtonSystem(void)
 		DbgMessage(TOPIC_BUTTON_HANDLER,DBG_LEVEL_0,"Failed button image manager init\n");
 		return(FALSE);
 	}
-
-	ButtonsInList = 0;
 
 	return(TRUE);
 }
@@ -1146,6 +1146,20 @@ void RemoveButton(INT32 iButtonID)
 	MemFree(b);
 	b=NULL;
 	ButtonList[ iButtonID ] = NULL;
+	while ( gButtonScanLimit > 0 && !ButtonList[gButtonScanLimit - 1] )
+		--gButtonScanLimit;
+}
+
+static void RegisterButton( GUI_BUTTON *b )
+{
+#ifdef BUTTONSYSTEM_DEBUGGING
+	AssertFailIfIdenticalButtonAttributesFound( b );
+#endif
+	ButtonList[b->IDNum] = b;
+	if ( b->IDNum >= gButtonScanLimit )
+		gButtonScanLimit = b->IDNum + 1;
+
+	SpecifyButtonSoundScheme( b->IDNum, BUTTON_SOUND_SCHEME_GENERIC );
 }
 
 
@@ -1455,13 +1469,7 @@ INT32 CreateIconButton(INT16 Icon,INT16 IconIndex,INT16 GenImg,INT16 xloc,INT16 
 	b->BackRect = -1;
 #endif
 
-	// Add button to the button list
-	#ifdef BUTTONSYSTEM_DEBUGGING
-	AssertFailIfIdenticalButtonAttributesFound( b );
-	#endif
-	ButtonList[ButtonNum]=b;
-
-	SpecifyButtonSoundScheme( b->IDNum, BUTTON_SOUND_SCHEME_GENERIC );
+	RegisterButton( b );
 
 	// return this button's slot number
 	return(ButtonNum);
@@ -1591,13 +1599,7 @@ INT32 CreateTextButton(STR16 string, UINT32 uiFont, INT16 sForeColor, INT16 sSha
 	b->BackRect = -1;
 #endif
 
-	// Add this button to the button list
-	#ifdef BUTTONSYSTEM_DEBUGGING
-	AssertFailIfIdenticalButtonAttributesFound( b );
-	#endif
-	ButtonList[ButtonNum]=b;
-
-	SpecifyButtonSoundScheme( b->IDNum, BUTTON_SOUND_SCHEME_GENERIC );
+	RegisterButton( b );
 
 	// return the slot number
 	return(ButtonNum);
@@ -1686,13 +1688,7 @@ INT32 CreateHotSpot(INT16 xloc, INT16 yloc, INT16 Width, INT16 Height,INT16 Prio
 	b->BackRect = -1;
 #endif
 
-	// Add this button (hotspot) to the button list
-	#ifdef BUTTONSYSTEM_DEBUGGING
-	AssertFailIfIdenticalButtonAttributesFound( b );
-	#endif
-	ButtonList[ButtonNum]=b;
-
-	SpecifyButtonSoundScheme( b->IDNum, BUTTON_SOUND_SCHEME_GENERIC );
+	RegisterButton( b );
 
 	// return the button slot number
 	return(ButtonNum);
@@ -1849,13 +1845,7 @@ INT32 QuickCreateButton(UINT32 Image,INT16 xloc,INT16 yloc,INT32 Type,INT16 Prio
 	b->BackRect = -1;
 #endif
 
-	// Add this QuickButton to the button list
-	#ifdef BUTTONSYSTEM_DEBUGGING
-	AssertFailIfIdenticalButtonAttributesFound( b );
-	#endif
-	ButtonList[ButtonNum]=b;
-
-	SpecifyButtonSoundScheme( b->IDNum, BUTTON_SOUND_SCHEME_GENERIC );
+	RegisterButton( b );
 
 	// return the button number (slot)
 	return(ButtonNum);
@@ -2036,13 +2026,7 @@ INT32 CreateIconAndTextButton( INT32 Image, const STR16 string, UINT32 uiFont,
 	b->BackRect = -1;
 #endif
 
-	// Add this QuickButton to the button list
-	#ifdef BUTTONSYSTEM_DEBUGGING
-	AssertFailIfIdenticalButtonAttributesFound( b );
-	#endif
-	ButtonList[iButtonID]=b;
-
-	SpecifyButtonSoundScheme( b->IDNum, BUTTON_SOUND_SCHEME_GENERIC );
+	RegisterButton( b );
 
 	// return the button number (slot)
 	return(iButtonID);
@@ -2680,7 +2664,7 @@ void RenderButtons(void)
 	GUI_BUTTON *b;
 
 	SaveFontSettings();
-	for(iButtonID=0;iButtonID<MAX_BUTTONS;iButtonID++)
+	for(iButtonID=0;iButtonID<gButtonScanLimit;iButtonID++)
 	{
 		// If the button exists, and it's not owned by another object, draw it
 		//Kris:	and make sure that the button isn't hidden.
@@ -2768,7 +2752,7 @@ void MarkAButtonDirty( INT32 iButtonNum )
 void MarkButtonsDirty( void )
 {
 	INT32 x;
-	for(x=0;x<MAX_BUTTONS;x++)
+	for(x=0;x<gButtonScanLimit;x++)
 	{
 		// If the button exists, and it's not owned by another object, draw it
 		if( ButtonList[x] )
@@ -2791,7 +2775,7 @@ void UnMarkButtonDirty( INT32 iButtonIndex )
 void UnmarkButtonsDirty( void )
 {
 	INT32 x;
-	for(x=0;x<MAX_BUTTONS;x++)
+	for(x=0;x<gButtonScanLimit;x++)
 	{
 		// If the button exists, and it's not owned by another object, draw it
 		if( ButtonList[x] )
