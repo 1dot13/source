@@ -7167,22 +7167,9 @@ void DecayPublicOpplist(INT8 bTeam)
 			// well, that make this a "publicly known opponent", so nuke that flag
 			bNoPubliclyKnownOpponents = FALSE;
 
-			// if this person has been SEEN recently, but is not currently visible
-			if (*pbPublOL >= SEEN_THIS_TURN)
-			{
-				(*pbPublOL)++;		// increment how long it's been
-			}
-			else
-			{
-				// if this person has been only HEARD recently
-				if (*pbPublOL <= HEARD_THIS_TURN)
-				{
-					(*pbPublOL)--;	// increment how long it's been
-				}
-			}
-
-			// if it's been longer than the maximum we care to remember
-			if ((*pbPublOL > OLDEST_SEEN_VALUE) || (*pbPublOL < OLDEST_HEARD_VALUE))
+			// Expire the contact before UpdatePublic indexes the knowledge table.
+			DECAY_OPPLIST_VALUE( *pbPublOL );
+			if ( *pbPublOL == NOT_HEARD_OR_SEEN )
 			{
 #ifdef RECORDOPPLIST
 				fprintf(OpplistFile,"UpdatePublic (DecayPublicOpplist) for team %d about %d\n",team,pSoldier->guynum);
