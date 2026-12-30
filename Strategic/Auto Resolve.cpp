@@ -2055,6 +2055,25 @@ static void ARCreateMilitiaSquad( UINT16 *cnt, UINT16 ubEliteMilitia, UINT16 ubR
 	}
 }
 
+static const UINT32 AUTORESOLVE_FAST_SLICE = 4000;
+static const UINT32 AUTORESOLVE_FINISH_SLICE = 0xffffffff;
+
+static void UpdateAutoResolveSpeedButtons()
+{
+	// Space pauses the battle without changing the speed it will resume at.
+	INT32 selected = PLAY_BUTTON;
+	if ( gpAR->fPaused )
+		selected = PAUSE_BUTTON;
+	else if ( gpAR->uiTimeSlice == AUTORESOLVE_FAST_SLICE )
+		selected = FAST_BUTTON;
+	else if ( gpAR->uiTimeSlice == AUTORESOLVE_FINISH_SLICE )
+		selected = FINISH_BUTTON;
+
+	for ( INT32 i = PAUSE_BUTTON; i <= FINISH_BUTTON; ++i )
+		ButtonList[ gpAR->iButton[ i ] ]->uiFlags &= ~BUTTON_CLICKED_ON;
+	ButtonList[ gpAR->iButton[ selected ] ]->uiFlags |= BUTTON_CLICKED_ON;
+}
+
 void CreateAutoResolveInterface()
 {
 	VOBJECT_DESC	VObjectDesc;
@@ -2448,7 +2467,7 @@ void CreateAutoResolveInterface()
 	HideButton( gpAR->iButton[ DONEWIN_BUTTON ] );
 	HideButton( gpAR->iButton[ DONELOSE_BUTTON ] );
 	HideButton( gpAR->iButton[ BANDAGE_BUTTON ] );
-	ButtonList[ gpAR->iButton[ PLAY_BUTTON ] ]->uiFlags |= BUTTON_CLICKED_ON;
+	UpdateAutoResolveSpeedButtons();
 }
 
 void RemoveAutoResolveInterface( BOOLEAN fDeleteForGood )
@@ -2747,10 +2766,8 @@ void PauseButtonCallback( GUI_BUTTON *btn, INT32 reason )
 {
 	if( reason & MSYS_CALLBACK_REASON_LBUTTON_UP )
 	{
-		ButtonList[ gpAR->iButton[ PLAY_BUTTON ] ]->uiFlags &= ~BUTTON_CLICKED_ON;
-		ButtonList[ gpAR->iButton[ FAST_BUTTON ] ]->uiFlags &= ~BUTTON_CLICKED_ON;
-		ButtonList[ gpAR->iButton[ FINISH_BUTTON ] ]->uiFlags &= ~BUTTON_CLICKED_ON;
 		gpAR->fPaused = TRUE;
+		UpdateAutoResolveSpeedButtons();
 	}
 }
 
@@ -2758,11 +2775,9 @@ void PlayButtonCallback( GUI_BUTTON *btn, INT32 reason )
 {
 	if( reason & MSYS_CALLBACK_REASON_LBUTTON_UP )
 	{
-		ButtonList[ gpAR->iButton[ PAUSE_BUTTON ] ]->uiFlags &= ~BUTTON_CLICKED_ON;
-		ButtonList[ gpAR->iButton[ FAST_BUTTON ] ]->uiFlags &= ~BUTTON_CLICKED_ON;
-		ButtonList[ gpAR->iButton[ FINISH_BUTTON ] ]->uiFlags &= ~BUTTON_CLICKED_ON;
 		gpAR->uiTimeSlice = 1000 * gpAR->ubTimeModifierPercentage / 100;
 		gpAR->fPaused = FALSE;
+		UpdateAutoResolveSpeedButtons();
 	}
 }
 
@@ -2770,11 +2785,9 @@ void FastButtonCallback( GUI_BUTTON *btn, INT32 reason )
 {
 	if( reason & MSYS_CALLBACK_REASON_LBUTTON_UP )
 	{
-		ButtonList[ gpAR->iButton[ PAUSE_BUTTON ] ]->uiFlags &= ~BUTTON_CLICKED_ON;
-		ButtonList[ gpAR->iButton[ PLAY_BUTTON ] ]->uiFlags &= ~BUTTON_CLICKED_ON;
-		ButtonList[ gpAR->iButton[ FINISH_BUTTON ] ]->uiFlags &= ~BUTTON_CLICKED_ON;
-		gpAR->uiTimeSlice = 4000;
+		gpAR->uiTimeSlice = AUTORESOLVE_FAST_SLICE;
 		gpAR->fPaused = FALSE;
+		UpdateAutoResolveSpeedButtons();
 	}
 }
 
@@ -2782,12 +2795,10 @@ void FinishButtonCallback( GUI_BUTTON *btn, INT32 reason )
 {
 	if( reason & MSYS_CALLBACK_REASON_LBUTTON_UP )
 	{
-		ButtonList[ gpAR->iButton[ PAUSE_BUTTON ] ]->uiFlags &= ~BUTTON_CLICKED_ON;
-		ButtonList[ gpAR->iButton[ PLAY_BUTTON ] ]->uiFlags &= ~BUTTON_CLICKED_ON;
-		ButtonList[ gpAR->iButton[ FAST_BUTTON ] ]->uiFlags &= ~BUTTON_CLICKED_ON;
-		gpAR->uiTimeSlice = 0xffffffff;
+		gpAR->uiTimeSlice = AUTORESOLVE_FINISH_SLICE;
 		gpAR->fSound = FALSE;
 		gpAR->fPaused = FALSE;
+		UpdateAutoResolveSpeedButtons();
 		PlayJA2StreamingSample( AUTORESOLVE_FINISHFX, RATE_11025, HIGHVOLUME, 1, MIDDLEPAN );
 	}
 }
@@ -3181,7 +3192,7 @@ void ResetAutoResolveInterface()
 		CreateTempPlayerMerc();
 	}
 
-	if( gpAR->uiTimeSlice == 0xffffffff )
+	if( gpAR->uiTimeSlice == AUTORESOLVE_FINISH_SLICE )
 	{
 		gpAR->fSound = TRUE;
 	}
@@ -3370,18 +3381,7 @@ DebugMsg (TOPIC_JA2,DBG_LEVEL_3,"Autoresolve3");
 			{
 				case SPACE:
 					gpAR->fPaused ^= TRUE;
-					if( gpAR->fPaused )
-					{
-						ButtonList[ gpAR->iButton[ PAUSE_BUTTON ] ]->uiFlags |= BUTTON_CLICKED_ON;
-						ButtonList[ gpAR->iButton[ PLAY_BUTTON ] ]->uiFlags &= ~BUTTON_CLICKED_ON;
-						ButtonList[ gpAR->iButton[ FAST_BUTTON ] ]->uiFlags &= ~BUTTON_CLICKED_ON;
-						ButtonList[ gpAR->iButton[ FINISH_BUTTON ] ]->uiFlags &= ~BUTTON_CLICKED_ON;
-					}
-					else
-					{
-						ButtonList[ gpAR->iButton[ PAUSE_BUTTON ] ]->uiFlags &= ~BUTTON_CLICKED_ON;
-						ButtonList[ gpAR->iButton[ PLAY_BUTTON ] ]->uiFlags |= BUTTON_CLICKED_ON;
-					}
+					UpdateAutoResolveSpeedButtons();
 					break;
 				case 'x':
 					if( _KeyDown( ALT ) )
@@ -5656,7 +5656,7 @@ void ProcessBattleFrame()
 		return;
 
 	uiDiff = gpAR->uiCurrTime - gpAR->uiPrevTime;
-	if( gpAR->uiTimeSlice < 0xffffffff )
+	if( gpAR->uiTimeSlice < AUTORESOLVE_FINISH_SLICE )
 	{
 		iTimeSlice = uiDiff*gpAR->uiTimeSlice/1000;
 	}
