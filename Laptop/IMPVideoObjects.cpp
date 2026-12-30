@@ -17,14 +17,12 @@ UINT32 guiIMPSYMBOL;
 UINT32 guiBEGININDENT;
 UINT32 guiACTIVATIONINDENT;
 UINT32 guiFRONTPAGEINDENT;
-UINT32 guiFULLNAMEINDENT;
 UINT32 guiNAMEINDENT;
 UINT32 guiNICKNAMEINDENT;
 UINT32 guiGENDERINDENT;
 UINT32 guiSMALLFRAME;
 UINT32 guiANALYSE;
 UINT32 guiATTRIBUTEGRAPH;
-UINT32 guiATTRIBUTEGRAPHBAR;
 UINT32 guiSMALLSILHOUETTE;
 UINT32 guiLARGESILHOUETTE;
 UINT32 guiPORTRAITFRAME;
@@ -34,7 +32,6 @@ UINT32 guiATTRIBUTESCREENINDENT1;
 UINT32 guiATTRIBUTESCREENINDENT2;
 UINT32 guiATTRIBUTEBAR;
 UINT32 guiBUTTON2IMAGE;
-UINT32 guiBUTTON1IMAGE;
 UINT32 guiBUTTON4IMAGE;
 UINT32 guiMAININDENT;
 UINT32 guiLONGINDENT;
@@ -355,90 +352,6 @@ void RenderAttributeGraph(INT16 sX, INT16 sY)
 
 	// get the video object
 	GetVideoObject(&hHandle, guiATTRIBUTEGRAPH);
-
-	// blt to sX, sY relative to upper left corner
-	BltVideoObject(FRAME_BUFFER, hHandle, 0, LAPTOP_SCREEN_UL_X + sX, LAPTOP_SCREEN_WEB_UL_Y + sY , VO_BLT_SRCTRANSPARENCY,NULL);
-
-
-	return;
-}
-
-
-
-
-BOOLEAN LoadAttributeGraphBar( void )
-{
-
-	// this procedure will load the activation indent into memory
-	VOBJECT_DESC	VObjectDesc;
-
-	VObjectDesc.fCreateFlags=VOBJECT_CREATE_FROMFILE;
-	FilenameForBPP("LAPTOP\\AttributegraphBar.sti", VObjectDesc.ImageFile);
-	CHECKF(AddVideoObject(&VObjectDesc, &guiATTRIBUTEGRAPHBAR));
-
-	return (TRUE) ;
-}
-
-
-void DeleteAttributeBarGraph( void )
-{
-
-	// remove activation indent symbol
-	DeleteVideoObjectFromIndex( guiATTRIBUTEGRAPHBAR );
-
-	return;
-}
-
-void RenderAttributeBarGraph(INT16 sX, INT16 sY)
-{
-	HVOBJECT hHandle;
-
-	// get the video object
-	GetVideoObject(&hHandle, guiATTRIBUTEGRAPHBAR);
-
-	// blt to sX, sY relative to upper left corner
-	BltVideoObject(FRAME_BUFFER, hHandle, 0, LAPTOP_SCREEN_UL_X + sX, LAPTOP_SCREEN_WEB_UL_Y + sY , VO_BLT_SRCTRANSPARENCY,NULL);
-
-
-	return;
-}
-
-
-
-
-
-
-BOOLEAN LoadFullNameIndent( void )
-{
-
-	// this procedure will load the activation indent into memory
-	VOBJECT_DESC	VObjectDesc;
-
-	VObjectDesc.fCreateFlags=VOBJECT_CREATE_FROMFILE;
-	FilenameForBPP("LAPTOP\\FullNameIndent.sti", VObjectDesc.ImageFile);
-	CHECKF(AddVideoObject(&VObjectDesc, &guiFULLNAMEINDENT));
-
-	return (TRUE);
-}
-
-
-void DeleteFullNameIndent( void )
-{
-
-	// remove activation indent symbol
-	DeleteVideoObjectFromIndex( guiFULLNAMEINDENT );
-
-	return;
-}
-
-void RenderFullNameIndent(INT16 sX, INT16 sY)
-{
-
-
-	HVOBJECT hHandle;
-
-	// get the video object
-	GetVideoObject(&hHandle, guiFULLNAMEINDENT);
 
 	// blt to sX, sY relative to upper left corner
 	BltVideoObject(FRAME_BUFFER, hHandle, 0, LAPTOP_SCREEN_UL_X + sX, LAPTOP_SCREEN_WEB_UL_Y + sY , VO_BLT_SRCTRANSPARENCY,NULL);
@@ -880,44 +793,6 @@ void RenderButton4Image(INT16 sX, INT16 sY)
 
 	// get the video object
 	GetVideoObject(&hHandle, guiBUTTON4IMAGE);
-
-	// blt to sX, sY relative to upper left corner
-	BltVideoObject(FRAME_BUFFER, hHandle, 0, LAPTOP_SCREEN_UL_X + sX, LAPTOP_SCREEN_WEB_UL_Y + sY , VO_BLT_SRCTRANSPARENCY,NULL);
-
-	return;
-}
-
-
-BOOLEAN LoadButton1Image( void )
-{
-
-	// this procedure will load the activation indent into memory
-	VOBJECT_DESC	VObjectDesc;
-
-	VObjectDesc.fCreateFlags=VOBJECT_CREATE_FROMFILE;
-	FilenameForBPP("LAPTOP\\button_1.sti", VObjectDesc.ImageFile);
-	CHECKF(AddVideoObject(&VObjectDesc, &guiBUTTON1IMAGE));
-
-	return (TRUE);
-}
-
-
-void DeleteButton1Image( void )
-{
-
-	// remove activation indent symbol
-	DeleteVideoObjectFromIndex( guiBUTTON1IMAGE );
-
-	return;
-}
-
-void RenderButton1Image(INT16 sX, INT16 sY)
-{
-
-	HVOBJECT hHandle;
-
-	// get the video object
-	GetVideoObject(&hHandle, guiBUTTON1IMAGE);
 
 	// blt to sX, sY relative to upper left corner
 	BltVideoObject(FRAME_BUFFER, hHandle, 0, LAPTOP_SCREEN_UL_X + sX, LAPTOP_SCREEN_WEB_UL_Y + sY , VO_BLT_SRCTRANSPARENCY,NULL);
