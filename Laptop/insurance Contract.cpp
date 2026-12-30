@@ -1475,7 +1475,9 @@ void InsuranceContractPayLifeInsuranceForDeadMerc( UINT16 ubPayoutID )
 
 	// The deceased merc's slot may have been reused while the claim was pending.
 	SoldierID soldier = LaptopSaveInfo.pLifeInsurancePayouts[ubPayoutID].ubSoldierID;
-	if ( soldier == soldier->ubID && soldier->bActive && soldier->ubProfile == mercID )
+	// Buns and Larry can switch profiles before the claim is paid.
+	if ( soldier == soldier->ubID && soldier->bActive && mercID != NO_PROFILE &&
+		( soldier->ubProfile == mercID || GetMercSwapPartner( soldier->ubProfile ) == mercID ) )
 	{
 		soldier->usLifeInsurance = 0;
 	}
