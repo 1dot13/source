@@ -475,7 +475,6 @@ PathStPtr BuildAStrategicPath(PathStPtr pPath , INT16 iStartSectorNum, INT16 iEn
 	 INT32 iCount=0;
 	 PathStPtr pNode=NULL;
 	 PathStPtr pHeadOfPathList = pPath;
-	 INT32 iOldDelta = 0;
 	 iCurrentSectorNum=iStartSectorNum;
 
 	 if(iEndSectorNum < MAP_WORLD_X-1)
@@ -528,25 +527,6 @@ PathStPtr BuildAStrategicPath(PathStPtr pPath , INT16 iStartSectorNum, INT16 iEn
 			return NULL;
 		}
 		pNode = pNode->pNext;
-
-	// for strategic mvt events
-	// we are at the new node, check if previous node was a change in deirection, ie change in delta..add waypoint
-	// if -1, do not
-	/*
-	if( iOldDelta != 0 )
-	{
-		if( iOldDelta != iDelta )
-		{
-			// ok add last waypt
-			if( fTempPath == FALSE )
-			{
-				// change in direction..add waypoint
-				AddWaypointToGroup( ( UINT8 )sMvtGroupNumber, ( UINT8 )( ( iCurrentSectorNum - iDelta ) % MAP_WORLD_X ), ( UINT8 )( ( iCurrentSectorNum - iDelta ) / MAP_WORLD_X ) );
-			}
-		}
-	}
-	*/
-		iOldDelta = iDelta;
 	}
 
 	if (!pNode->pPrev)
@@ -554,15 +534,6 @@ PathStPtr BuildAStrategicPath(PathStPtr pPath , INT16 iStartSectorNum, INT16 iEn
 		MemFree(pNode);
 		return NULL;
 	}
-
-	/*
-	// ok add last waypt
-	if( fTempPath == FALSE )
-	{
-		// change in direction..add waypoint
-		AddWaypointToGroup( ( UINT8 )sMvtGroupNumber, ( UINT8 )( iCurrentSectorNum% MAP_WORLD_X ), ( UINT8 )( iCurrentSectorNum / MAP_WORLD_X ) );
-	}
-	*/
 
 	return pHeadOfPathList;
 }
