@@ -1036,23 +1036,16 @@ UINT32 uiCount;
 //*******************************************************************************
 UINT32 SoundGetPosition(UINT32 uiSoundID)
 {
-UINT32 uiSound, uiTime, uiPosition;
+	if ( !fSoundSystemInit )
+		return 0;
 
-	if(fSoundSystemInit)
-	{
-		if((uiSound=SoundGetIndexByID(uiSoundID))!=NO_SAMPLE)
-		{
-			uiTime=GetTickCount();
-			// check for rollover
-			if(uiTime < pSoundList[uiSound].uiTimeStamp)
-				uiPosition=(0-pSoundList[uiSound].uiTimeStamp)+uiTime;
-			else
-				uiPosition=(uiTime-pSoundList[uiSound].uiTimeStamp);
+	const UINT32 uiSound = SoundGetIndexByID( uiSoundID );
+	if ( uiSound == NO_SAMPLE )
+		return 0;
 
-			return(uiPosition);
-		}
-	}
-	return(0);
+	// Unsigned subtraction also handles a tick counter rollover.
+	const UINT32 now = GetTickCount();
+	return now - pSoundList[uiSound].uiTimeStamp;
 }
 
 
