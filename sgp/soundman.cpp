@@ -472,6 +472,10 @@ UINT32 SoundPlayRandom(STR pFilename, RANDOMPARMS *pParms)
 {
 	UINT32 uiSample;
 
+	// Reject an incomplete schedule before loading or pinning a cache entry.
+	if ( !pParms || pParms->uiTimeMin == SOUND_PARMS_DEFAULT )
+		return SOUND_ERROR;
+
 	if(fSoundSystemInit)
 	{
 		if((uiSample=SoundLoadSample(pFilename))!=NO_SAMPLE)
@@ -480,10 +484,7 @@ UINT32 SoundPlayRandom(STR pFilename, RANDOMPARMS *pParms)
 			pSampleList[uiSample].uiFlags |= SAMPLE_RANDOM;
 
 			// Setup time intervals
-			if(pParms->uiTimeMin==SOUND_PARMS_DEFAULT)
-				return(SOUND_ERROR);
-			else
-				pSampleList[uiSample].uiTimeMin=pParms->uiTimeMin;
+			pSampleList[uiSample].uiTimeMin=pParms->uiTimeMin;
 
 			if(pParms->uiTimeMax==SOUND_PARMS_DEFAULT)
 				pSampleList[uiSample].uiTimeMax=pParms->uiTimeMin;
