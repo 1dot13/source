@@ -174,7 +174,7 @@ void SetDriver( INT32 iID, SoldierID ubID );
 
 //void RemoveSoldierFromVehicleBetweenSectors( pSoldier, iId );
 
-void TeleportVehicleToItsClosestSector( INT32 iVehicleId, UINT8 ubGroupID );
+void TeleportVehicleToItsClosestSector( UINT8 ubGroupID );
 
 // Flugente 2013-05-12: saving and loading an array that is read from xml is utterly pointless. The loading function has to remain for compatibility reasons - please remove the next time savegame compatibility is broken
 BOOLEAN LoadNewVehiclesFromSaveGame(CHAR8** ppBuffer)
@@ -861,7 +861,7 @@ BOOLEAN RemoveSoldierFromVehicle( SOLDIERTYPE *pSoldier, INT32 iId )
 				if ( pVehicleList[ iId ].fBetweenSectors )
 				{
 					// teleport it to the closer of its current and next sectors (it beats having it arrive empty later)
-					TeleportVehicleToItsClosestSector( iId, pVehicleSoldier->ubGroupID );
+					TeleportVehicleToItsClosestSector( pVehicleSoldier->ubGroupID );
 				}
 
 				// Remove vehicle from squad.....
@@ -1223,37 +1223,6 @@ BOOLEAN VehicleIdIsValid( INT32 iId )
 	return( TRUE );
 }
 
-// get travel time of vehicle
-INT32 GetTravelTimeOfVehicle( INT32 iId )
-{
-	GROUP *pGroup;
-
-
-	// valid vehicle?
-	if( VehicleIdIsValid( iId ) == FALSE )
-	{
-		return( 0 );
-	}
-
-	// no mvt group?
-	if( pVehicleList[ iId ].ubMovementGroup == 0 )
-	{
-		return ( 0 );
-	}
-
-	pGroup = GetGroup( pVehicleList[ iId ].ubMovementGroup );
-
-	if( pGroup == NULL )
-	{
-		pVehicleList[ iId ].ubMovementGroup = 0;
-		return( 0 );
-	}
-
-	return( CalculateTravelTimeOfGroupId( pVehicleList[ iId ].ubMovementGroup ) );
-}
-
-
-
 void UpdatePositionOfMercsInVehicle( INT32 iId )
 {
 	INT32 iCounter = 0;
@@ -1304,32 +1273,6 @@ INT32 GivenMvtGroupIdFindVehicleId( UINT8 ubGroupId )
 
 	return( -1 );
 }
-
-// add all people in this vehicle to the mvt group for benifit of prebattle interface
-BOOLEAN AddVehicleMembersToMvtGroup( INT32 iId )
-{
-	INT32 iCounter = 0;
-
-	if( VehicleIdIsValid( iId ) == FALSE )
-	{
-		return( FALSE );
-	}
-
-	// clear the vehicle people list out
-	// RemoveAllPlayersFromGroup( pVehicleList[ iId ].ubMovementGroup );
-
-	// go through list of mercs in vehicle and set all thier states as arrived
-	for( iCounter = 0; iCounter < gNewVehicle[ pVehicleList[ iId ].ubVehicleType ].iNewSeatingCapacities; iCounter++ )
-	{
-		if( pVehicleList[ iId ].pPassengers[ iCounter ] != NULL )
-		{
-			AddPlayerToGroup( pVehicleList[ iId ].ubMovementGroup , pVehicleList[ iId ].pPassengers[ iCounter ] );
-		}
-	}
-
-	return( TRUE );
-}
-
 
 BOOLEAN InjurePersonInVehicle( INT32 iId, SOLDIERTYPE *pSoldier, UINT8 ubPointsOfDmg )
 {
@@ -1584,14 +1527,6 @@ void SetDriver( INT32 iID, SoldierID ubID )
 	}
 	pVehicleList[ iID ].ubDriver = ubID;
 }
-
-
-#ifdef JA2TESTVERSION
-void VehicleTest( void )
-{
-	SetUpHelicopterForPlayer( 9,1, gNewVehicle[ HELICOPTER ].NewPilot, HELICOPTER );
-}
-#endif
 
 
 BOOLEAN IsEnoughSpaceInVehicle( INT32 iID )
@@ -2605,26 +2540,6 @@ void UpdateAllVehiclePassengersGridNo( SOLDIERTYPE *pSoldier )
 }
 
 
-BOOLEAN SaveVehicleMovementInfoToSavedGameFile( HWFILE hFile )
-{
-	UINT32	uiNumBytesWritten = 0;
-	//Save all the vehicle movement id's
-//	FileWrite( hFile, gubVehicleMovementGroups, sizeof( INT8 ) * 5, &uiNumBytesWritten );
-//	if( uiNumBytesWritten != sizeof( INT8 ) * 5 )
-//	{
-//		return(FALSE);
-//	}
-	for (int cnt=0; cnt<5; ++cnt) {
-		FileWrite( hFile, &gubVehicleMovementGroups[cnt], sizeof( INT8 ), &uiNumBytesWritten );
-		if( uiNumBytesWritten != sizeof( INT8 ) ) {
-			return(FALSE);
-		}
-	}
-
-	return( TRUE );
-}
-
-
 BOOLEAN LoadVehicleMovementInfoFromSavedGame(CHAR8** ppBuffer)
 {
 	GROUP* pGroup = NULL;
@@ -2714,7 +2629,7 @@ BOOLEAN OKUseVehicle( UINT8 ubProfile )
 
 
 
-void TeleportVehicleToItsClosestSector( INT32 iVehicleId, UINT8 ubGroupID )
+void TeleportVehicleToItsClosestSector( UINT8 ubGroupID )
 {
 	GROUP *pGroup = NULL;
 	UINT32 uiTimeToNextSector;

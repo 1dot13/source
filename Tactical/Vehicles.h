@@ -343,9 +343,6 @@ BOOLEAN RemoveSoldierFromVehicle( SOLDIERTYPE *pSoldier, INT32 iId );
 // move character path to the vehicle
 BOOLEAN MoveCharactersPathToVehicle( SOLDIERTYPE *pSoldier );
 
-// travel time at the startegic level
-INT32 GetTravelTimeOfVehicle( INT32 iId );
-
 // is this vehicle a valid one?
 BOOLEAN VehicleIdIsValid( INT32 iId );
 
@@ -364,9 +361,6 @@ void UpdatePositionOfMercsInVehicle( INT32 iId );
 // find vehicle id of group with this vehicle
 INT32 GivenMvtGroupIdFindVehicleId( UINT8 ubGroupId );
 
-// given vehicle id, add all peopel in vehicle to mvt group, after clearing mvt group out
-BOOLEAN AddVehicleMembersToMvtGroup( INT32 iId );
-
 // injure this person in the vehicle
 BOOLEAN InjurePersonInVehicle( INT32 iId, SOLDIERTYPE *pSoldier, UINT8 ubPointsOfDmg );
 
@@ -378,11 +372,6 @@ BOOLEAN KillAllInVehicle( INT32 iId );
 
 // anv: for hurting heli passengers on SAM attack
 BOOLEAN HurtPassengersInHelicopter( INT32 iId );
-
-#ifdef JA2TESTVERSION
-// test vehicle stuff
-void VehicleTest( void );
-#endif
 
 // grab number of occupants in vehicles
 INT32 GetNumberInVehicle( INT32 iId );
@@ -443,7 +432,6 @@ void SetVehicleSectorValues( INT32 iVehId, UINT8 ubSectorX, UINT8 ubSectorY );
 
 void UpdateAllVehiclePassengersGridNo( SOLDIERTYPE *pSoldier );
 
-BOOLEAN SaveVehicleMovementInfoToSavedGameFile( HWFILE hFile );
 BOOLEAN LoadVehicleMovementInfoFromSavedGame(CHAR8** ppBuffer);
 BOOLEAN NewSaveVehicleMovementInfoToSavedGameFile( HWFILE hFile );
 BOOLEAN NewLoadVehicleMovementInfoFromSavedGame(CHAR8** ppBuffer);
