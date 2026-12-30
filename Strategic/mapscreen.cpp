@@ -7,6 +7,7 @@
 	#include "WCheck.h"
 	#include "worlddef.h"
 	#include "input.h"
+	#include "KeyMap.h"
 	#include "Font.h"
 	#include "screenids.h"
 	#include "Screens.h"
@@ -6995,6 +6996,8 @@ void GetMapKeyboardInput( UINT32 *puiNewEvent )
 
 	while( DequeueEvent( &InputEvent ) )
 	{
+		ApplyGameplayKeyLayout(InputEvent);
+
 		if( InputEvent.usEvent == KEY_DOWN )
 		{
 			// if game is paused because of player, unpause with any key
