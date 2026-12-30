@@ -130,8 +130,9 @@ INT32 giIMPColorChoiceButtonImage[ 11 ];
 INT32 giIMPColorChoiceFinsihButton;
 INT32 giIMPColorChoiceFinsihButtonImage;
 
-//image handle
-UINT32	guiIST_GreyGoldBox4;
+enum IMPColorImage { IMP_COLOR_BOX, IMP_COLOR_SMALL, IMP_COLOR_BIG, IMP_COLOR_FEMALE, NUM_IMP_COLOR_IMAGES };
+static UINT32 gIMPColorImages[NUM_IMP_COLOR_IMAGES] = {};
+static bool gIMPColorPageActive = false;
 
 //*******************************************************************
 //
@@ -165,9 +166,37 @@ BOOLEAN		RenderFigure();
 //
 //*******************************************************************
 
+static HVOBJECT GetIMPColorImage(IMPColorImage image, STR filename)
+{
+	UINT32& index = gIMPColorImages[image];
+	if (!index)
+	{
+		VOBJECT_DESC desc;
+		desc.fCreateFlags = VOBJECT_CREATE_FROMFILE;
+		FilenameForBPP(filename, desc.ImageFile);
+		if (!AddVideoObject(&desc, &index))
+			return NULL;
+	}
+
+	HVOBJECT handle;
+	return GetVideoObject(&handle, index) ? handle : NULL;
+}
+
+static void ReleaseIMPColorImages()
+{
+	for (UINT32& index : gIMPColorImages)
+	{
+		if (index)
+		{
+			DeleteVideoObjectFromIndex(index);
+			index = 0;
+		}
+	}
+}
+
 void EnterIMPColorChoice( void )
 {
-	VOBJECT_DESC	VObjectDesc;
+	gIMPColorPageActive = true;
 	bBigBody = FALSE;
 	bBadAss = FALSE;
 
@@ -183,15 +212,6 @@ void EnterIMPColorChoice( void )
 	//add the buttons
 	AddIMPColorChoiceButtons();
 
-	// load the stats graphic and add it
-	VObjectDesc.fCreateFlags=VOBJECT_CREATE_FROMFILE;
-	FilenameForBPP("LAPTOP\\SkillTraitSmallGreyIdent.sti", VObjectDesc.ImageFile);
-	if( !AddVideoObject(&VObjectDesc, &guiIST_GreyGoldBox4 ) )
-	{
-		Assert( 0 );
-		return;
-	}
-		
 	giIMPColorChoiceFinsihButtonImage =	LoadButtonImage( "LAPTOP\\button_5.sti" ,-1,0,-1,1,-1 );
 	giIMPColorChoiceFinsihButton = CreateIconAndTextButton( giIMPColorChoiceFinsihButtonImage, pImpButtonText[ 24 ], FONT12ARIAL,
 																FONT_WHITE, DEFAULT_SHADOW,
@@ -237,38 +257,26 @@ void RenderIMPColorChoice( void )
 	DrawTextToScreen( sColorChoiceExplanationTexts[ 2 ], IMP_COLORS_BOX_POS_X - 101, IMP_COLORS_BOX_POS_Y + 77, ( 100 ), FONT12ARIAL, FONT_WHITE, FONT_BLACK, FALSE, RIGHT_JUSTIFIED );
 	DrawTextToScreen( sColorChoiceExplanationTexts[ 3 ], IMP_COLORS_BOX_POS_X - 101, IMP_COLORS_BOX_POS_Y + 105, ( 100 ), FONT12ARIAL, FONT_WHITE, FONT_BLACK, FALSE, RIGHT_JUSTIFIED );
 
+	// Returning from email can render this page before EnterIMPColorChoice (bug 492).
+	// There may be no corresponding exit for that draw.
+	if (!gIMPColorPageActive)
+		ReleaseIMPColorImages();
 }
+
 BOOLEAN RenderFigure()
 {
-	VOBJECT_DESC	VObjectDesc;
 	HVOBJECT hHandle;
-	UINT32 uiGraphicHandle;
-	UINT16 usPosX, usPosY;
-
-	usPosX = IMP_COLORS_BOX_POS_X + 31;
-	usPosY = IMP_COLORS_BOX_POS_Y + 13;
-
-	// load it
-	VObjectDesc.fCreateFlags=VOBJECT_CREATE_FROMFILE;
-
-	// Pick images based on body type
-	if ( fCharacterIsMale )
-	{
-		if ( bBigBody == TRUE )
-			FilenameForBPP( "Laptop\\IMPBigMercImages.sti" , VObjectDesc.ImageFile);
-		else
-			FilenameForBPP( "Laptop\\IMPSmallMercImages.sti" , VObjectDesc.ImageFile);
-	}
+	if (!fCharacterIsMale)
+		hHandle = GetIMPColorImage(IMP_COLOR_FEMALE, "Laptop\\IMPFemaleMercImages.sti");
+	else if (bBigBody == TRUE)
+		hHandle = GetIMPColorImage(IMP_COLOR_BIG, "Laptop\\IMPBigMercImages.sti");
 	else
-	{
-		FilenameForBPP( "Laptop\\IMPFemaleMercImages.sti" , VObjectDesc.ImageFile);
-	}
+		hHandle = GetIMPColorImage(IMP_COLOR_SMALL, "Laptop\\IMPSmallMercImages.sti");
+	if (!hHandle)
+		return FALSE;
 
-	// safety check if loaded
-	CHECKF(AddVideoObject(&VObjectDesc, &uiGraphicHandle));
-
-	// Get it
-	GetVideoObject(&hHandle, uiGraphicHandle);
+	UINT16 usPosX = IMP_COLORS_BOX_POS_X + 31;
+	UINT16 usPosY = IMP_COLORS_BOX_POS_Y + 13;
 
 	// show background first
 	BltVideoObject(FRAME_BUFFER, hHandle, 0, usPosX, usPosY, VO_BLT_SRCTRANSPARENCY,NULL);
@@ -282,8 +290,6 @@ BOOLEAN RenderFigure()
 	// show pants (21 - 26)
 	BltVideoObject(FRAME_BUFFER, hHandle, (iCurrentPants + 21 ), usPosX, usPosY, VO_BLT_SRCTRANSPARENCY,NULL);
 
-	DeleteVideoObjectFromIndex( uiGraphicHandle );
-
 	// Add the frame around
 	RenderColorChoiceFrame( (usPosX - 114), (usPosY - 13) );
 
@@ -294,7 +300,8 @@ void ExitIMPColorChoice( void )
 {
 	INT32 iCnt;
 
-	DeleteVideoObjectFromIndex( guiIST_GreyGoldBox4 );
+	gIMPColorPageActive = false;
+	ReleaseIMPColorImages();
 
 	//remove the buttons
 	for(iCnt = 0; iCnt < ( fCharacterIsMale ? 11 : 8); iCnt++)
@@ -907,25 +914,12 @@ void BtnIMPBigBodyCallback(GUI_BUTTON *btn,INT32 reason)
 
 void IMPColorChoiceDisplayBoxes()
 {
-	VOBJECT_DESC	VObjectDesc;
-	//UINT16 usPosX, usPosY;
-	HVOBJECT	hImageHandle;
-
-	// WANNE: BUGZILLA #492: This fixed the CTD when switching from the IMP color choosing page to the Email and then back
-	// load the stats graphic and add it
-	VObjectDesc.fCreateFlags=VOBJECT_CREATE_FROMFILE;
-	FilenameForBPP("LAPTOP\\SkillTraitSmallGreyIdent.sti", VObjectDesc.ImageFile);
-	if( !AddVideoObject(&VObjectDesc, &guiIST_GreyGoldBox4 ) )
-	{
-		Assert( 0 );
-		return;
-	}
-
-	// Stats
-	GetVideoObject(&hImageHandle, guiIST_GreyGoldBox4 );
-
 	if ( fCharacterIsMale )
 	{
+		HVOBJECT hImageHandle = GetIMPColorImage(IMP_COLOR_BOX, "LAPTOP\\SkillTraitSmallGreyIdent.sti");
+		if (!hImageHandle)
+			return;
+
 		if( bBigBody )
 		{
 			//Display the gold background box on NORMAL BODY
