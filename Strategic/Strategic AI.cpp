@@ -6977,26 +6977,6 @@ void ReinitializeUnvisitedGarrisons()
 	}
 }
 
-GROUP* FindPendingGroupForGarrisonSector( UINT8 ubSectorID )
-{
-	GROUP *pGroup;
-	SECTORINFO *pSector;
-	pSector = &SectorInfo[ ubSectorID ];
-
- Ensure_RepairedGarrisonGroup( &gGarrisonGroup, &giGarrisonArraySize );	/* added NULL fix, 2007-03-03, Sgt. Kolja */
-
-	if( pSector->ubGarrisonID != NO_GARRISON )
-	{
-		if( gGarrisonGroup[ pSector->ubGarrisonID ].ubPendingGroupID )
-		{
-			pGroup = GetGroup( gGarrisonGroup[ pSector->ubGarrisonID ].ubPendingGroupID );
-			Assert( pGroup );
-			return pGroup;
-		}
-	}
-	return NULL;
-}
-
 //Shadooow: new function to upgrade patrols groups with ASD to avoid overriding default patrol team composition
 void ASDInitializePatrolGroup(GROUP *pGroup)
 {
