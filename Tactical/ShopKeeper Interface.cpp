@@ -546,7 +546,7 @@ void			ClearArmsDealerOfferSlot( INT32 ubSlotToClear );
 
 BOOLEAN			DoSkiMessageBox( UINT8 ubStyle, STR16 zString, UINT32 uiExitScreen, UINT8 ubFlags, MSGBOX_CALLBACK ReturnCallback );
 
-BOOLEAN		WillShopKeeperRejectObjectsFromPlayer( INT8 bDealerId, INT8 bSlotId );
+BOOLEAN		WillShopKeeperRejectObjectsFromPlayer( INT8 bDealerId, INT16 bSlotId );
 void			CheckAndHandleClearingOfPlayerOfferArea( void );
 BOOLEAN		CanShopkeeperOverrideDialogue( void );
 INT16			GetNumberOfItemsInPlayerOfferArea( void );
@@ -570,7 +570,7 @@ BOOLEAN		SKITryToReturnInvToOwnerOrCurrentMerc( INVENTORY_IN_SLOT *pInv );
 BOOLEAN		SKITryToAddInvToMercsInventory( INVENTORY_IN_SLOT *pInv, SOLDIERTYPE *pSoldier );
 
 void			ExitSKIRequested();
-void			EvaluateItemAddedToPlayersOfferArea( INT8 bSlotID, BOOLEAN fFirstOne );
+void			EvaluateItemAddedToPlayersOfferArea( INT16 bSlotID, BOOLEAN fFirstOne );
 void			ResetAllQuoteSaidFlags();
 
 INVENTORY_IN_SLOT	*GetPtrToOfferSlotWhereThisItemIs( UINT8 ubProfileID, INT16 bInvPocket );
@@ -1241,7 +1241,7 @@ void HandleShopKeeperInterface()
 		{
 			if( PlayersOfferArea[ iCounter ].fActive )
 			{
-				EvaluateItemAddedToPlayersOfferArea( ( INT8 ) iCounter, fFirstOne );
+				EvaluateItemAddedToPlayersOfferArea( ( INT16 ) iCounter, fFirstOne );
 				fFirstOne = FALSE;
 			}
 		}
@@ -3041,7 +3041,7 @@ BOOLEAN RepairIsDone(DEALER_SPECIAL_ITEM* pSpecial)
 	}
 #endif
 	//try to add the item to the players offer area
-	INT8		bSlotNum;
+	INT16		bSlotNum;
 	bSlotNum = AddItemToPlayersOfferArea( RepairItem.ubIdOfMercWhoOwnsTheItem, &RepairItem, -1 );
 	// if there wasn't room for it
 	if( bSlotNum == -1 )
@@ -3545,7 +3545,7 @@ void SkiHelpTextDoneCallBack( void )
 	gubSkiDirtyLevel = SKI_DIRTY_LEVEL2;
 }
 
-INT8 AddItemToPlayersOfferArea( UINT8 ubProfileID, INVENTORY_IN_SLOT* pInvSlot, INT16 bSlotIdInOtherLocation )
+INT16 AddItemToPlayersOfferArea( UINT8 ubProfileID, INVENTORY_IN_SLOT* pInvSlot, INT16 bSlotIdInOtherLocation )
 {
 	//if we are to check for a previous slot
 	if( bSlotIdInOtherLocation != -1 )
@@ -3651,7 +3651,7 @@ void DisplayPlayersOfferArea()
 				if( armsDealerInfo[ gbSelectedArmsDealerID ].ubTypeOfArmsDealer != ARMS_DEALER_REPAIRS )
 				{
 					// don't evaluate anything he wouldn't buy!
-					if( WillShopKeeperRejectObjectsFromPlayer( gbSelectedArmsDealerID, ( INT8 ) sCnt ) == FALSE )
+					if( WillShopKeeperRejectObjectsFromPlayer( gbSelectedArmsDealerID, ( INT16 ) sCnt ) == FALSE )
 					{
 						// skip purchased items!
 						if ( !( PlayersOfferArea[ sCnt ].uiFlags & ARMS_INV_JUST_PURCHASED ) )
@@ -5550,7 +5550,7 @@ void ClearPlayersOfferSlot( INT32 ubSlotToClear )
 	CheckAndHandleClearingOfPlayerOfferArea( );
 }
 
-void EvaluateItemAddedToPlayersOfferArea( INT8 bSlotID, BOOLEAN fFirstOne )
+void EvaluateItemAddedToPlayersOfferArea( INT16 bSlotID, BOOLEAN fFirstOne )
 {
 	UINT32	uiEvalResult = EVAL_RESULT_NORMAL;
 	BOOLEAN	fRocketRifleWasEvaluated = FALSE;
@@ -5929,7 +5929,7 @@ BOOLEAN DoesCurrentDealerRefuseToTradeItem( UINT16 usItem )
 }
 
 // run through what the player has on the table and see if the shop keep will aceept it or not
-BOOLEAN WillShopKeeperRejectObjectsFromPlayer( INT8 bDealerId, INT8 bSlotId )
+BOOLEAN WillShopKeeperRejectObjectsFromPlayer( INT8 bDealerId, INT16 bSlotId )
 {
 	return WillShopKeeperRejectItemFromPlayer( bDealerId, PlayersOfferArea[bSlotId].sItemIndex );
 }
@@ -6386,7 +6386,7 @@ void CountSubObjectsInObject( OBJECTTYPE *pComplexObject, UINT8 *pubRepairableSu
 BOOLEAN AddObjectForEvaluation(OBJECTTYPE *pObject, UINT8 ubOwnerProfileId, INT16 bOwnerSlotId, BOOLEAN fFirstOne )
 {
 	INVENTORY_IN_SLOT InvSlot;
-	INT8	bAddedToSlotID;
+	INT16	bAddedToSlotID;
 
 	// Make a new inv slot out of the subobject
 	InvSlot.ItemObject = *pObject;
