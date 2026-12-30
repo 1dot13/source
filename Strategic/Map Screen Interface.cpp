@@ -6220,7 +6220,6 @@ BOOLEAN NotifyPlayerWhenEnemyTakesControlOfImportantSector( INT16 sSectorX, INT1
 	INT32 iValue = 0;
 	INT8 bTownId = 0;
 	INT16 sSector = 0;
-	INT8 bMineIndex;
 
 
 	// are we below ground?
@@ -6247,12 +6246,11 @@ BOOLEAN NotifyPlayerWhenEnemyTakesControlOfImportantSector( INT16 sSectorX, INT1
 
 
 	// check if a mine is here
-	if( IsThereAMineInThisSector( sSectorX, sSectorY ) )
+	UINT8 ubMineIndex;
+	if( GetMineIndexForSector( sSectorX, sSectorY, ubMineIndex ) )
 	{
-		bMineIndex = GetMineIndexForSector( sSectorX, sSectorY );
-
 		// if it was producing for us
-		if ( ( GetMaxDailyRemovalFromMine( bMineIndex ) > 0 ) && SpokenToHeadMiner( bMineIndex ) )
+		if ( ( GetMaxDailyRemovalFromMine( ubMineIndex ) > 0 ) && SpokenToHeadMiner( ubMineIndex ) )
 		{
 			// get how much we now will get from the mines
 			iValue = GetProjectedTotalDailyIncome( );

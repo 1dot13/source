@@ -60,7 +60,7 @@ void CreateTownInfoBox( void );
 void AddTextToTownBox( void );
 
 // add text to mine info box
-void AddTextToMineBox( void );
+void AddTextToMineBox( UINT8 ubMineIndex );
 
 // add text to non-town/non-mine the other boxes
 void AddTextToBlankSectorBox( void );
@@ -132,9 +132,10 @@ void CreateDestroyTownInfoBox( void )
 		if ( bCurrentTownMineSectorZ == 0 )
 		{
 			// only show the mine info when mines button is selected, otherwise we need to see the sector's regular town info
-			if ( ( IsThereAMineInThisSector( bCurrentTownMineSectorX, bCurrentTownMineSectorY ) == TRUE) && fShowMineFlag )
+			UINT8 ubMineIndex;
+			if ( fShowMineFlag && GetMineIndexForSector( bCurrentTownMineSectorX, bCurrentTownMineSectorY, ubMineIndex ) )
 			{
-				AddTextToMineBox( );
+				AddTextToMineBox( ubMineIndex );
 			}
 			else
 			{
@@ -483,15 +484,11 @@ void AddTextToTownBox( void )
 
 
 // adds text to mine info box
-void AddTextToMineBox( void )
+void AddTextToMineBox( UINT8 ubMineIndex )
 {
-	UINT8 ubMineIndex;
 	UINT8 ubTown;
 	UINT32 hStringHandle;
 	CHAR16 wString[ 64 ];
-
-
-	ubMineIndex = GetMineIndexForSector( bCurrentTownMineSectorX, bCurrentTownMineSectorY );
 
 	// name of town followed by "mine"
 	//swprintf( wString, L"%s %s", pTownNames[ GetTownAssociatedWithMine( ubMineIndex ) ], pwMineStrings[ 0 ] );

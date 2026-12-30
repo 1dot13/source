@@ -153,6 +153,8 @@ INT32 CalcMaxPlayerIncomeFromMines( void );
 
 // get index value of this mine in the mine list
 INT8 GetMineIndexForSector( INT16 sX, INT16 sY );
+// Keep the unsigned index separate from the result when both are needed.
+BOOLEAN GetMineIndexForSector( INT16 sX, INT16 sY, UINT8& ubMineIndex );
 
 // get the index of the mine associated with this town
 INT8 GetMineIndexForTown( INT8 bTownId );

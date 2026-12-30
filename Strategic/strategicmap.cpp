@@ -2668,13 +2668,11 @@ void HandleQuestCodeOnSectorEntry( INT16 sNewSectorX, INT16 sNewSectorY, INT8 bN
 	SOLDIERTYPE * pSoldier;
 
 	// are we in a mine sector, on the surface?
-	if ( IsThereAMineInThisSector( sNewSectorX, sNewSectorY ) && (bNewSectorZ == 0) )
+	if ( bNewSectorZ == 0 && GetMineIndexForSector( sNewSectorX, sNewSectorY, ubThisMine ) )
 	{
 		if ( CheckFact( FACT_MINERS_PLACED, 0 ) == FALSE )
 		{
 			// SET HEAD MINER LOCATIONS
-
-			ubThisMine = GetMineIndexForSector( sNewSectorX, sNewSectorY );
 			// hardcoded logic has been moved to Lua script
 			if ( g_luaMines.InitializeHeadMiners( ubThisMine ) )
 				SetFactTrue( FACT_MINERS_PLACED );

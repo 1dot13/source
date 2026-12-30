@@ -792,23 +792,24 @@ INT32 CalcMaxPlayerIncomeFromMines( void )
 }
 
 
+BOOLEAN GetMineIndexForSector( INT16 sX, INT16 sY, UINT8& ubMineIndex )
+{
+	for (UINT8 i = 0; i < MAX_NUMBER_OF_MINES; ++i)
+	{
+		if (gMineStatus[i].sSectorX == sX && gMineStatus[i].sSectorY == sY)
+		{
+			ubMineIndex = i;
+			return TRUE;
+		}
+	}
+	return FALSE;
+}
+
 // get index of this mine, return -1 if no mine found
 INT8 GetMineIndexForSector( INT16 sX, INT16 sY )
 {
-	UINT8 ubMineIndex = 0;
-
-
-	for( ubMineIndex = 0; ubMineIndex < MAX_NUMBER_OF_MINES; ubMineIndex++ )
-	{
-		//if( ( gMineLocation[ ubMineIndex ].sSectorX == sX ) && ( gMineLocation[ ubMineIndex ].sSectorY == sY ) )
-		if( ( gMineStatus[ ubMineIndex ].sSectorX == sX ) && ( gMineStatus[ ubMineIndex ].sSectorY == sY ) )
-		{
-			// yep mine here
-			return( ubMineIndex );
-		}
-	}
-
-	return( -1 );
+	UINT8 ubMineIndex;
+	return GetMineIndexForSector( sX, sY, ubMineIndex ) ? (INT8)ubMineIndex : -1;
 }
 
 void GetMineSector( UINT8 ubMineIndex, INT16 * psX, INT16 * psY )
@@ -867,17 +868,7 @@ INT16 GetMineSectorForTown( INT8 bTownId )
 BOOLEAN IsThereAMineInThisSector( INT16 sX, INT16 sY )
 {
 	UINT8 ubMineIndex;
-
-	// run through the list...if a mine here, great
-	for( ubMineIndex = 0; ubMineIndex < MAX_NUMBER_OF_MINES; ubMineIndex++ )
-	{
-		//if( ( gMineLocation[ ubMineIndex ].sSectorX == sX ) && ( gMineLocation[ ubMineIndex ].sSectorY == sY ) )
-		if( ( gMineStatus[ ubMineIndex ].sSectorX == sX ) && ( gMineStatus[ ubMineIndex ].sSectorY == sY ) )
-		{
-			return( TRUE );
-		}
-	}
-	return( FALSE );
+	return GetMineIndexForSector( sX, sY, ubMineIndex );
 }
 
 
