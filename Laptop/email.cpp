@@ -282,9 +282,6 @@ enum{
 #define NEXT_HEIGHT GetFontHeight(TRAVERSE_EMAIL_FONT)
 
 
-// current line in the email list that is highlighted, -1 is no line highlighted
-INT32 iHighLightLine=-1;
-
 // whther or not we need to redraw the new mail box
 BOOLEAN fReDrawNewMailFlag = FALSE;
 INT32 giNumberOfMessageToEmail = 0;
@@ -295,7 +292,6 @@ void SwapMessages(INT32 iIdA, INT32 iIdB);
 void PlaceMessagesinPages();
 BOOLEAN	fFirstTime=TRUE;
 void EmailBtnCallBack(MOUSE_REGION * pRegion, INT32 iReason );
-void EmailMvtCallBack(MOUSE_REGION * pRegion, INT32 iReason );
 void PreviousRegionButtonCallback(GUI_BUTTON *btn,INT32 reason);
 void NextRegionButtonCallback(GUI_BUTTON *btn,INT32 reason);
 void SetUnNewMessages();
@@ -359,7 +355,7 @@ static void InitializeMouseRegions()
 	for(iCounter=0; iCounter <MAX_MESSAGES_PAGE; iCounter++)
 	{
 	MSYS_DefineRegion(&pEmailRegions[iCounter],MIDDLE_X ,((INT16)(MIDDLE_Y+iCounter*MIDDLE_WIDTH)), MIDDLE_X+LINE_WIDTH ,(INT16)(MIDDLE_Y+iCounter*MIDDLE_WIDTH+MIDDLE_WIDTH),
-			MSYS_PRIORITY_NORMAL+2,MSYS_NO_CURSOR, EmailMvtCallBack, EmailBtnCallBack );
+			MSYS_PRIORITY_NORMAL+2,MSYS_NO_CURSOR, MSYS_NO_CALLBACK, EmailBtnCallBack );
 		MSYS_SetRegionUserData(&pEmailRegions[iCounter],0,iCounter);
 	}
 
@@ -1614,26 +1610,6 @@ void DisplayEmailList()
 	// draw each line of the list for this page
 	while(pEmail)
 	{
-		// highlighted message, set text of message in list to blue
-		if(iCounter==iHighLightLine)
-		{
-			SetFontForeground(FONT_BLUE);
-		}
-		else if(pEmail->fRead)
-		{
-			// message has been read, reset color to black
-			SetFontForeground(FONT_BLACK);
-	 //SetFontBackground(FONT_BLACK);
-
-		}
-		else
-		{
-			// defualt, message is not read, set font red
-			SetFontForeground(FONT_RED);
-	 //SetFontBackground(FONT_BLACK);
-		}
-		SetFontBackground(FONT_BLACK);
-
 		//draw the icon, sender, date, subject
 		DrawLetterIcon(iCounter,pEmail->fRead );
 		DrawSubject(iCounter, pEmail->pSubject, pEmail->fRead );
@@ -1770,27 +1746,6 @@ void EmailBtnCallBack(MOUSE_REGION * pRegion, INT32 iReason )
 		//DeleteEmail();
 	}
  }
-}
-void EmailMvtCallBack(MOUSE_REGION * pRegion, INT32 iReason )
-{
-	if (iReason & MSYS_CALLBACK_REASON_INIT)
-	{
-		return;
-	}
-	if(fDisplayMessageFlag)
-		return;
-	if (iReason == MSYS_CALLBACK_REASON_MOVE)
-	{
-
-		// set highlight to current regions data, this is the message to display
-	iHighLightLine=MSYS_GetRegionUserData(pRegion, 0);
-	}
-	if (iReason == MSYS_CALLBACK_REASON_LOST_MOUSE )
-	{
-
-		// reset highlight line to invalid message
-	iHighLightLine=-1;
-	}
 }
 
 static void BtnMessageXCallback(GUI_BUTTON *btn,INT32 reason)
