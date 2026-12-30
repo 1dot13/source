@@ -48,6 +48,7 @@
 #include "fresh_header.h"
 #include "Encrypted File.h"
 #include "InterfaceItemImages.h"
+#include <memory>
 #include <sstream>
 #include <language.hpp>
 
@@ -486,7 +487,6 @@ UINT32		guiStats;
 UINT32		guiPrice;
 UINT32		guiPortrait;
 UINT32		guiWeaponBox;
-UINT32		guiFace;
 //UINT32		guiVideoFace;
 //UINT32		guiContactButton;
 UINT32		guiVideoConfPopup;
@@ -1853,134 +1853,71 @@ BOOLEAN Stop = FALSE;
 }
 
 
+// A.I.M. and M.E.R.C. use the same large portrait, with different frames and status labels.
+BOOLEAN DrawAgencyPortrait( UINT8 ubMercID, INT16 x, INT16 y, BOOLEAN dead )
+{
+	const UINT8 index = gGameExternalOptions.fReadProfileDataFromXML ? gMercProfiles[ubMercID].ubFaceIndex : ubMercID;
+	char path[100];
+	sprintf( path, "FACES\\BIGFACES\\%02d.sti", index );
+
+	VOBJECT_DESC desc;
+	desc.fCreateFlags = VOBJECT_CREATE_FROMFILE;
+	FilenameForBPP( path, desc.ImageFile );
+	std::unique_ptr<SGPVObject, decltype(&DeleteVideoObject)> face( CreateVideoObject( &desc ), DeleteVideoObject );
+	if ( !face )
+		return FALSE;
+
+	SetVideoObjectTransparencyColor( face.get(), FROMRGB( 0, 0, 0 ) );
+	// True-colour replacement portraits have no indexed palette to tint.
+	if ( dead && face->pPaletteEntry )
+	{
+		face->pShades[0] = Create16BPPPaletteShaded( face->pPaletteEntry, DEAD_MERC_COLOR_RED, DEAD_MERC_COLOR_GREEN, DEAD_MERC_COLOR_BLUE, TRUE );
+		SetObjectShade( face.get(), 0 );
+	}
+
+	BltVideoObject( FRAME_BUFFER, face.get(), 0, x, y, VO_BLT_SRCTRANSPARENCY, NULL );
+	return TRUE;
+}
+
 BOOLEAN DisplayMercsFace()
 {
-	HVOBJECT hFaceHandle;
-	HVOBJECT hPortraitHandle;
-	STR							sFaceLoc = "FACES\\BIGFACES\\";
-	char						sTemp[100];
-	VOBJECT_DESC	VObjectDesc;
-	SOLDIERTYPE			*pSoldier=NULL;
+	const BOOLEAN newGear = gGameExternalOptions.gfUseNewStartingGearInterface;
+	const INT16 x = newGear ? FACE_X_NSGI : FACE_X;
+	const INT16 y = newGear ? FACE_Y_NSGI : FACE_Y;
+	const INT16 width = newGear ? FACE_WIDTH_NSGI : FACE_WIDTH;
+	const INT16 height = newGear ? FACE_HEIGHT_NSGI : FACE_HEIGHT;
 
-	//See if the merc is currently hired
-	pSoldier = FindSoldierByProfileID( gbCurrentSoldier, TRUE );
+	HVOBJECT frame;
+	GetVideoObject( &frame, guiPortrait );
+	BltVideoObject( FRAME_BUFFER, frame, 0, newGear ? PORTRAIT_X_NSGI : PORTRAIT_X, newGear ? PORTRAIT_Y_NSGI : PORTRAIT_Y, VO_BLT_SRCTRANSPARENCY, NULL );
 
-	// Portrait Frame
-	GetVideoObject(&hPortraitHandle, guiPortrait);
-	if(gGameExternalOptions.gfUseNewStartingGearInterface) BltVideoObject(FRAME_BUFFER, hPortraitHandle, 0,PORTRAIT_X_NSGI, PORTRAIT_Y_NSGI, VO_BLT_SRCTRANSPARENCY,NULL);
-	else BltVideoObject(FRAME_BUFFER, hPortraitHandle, 0,PORTRAIT_X, PORTRAIT_Y, VO_BLT_SRCTRANSPARENCY,NULL);
+	const BOOLEAN dead = IsMercDead( gbCurrentSoldier );
+	if ( !DrawAgencyPortrait( gbCurrentSoldier, x, y, dead ) )
+		return FALSE;
 
-	// load the Face graphic and add it
-	if (gGameExternalOptions.fReadProfileDataFromXML)
+	STR16 text = NULL;
+	if ( dead )
 	{
-		// HEADROCK PROFEX: Do not read direct profile number, instead, look inside the profile for a ubFaceIndex value.
-		sprintf(sTemp, "%s%02d.sti", sFaceLoc, gMercProfiles[gbCurrentSoldier].ubFaceIndex);
+		text = AimPopUpText[AIM_MEMBER_DEAD];
 	}
 	else
 	{
-		sprintf(sTemp, "%s%02d.sti", sFaceLoc, gbCurrentSoldier);
+		const SOLDIERTYPE* soldier = FindSoldierByProfileID( gbCurrentSoldier, TRUE );
+		if ( gMercProfiles[gbCurrentSoldier].bMercStatus == MERC_FIRED_AS_A_POW || ( soldier && soldier->bAssignment == ASSIGNMENT_POW ) )
+			text = pPOWStrings[0];
+		else if ( soldier )
+			text = MercInfo[MERC_FILES_ALREADY_HIRED];
+		else if ( !IsMercHireable( gbCurrentSoldier ) )
+			text = AimPopUpText[AIM_MEMBER_ON_ASSIGNMENT];
 	}
-	VObjectDesc.fCreateFlags=VOBJECT_CREATE_FROMFILE;
-	FilenameForBPP(sTemp, VObjectDesc.ImageFile);
-	CHECKF(AddVideoObject(&VObjectDesc, &guiFace));
 
-	if(gGameExternalOptions.gfUseNewStartingGearInterface)
+	if ( text )
 	{
-		//Blt face to screen
-		GetVideoObject(&hFaceHandle, guiFace);
-		BltVideoObject(FRAME_BUFFER, hFaceHandle, 0,FACE_X_NSGI, FACE_Y_NSGI, VO_BLT_SRCTRANSPARENCY,NULL);
-
-		//if the merc is dead
-		if( IsMercDead( gbCurrentSoldier ) )
-		{
-			//shade the face red, (to signif that he is dead)
-			hFaceHandle->pShades[ 0 ]		= Create16BPPPaletteShaded( hFaceHandle->pPaletteEntry, DEAD_MERC_COLOR_RED, DEAD_MERC_COLOR_GREEN, DEAD_MERC_COLOR_BLUE, TRUE );
-
-			//get the face object
-			GetVideoObject(&hFaceHandle, guiFace);
-
-			//set the red pallete to the face
-			SetObjectHandleShade( guiFace, 0 );
-
-			//Blt face to screen
-			BltVideoObject(FRAME_BUFFER, hFaceHandle, 0,FACE_X_NSGI, FACE_Y_NSGI, VO_BLT_SRCTRANSPARENCY,NULL);
-
-			//if the merc is dead, display it
-			DrawTextToScreen(AimPopUpText[AIM_MEMBER_DEAD], FACE_X_NSGI+1, FACE_Y_NSGI+107, FACE_WIDTH_NSGI, FONT14ARIAL, 145, FONT_MCOLOR_BLACK, FALSE, CENTER_JUSTIFIED	);
-		}
-
-		//else if the merc is currently a POW or, the merc was fired as a pow
-		else if( gMercProfiles[ gbCurrentSoldier ].bMercStatus == MERC_FIRED_AS_A_POW || ( pSoldier &&	pSoldier->bAssignment == ASSIGNMENT_POW ) )
-		{
-			ShadowVideoSurfaceRect( FRAME_BUFFER, FACE_X_NSGI, FACE_Y_NSGI, FACE_X_NSGI + FACE_WIDTH_NSGI, FACE_Y_NSGI + FACE_HEIGHT_NSGI);
-			DrawTextToScreen( pPOWStrings[0], FACE_X_NSGI+1, FACE_Y_NSGI+107, FACE_WIDTH_NSGI, FONT14ARIAL, 145, FONT_MCOLOR_BLACK, FALSE, CENTER_JUSTIFIED	);
-		}
-
-
-		//else if the merc has already been hired
-		else if( FindSoldierByProfileID( gbCurrentSoldier, TRUE ) )
-		{
-			ShadowVideoSurfaceRect( FRAME_BUFFER, FACE_X_NSGI, FACE_Y_NSGI, FACE_X_NSGI + FACE_WIDTH_NSGI, FACE_Y_NSGI + FACE_HEIGHT_NSGI);
-			DrawTextToScreen( MercInfo[MERC_FILES_ALREADY_HIRED], FACE_X_NSGI+1, FACE_Y_NSGI+107, FACE_WIDTH_NSGI, FONT14ARIAL, 145, FONT_MCOLOR_BLACK, FALSE, CENTER_JUSTIFIED	);
-		}
-
-		else if( !IsMercHireable( gbCurrentSoldier ) )
-		{
-			//else if the merc has a text file and the merc is not away
-			ShadowVideoSurfaceRect( FRAME_BUFFER, FACE_X_NSGI, FACE_Y_NSGI, FACE_X_NSGI + FACE_WIDTH_NSGI, FACE_Y_NSGI + FACE_HEIGHT_NSGI);
-			DrawTextToScreen(AimPopUpText[AIM_MEMBER_ON_ASSIGNMENT], FACE_X_NSGI+1, FACE_Y_NSGI+107, FACE_WIDTH_NSGI, FONT14ARIAL, 145, FONT_MCOLOR_BLACK, FALSE, CENTER_JUSTIFIED	);
-		}
+		if ( !dead )
+			ShadowVideoSurfaceRect( FRAME_BUFFER, x, y, x + width, y + height );
+		DrawTextToScreen( text, x + 1, y + 107, width, FONT14ARIAL, 145, FONT_MCOLOR_BLACK, FALSE, CENTER_JUSTIFIED );
 	}
-	else
-	{
-		//Blt face to screen
-		GetVideoObject(&hFaceHandle, guiFace);
-		BltVideoObject(FRAME_BUFFER, hFaceHandle, 0,FACE_X, FACE_Y, VO_BLT_SRCTRANSPARENCY,NULL);
-
-		//if the merc is dead
-		if( IsMercDead( gbCurrentSoldier ) )
-		{
-			//shade the face red, (to signif that he is dead)
-			hFaceHandle->pShades[ 0 ]		= Create16BPPPaletteShaded( hFaceHandle->pPaletteEntry, DEAD_MERC_COLOR_RED, DEAD_MERC_COLOR_GREEN, DEAD_MERC_COLOR_BLUE, TRUE );
-
-			//get the face object
-			GetVideoObject(&hFaceHandle, guiFace);
-
-			//set the red pallete to the face
-			SetObjectHandleShade( guiFace, 0 );
-
-			//Blt face to screen
-			BltVideoObject(FRAME_BUFFER, hFaceHandle, 0,FACE_X, FACE_Y, VO_BLT_SRCTRANSPARENCY,NULL);
-
-			//if the merc is dead, display it
-			DrawTextToScreen(AimPopUpText[AIM_MEMBER_DEAD], FACE_X+1, FACE_Y+107, FACE_WIDTH, FONT14ARIAL, 145, FONT_MCOLOR_BLACK, FALSE, CENTER_JUSTIFIED	);
-		}
-
-		//else if the merc is currently a POW or, the merc was fired as a pow
-		else if( gMercProfiles[ gbCurrentSoldier ].bMercStatus == MERC_FIRED_AS_A_POW || ( pSoldier &&	pSoldier->bAssignment == ASSIGNMENT_POW ) )
-		{
-			ShadowVideoSurfaceRect( FRAME_BUFFER, FACE_X, FACE_Y, FACE_X + FACE_WIDTH, FACE_Y + FACE_HEIGHT);
-			DrawTextToScreen( pPOWStrings[0], FACE_X+1, FACE_Y+107, FACE_WIDTH, FONT14ARIAL, 145, FONT_MCOLOR_BLACK, FALSE, CENTER_JUSTIFIED	);
-		}
-
-
-		//else if the merc has already been hired
-		else if( FindSoldierByProfileID( gbCurrentSoldier, TRUE ) )
-		{
-			ShadowVideoSurfaceRect( FRAME_BUFFER, FACE_X, FACE_Y, FACE_X + FACE_WIDTH, FACE_Y + FACE_HEIGHT);
-			DrawTextToScreen( MercInfo[MERC_FILES_ALREADY_HIRED], FACE_X+1, FACE_Y+107, FACE_WIDTH, FONT14ARIAL, 145, FONT_MCOLOR_BLACK, FALSE, CENTER_JUSTIFIED	);
-		}
-
-		else if( !IsMercHireable( gbCurrentSoldier ) )
-		{
-			//else if the merc has a text file and the merc is not away
-			ShadowVideoSurfaceRect( FRAME_BUFFER, FACE_X, FACE_Y, FACE_X + FACE_WIDTH, FACE_Y + FACE_HEIGHT);
-			DrawTextToScreen(AimPopUpText[AIM_MEMBER_ON_ASSIGNMENT], FACE_X+1, FACE_Y+107, FACE_WIDTH, FONT14ARIAL, 145, FONT_MCOLOR_BLACK, FALSE, CENTER_JUSTIFIED	);
-		}
-	}
-	DeleteVideoObjectFromIndex(guiFace);
-
-	return( TRUE );
+	return TRUE;
 }
 
 

@@ -193,7 +193,6 @@
 UINT32	guiPortraitBox;
 UINT32	guiStatsBox;
 UINT32	guiBioBox;
-UINT32	guiMercFace;
 UINT32		lguiWeaponBox;
 
 //JMich_MMG: Image for the inventory boxes.
@@ -760,97 +759,51 @@ void BtnMercPrevButtonCallback(GUI_BUTTON *btn,INT32 reason)
 }
 
 
-BOOLEAN DisplayMercFace( UINT8 ubMercID)
+BOOLEAN DisplayMercFace( UINT8 ubMercID )
 {
-	HVOBJECT hFaceHandle;
-	HVOBJECT hPortraitHandle;
-	STR							sFaceLoc = "FACES\\BIGFACES\\";
-	char						sTemp[100];
-	MERCPROFILESTRUCT	*pMerc;
-	VOBJECT_DESC	VObjectDesc;
-	SOLDIERTYPE			*pSoldier=NULL;
+	HVOBJECT frame;
+	GetVideoObject( &frame, guiPortraitBox );
+	BltVideoObject( FRAME_BUFFER, frame, 0, MERC_FILES_PORTRAIT_BOX_X, MERC_FILES_PORTRAIT_BOX_Y, VO_BLT_SRCTRANSPARENCY, NULL );
 
-	// Portrait Frame
-	GetVideoObject(&hPortraitHandle, guiPortraitBox);
-	BltVideoObject(FRAME_BUFFER, hPortraitHandle, 0,MERC_FILES_PORTRAIT_BOX_X, MERC_FILES_PORTRAIT_BOX_Y, VO_BLT_SRCTRANSPARENCY,NULL);
+	const BOOLEAN dead = IsMercDead( ubMercID );
+	if ( !DrawAgencyPortrait( ubMercID, MERC_FACE_X, MERC_FACE_Y, dead ) )
+		return FALSE;
 
-	pMerc = &gMercProfiles[ ubMercID ];
-
-	//See if the merc is currently hired
-	pSoldier = FindSoldierByProfileID( ubMercID, TRUE );
-
-	// load the Face graphic and add it
-	if (gGameExternalOptions.fReadProfileDataFromXML)
+	STR16 text = NULL;
+	BOOLEAN shadow = TRUE;
+	if ( dead )
 	{
-		// HEADROCK PROFEX: Do not read direct profile number, instead, look inside the profile for a ubFaceIndex value.
-		sprintf(sTemp, "%s%02d.sti", sFaceLoc, gMercProfiles[ubMercID].ubFaceIndex);
+		text = MercInfo[MERC_FILES_MERC_IS_DEAD];
+		shadow = FALSE;
+	}
+	else if ( ubMercID == FLO && gubFact[FACT_PC_MARRYING_DARYL_IS_FLO] )
+	{
+		text = pPersonnelDepartedStateStrings[3];
 	}
 	else
 	{
-		sprintf(sTemp, "%s%02d.sti", sFaceLoc, ubMercID);
+		const MERCPROFILESTRUCT& profile = gMercProfiles[ubMercID];
+		const SOLDIERTYPE* soldier = FindSoldierByProfileID( ubMercID, TRUE );
+		if ( profile.bMercStatus == MERC_FIRED_AS_A_POW || ( soldier && soldier->bAssignment == ASSIGNMENT_POW ) )
+			text = pPOWStrings[0];
+		else if ( profile.bMercStatus == MERC_HIRED_BUT_NOT_ARRIVED_YET || profile.bMercStatus > 0 )
+			text = MercInfo[MERC_FILES_ALREADY_HIRED];
+		else if ( !IsMercHireable( ubMercID ) )
+			text = MercInfo[MERC_FILES_MERC_UNAVAILABLE];
+		else if ( profile.iMercMercContractLength != 0 )
+		{
+			text = MercInfo[MERC_FILES_MERC_OUTSTANDING];
+			shadow = FALSE;
+		}
 	}
-	VObjectDesc.fCreateFlags=VOBJECT_CREATE_FROMFILE;
-	FilenameForBPP(sTemp, VObjectDesc.ImageFile);
-	CHECKF(AddVideoObject(&VObjectDesc, &guiMercFace));
 
-	//Blt face to screen
-	GetVideoObject(&hFaceHandle, guiMercFace);
-	BltVideoObject(FRAME_BUFFER, hFaceHandle, 0,MERC_FACE_X, MERC_FACE_Y, VO_BLT_SRCTRANSPARENCY,NULL);
-
-	//if the merc is dead, shadow the face red and put text over top saying the merc is dead
-	if( IsMercDead( ubMercID ) )
+	if ( text )
 	{
-		//shade the face red, (to signif that he is dead)
-		hFaceHandle->pShades[ 0 ]		= Create16BPPPaletteShaded( hFaceHandle->pPaletteEntry, DEAD_MERC_COLOR_RED, DEAD_MERC_COLOR_GREEN, DEAD_MERC_COLOR_BLUE, TRUE );
-
-		//get the face object
-		GetVideoObject(&hFaceHandle, guiMercFace);
-
-		//set the red pallete to the face
-		SetObjectHandleShade( guiMercFace, 0 );
-
-		//Blt face to screen
-	BltVideoObject(FRAME_BUFFER, hFaceHandle, 0,MERC_FACE_X, MERC_FACE_Y, VO_BLT_SRCTRANSPARENCY,NULL);
-
-		DisplayWrappedString(MERC_FACE_X, MERC_FACE_Y+MERC_PORTRAIT_TEXT_OFFSET_Y, MERC_FACE_WIDTH, 2, FONT14ARIAL, 145, MercInfo[MERC_FILES_MERC_IS_DEAD], FONT_MCOLOR_BLACK, FALSE, CENTER_JUSTIFIED);
+		if ( shadow )
+			ShadowVideoSurfaceRect( FRAME_BUFFER, MERC_FACE_X, MERC_FACE_Y, MERC_FACE_X + MERC_FACE_WIDTH, MERC_FACE_Y + MERC_FACE_HEIGHT );
+		DisplayWrappedString( MERC_FACE_X, MERC_FACE_Y + MERC_PORTRAIT_TEXT_OFFSET_Y, MERC_FACE_WIDTH, 2, FONT14ARIAL, 145, text, FONT_MCOLOR_BLACK, FALSE, CENTER_JUSTIFIED );
 	}
-
-	else if( ubMercID == FLO && gubFact[ FACT_PC_MARRYING_DARYL_IS_FLO ] )
-	{
-		ShadowVideoSurfaceRect( FRAME_BUFFER, MERC_FACE_X, MERC_FACE_Y, MERC_FACE_X + MERC_FACE_WIDTH, MERC_FACE_Y + MERC_FACE_HEIGHT);
-		DisplayWrappedString( MERC_FACE_X, MERC_FACE_Y+MERC_PORTRAIT_TEXT_OFFSET_Y, MERC_FACE_WIDTH, 2, FONT14ARIAL, 145, pPersonnelDepartedStateStrings[3], FONT_MCOLOR_BLACK, FALSE, CENTER_JUSTIFIED );
-	}
-
-	//else if the merc is currently a POW or, the merc was fired as a pow
-	else if( pMerc->bMercStatus == MERC_FIRED_AS_A_POW || ( pSoldier &&	pSoldier->bAssignment == ASSIGNMENT_POW ) )
-	{
-		ShadowVideoSurfaceRect( FRAME_BUFFER, MERC_FACE_X, MERC_FACE_Y, MERC_FACE_X + MERC_FACE_WIDTH, MERC_FACE_Y + MERC_FACE_HEIGHT);
-		DisplayWrappedString(MERC_FACE_X, MERC_FACE_Y+MERC_PORTRAIT_TEXT_OFFSET_Y, MERC_FACE_WIDTH, 2, FONT14ARIAL, 145, pPOWStrings[0], FONT_MCOLOR_BLACK, FALSE, CENTER_JUSTIFIED);
-	}
-
-	//if the merc is hired already, say it
-	else if( !IsMercHireable( ubMercID ) && pMerc->bMercStatus == MERC_HIRED_BUT_NOT_ARRIVED_YET || pMerc->bMercStatus > 0 )
-	{
-		ShadowVideoSurfaceRect( FRAME_BUFFER, MERC_FACE_X, MERC_FACE_Y, MERC_FACE_X + MERC_FACE_WIDTH, MERC_FACE_Y + MERC_FACE_HEIGHT);
-		DisplayWrappedString(MERC_FACE_X, MERC_FACE_Y+MERC_PORTRAIT_TEXT_OFFSET_Y, MERC_FACE_WIDTH, 2, FONT14ARIAL, 145, MercInfo[MERC_FILES_ALREADY_HIRED], FONT_MCOLOR_BLACK, FALSE, CENTER_JUSTIFIED);
-	}
-
-	//if the merc is away on another assignemnt, say the merc is unavailable
-	else if( !IsMercHireable( ubMercID ) )
-	{
-		ShadowVideoSurfaceRect( FRAME_BUFFER, MERC_FACE_X, MERC_FACE_Y, MERC_FACE_X + MERC_FACE_WIDTH, MERC_FACE_Y + MERC_FACE_HEIGHT);
-		DisplayWrappedString(MERC_FACE_X, MERC_FACE_Y+MERC_PORTRAIT_TEXT_OFFSET_Y, MERC_FACE_WIDTH, 2, FONT14ARIAL, 145, MercInfo[MERC_FILES_MERC_UNAVAILABLE], FONT_MCOLOR_BLACK, FALSE, CENTER_JUSTIFIED);
-	}
-
-	//if the merc not paid yet, dont hire
-	else if( gMercProfiles[ ubMercID ].iMercMercContractLength != 0 )
-	{
-		DisplayWrappedString(MERC_FACE_X, MERC_FACE_Y+MERC_PORTRAIT_TEXT_OFFSET_Y, MERC_FACE_WIDTH, 2, FONT14ARIAL, 145, MercInfo[MERC_FILES_MERC_OUTSTANDING], FONT_MCOLOR_BLACK, FALSE, CENTER_JUSTIFIED);
-	}
-
-	DeleteVideoObjectFromIndex(guiMercFace);
-
-	return( TRUE );
+	return TRUE;
 }
 
 void DisplayMercMemberClickOnFaceHelpText( UINT8 ubMercID )
