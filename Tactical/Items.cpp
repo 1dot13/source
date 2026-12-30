@@ -15,6 +15,7 @@
 	#include "Explosion Control.h"
 	#include "Keys.h"
 	#include <mapscreen.h>
+	#include "Map Screen Interface Map Inventory.h"
 #include "soldier profile type.h"
 	#include "WCheck.h"
 	#include "Soldier Profile.h"
@@ -3584,8 +3585,10 @@ BOOLEAN ReloadGun( SOLDIERTYPE * pSoldier, OBJECTTYPE * pGun, OBJECTTYPE * pAmmo
 					}
 					else
 					{
-						// copy the old ammo to the cursor
+						// The ejected magazine replaces the cursor even when its item ID matches.
 						*pAmmo = gTempObject;
+						if ( pAmmo == gpItemPointer && (guiTacticalInterfaceFlags & INTERFACE_MAPSCREEN) )
+							SetPoolCursorSource( NULL );
 					}
 				}
 				break;
