@@ -991,8 +991,9 @@ INT32 FindRandomGridNoFromSweetSpot( SOLDIERTYPE *pSoldier, INT32 sSweetGridNo, 
 
 	do
 	{
-		sX = (UINT16)Random( ubRadius );
-		sY = (UINT16)Random( ubRadius );
+		// Sample the same square that was checked for reachability.
+		sX = (INT16)Random( 2 * ubRadius + 1 ) - ubRadius;
+		sY = (INT16)Random( 2 * ubRadius + 1 ) - ubRadius;
 
 		leftmost = ( ( sSweetGridNo + ( WORLD_COLS * sY ) )/ WORLD_COLS ) * WORLD_COLS;
 
