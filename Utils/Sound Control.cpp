@@ -619,13 +619,23 @@ UINT32 CalculateSoundEffectsVolume( UINT32 uiVolume )
 
 
 
-// == Lesh slightly changed this function ============
+static UINT8 SoundPanFromOffset( INT16 sDif )
+{
+	const INT16 sAbsDif = abs( sDif );
+	if ( sAbsDif <= 64 )
+		return MIDDLE;
+
+	if ( sAbsDif > ( gsBottomRightWorldX - gsTopLeftWorldX ) / 2 )
+		return sDif > 0 ? FARLEFT : FARRIGHT;
+
+	return sDif > 0 ? LEFTSIDE : RIGHTSIDE;
+}
+
 INT32 SoundDir( INT32 sGridNo )
 {
 	INT16 sWorldX, sWorldY;
 	INT16 sScreenX, sScreenY;
 	INT16 sMiddleX;
-	INT16 sDif, sAbsDif;
 	
 	if (TileIsOutOfBounds(sGridNo))
 	{
@@ -641,34 +651,7 @@ INT32 SoundDir( INT32 sGridNo )
 	// Get middle of where we are now....
 	sMiddleX = gsTopLeftWorldX + ( gsBottomRightWorldX - gsTopLeftWorldX ) / 2;
 
-	sDif = sMiddleX - sScreenX;
-
-	if ( ( sAbsDif = abs( sDif ) ) > 64 )
-	{
-		// OK, NOT the middle.
-		// Is it outside the screen?
-		if ( sAbsDif > ( ( gsBottomRightWorldX - gsTopLeftWorldX ) / 2 ) )
-		{
-			// yes, outside...
-			if ( sDif > 0 )
-			{
-				return( FARLEFT );
-				//return( 1 );
-			}
-			else
-			return( FARRIGHT );
-			//return( 126 );
-		}
-		else // inside screen
-		{
-			if ( sDif > 0)
-				return( LEFTSIDE );
-			else
-				return( RIGHTSIDE );
-		}
-	}
-	else // hardly any difference, so sound should be played from middle
-	return(MIDDLE);
+	return SoundPanFromOffset( sMiddleX - sScreenX );
 }
 
 
@@ -939,73 +922,18 @@ void SetPositionSndsInActive()
 	}
 }
 
-// == Lesh slightly changed this function ============
-UINT8 PositionSoundDir( INT32 sGridNo )
+static INT8 PositionSoundVolumeAndPan( INT8 bInitialVolume, INT32 sGridNo, UINT8 &ubPan )
 {
 	INT16 sWorldX, sWorldY;
 	INT16 sScreenX, sScreenY;
-	INT16	sMiddleX;
-	INT16	sDif, sAbsDif;
-
-	if ( TileIsOutOfBounds( sGridNo ) )
-	{
-		return(MIDDLEPAN);
-	}
-
-	// OK, get screen position of gridno.....
-	ConvertGridNoToXY( sGridNo, &sWorldX, &sWorldY );
-
-	// Get screen coordinates for current position of soldier
-	GetWorldXYAbsoluteScreenXY( (INT16)(sWorldX), (INT16)(sWorldY), &sScreenX, &sScreenY );
-
-	// Get middle of where we are now....
-	sMiddleX = gsTopLeftWorldX + (gsBottomRightWorldX - gsTopLeftWorldX) / 2;
-
-	sDif = sMiddleX - sScreenX;
-
-	if ( (sAbsDif = abs( sDif )) > 64 )
-	{
-		// OK, NOT the middle.
-
-		// Is it outside the screen?
-		if ( sAbsDif > ((gsBottomRightWorldX - gsTopLeftWorldX) / 2) )
-		{
-			// yes, outside...
-			if ( sDif > 0 )
-			{
-				return(FARLEFT);
-				//return( 1 );
-			}
-			else
-				return(FARRIGHT);
-			//return( 126 );
-
-		}
-		else // inside screen
-		{
-			if ( sDif > 0 )
-				return(LEFTSIDE);
-			else
-				return(RIGHTSIDE);
-		}
-	}
-	else // hardly any difference, so sound should be played from middle
-		return(MIDDLE);
-}
-
-
-INT8 PositionSoundVolume( INT8 bInitialVolume, INT32 sGridNo )
-{
-	INT16 sWorldX, sWorldY;
-	INT16 sScreenX, sScreenY;
-	INT16	sMiddleX, sMiddleY;
-	INT16	sDifX, sAbsDifX;
-	INT16	sDifY, sAbsDifY;
+	INT16 sMiddleX, sMiddleY;
+	INT16 sDifX, sDifY;
 	INT16 sMaxDistX, sMaxDistY;
 	double sMaxSoundDist, sSoundDist;
 
 	if ( TileIsOutOfBounds( sGridNo ) )
 	{
+		ubPan = MIDDLEPAN;
 		return(bInitialVolume);
 	}
 
@@ -1021,15 +949,13 @@ INT8 PositionSoundVolume( INT8 bInitialVolume, INT32 sGridNo )
 
 	sDifX = sMiddleX - sScreenX;
 	sDifY = sMiddleY - sScreenY;
-
-	sAbsDifX = abs( sDifX );
-	sAbsDifY = abs( sDifY );
+	ubPan = SoundPanFromOffset( sDifX );
 
 	sMaxDistX = (INT16)((gsBottomRightWorldX - gsTopLeftWorldX) * 1.5);
 	sMaxDistY = (INT16)((gsBottomRightWorldY - gsTopLeftWorldY) * 1.5);
 
 	sMaxSoundDist = sqrt( (double)(sMaxDistX * sMaxDistX) + (sMaxDistY * sMaxDistY) );
-	sSoundDist = sqrt( (double)(sAbsDifX * sAbsDifX) + (sAbsDifY * sAbsDifY) );
+	sSoundDist = sqrt( (double)(sDifX * sDifX) + (sDifY * sDifY) );
 
 	if ( sSoundDist == 0 )
 	{
@@ -1064,7 +990,7 @@ void SetPositionSndsVolumeAndPanning()
 			{
 				if ( pPositionSnd->iSoundSampleID != NO_SAMPLE )
 				{
-					bVolume = PositionSoundVolume( pPositionSnd->volume, pPositionSnd->sGridNo );
+					bVolume = PositionSoundVolumeAndPan( pPositionSnd->volume, pPositionSnd->sGridNo, ubPan );
 
 					if ( pPositionSnd->uiFlags & POSITION_SOUND_FROM_SOLDIER )
 					{
@@ -1091,9 +1017,6 @@ void SetPositionSndsVolumeAndPanning()
 					}
 
 					SoundSetVolume( pPositionSnd->iSoundSampleID, bVolume );
-
-					ubPan = PositionSoundDir( pPositionSnd->sGridNo );
-
 					SoundSetPan( pPositionSnd->iSoundSampleID, ubPan );
 				}
 			}
