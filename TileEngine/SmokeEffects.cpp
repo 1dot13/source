@@ -687,8 +687,25 @@ void RemoveSmokeEffectFromTile( INT32 sGridNo, INT8 bLevel )
 }
 
 
+static void MarkOverlappingSmokeForRedraw( const SMOKEEFFECT& expired, bool redraw[] )
+{
+	for ( UINT32 i = 0; i < guiNumSmokeEffects; ++i )
+	{
+		const SMOKEEFFECT& other = gSmokeEffectData[i];
+		if ( !other.fAllocated || ((other.bFlags ^ expired.bFlags) & SMOKE_EFFECT_ON_ROOF) )
+			continue;
+
+		// SpreadEffect will apply the actual ray and obstruction checks.
+		const int range = expired.ubRadius + other.ubRadius;
+		if ( abs(expired.sGridNo % WORLD_COLS - other.sGridNo % WORLD_COLS) <= range &&
+			abs(expired.sGridNo / WORLD_COLS - other.sGridNo / WORLD_COLS) <= range )
+			redraw[i] = true;
+	}
+}
+
 void DecaySmokeEffects( UINT32 uiTime )
 {
+	bool redraw[NUM_SMOKE_EFFECT_SLOTS] = {};
 	SMOKEEFFECT *pSmoke;
 	UINT32	cnt, cnt2;
 	BOOLEAN fSpreadEffect;
@@ -796,16 +813,25 @@ void DecaySmokeEffects( UINT32 uiTime )
 							// deactivate tear gas cloud (use last known radius)
 							SpreadEffect( pSmoke->sGridNo, pSmoke->ubRadius, pSmoke->usItem, pSmoke->ubOwner, ERASE_SPREAD_EFFECT, bLevel, cnt );
 							pSmoke->fAllocated = FALSE;
+							MarkOverlappingSmokeForRedraw( *pSmoke, redraw );
 							break;
 						}
 					}
 				}
 			}
-			else
-			{
-				// damage anyone standing in cloud
-				SpreadEffect( pSmoke->sGridNo, pSmoke->ubRadius, pSmoke->usItem, pSmoke->ubOwner, REDO_SPREAD_EFFECT, bLevel, cnt );
-			}
+		}
+	}
+
+	// Wait for all erasures before damaging occupants of clouds that did not age.
+	// Restore potentially shared tiles in the same call so damage runs only once.
+	for ( cnt = 0; cnt < guiNumSmokeEffects; ++cnt )
+	{
+		pSmoke = &gSmokeEffectData[ cnt ];
+		if ( pSmoke->fAllocated && !(pSmoke->bFlags & SMOKE_EFFECT_MARK_FOR_UPDATE) )
+		{
+			bLevel = (pSmoke->bFlags & SMOKE_EFFECT_ON_ROOF) ? 1 : 0;
+			SpreadEffect( pSmoke->sGridNo, pSmoke->ubRadius, pSmoke->usItem, pSmoke->ubOwner,
+				redraw[cnt] ? TRUE : REDO_SPREAD_EFFECT, bLevel, cnt );
 		}
 	}
 
