@@ -2188,9 +2188,12 @@ void SelectedSaveRegionMovementCallBack(MOUSE_REGION * pRegion, INT32 reason )
 
 		INT8 bTemp = gbHighLightedLocation;
 		gbHighLightedLocation = -1;
-		DisplaySaveGameEntry( bTemp );
 
-		InvalidateRegion(pRegion->RegionTopLeftX, pRegion->RegionTopLeftY, pRegion->RegionBottomRightX, pRegion->RegionBottomRightY);
+		// The slot normally invalidates itself. An early failure can leave just the background drawn.
+		if( !DisplaySaveGameEntry( bTemp ) )
+		{
+			InvalidateRegion(pRegion->RegionTopLeftX, pRegion->RegionTopLeftY, pRegion->RegionBottomRightX, pRegion->RegionBottomRightY);
+		}
 	}
 	else if( reason & MSYS_CALLBACK_REASON_GAIN_MOUSE )
 	{
@@ -2236,9 +2239,10 @@ void SelectedSaveRegionMovementCallBack(MOUSE_REGION * pRegion, INT32 reason )
 		gbHighLightedLocation = (UINT8)MSYS_GetRegionUserData( pRegion, 0 );
 
 		DisplaySaveGameEntry( gbLastHighLightedLocation );
-		DisplaySaveGameEntry( gbHighLightedLocation );//, usPosY );
-
-		InvalidateRegion(pRegion->RegionTopLeftX, pRegion->RegionTopLeftY, pRegion->RegionBottomRightX, pRegion->RegionBottomRightY);
+		if( !DisplaySaveGameEntry( gbHighLightedLocation ) )
+		{
+			InvalidateRegion(pRegion->RegionTopLeftX, pRegion->RegionTopLeftY, pRegion->RegionBottomRightX, pRegion->RegionBottomRightY);
+		}
 	}
 }
 
