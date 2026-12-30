@@ -178,7 +178,6 @@ INT32			iMercPopUpBox = -1;
 UINT16		gusPositionOfSpecksDialogBox_X;
 CHAR16		gsSpeckDialogueTextPopUp[ 900 ];
 UINT16		gusSpeckDialogueX;
-UINT16		gusSpeckDialogueActualWidth;
 
 BOOLEAN		gfInMercSite=FALSE;		//this flag is set when inide of the merc site
 
@@ -1877,50 +1876,43 @@ void HandleTalkingSpeck()
 
 void DisplayTextForSpeckVideoPopUp(STR16 pString)
 {
-	UINT16	usActualHeight;
-	INT32		iOldMercPopUpBoxId = iMercPopUpBox;
-
-	//If the user has selected no subtitles
 	if( !gGameSettings.fOptions[ TOPTION_SUBTITLES ] )
 		return;
 
-//	wcscpy(gsSpeckDialogueTextPopUp, pString);
-	//add the "" around the speech.
 	swprintf( gsSpeckDialogueTextPopUp, L"\"%s\"", pString );
 
-	gfDisplaySpeckTextBox = TRUE;
-
-	//Set this so the popup box doesnt render in RenderMercs()
+	// Repaint the page without the previous subtitle.
+	const INT32 oldBox = iMercPopUpBox;
 	iMercPopUpBox = -1;
-
-	//Render the screen to get rid of any old text popup boxes
 	RenderMercs();
-
-	iMercPopUpBox = iOldMercPopUpBoxId;
+	iMercPopUpBox = oldBox;
 
 	if( gfMercVideoIsBeingDisplayed && gfMercSiteScreenIsReDrawn )
-	{
 		DrawMercVideoBackGround();
-	}
 
-	//never use it anymore
-	//SET_USE_WINFONTS( TRUE );
-	//SET_WINFONT( giSubTitleWinFont );
-	//Create the popup box
-	iMercPopUpBox = PrepareMercPopupBox( iMercPopUpBox, BASIC_MERC_POPUP_BACKGROUND, BASIC_MERC_POPUP_BORDER, gsSpeckDialogueTextPopUp, 300, 0, 0, 0, &gusSpeckDialogueActualWidth, &usActualHeight);
-	//SET_USE_WINFONTS( FALSE );
-
-	gusSpeckDialogueX = iScreenWidthOffset + 111 + ((640 - 111) / 2 - (gusSpeckDialogueActualWidth / 2));
-
-	//Render the pop box
-	RenderMercPopUpBoxFromIndex( iMercPopUpBox, gusSpeckDialogueX, MERC_TEXT_BOX_POS_Y, FRAME_BUFFER);
-
-	//check to make sure the region is not already initialized
-	if( !( gMercSiteSubTitleMouseRegion.uiFlags & MSYS_REGION_EXISTS ) )
+	UINT16 width = 0;
+	UINT16 height = 0;
+	const INT32 box = PrepareMercPopupBox( oldBox, BASIC_MERC_POPUP_BACKGROUND, BASIC_MERC_POPUP_BORDER,
+		gsSpeckDialogueTextPopUp, 300, 0, 0, 0, &width, &height );
+	if( box < 0 || !width || !height )
 	{
-		MSYS_DefineRegion( &gMercSiteSubTitleMouseRegion, gusSpeckDialogueX, MERC_TEXT_BOX_POS_Y, (INT16)(gusSpeckDialogueX + gusSpeckDialogueActualWidth), (INT16)(MERC_TEXT_BOX_POS_Y + usActualHeight), MSYS_PRIORITY_HIGH,
-									CURSOR_LAPTOP_SCREEN, MSYS_NO_CALLBACK, MercSiteSubTitleRegionCallBack );
+		RemoveSpeckPopupTextBox();
+		gfDisplaySpeckTextBox = FALSE;
+		return;
 	}
+
+	iMercPopUpBox = box;
+	gfDisplaySpeckTextBox = TRUE;
+	gusSpeckDialogueX = LAPTOP_SCREEN_UL_X + (LAPTOP_SCREEN_WIDTH - width) / 2;
+	RenderMercPopUpBoxFromIndex( box, gusSpeckDialogueX, MERC_TEXT_BOX_POS_Y, FRAME_BUFFER );
+
+	// Queued lines can change both the width and height of the subtitle.
+	if( gMercSiteSubTitleMouseRegion.uiFlags & MSYS_REGION_EXISTS )
+		MSYS_RemoveRegion( &gMercSiteSubTitleMouseRegion );
+
+	MSYS_DefineRegion( &gMercSiteSubTitleMouseRegion, gusSpeckDialogueX, MERC_TEXT_BOX_POS_Y,
+		gusSpeckDialogueX + width - 1, MERC_TEXT_BOX_POS_Y + height - 1, MSYS_PRIORITY_HIGH,
+		CURSOR_LAPTOP_SCREEN, MSYS_NO_CALLBACK, MercSiteSubTitleRegionCallBack );
 }
 
 
