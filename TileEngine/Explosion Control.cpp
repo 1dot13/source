@@ -622,6 +622,50 @@ void RemoveExplosionData( INT32 iIndex )
 }
 
 
+static void ReplaceNeighboringWall( INT32 sGridNo, UINT8 ubOrientation, UINT16 usSubIndex )
+{
+	STRUCTURE *pWall;
+	LEVELNODE *pNode = GetWallLevelNodeAndStructOfSameOrientationAtGridNo( sGridNo, ubOrientation, &pWall );
+	if ( !pNode || !( pWall->fFlags & STRUCTURE_WALL ) )
+		return;
+
+	UINT16 usNewIndex;
+	GetTileIndexFromTypeSubIndex( gTileDatabase[ pNode->usIndex ].fType, usSubIndex, &usNewIndex );
+
+	ApplyMapChangesToMapTempFile( TRUE );
+	RemoveStructFromLevelNode( sGridNo, pNode );
+	AddWallToStructLayer( sGridNo, usNewIndex, TRUE );
+	ApplyMapChangesToMapTempFile( FALSE );
+}
+
+static void RemoveWallAttachments( INT32 sGridNo, UINT32 uiFlags, STRUCTURE **ppNextCurrent )
+{
+	while ( STRUCTURE *pAttached = FindStructure( sGridNo, uiFlags ) )
+	{
+		STRUCTURE *pBase = FindBaseStructure( pAttached );
+		LEVELNODE *pNode = NULL;
+		if ( pBase )
+		{
+			// Skip any parts of the attachment about to be removed from the current list.
+			while ( ppNextCurrent && *ppNextCurrent && (*ppNextCurrent)->usStructureID == pBase->usStructureID )
+				*ppNextCurrent = (*ppNextCurrent)->pNext;
+
+			pNode = FindLevelNodeBasedOnStructure( pBase->sGridNo, pBase );
+		}
+		if ( !pNode )
+		{
+#ifdef JA2BETAVERSION
+			ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_BETAVERSION, L"Problems removing structure attached to wall at %d", sGridNo );
+#endif
+			break;
+		}
+
+		ApplyMapChangesToMapTempFile( TRUE );
+		RemoveStructFromLevelNode( pBase->sGridNo, pNode );
+		ApplyMapChangesToMapTempFile( FALSE );
+	}
+}
+
 void HandleFencePartnerCheck( INT32 sStructGridNo )
 {
 	STRUCTURE *pFenceStructure, *pFenceBaseStructure;
@@ -682,10 +726,10 @@ INT8 ExplosiveDamageStructureAtGridNo( STRUCTURE * pCurrent, STRUCTURE **ppNextC
 #endif
 
 	INT16 sX, sY;
-	STRUCTURE	*pBase, *pWallStruct, *pAttached, *pAttachedBase;
-	LEVELNODE *pNode = NULL, *pNewNode = NULL, *pAttachedNode;
-	INT32 sNewGridNo, sStructGridNo;
-	INT16 sNewIndex, sSubIndex;
+	STRUCTURE *pBase;
+	LEVELNODE *pNode = NULL;
+	INT32 sStructGridNo;
+	INT16 sNewIndex;
 	UINT16 usObjectIndex, usTileIndex;
 	UINT8	ubNumberOfTiles, ubLoop;
 	DB_STRUCTURE_TILE ** ppTile;
@@ -928,298 +972,24 @@ INT8 ExplosiveDamageStructureAtGridNo( STRUCTURE * pCurrent, STRUCTURE **ppNextC
 					// Use tile database for this as apposed to stuct data
 					RemoveAllStructsOfTypeRange( pBase->sGridNo, FIRSTWALLDECAL, FOURTHWALLDECAL );
 					RemoveAllStructsOfTypeRange( pBase->sGridNo, FIFTHWALLDECAL, EIGTHWALLDECAL );
-										
-					// Alrighty, now do this
-					// Get orientation
-					// based on orientation, go either x or y dir
-					// check for wall in both _ve and -ve directions
-					// if found, replace!
-					switch( pCurrent->ubWallOrientation )
+
+					const UINT8 ubOrientation = pCurrent->ubWallOrientation;
+					switch ( ubOrientation )
 					{
 					case OUTSIDE_TOP_LEFT:
 					case INSIDE_TOP_LEFT:
-
-						// Move WEST
-						sNewGridNo = NewGridNo( pBase->sGridNo, DirectionInc( WEST ) );
-
-							pNewNode = GetWallLevelNodeAndStructOfSameOrientationAtGridNo( sNewGridNo, pCurrent->ubWallOrientation, &pWallStruct );
-
-						if ( pNewNode != NULL )
-						{
-							if ( pWallStruct->fFlags & STRUCTURE_WALL )
-							{
-								if ( pCurrent->ubWallOrientation == OUTSIDE_TOP_LEFT )
-								{
-									sSubIndex = 48;
-								}
-								else
-								{
-									sSubIndex = 52;
-								}
-
-								// Replace!
-								GetTileIndexFromTypeSubIndex( gTileDatabase[ pNewNode->usIndex ].fType, sSubIndex, (UINT16 *)&sNewIndex );
-
-								//Set a flag indicating that the following changes are to go the the maps temp file
-								ApplyMapChangesToMapTempFile( TRUE );
-
-								RemoveStructFromLevelNode( sNewGridNo, pNewNode );
-								AddWallToStructLayer( sNewGridNo, sNewIndex, TRUE );
-
-								ApplyMapChangesToMapTempFile( FALSE );
-
-							}
-						}
-
-						// Move in EAST
-						sNewGridNo = NewGridNo( pBase->sGridNo, DirectionInc( EAST ) );
-
-							pNewNode = GetWallLevelNodeAndStructOfSameOrientationAtGridNo( sNewGridNo, pCurrent->ubWallOrientation, &pWallStruct );
-
-						if ( pNewNode != NULL )
-						{
-							if ( pWallStruct->fFlags & STRUCTURE_WALL )
-							{
-								if ( pCurrent->ubWallOrientation == OUTSIDE_TOP_LEFT )
-								{
-									sSubIndex = 49;
-								}
-								else
-								{
-									sSubIndex = 53;
-								}
-
-								// Replace!
-								GetTileIndexFromTypeSubIndex( gTileDatabase[ pNewNode->usIndex ].fType, sSubIndex, (UINT16 *)&sNewIndex );
-
-								//Set a flag indicating that the following changes are to go the the maps, temp file
-								ApplyMapChangesToMapTempFile( TRUE );
-
-								RemoveStructFromLevelNode( sNewGridNo, pNewNode );
-								AddWallToStructLayer( sNewGridNo, sNewIndex, TRUE );
-
-								ApplyMapChangesToMapTempFile( FALSE );
-							}
-						}
-
-						// look for attached structures in same tile
-						sNewGridNo = pBase->sGridNo;
-						pAttached = FindStructure( sNewGridNo, STRUCTURE_ON_LEFT_WALL );
-						while (pAttached)
-						{
-							pAttachedBase = FindBaseStructure( pAttached );
-							if (pAttachedBase)
-							{
-								// Remove the beast!
-								while ( (*ppNextCurrent) != NULL && (*ppNextCurrent)->usStructureID == pAttachedBase->usStructureID )
-								{
-									// the next structure will also be deleted so we had better
-									// skip past it!
-									(*ppNextCurrent) = (*ppNextCurrent)->pNext;
-								}
-
-								pAttachedNode = FindLevelNodeBasedOnStructure( pAttachedBase->sGridNo, pAttachedBase );
-								if (pAttachedNode)
-								{
-									ApplyMapChangesToMapTempFile( TRUE );
-									RemoveStructFromLevelNode( pAttachedBase->sGridNo, pAttachedNode );
-									ApplyMapChangesToMapTempFile( FALSE );
-								}
-								else
-								{
-									// error!
-#ifdef JA2BETAVERSION
-									ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_BETAVERSION, L"Problems removing structure attached to wall at %d", sNewGridNo );
-#endif
-									break;
-								}
-							}
-							else
-							{
-								// error!
-#ifdef JA2BETAVERSION
-								ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_BETAVERSION, L"Problems removing structure attached to wall at %d", sNewGridNo );
-#endif
-								break;
-							}
-							// search for another, from the start of the list
-							pAttached = FindStructure( sNewGridNo, STRUCTURE_ON_LEFT_WALL );
-						}
-
-						// Move in SOUTH, looking for attached structures to remove
-						sNewGridNo = NewGridNo( pBase->sGridNo, DirectionInc( SOUTH ) );
-						pAttached = FindStructure( sNewGridNo, STRUCTURE_ON_LEFT_WALL );
-						while (pAttached)
-						{
-							pAttachedBase = FindBaseStructure( pAttached );
-							if (pAttachedBase)
-							{
-								pAttachedNode = FindLevelNodeBasedOnStructure( pAttachedBase->sGridNo, pAttachedBase );
-								if (pAttachedNode)
-								{
-									ApplyMapChangesToMapTempFile( TRUE );
-									RemoveStructFromLevelNode( pAttachedBase->sGridNo, pAttachedNode );
-									ApplyMapChangesToMapTempFile( FALSE );
-								}
-								else
-								{
-									// error!
-#ifdef JA2BETAVERSION
-									ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_BETAVERSION, L"Problems removing structure attached to wall at %d", sNewGridNo );
-#endif
-									break;
-								}
-							}
-							else
-							{
-								// error!
-#ifdef JA2BETAVERSION
-								ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_BETAVERSION, L"Problems removing structure attached to wall at %d", sNewGridNo );
-#endif
-								break;
-							}
-							// search for another, from the start of the list
-							pAttached = FindStructure( sNewGridNo, STRUCTURE_ON_LEFT_WALL );
-						}
+						ReplaceNeighboringWall( NewGridNo( pBase->sGridNo, DirectionInc( WEST ) ), ubOrientation, ubOrientation == OUTSIDE_TOP_LEFT ? 48 : 52 );
+						ReplaceNeighboringWall( NewGridNo( pBase->sGridNo, DirectionInc( EAST ) ), ubOrientation, ubOrientation == OUTSIDE_TOP_LEFT ? 49 : 53 );
+						RemoveWallAttachments( pBase->sGridNo, STRUCTURE_ON_LEFT_WALL, ppNextCurrent );
+						RemoveWallAttachments( NewGridNo( pBase->sGridNo, DirectionInc( SOUTH ) ), STRUCTURE_ON_LEFT_WALL, NULL );
 						break;
 
 					case OUTSIDE_TOP_RIGHT:
 					case INSIDE_TOP_RIGHT:
-
-						// Move in NORTH
-						sNewGridNo = NewGridNo( pBase->sGridNo, DirectionInc( NORTH ) );
-
-						pNewNode = GetWallLevelNodeAndStructOfSameOrientationAtGridNo( sNewGridNo, pCurrent->ubWallOrientation, &pWallStruct );
-
-						if ( pNewNode != NULL )
-						{
-							if ( pWallStruct->fFlags & STRUCTURE_WALL )
-							{
-								if ( pCurrent->ubWallOrientation == OUTSIDE_TOP_RIGHT )
-								{
-									sSubIndex = 51;
-								}
-								else
-								{
-									sSubIndex = 55;
-								}
-
-								// Replace!
-								GetTileIndexFromTypeSubIndex( gTileDatabase[ pNewNode->usIndex ].fType, sSubIndex, (UINT16 *)&sNewIndex );
-
-								//Set a flag indicating that the following changes are to go the the maps, temp file
-								ApplyMapChangesToMapTempFile( TRUE );
-
-								RemoveStructFromLevelNode( sNewGridNo, pNewNode );
-								AddWallToStructLayer( sNewGridNo, sNewIndex, TRUE );
-
-								ApplyMapChangesToMapTempFile( FALSE );
-							}
-						}
-
-						// Move in SOUTH
-						sNewGridNo = NewGridNo( pBase->sGridNo, DirectionInc( SOUTH ) );
-
-							pNewNode = GetWallLevelNodeAndStructOfSameOrientationAtGridNo( sNewGridNo, pCurrent->ubWallOrientation, &pWallStruct );
-
-						if ( pNewNode != NULL )
-						{
-							if ( pWallStruct->fFlags & STRUCTURE_WALL )
-							{
-								if ( pCurrent->ubWallOrientation == OUTSIDE_TOP_RIGHT )
-								{
-									sSubIndex = 50;
-								}
-								else
-								{
-									sSubIndex = 54;
-								}
-
-								// Replace!
-								GetTileIndexFromTypeSubIndex( gTileDatabase[ pNewNode->usIndex ].fType, sSubIndex, (UINT16 *)&sNewIndex );
-
-								//Set a flag indicating that the following changes are to go the the maps, temp file
-								ApplyMapChangesToMapTempFile( TRUE );
-
-								RemoveStructFromLevelNode( sNewGridNo, pNewNode );
-								AddWallToStructLayer( sNewGridNo, sNewIndex, TRUE );
-
-								ApplyMapChangesToMapTempFile( FALSE );
-							}
-						}
-
-						// looking for attached structures to remove in base tile
-						sNewGridNo = pBase->sGridNo;
-						pAttached = FindStructure( sNewGridNo, STRUCTURE_ON_RIGHT_WALL );
-						while (pAttached)
-						{
-							pAttachedBase = FindBaseStructure( pAttached );
-							if (pAttachedBase)
-							{
-								pAttachedNode = FindLevelNodeBasedOnStructure( pAttachedBase->sGridNo, pAttachedBase );
-								if (pAttachedNode)
-								{
-									ApplyMapChangesToMapTempFile( TRUE );
-									RemoveStructFromLevelNode( pAttachedBase->sGridNo, pAttachedNode );
-									ApplyMapChangesToMapTempFile( FALSE );
-								}
-								else
-								{
-									// error!
-#ifdef JA2BETAVERSION
-									ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_BETAVERSION, L"Problems removing structure attached to wall at %d", sNewGridNo );
-#endif
-									break;
-								}
-							}
-							else
-							{
-								// error!
-#ifdef JA2BETAVERSION
-								ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_BETAVERSION, L"Problems removing structure attached to wall at %d", sNewGridNo );
-#endif
-								break;
-							}
-							// search for another, from the start of the list
-							pAttached = FindStructure( sNewGridNo, STRUCTURE_ON_RIGHT_WALL );
-						}
-
-						// Move in EAST, looking for attached structures to remove
-						sNewGridNo = NewGridNo( pBase->sGridNo, DirectionInc( EAST ) );
-						pAttached = FindStructure( sNewGridNo, STRUCTURE_ON_RIGHT_WALL );
-						while (pAttached)
-						{
-							pAttachedBase = FindBaseStructure( pAttached );
-							if (pAttachedBase)
-							{
-								pAttachedNode = FindLevelNodeBasedOnStructure( pAttachedBase->sGridNo, pAttachedBase );
-								if (pAttachedNode)
-								{
-									ApplyMapChangesToMapTempFile( TRUE );
-									RemoveStructFromLevelNode( pAttachedBase->sGridNo, pAttachedNode );
-									ApplyMapChangesToMapTempFile( FALSE );
-								}
-								else
-								{
-									// error!
-#ifdef JA2BETAVERSION
-									ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_BETAVERSION, L"Problems removing structure attached to wall at %d", sNewGridNo );
-#endif
-									break;
-								}
-							}
-							else
-							{
-								// error!
-#ifdef JA2BETAVERSION
-								ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_BETAVERSION, L"Problems removing structure attached to wall at %d", sNewGridNo );
-#endif
-								break;
-							}
-							// search for another, from the start of the list
-							pAttached = FindStructure( sNewGridNo, STRUCTURE_ON_RIGHT_WALL );
-						}
-
+						ReplaceNeighboringWall( NewGridNo( pBase->sGridNo, DirectionInc( NORTH ) ), ubOrientation, ubOrientation == OUTSIDE_TOP_RIGHT ? 51 : 55 );
+						ReplaceNeighboringWall( NewGridNo( pBase->sGridNo, DirectionInc( SOUTH ) ), ubOrientation, ubOrientation == OUTSIDE_TOP_RIGHT ? 50 : 54 );
+						RemoveWallAttachments( pBase->sGridNo, STRUCTURE_ON_RIGHT_WALL, NULL );
+						RemoveWallAttachments( NewGridNo( pBase->sGridNo, DirectionInc( EAST ) ), STRUCTURE_ON_RIGHT_WALL, NULL );
 						break;
 					}
 
