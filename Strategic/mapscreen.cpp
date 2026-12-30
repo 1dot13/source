@@ -3247,30 +3247,21 @@ void DrawCharacterInfo(INT16 sCharNumber)
 */
 
 	// morale
-	if( pSoldier->bAssignment != ASSIGNMENT_POW )
-	{
-		if ( pSoldier->stats.bLife != 0 )
-		{
-			GetMoraleString( gCharactersList[sCharNumber].usSolID, sString );
-		}
-		else
-		{
-			wcscpy( sString, L"" );
-		}
-	}
+	STR16 pMoraleStr = sString;
+	if ( pSoldier->bAssignment == ASSIGNMENT_POW )
+		swprintf( sString, pPOWStrings[1] );
+	else if ( pSoldier->stats.bLife != 0 )
+		pMoraleStr = GetMoraleString( pSoldier );
 	else
-	{
-		// POW - morale unknown
-		swprintf( sString, pPOWStrings[ 1 ] );
-	}
+		sString[0] = 0;
 
 	{
 		const auto x = UI_CHARPANEL.Text.CurrentMorale.x;
 		const auto y = UI_CHARPANEL.Text.CurrentMorale.y;
 		const auto w = UI_CHARPANEL.Text.CurrentMorale.width;
 		const auto h = UI_CHARPANEL.Text.CurrentMorale.height;
-		FindFontCenterCoordinates(x, y, w, h, sString, CHAR_FONT, &usX, &usY);
-		DrawString(sString, usX, y, CHAR_FONT);
+		FindFontCenterCoordinates(x, y, w, h, pMoraleStr, CHAR_FONT, &usX, &usY);
+		DrawString(pMoraleStr, usX, y, CHAR_FONT);
 	}
 
 	return;

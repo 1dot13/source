@@ -14614,7 +14614,6 @@ void UpdateMercBodyRegionHelpText( )
 	if ( (bSelectedInfoChar != -1) && (gCharactersList[bSelectedInfoChar].fValid == TRUE) )
 	{
 		CHAR16 sString[6000];
-		CHAR16 pMoraleStr[128];
 		SOLDIERTYPE *pSoldier = NULL;
 
 		wcscpy( sString, L"" );
@@ -14642,7 +14641,7 @@ void UpdateMercBodyRegionHelpText( )
 				else
 				{
 					// person (health/energy/morale)
-					GetMoraleString( pSoldier, pMoraleStr );
+					const CHAR16* pMoraleStr = GetMoraleString( pSoldier );
 											
 					{
 						swprintf( sString, L"%s: %d/%d, %s: %d/%d, %s: %s",

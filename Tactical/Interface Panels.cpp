@@ -2463,7 +2463,7 @@ void RenderSMPanel( BOOLEAN *pfDirty )
 	INT16	usX, usY;
 	CHAR16 sString[9];
 	UINT32	cnt;
-	static CHAR16 pStr[ 200 ], pMoraleStr[ 20 ], sTemp[ 20 ];
+	static CHAR16 pStr[ 200 ], sTemp[ 20 ];
 
 	if ( gubSelectSMPanelToMerc != NOBODY )
 	{
@@ -2959,7 +2959,7 @@ void RenderSMPanel( BOOLEAN *pfDirty )
 		}
 		else
 		{
-			GetMoraleString( gpSMCurrentMerc, pMoraleStr );
+			const CHAR16* pMoraleStr = GetMoraleString( gpSMCurrentMerc );
 			// Flugente: food info if food system is active
 			if ( UsingFoodSystem() && gpSMCurrentMerc->ubProfile != ROBOT && !IsVehicle(gpSMCurrentMerc) )
 			{
@@ -5345,7 +5345,7 @@ void RenderTEAMPanel( BOOLEAN fDirty )
 	INT16 sFontX, sFontY;
 	UINT32				cnt, posIndex;
 	SOLDIERTYPE		*pSoldier;
-	static				CHAR16		pStr[ 512 ], pMoraleStr[ 20 ], sTemp[ 20 ];
+	static				CHAR16		pStr[ 512 ], sTemp[ 20 ];
 
 	if ( fDirty == DIRTYLEVEL2 )
 	{
@@ -5516,7 +5516,7 @@ void RenderTEAMPanel( BOOLEAN fDirty )
 						}
 						else
 						{
-							GetMoraleString( pSoldier, pMoraleStr );
+							const CHAR16* pMoraleStr = GetMoraleString( pSoldier );
 			
 							if ( UsingFoodSystem() && pSoldier->ubProfile != ROBOT && !IsVehicle(pSoldier) )
 							{
