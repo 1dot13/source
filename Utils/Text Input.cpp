@@ -1704,17 +1704,12 @@ void ExecuteCopyCommand()
 
 void ExecutePasteCommand()
 {
-	UINT8 ubCount;
 	if( !gpActive || !szClipboard )
 		return;
 	DeleteHilitedText();
 
-	ubCount = 0;
-	while( szClipboard[ ubCount ] )
-	{
-		AddChar( szClipboard[ ubCount ] );
-		ubCount++;
-	}
+	for( const CHAR16 *p = szClipboard; gpActive->ubStrLen < gpActive->ubMaxChars && *p; ++p )
+		AddChar( *p );
 }
 
 void ExecuteCutCommand()
