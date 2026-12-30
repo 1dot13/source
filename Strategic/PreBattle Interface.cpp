@@ -2397,6 +2397,8 @@ void RetreatAllInvolvedMilitiaGroups()
 	UINT16 elites	= pSector->ubNumberOfCivsAtLevel[2];
 
 	pGroup = CreateNewMilitiaGroupDepartingFromSector( SECTOR( sBattleSectorX, sBattleSectorY ), greens, regulars, elites );
+	if ( !pGroup )
+		return;
 
 	pSector->ubNumberOfCivsAtLevel[0] -= greens;
 	pSector->ubNumberOfCivsAtLevel[1] -= regulars;
@@ -2405,7 +2407,7 @@ void RetreatAllInvolvedMilitiaGroups()
 	// if we haven't found a good direction yet, we have to pick the best adjacent sector we can find
 	if ( !found )
 	{
-		INT32 besttime = 0xffffffff;
+		INT32 besttime = 0;
 		UINT8 usDirection = NORTH_STRATEGIC_MOVE;
 		for ( UINT8 i = 0; i < 4; ++i )
 		{
@@ -2443,10 +2445,11 @@ void RetreatAllInvolvedMilitiaGroups()
 			if ( NumNonPlayerTeamMembersInSector( loopX, loopY, ENEMY_TEAM ) > 0 )
 				continue;
 
-			INT32 uiTraverseTime = GetSectorMvtTimeForGroup( (UINT8)SECTOR( pGroup->ubSectorX, pGroup->ubSectorY ), usDirection, pGroup );
-			if ( uiTraverseTime < besttime )
+			const INT32 traverseTime = GetSectorMvtTimeForGroup( (UINT8)SECTOR( pGroup->ubSectorX, pGroup->ubSectorY ), usDirection, pGroup );
+			// An impossible route has a negative time. Accept the first reachable sector, then compare times.
+			if ( traverseTime >= 0 && ( !found || traverseTime < besttime ) )
 			{
-				besttime = uiTraverseTime;
+				besttime = traverseTime;
 				newX = loopX;
 				newY = loopY;
 				found = TRUE;
@@ -2454,17 +2457,17 @@ void RetreatAllInvolvedMilitiaGroups()
 		}
 	}
 
-	// if we found a good direction, move the group
+	// Arrival can dissolve the retreating group before PlaceGroupInSector returns.
+	const UINT8 retreatGroupID = pGroup->ubGroupID;
 	if ( found )
 	{
 		// while militia groups travel, they are not between sectors. As a result, when we retreat a militia group, we have to move them to the next sector immediately
 		// do NOT check for a new battle - when calling this function, we are likely still in autoresolve, so this would cause hiccups
-		PlaceGroupInSector( pGroup->ubGroupID, pGroup->ubSectorX, pGroup->ubSectorY, newX, newY, 0, FALSE );
+		PlaceGroupInSector( retreatGroupID, pGroup->ubSectorX, pGroup->ubSectorY, newX, newY, 0, FALSE );
 	}
 
-	// delete group afterwards, if it hasn't been deleted already - the militia will become static
-	if ( pGroup )
-		DissolveMilitiaGroup( pGroup->ubGroupID );
+	// DissolveMilitiaGroup looks up the ID and does nothing if the group is already gone.
+	DissolveMilitiaGroup( retreatGroupID );
 }
 
 
