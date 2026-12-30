@@ -2520,7 +2520,8 @@ BOOLEAN MercHasItemOrGunQuote( UINT8 ubProfile, UINT16 usQuoteNum )
 	const UINT16 otherQuote = usQuoteNum == QUOTE_FOUND_SOMETHING_SPECIAL
 		? QUOTE_SATISFACTION_WITH_GUN_AFTER_KILL : QUOTE_FOUND_SOMETHING_SPECIAL;
 	return DialogueDataFileExistsForProfile( ubProfile, usQuoteNum, TRUE, NULL ) ||
-		!DialogueDataFileExistsForProfile( ubProfile, otherQuote, TRUE, NULL );
+		!DialogueDataFileExistsForProfile( ubProfile, otherQuote, TRUE, NULL ) ||
+		!HasDialogueText( GetDialogueDataFilename( ubProfile, otherQuote, FALSE ), otherQuote );
 }
 
 // Used to see if the dialog text file exists
