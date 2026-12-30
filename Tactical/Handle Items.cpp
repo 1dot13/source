@@ -3550,8 +3550,9 @@ void RevealAllUnburiedItems( INT32 sGridNo, UINT8 ubLevel )
 		if ( item.bVisible != BURIED )
 		{
 			// Surviving contents should reach the ground before the sector reloads.
-			if ( clearGround && ( item.usFlags & WORLD_ITEM_DONTRENDER ) && pItemPool->bRenderZHeightAboveLevel > 0 &&
-				( item.bVisible == HIDDEN_IN_OBJECT || item.bVisible == VISIBLE ) &&
+			// A previous hit can clear the world flag below while the container is still standing.
+			if ( clearGround && ( pItemPool->usFlags & WORLD_ITEM_DONTRENDER ) && pItemPool->bRenderZHeightAboveLevel > 0 &&
+				( item.bVisible == HIDDEN_IN_OBJECT || item.bVisible == INVISIBLE || item.bVisible == VISIBLE ) &&
 				item.object.usItem != SWITCH && item.object.usItem != ACTION_ITEM && item.object.usItem != OWNERSHIP )
 			{
 				pItemPool->bRenderZHeightAboveLevel = 0;
