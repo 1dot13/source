@@ -314,10 +314,8 @@ BOOLEAN GroupWillMoveThroughSector( GROUP *pGroup, UINT8 ubSectorX, UINT8 ubSect
 
 
 //Vehicle fuel support functions
-INT16 CalculateFuelCostBetweenSectors( UINT8 ubSectorID1, UINT8 ubSectorID2 );
-BOOLEAN VehicleHasFuel( SOLDIERTYPE *pSoldier );
-INT16 VehicleFuelRemaining( SOLDIERTYPE *pSoldier );
-BOOLEAN SpendVehicleFuel( SOLDIERTYPE* pSoldier, INT16 sFuelSpent );
+BOOLEAN VehicleHasFuel( const SOLDIERTYPE *pSoldier );
+void SpendVehicleFuel( SOLDIERTYPE* pSoldier, INT16 sFuelSpent );
 void ReportVehicleOutOfGas( INT32 iVehicleID, UINT8 ubSectorX, UINT8 ubSectorY );
 
 

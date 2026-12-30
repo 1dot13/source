@@ -1963,7 +1963,7 @@ void GroupArrivedAtSector( UINT8 ubGroupID, BOOLEAN fCheckForBattle, BOOLEAN fNe
 
 				SpendVehicleFuel(pSoldier, (INT16)(pGroup->uiTraverseTime * 6));
 
-				if (!VehicleFuelRemaining(pSoldier))
+				if (!VehicleHasFuel(pSoldier))
 				{
 					ReportVehicleOutOfGas(iVehicleID, pGroup->ubSectorX, pGroup->ubSectorY);
 					//Nuke the group's path, so they don't continue moving.
@@ -5223,34 +5223,18 @@ BOOLEAN GroupWillMoveThroughSector( GROUP *pGroup, UINT8 ubSectorX, UINT8 ubSect
 
 
 
-INT16 CalculateFuelCostBetweenSectors( UINT8 ubSectorID1, UINT8 ubSectorID2 )
-{
-	return(0);
-}
-
-BOOLEAN VehicleHasFuel( SOLDIERTYPE *pSoldier )
+BOOLEAN VehicleHasFuel( const SOLDIERTYPE *pSoldier )
 {
 	Assert( pSoldier->flags.uiStatusFlags & SOLDIER_VEHICLE );
-	if( pSoldier->sBreathRed )
-	{
-		return TRUE;
-	}
-	return FALSE;
+	return pSoldier->sBreathRed != 0;
 }
 
-INT16 VehicleFuelRemaining( SOLDIERTYPE *pSoldier )
-{
-	Assert( pSoldier->flags.uiStatusFlags & SOLDIER_VEHICLE );
-	return pSoldier->sBreathRed;
-}
-
-BOOLEAN SpendVehicleFuel( SOLDIERTYPE* pSoldier, INT16 sFuelSpent )
+void SpendVehicleFuel( SOLDIERTYPE* pSoldier, INT16 sFuelSpent )
 {
 	Assert( pSoldier->flags.uiStatusFlags & SOLDIER_VEHICLE );
 	pSoldier->sBreathRed -= sFuelSpent;
 	pSoldier->sBreathRed = (INT16)max( 0, pSoldier->sBreathRed );
 	pSoldier->bBreath = (INT8)((pSoldier->sBreathRed+99) / 100);
-	return( FALSE );
 }
 
 void AddFuelToVehicle( SOLDIERTYPE *pSoldier, SOLDIERTYPE *pVehicle )
