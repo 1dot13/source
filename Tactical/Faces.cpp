@@ -740,7 +740,6 @@ void InternalSetAutoFaceActive( UINT32 uiDisplayBuffer, UINT32 uiRestoreBuffer, 
 	pFace->uiLastBlink			=		GetJA2Clock();
 	pFace->uiLastExpression	=		GetJA2Clock();
 	pFace->uiEyelast				=		GetJA2Clock();
-	pFace->fStartFrame			=	TRUE;
 
 	// Are we a soldier?
 	if ( pFace->ubSoldierID != NOBODY )
@@ -929,7 +928,6 @@ void BlinkAutoFace( INT32 iFaceIndex )
 {
 	FACETYPE				*pFace;
 	INT16						sFrame;
-	BOOLEAN					fDoBlink = FALSE;
 
 	if ( gFacesData[ iFaceIndex ].fAllocated && !gFacesData[ iFaceIndex ].fDisabled && !gFacesData[ iFaceIndex ].fInvalidAnim )
 	{
@@ -952,7 +950,6 @@ void BlinkAutoFace( INT32 iFaceIndex )
 
 		if ( pFace->ubExpression == NO_EXPRESSION )
 		{
-			// Get Delay time, if the first frame, use a different delay
 			if ( ( GetJA2Clock() - pFace->uiLastBlink ) > pFace->uiBlinkFrequency )
 			{
 				pFace->uiLastBlink = GetJA2Clock();
@@ -982,24 +979,7 @@ void BlinkAutoFace( INT32 iFaceIndex )
 
 		if ( pFace->ubExpression != NO_EXPRESSION )
 		{
-			if ( pFace->fStartFrame )
-			{
-				if ( ( GetJA2Clock() - pFace->uiEyelast ) > pFace->uiEyeDelay ) //> Random( 10000 ) )
-				{
-					fDoBlink						= TRUE;
-					pFace->fStartFrame	= FALSE;
-				}
-			}
-			else
-			{
-				if ( ( GetJA2Clock() - pFace->uiEyelast ) > pFace->uiEyeDelay )
-				{
-					fDoBlink = TRUE;
-				}
-			}
-
-			// Are we going to blink?
-			if ( fDoBlink )
+			if ( ( GetJA2Clock() - pFace->uiEyelast ) > pFace->uiEyeDelay )
 			{
 				pFace->uiEyelast = GetJA2Clock();
 
