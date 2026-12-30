@@ -73,9 +73,6 @@ PathStPtr ClearStrategicPathListBeforeThisSector( PathStPtr pHeadOfPath, INT16 s
 // get id of last sector in mercs path list
 INT16 GetLastSectorIdInCharactersPath( SOLDIERTYPE *pCharacter );
 
-// get id of last sector in mercs path list
-INT16 GetLastSectorIdInVehiclePath( INT32 iId );
-
 // get id of last sector in group'S path list
 INT16 GetLastSectorIdInMilitiaGroupPath( UINT8 uGroupId );
 

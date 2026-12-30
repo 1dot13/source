@@ -322,14 +322,10 @@ UINT16 MAP_MILITIA_BOX_POS_Y;
 #define MAP_MILITIA_BOX_REMOVE_BOX_X 38
 
 #define HELI_ICON					0
-#define HELI_SHADOW_ICON	1
 
 // HEADROCK HAM 5: Now dynamically read from helicopter icon file.
 //#define HELI_ICON_WIDTH		20
 //#define HELI_ICON_HEIGHT	10
-// HEADROCK HAM 5: No longer drawn.
-#define HELI_SHADOW_ICON_WIDTH	19
-#define HELI_SHADOW_ICON_HEIGHT	11
 
 
 // the militia box buttons and images
@@ -571,7 +567,6 @@ void ShowItemsOnMap( void );
 void ShowDiseaseOnMap( );
 void ShowIntelOnMap();
 void DrawMapBoxIcon( HVOBJECT hIconHandle, UINT16 usVOIndex, INT16 sMapX, INT16 sMapY, UINT8 ubIconPosition );
-void DisplayDestinationOfHelicopter( void );
 void DrawOrta();
 void DrawTixa();
 void DrawBullseye();
@@ -4452,12 +4447,6 @@ void DisplayPositionOfHelicopter( void )
 
 	if( iHelicopterVehicleId != -1 )
 	{
-		// draw the destination icon first, so when they overlap, the real one is on top!
-		// HEADROCK HAM 5: No reason to display this anymore: we now do it with a cool new icon displayed 
-		// while drawing the path.
-
-		//DisplayDestinationOfHelicopter( );
-
 		// check if mvt group
 		if( pVehicleList[ iHelicopterVehicleId ].ubMovementGroup != 0 ) {
 			pGroup = GetGroup( pVehicleList[ iHelicopterVehicleId ].ubMovementGroup );
@@ -4623,61 +4612,6 @@ void DisplayPositionOfEnemyHelicopter()
 	}
 }
 
-
-void DisplayDestinationOfHelicopter( void )
-{
-	static INT16 sOldMapX = 0, sOldMapY = 0;
-	INT16 sSector;
-	INT16 sMapX, sMapY;
-	UINT32 x,y;
-	HVOBJECT hHandle;
-
-	AssertMsg( ( sOldMapX >= 0 ) && ( sOldMapX < SCREEN_WIDTH ), String( "DisplayDestinationOfHelicopter: Invalid sOldMapX = %d", sOldMapX ) );
-	AssertMsg( ( sOldMapY >= 0 ) && ( sOldMapY < SCREEN_HEIGHT ), String( "DisplayDestinationOfHelicopter: Invalid sOldMapY = %d", sOldMapY ) );
-
-	// restore background on map where it is
-	if( sOldMapX != 0 )
-	{
-		RestoreExternBackgroundRect( sOldMapX, sOldMapY, HELI_SHADOW_ICON_WIDTH, HELI_SHADOW_ICON_HEIGHT );
-		sOldMapX = 0;
-	}
-
-	// if helicopter is going somewhere
-	if ( GetLengthOfPath( pVehicleList[ iHelicopterVehicleId ].pMercPath ) > 1 )
-	{
-		// get destination
-		sSector = GetLastSectorIdInVehiclePath( iHelicopterVehicleId );
-		sMapX = sSector % MAP_WORLD_X;
-		sMapY = sSector / MAP_WORLD_X;
-
-		x = UI_MAP.ViewRegion.x + ( UI_MAP.GridSize.iX * sMapX ) + 1;
-		y = UI_MAP.ViewRegion.y + ( UI_MAP.GridSize.iY * sMapY ) + 3;
-
-		AssertMsg( ( x >= 0 ) && ( x < (UINT32)SCREEN_WIDTH ), String( "DisplayDestinationOfHelicopter: Invalid x = %d.  Dest %d,%d", x, sMapX, sMapY ) );
-		AssertMsg( ( y >= 0 ) && ( y < (UINT32)SCREEN_HEIGHT ), String( "DisplayDestinationOfHelicopter: Invalid y = %d.  Dest %d,%d", y, sMapX, sMapY ) );
-
-		// clip blits to mapscreen region
-		ClipBlitsToMapViewRegion( );
-
-		GetVideoObject( &hHandle, guiHelicopterIcon );
-
-		BltVideoObject( FRAME_BUFFER, hHandle, HELI_SHADOW_ICON, x, y, VO_BLT_SRCTRANSPARENCY, NULL );
-
-		if (iResolution >= _800x600)
-		{
-			x = x + (UI_MAP.GridSize.iX / 2) - 10;
-			y = y + 1 + (UI_MAP.GridSize.iY / 2) - 10;
-		}
-
-		InvalidateRegion( x, y, x + HELI_SHADOW_ICON_WIDTH, y + HELI_SHADOW_ICON_HEIGHT );
-
-		RestoreClipRegionToFullScreen( );
-
-		// now store the old stuff
-		sOldMapX = ( INT16 ) x;
-		sOldMapY = ( INT16 ) y;
-	}
-}
 
 
 

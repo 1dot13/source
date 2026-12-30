@@ -1272,36 +1272,6 @@ INT16 GetLastSectorIdInCharactersPath( SOLDIERTYPE *pCharacter )
 	return sLastSector;
 }
 
-// get id of last sector in vehicle path list
-INT16 GetLastSectorIdInVehiclePath( INT32 iId )
-{
-	INT16 sLastSector = -1;
-	PathStPtr pNode = NULL;
-
-	if( ( iId >= ubNumberOfVehicles ) || ( iId < 0 ) )
-	{
-		return ( sLastSector );
-	}
-		// now check if vehicle is valid
-	if( pVehicleList[ iId ].fValid == FALSE )
-	{
-		return( sLastSector );
-	}
-
-	// get current last sector
-	sLastSector = CALCULATE_STRATEGIC_INDEX( pVehicleList[ iId ].sSectorX, pVehicleList[ iId ].sSectorY );
-
-	pNode = pVehicleList[ iId ].pMercPath;
-
-	while( pNode )
-	{
-		sLastSector = ( INT16 ) ( pNode->uiSectorId );
-		pNode = pNode->pNext;
-	}
-
-	return sLastSector;
-}
-
 // get id of last sector in group'S path list
 INT16 GetLastSectorIdInMilitiaGroupPath( UINT8 uGroupId )
 {
