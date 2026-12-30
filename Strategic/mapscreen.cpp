@@ -2232,7 +2232,7 @@ void DrawFace( INT16 sCharNumber )
 	fReDrawFace = FALSE;
 
 	// render their face
-	RenderSoldierFace( pSoldier, UI_CHARPANEL.FacePicture.x, UI_CHARPANEL.FacePicture.y, TRUE );
+	RenderSoldierFace( pSoldier, UI_CHARPANEL.FacePicture.x, UI_CHARPANEL.FacePicture.y );
 
 	return;
 }
