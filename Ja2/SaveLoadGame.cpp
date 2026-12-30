@@ -8871,8 +8871,8 @@ BOOLEAN LoadEmailFromSavedGame(CHAR8** ppBuffer)
 
 	//Delete the existing list of emails
 	ShutDownEmailList();
+	GameInitEmail();
 
-	pEmailList = NULL;
 	//Allocate memory for the header node
 	pEmailList = (EmailPtr)MemAlloc(sizeof(Email));
 	if ( pEmailList == NULL )

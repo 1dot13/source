@@ -393,8 +393,12 @@ void GameInitEmail()
 	iCurrentPage=0;
 	iDeleteId=0;
 
-	// reset display message flag
-	fDisplayMessageFlag=FALSE;
+	// Message IDs and pending viewer requests belong to the previous inbox.
+	giMessageId = -1;
+	giPrevMessageId = -1;
+	fDisplayMessageFlag = FALSE;
+	fReDrawMessageFlag = FALSE;
+	fOpenMostRecentUnReadFlag = FALSE;
 
 	// reset page being displayed
 	giMessagePage = 0;
