@@ -529,7 +529,7 @@ void BlitMineIcon( INT16 sMapX, INT16 sMapY );
 void BlitMineText( INT16 sMapX, INT16 sMapY );
 extern BOOLEAN GetMouseMapXY( INT16 *psMapWorldX, INT16 *psMapWorldY );
 INT16 GetBaseSectorForCurrentTown( void );
-void RenderIconsPerSectorForSelectedTown( void );
+static void RenderIconsPerSectorForSelectedTown( HVOBJECT hVObject );
 void MilitiaRegionClickCallback( MOUSE_REGION *pRegion, INT32 iReason );
 void MilitiaRegionMoveCallback( MOUSE_REGION *pRegion, INT32 iReason );
 void CreateDestroyMilitiaSectorButtons( void );
@@ -5303,8 +5303,7 @@ void RemoveMilitiaPopUpBox( void )
 
 BOOLEAN DrawMilitiaPopUpBox( void )
 {
-	HVOBJECT						hVObject;
-	ETRLEObject						*pTrav;
+	HVOBJECT panel, map;
 
 	if( !fShowMilitia )
 	{
@@ -5326,12 +5325,12 @@ BOOLEAN DrawMilitiaPopUpBox( void )
 	CheckAndUpdateStatesOfSelectedMilitiaSectorButtons( );
 
 	// get the properties of the militia object
-	GetVideoObject( &hVObject, guiMilitia );
+	GetVideoObject( &panel, guiMilitia );
 
-	BltVideoObject( FRAME_BUFFER, hVObject, POPUP_FRAMEBORDER, MAP_MILITIA_BOX_POS_X, MAP_MILITIA_BOX_POS_Y, VO_BLT_SRCTRANSPARENCY, NULL );
+	BltVideoObject( FRAME_BUFFER, panel, POPUP_FRAMEBORDER, MAP_MILITIA_BOX_POS_X, MAP_MILITIA_BOX_POS_Y, VO_BLT_SRCTRANSPARENCY, NULL );
 
-	GetVideoObject( &hVObject, guiMilitiaMaps );
-	BltVideoObject( FRAME_BUFFER, hVObject, ( UINT16 )( sSelectedMilitiaTown - 1 ), MAP_MILITIA_BOX_POS_X + MAP_MILITIA_MAP_X, MAP_MILITIA_BOX_POS_Y + MAP_MILITIA_MAP_Y, VO_BLT_SRCTRANSPARENCY, NULL );
+	GetVideoObject( &map, guiMilitiaMaps );
+	BltVideoObject( FRAME_BUFFER, map, ( UINT16 )( sSelectedMilitiaTown - 1 ), MAP_MILITIA_BOX_POS_X + MAP_MILITIA_MAP_X, MAP_MILITIA_BOX_POS_Y + MAP_MILITIA_MAP_Y, VO_BLT_SRCTRANSPARENCY, NULL );
 
 	// set font color for labels and "total militia" counts
 	SetFontForeground(FONT_WHITE);
@@ -5340,7 +5339,7 @@ BOOLEAN DrawMilitiaPopUpBox( void )
 	DrawTownMilitiaName( );
 
 	// render the icons for each sector in the town
-	RenderIconsPerSectorForSelectedTown( );
+	RenderIconsPerSectorForSelectedTown( panel );
 
 	// shade any sectors not under our control
 	RenderShadingForUnControlledSectors( );
@@ -5351,8 +5350,7 @@ BOOLEAN DrawMilitiaPopUpBox( void )
 	// draw the highlight last
 	ShowHighLightedSectorOnMilitiaMap( );
 
-	GetVideoObject( &hVObject, guiMilitia );
-	pTrav = &(hVObject->pETRLEObject[ 0 ] );
+	const ETRLEObject* pTrav = &panel->pETRLEObject[ POPUP_FRAMEBORDER ];
 
 	InvalidateRegion( MAP_MILITIA_BOX_POS_X, MAP_MILITIA_BOX_POS_Y, MAP_MILITIA_BOX_POS_X + pTrav->usWidth, MAP_MILITIA_BOX_POS_Y + pTrav->usHeight );
 
@@ -5410,7 +5408,7 @@ void CreateDestroyMilitiaPopUPRegions( void )
 	}
 }
 
-void RenderIconsPerSectorForSelectedTown( void )
+static void RenderIconsPerSectorForSelectedTown( HVOBJECT hVObject )
 {
 	INT16 sBaseSectorValue = 0;
 	INT16 sCurrentSectorValue = 0;
@@ -5421,7 +5419,6 @@ void RenderIconsPerSectorForSelectedTown( void )
 	INT32 iTotalNumberOfTroops = 0;
 	INT32 iCurrentTroopIcon = 0;
 	INT32 iTotalNumberOfIcons = 0;
-	HVOBJECT hVObject;
 	UINT16 usIconValue = 0;
 	INT16 sX, sY;
 	CHAR16 sString[ 32 ];
@@ -5430,9 +5427,6 @@ void RenderIconsPerSectorForSelectedTown( void )
 
 	// get the sector value for the upper left corner
 	sBaseSectorValue = GetBaseSectorForCurrentTown( );
-
-	// get militia video object
-	GetVideoObject( &hVObject, guiMilitia );
 
 	// render icons for map
 	for ( iCounter = 0; iCounter < MILITIA_BOX_ROWS * MILITIA_BOX_ROWS; ++iCounter )
@@ -5723,36 +5717,18 @@ void CreateDestroyMilitiaSectorButtons( void )
 
 void SetMilitiaMapButtonsText( void )
 {
-	// now set the militia map button text
-	CHAR16 sString[ 64 ];
-	INT32 iNumberOfGreens = 0, iNumberOfRegulars = 0, iNumberOfElites = 0;
-	INT16 sBaseSectorValue = 0, sGlobalMapSector = 0;
-
-	if( !fMilitiaMapButtonsCreated )
-	{
+	if ( !fMilitiaMapButtonsCreated )
 		return;
+
+	const INT16 sector = GetBaseSectorForCurrentTown() + sSectorMilitiaMapSector % MILITIA_BOX_ROWS + sSectorMilitiaMapSector / MILITIA_BOX_ROWS * 16;
+	const INT16 x = SECTORX( sector );
+	const INT16 y = SECTORY( sector );
+	CHAR16 text[64];
+	for ( UINT8 rank = 0; rank < MAX_MILITIA_LEVELS; ++rank )
+	{
+		swprintf( text, L"%d", MilitiaInSectorOfRankStationary( x, y, rank ) );
+		SpecifyButtonText( giMapMilitiaButton[rank], text );
 	}
-
-	// grab the appropriate global sector value in the world
-	sBaseSectorValue = GetBaseSectorForCurrentTown( );
-	sGlobalMapSector = sBaseSectorValue + ( ( sSectorMilitiaMapSector % MILITIA_BOX_ROWS ) + ( sSectorMilitiaMapSector / MILITIA_BOX_ROWS ) * ( 16 ) );
-
-	// Flugente: we can only redistribute those militia that are not in any group
-	iNumberOfGreens = MilitiaInSectorOfRankStationary( SECTORX( sGlobalMapSector ), SECTORY( sGlobalMapSector ), GREEN_MILITIA );
-	iNumberOfRegulars = MilitiaInSectorOfRankStationary( SECTORX( sGlobalMapSector ), SECTORY( sGlobalMapSector ), REGULAR_MILITIA );
-	iNumberOfElites = MilitiaInSectorOfRankStationary( SECTORX( sGlobalMapSector ), SECTORY( sGlobalMapSector ), ELITE_MILITIA );
-
-	// the greens in this sector
-	swprintf( sString, L"%d", iNumberOfGreens );
-	SpecifyButtonText( giMapMilitiaButton[ 0 ], sString );
-
-	// the regulars in this sector
-	swprintf( sString, L"%d", iNumberOfRegulars );
-	SpecifyButtonText( giMapMilitiaButton[ 1 ], sString );
-
-	// the number of elites in this sector
-	swprintf( sString, L"%d", iNumberOfElites );
-	SpecifyButtonText( giMapMilitiaButton[ 2 ], sString );
 }
 
 
@@ -5801,98 +5777,27 @@ void MilitiaButtonCallback(GUI_BUTTON *btn,INT32 reason)
 
 void DisplayUnallocatedMilitia( void )
 {
-	// show the number on the cursor
-	INT32 iTotalNumberOfIcons = 0, iNumberOfGreens = 0, iNumberOfRegulars = 0, iNumberOfElites = 0, iCurrentTroopIcon = 0;
-	INT32 iCurrentIcon = 0;
-	INT16 sX = 0, sY = 0;
-	HVOBJECT hVObject;
-	UINT8 ubGreen, ubRegular, ubElite, ub10xGreen, ub10xRegular, ub10xElite;
-	UINT8 ubRow = 0;
+	if ( !sGreensOnCursor && !sRegularsOnCursor && !sElitesOnCursor )
+		return;
 
-	// get militia video object
-	GetVideoObject( &hVObject, guiMilitia );
-
-	// get number of each
-	iNumberOfGreens = sGreensOnCursor;
-	iNumberOfRegulars = sRegularsOnCursor;
-	iNumberOfElites = sElitesOnCursor;
-	
-	// get number of green icons
-	ub10xGreen = iNumberOfGreens / 10;
-	ubGreen = iNumberOfGreens % 10;
-	iTotalNumberOfIcons = ub10xGreen + ubGreen;
-
-	// now display green icons
-	for( iCurrentTroopIcon = 0; iCurrentTroopIcon < iTotalNumberOfIcons; ++iCurrentTroopIcon )
+	HVOBJECT panel;
+	GetVideoObject( &panel, guiMilitia );
+	const INT16 held[MAX_MILITIA_LEVELS] = { sGreensOnCursor, sRegularsOnCursor, sElitesOnCursor };
+	const UINT16 tensIcon[MAX_MILITIA_LEVELS] = { POPUP_GREEN_10X_BOX, POPUP_CYAN_10X_BOX, POPUP_BLUE_10X_BOX };
+	const UINT16 singleIcon[MAX_MILITIA_LEVELS] = { POPUP_GREEN_BOX, POPUP_CYAN_BOX, POPUP_BLUE_BOX };
+	INT32 row = 0;
+	for ( UINT8 rank = 0; rank < MAX_MILITIA_LEVELS; ++rank )
 	{
-		// get screen x and y coords
-		sX =  ( iCurrentTroopIcon % NUMBER_OF_MILITIA_ICONS_PER_LOWER_ROW ) * MEDIUM_MILITIA_ICON_SPACING + MAP_MILITIA_BOX_POS_X + MAP_MILITIA_MAP_X + 1;
-		sY =  ( iCurrentTroopIcon / NUMBER_OF_MILITIA_ICONS_PER_LOWER_ROW ) * MEDIUM_MILITIA_ICON_SPACING + MAP_MILITIA_BOX_POS_Y + MAP_MILITIA_LOWER_ROW_Y;
-
-		if( iCurrentTroopIcon < ub10xGreen )
+		const UINT8 tens = held[rank] / 10;
+		const INT32 icons = tens + held[rank] % 10;
+		for ( INT32 i = 0; i < icons; ++i )
 		{
-			iCurrentIcon = POPUP_GREEN_10X_BOX;
+			const INT16 x = MAP_MILITIA_BOX_POS_X + MAP_MILITIA_MAP_X + 1 + ( i % NUMBER_OF_MILITIA_ICONS_PER_LOWER_ROW ) * MEDIUM_MILITIA_ICON_SPACING;
+			const INT16 y = MAP_MILITIA_BOX_POS_Y + MAP_MILITIA_LOWER_ROW_Y + ( row + i / NUMBER_OF_MILITIA_ICONS_PER_LOWER_ROW ) * MEDIUM_MILITIA_ICON_SPACING;
+			BltVideoObject( FRAME_BUFFER, panel, i < tens ? tensIcon[rank] : singleIcon[rank], x, y, VO_BLT_SRCTRANSPARENCY, NULL );
 		}
-		else
-		{
-			iCurrentIcon = POPUP_GREEN_BOX;
-		}
-
-		BltVideoObject( FRAME_BUFFER, hVObject, ( UINT16 )( iCurrentIcon ), sX, sY, VO_BLT_SRCTRANSPARENCY, NULL );
-	}
-
-	// offset row for regulars
-	ubRow += iTotalNumberOfIcons / NUMBER_OF_MILITIA_ICONS_PER_LOWER_ROW + 1;
-
-	// get number of cyan icons
-	ub10xRegular = iNumberOfRegulars / 10;
-	ubRegular = iNumberOfRegulars % 10;
-	iTotalNumberOfIcons = ub10xRegular + ubRegular;
-
-	// now display cyan icons
-	for( iCurrentTroopIcon = 0; iCurrentTroopIcon < iTotalNumberOfIcons; ++iCurrentTroopIcon )
-	{
-		// get screen x and y coords
-		sX =  ( iCurrentTroopIcon % NUMBER_OF_MILITIA_ICONS_PER_LOWER_ROW ) * MEDIUM_MILITIA_ICON_SPACING + MAP_MILITIA_BOX_POS_X + MAP_MILITIA_MAP_X + 1;
-		sY =  ( ubRow + iCurrentTroopIcon / NUMBER_OF_MILITIA_ICONS_PER_LOWER_ROW ) * MEDIUM_MILITIA_ICON_SPACING + MAP_MILITIA_BOX_POS_Y + MAP_MILITIA_LOWER_ROW_Y;
-
-		if( iCurrentTroopIcon < ub10xRegular )
-		{
-			iCurrentIcon = POPUP_CYAN_10X_BOX;
-		}
-		else
-		{
-			iCurrentIcon = POPUP_CYAN_BOX;
-		}
-
-		BltVideoObject( FRAME_BUFFER, hVObject, ( UINT16 )( iCurrentIcon ), sX, sY, VO_BLT_SRCTRANSPARENCY, NULL );
-	}
-
-	// offset row for elites
-	ubRow += iTotalNumberOfIcons / NUMBER_OF_MILITIA_ICONS_PER_LOWER_ROW + 1;
-
-	// get number of blue icons
-	ub10xElite = iNumberOfElites / 10;
-	ubElite = iNumberOfElites % 10;
-	iTotalNumberOfIcons = ub10xElite + ubElite;
-
-	// now display blue icons
-	for( iCurrentTroopIcon = 0; iCurrentTroopIcon < iTotalNumberOfIcons; ++iCurrentTroopIcon )
-	{
-		// get screen x and y coords
-		sX =  ( iCurrentTroopIcon % NUMBER_OF_MILITIA_ICONS_PER_LOWER_ROW ) * MEDIUM_MILITIA_ICON_SPACING + MAP_MILITIA_BOX_POS_X + MAP_MILITIA_MAP_X + 1;
-		sY =  ( ubRow + iCurrentTroopIcon / NUMBER_OF_MILITIA_ICONS_PER_LOWER_ROW ) * MEDIUM_MILITIA_ICON_SPACING + MAP_MILITIA_BOX_POS_Y + MAP_MILITIA_LOWER_ROW_Y;
-
-		if( iCurrentTroopIcon < ub10xElite )
-		{
-			iCurrentIcon = POPUP_BLUE_10X_BOX;
-		}
-		else
-		{
-			iCurrentIcon = POPUP_BLUE_BOX;
-		}
-
-		BltVideoObject( FRAME_BUFFER, hVObject, ( UINT16 )( iCurrentIcon ), sX, sY, VO_BLT_SRCTRANSPARENCY, NULL );
+		// Each rank reserves a row, even when empty or ending at a row boundary.
+		row += icons / NUMBER_OF_MILITIA_ICONS_PER_LOWER_ROW + 1;
 	}
 }
 
