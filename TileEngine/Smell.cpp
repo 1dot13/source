@@ -11,6 +11,7 @@
 	#include "Game Clock.h"
 	#include "Overhead.h"
 	#include "Debug Control.h"
+	#include "connect.h"
 
 /*
  * Smell & Blood system
@@ -68,7 +69,7 @@ UINT8 ubBloodGraphicLUT [ ] = {	3, 3,	2,	2,	1,	1,	0, 0 };
 #define BLOOD_ROOF_TYPE( s )		(s & 0x02)
 #define BLOOD_FLOOR_TYPE( s )		(s & 0x01)
 
-#define BLOOD_ROOF_STRENGTH( b )	(b & 0xE0)
+#define BLOOD_ROOF_STRENGTH( b )	( ((b) & 0xE0) >> 5 )
 #define BLOOD_FLOOR_STRENGTH( b )	( (b & 0x1C) >> 2 )
 #define BLOOD_DELAY_TIME( b )		(b & 0x03)
 #define NO_BLOOD_STRENGTH( b )		((b & 0xFC) == 0)
@@ -101,9 +102,9 @@ UINT8 ubBloodGraphicLUT [ ] = {	3, 3,	2,	2,	1,	1,	0, 0 };
 	(b) = ( (nb) << 2 ) | ( (b) & 0xE3); \
 }
 
-#define SET_BLOOD_ROOF_STRENGTH( b, nb ) \
-{ \
-	(b) = BLOOD_FLOOR_STRENGTH( (nb) ) << 5 | ( (b) & 0x1F); \
+static void SetRoofBloodStrength( UINT8& blood, UINT8 strength )
+{
+	blood = ( blood & 0x1F ) | ( strength << 5 );
 }
 
 #define DECAY_BLOOD_FLOOR_STRENGTH( b ) \
@@ -114,12 +115,17 @@ UINT8 ubBloodGraphicLUT [ ] = {	3, 3,	2,	2,	1,	1,	0, 0 };
 	SET_BLOOD_FLOOR_STRENGTH( b, ubFloorStrength ); \
 }
 
-#define DECAY_BLOOD_ROOF_STRENGTH( b ) \
-{ \
-	UINT8 ubRoofStrength; \
-	ubRoofStrength = BLOOD_ROOF_STRENGTH( (b) ); \
-	ubRoofStrength--; \
-	SET_BLOOD_FLOOR_STRENGTH( b, ubRoofStrength ); \
+static void DecayRoofBlood( UINT8& blood )
+{
+	if ( is_networked )
+	{
+		// Preserve the legacy packed update and its effect on synchronized random draws.
+		const UINT8 packed = ( blood & 0xE0 ) - 1;
+		SET_BLOOD_FLOOR_STRENGTH( blood, packed );
+		return;
+	}
+
+	SetRoofBloodStrength( blood, BLOOD_ROOF_STRENGTH( blood ) - 1 );
 }
 
 #define SET_BLOOD_DELAY_TIME( b ) \
@@ -180,7 +186,10 @@ void DecayBlood()
 		if (pMapElement->ubBloodInfo)
 		{
 			// delay blood timer!
-			DECAY_BLOOD_DELAY_TIME( pMapElement->ubBloodInfo );
+			if ( is_networked || BLOOD_DELAY_TIME( pMapElement->ubBloodInfo ) > 0 )
+			{
+				DECAY_BLOOD_DELAY_TIME( pMapElement->ubBloodInfo );
+			}
 			if (BLOOD_DELAY_TIME( pMapElement->ubBloodInfo ) == 0)
 			{
 				// Set re-evaluate flag
@@ -204,7 +213,7 @@ void DecayBlood()
 				// reduce the roof blood strength if it is above zero
 				if (BLOOD_ROOF_STRENGTH( pMapElement->ubBloodInfo ) > 0)
 				{
-					DECAY_BLOOD_ROOF_STRENGTH( pMapElement->ubBloodInfo )
+					DecayRoofBlood( pMapElement->ubBloodInfo );
 					if (BLOOD_ROOF_STRENGTH( pMapElement->ubBloodInfo ) == 0)
 					{
 						// delete the blood graphic on the roof!
@@ -426,34 +435,28 @@ void InternalDropBlood( INT32 sGridNo, INT8 bLevel, UINT8 ubType, UINT8 ubStreng
 	{
 		// dropping blood on roof
 		ubOldStrength = BLOOD_ROOF_STRENGTH( pMapElement->ubBloodInfo );
-		if (ubOldStrength > 0)
+		if ( ubOldStrength == 0 )
 		{
-			// blood already there... we'll leave the decay time as it is
-			if (BLOOD_ROOF_TYPE( pMapElement->ubSmellInfo ) == ubType)
-			{
-				// combine blood strengths!
-				ubNewStrength = __max( ubOldStrength, ubStrength ) + 1;
-				// make sure the strength is legal
-				ubNewStrength = __max( ubNewStrength, BLOOD_STRENGTH_MAX );
-				SET_BLOOD_ROOF_STRENGTH( pMapElement->ubBloodInfo, ubNewStrength );
-			}
-			else
-			{
-				// replace the existing blood if more is being dropped than exists
-				if (ubStrength > ubOldStrength )
-				{
-					// replace!
-					SET_BLOOD_ROOF_STRENGTH( pMapElement->ubBloodInfo, ubStrength );
-				}
-				// else we don't drop anything at all
-			}
-		}
-		else
-		{
-			// no blood on the roof yet, so drop this amount!
-			// set decay time
 			SET_BLOOD_DELAY_TIME( pMapElement->ubBloodInfo );
-			SET_BLOOD_ROOF_STRENGTH( pMapElement->ubBloodInfo, ubNewStrength );
+			// New roof stains would add synchronized random draws during multiplayer decay.
+			if ( !is_networked )
+				SetRoofBloodStrength( pMapElement->ubBloodInfo, ubStrength );
+			SET_BLOOD_ROOF_TYPE( pMapElement->ubSmellInfo, ubType );
+		}
+		else if ( is_networked )
+		{
+			// The old packed calculation cleared a matching roof stain and left other types alone.
+			if ( BLOOD_ROOF_TYPE( pMapElement->ubSmellInfo ) == ubType )
+				SetRoofBloodStrength( pMapElement->ubBloodInfo, 0 );
+		}
+		else if ( ubStrength > 0 && BLOOD_ROOF_TYPE( pMapElement->ubSmellInfo ) == ubType )
+		{
+			ubNewStrength = __max( ubOldStrength, ubStrength ) + 1;
+			SetRoofBloodStrength( pMapElement->ubBloodInfo, __min( ubNewStrength, BLOOD_STRENGTH_MAX ) );
+		}
+		else if ( ubStrength > ubOldStrength )
+		{
+			SetRoofBloodStrength( pMapElement->ubBloodInfo, ubStrength );
 			SET_BLOOD_ROOF_TYPE( pMapElement->ubSmellInfo, ubType );
 		}
 	}
