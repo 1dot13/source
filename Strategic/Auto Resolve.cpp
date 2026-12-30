@@ -2486,7 +2486,7 @@ static void ApplyMilitiaBattleResult( SOLDIERTYPE *soldier, INT32 gridno, bool d
 	if ( GetMilitia( soldier->usIndividualMilitiaID, &militia ) && !(militia.flagmask & MILITIAFLAG_DEAD) )
 	{
 		MILITIA_BATTLEREPORT report;
-		report.id = GetIdOfCurrentlyOngoingIncident();
+		report.id = GetMilitiaBattleReportId( context );
 		report.flagmask |= MILITIA_BATTLEREPORT_FLAG_DIED;
 		if ( soldier->ubMilitiaKills )
 			report.flagmask |= MILITIA_BATTLEREPORT_FLAG_KILLEDENEMY;

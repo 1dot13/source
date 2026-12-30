@@ -936,6 +936,13 @@ FLOAT PromoteIndividualMilitiaInSector( UINT8 aSector, FLOAT aPointsToAdd )
 	return pointsused;
 }
 
+UINT32 GetMilitiaBattleReportId( MilitiaPromotionContext context )
+{
+	// Normal autoresolve has already closed the incident. Retreat and tactical reports are earlier.
+	const UINT32 id = GetIdOfCurrentlyOngoingIncident();
+	return context == MilitiaPromotionContext::AutoResolve && id > 0 ? id - 1 : id;
+}
+
 // handle possible militia promotion and individual militia update
 void HandlePossibleMilitiaPromotion( SOLDIERTYPE* pSoldier, MilitiaPromotionContext context )
 {
@@ -996,11 +1003,7 @@ void HandlePossibleMilitiaPromotion( SOLDIERTYPE* pSoldier, MilitiaPromotionCont
 			 gCurrentIncident.usParticipants[CAMPAIGNHISTORY_SD_MILITIA_ELITE]) )
 		{
 			MILITIA_BATTLEREPORT report;
-			report.id = GetIdOfCurrentlyOngoingIncident( );
-
-			// Ordinary autoresolve closes the incident before teardown. A retreat updates militia earlier.
-			if ( context == MilitiaPromotionContext::AutoResolve )
-				report.id = max( 0, report.id - 1 );
+			report.id = GetMilitiaBattleReportId( context );
 
 			if ( pSoldier->stats.bLife < OKLIFE )
 				report.flagmask |= MILITIA_BATTLEREPORT_FLAG_WOUNDED_COMA;

@@ -184,6 +184,7 @@ enum class MilitiaPromotionContext
 	AutoResolveRetreat
 };
 
+UINT32 GetMilitiaBattleReportId( MilitiaPromotionContext context );
 void HandlePossibleMilitiaPromotion( SOLDIERTYPE* pSoldier, MilitiaPromotionContext context );
 
 void MoveIndividualMilitiaProfiles( UINT8 aSourceSector, UINT8 aTargetSector, UINT16 usGreens, UINT16 usRegulars, UINT16 usElites );
