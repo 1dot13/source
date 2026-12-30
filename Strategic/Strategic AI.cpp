@@ -3473,7 +3473,12 @@ void EvaluateQueenSituation()
 
 	INT32 iApplicableRequestPoints = 0;
 	INT32 iApplicableGarrisons = 0;
-	INT32 iApplicableGarrisonIds[ MAX_GARRISON_GROUPS ];
+	struct GarrisonRequest
+	{
+		INT32 id;
+		UINT16 defencePoints;
+	};
+	GarrisonRequest applicableGarrisons[ MAX_GARRISON_GROUPS ];
 	INT32 iApplicablePatrols = 0;
 	INT32 iApplicablePatrolIds[ MAX_PATROL_GROUPS ];
 
@@ -3549,8 +3554,7 @@ void EvaluateQueenSituation()
 				{
 					if( ReinforcementsApproved( i, &usDefencePoints ) )
 					{
-						iApplicableGarrisonIds[iApplicableGarrisons] = i;
-						iApplicableGarrisons++;
+						applicableGarrisons[iApplicableGarrisons++] = { i, usDefencePoints };
 						iApplicableRequestPoints += gGarrisonGroup[ i ].bWeight;
 					}
 				}
@@ -3584,11 +3588,12 @@ void EvaluateQueenSituation()
 			for( i = 0; i < iApplicableGarrisons; i++ )
 			{
 				iSumOfAllWeights += iWeight;	// debug only!
-				iWeight = gGarrisonGroup[ iApplicableGarrisonIds[i] ].bWeight;
+				const GarrisonRequest& request = applicableGarrisons[i];
+				iWeight = gGarrisonGroup[ request.id ].bWeight;
 				if( iRandom < iWeight )
 				{
 					//This is the group that gets the reinforcements!
-					if ( SendReinforcementsForGarrison( iApplicableGarrisonIds[i] , usDefencePoints, NULL ) )
+					if ( SendReinforcementsForGarrison( request.id, request.defencePoints, NULL ) )
 						return;
 				}
 				iRandom -= iWeight;
