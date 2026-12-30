@@ -11818,6 +11818,35 @@ void ItemPickMenuMouseClickCallback( MOUSE_REGION * pRegion, INT32 iReason )
 	}
 }
 
+static void HandleItemPickupWheel()
+{
+	for ( INT32 row = 0; row < gItemPickupMenu.bNumSlotsPerPage; ++row )
+	{
+		MOUSE_REGION& region = gItemPickupMenu.Regions[row];
+		if ( !(region.uiFlags & MSYS_MOUSE_IN_AREA) || !region.WheelState )
+			continue;
+
+		const bool up = (region.WheelState > 0) != (gGameSettings.fOptions[TOPTION_INVERT_WHEEL] != FALSE);
+		ResetWheelState( &region );
+		_WheelValue = 0;
+		if ( region.ButtonState || !(region.uiFlags & MSYS_REGION_ENABLED) ||
+			 !(up ? gItemPickupMenu.fCanScrollUp : gItemPickupMenu.fCanScrollDown) )
+			return;
+
+		// The pointer stays on this row, which may have no tooltip on the new page.
+		if ( region.uiFlags & MSYS_GOT_BACKGROUND )
+		{
+			FreeBackgroundRectPending( region.FastHelpRect );
+			region.uiFlags &= ~(MSYS_GOT_BACKGROUND | MSYS_HAS_BACKRECT | MSYS_FASTHELP_RESET);
+		}
+
+		SetupPickupPage( static_cast<INT8>(gItemPickupMenu.bScrollPage + (up ? -1 : 1)) );
+		const INT32 item = gItemPickupMenu.ubScrollAnchor + row;
+		gItemPickupMenu.bCurSelect = item < gItemPickupMenu.ubTotalItems ? item : 255;
+		return;
+	}
+}
+
 BOOLEAN HandleItemPickupMenu( )
 {
 
@@ -11829,6 +11858,10 @@ BOOLEAN HandleItemPickupMenu( )
 	if ( gItemPickupMenu.fHandled )
 	{
 		RemoveItemPickupMenu( );
+	}
+	else
+	{
+		HandleItemPickupWheel();
 	}
 
 	return( gItemPickupMenu.fHandled );
