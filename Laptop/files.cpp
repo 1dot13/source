@@ -664,64 +664,28 @@ void RemoveFiles( void )
 	return;
 }
 
-UINT32 ProcessAndEnterAFilesRecord( UINT8 ubCode, UINT32 uiDate, UINT8 ubFormat ,STR8 pFirstPicFile, STR8 pSecondPicFile, BOOLEAN fRead )
+UINT32 ProcessAndEnterAFilesRecord( UINT8 ubCode, UINT32 uiDate, UINT8 ubFormat, STR8 pFirstPicFile, STR8 pSecondPicFile, BOOLEAN fRead )
 {
-	UINT32 uiId=0;
-	FilesUnitPtr pFiles=pFilesListHead;
-
- 	// add to Files list
-	if(pFiles)
+	// The duplicate check also finds the link for a new entry.
+	UINT32 uiId = 0;
+	FilesUnitPtr* link = &pFilesListHead;
+	while (*link)
 	{
-		while(pFiles)
-		{
-		// check to see if the file is already there
-			if(pFiles->ubCode==ubCode)
-			{
-				// if so, return it's id number
-				return ( pFiles->uiIdNumber );
-			}
+		FilesUnitPtr current = *link;
+		if (current->ubCode == ubCode)
+			return current->uiIdNumber;
 
-			// next in the list
-			pFiles = pFiles->Next;
-		}
-
-		// reset pointer
-		pFiles=pFilesListHead;
-
-		// go to end of list
-		while(pFiles->Next)
-		{
-			pFiles = pFiles->Next;
-		}
-		// alloc space
-		pFiles->Next = (files *) MemAlloc(sizeof(FilesUnit));
-
-		// increment id number
-		uiId = pFiles->uiIdNumber + 1;
-
-		// set up information passed
-		pFiles = pFiles->Next;
-		pFiles->Next = NULL;
-		pFiles->ubCode = ubCode;
-		pFiles->uiDate = uiDate;
-	pFiles->uiIdNumber = uiId;
-		pFiles->ubFormat = ubFormat;
-		pFiles->fRead = fRead;
+		uiId = current->uiIdNumber + 1;
+		link = &current->Next;
 	}
-	else
-	{
-		// alloc space
-		pFiles = (FilesUnitPtr) MemAlloc(sizeof(FilesUnit));
 
-		// setup info passed
-		pFiles->Next = NULL;
-		pFiles->ubCode = ubCode;
-		pFiles->uiDate = uiDate;
+	FilesUnitPtr pFiles = (FilesUnitPtr)MemAlloc(sizeof(FilesUnit));
+	pFiles->Next = NULL;
+	pFiles->ubCode = ubCode;
+	pFiles->uiDate = uiDate;
 	pFiles->uiIdNumber = uiId;
-	pFilesListHead = pFiles;
-		pFiles->ubFormat=ubFormat;
-		pFiles->fRead = fRead;
-	}
+	pFiles->ubFormat = ubFormat;
+	pFiles->fRead = fRead;
 
 	// null out ptr's to picture file names
 	pFiles->pPicFileNameList[0] = NULL;
@@ -752,7 +716,7 @@ UINT32 ProcessAndEnterAFilesRecord( UINT8 ubCode, UINT32 uiDate, UINT8 ubFormat 
 		}
 	}
 
-	// return unique id
+	*link = pFiles;
 	return uiId;
 }
 
