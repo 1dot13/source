@@ -5792,7 +5792,7 @@ void DrawItemPic(INVTYPE *pItem, INT16 sX, INT16 sY )
 	GetVideoObject( &hVObject, GetInterfaceGraphicForItem( pItem ) );
 	pTrav = &(hVObject->pETRLEObject[ usGraphicNum ] );
 
-	BltVideoObjectOutlineFromIndex( FRAME_BUFFER, GetInterfaceGraphicForItem( pItem ), usGraphicNum, sX - pTrav->sOffsetX, sY - pTrav->sOffsetY, Get16BPPColor( FROMRGB( 255, 255, 255 ) ), FALSE );
+	BltVideoObjectOutline( FRAME_BUFFER, hVObject, usGraphicNum, sX - pTrav->sOffsetX, sY - pTrav->sOffsetY, Get16BPPColor( FROMRGB( 255, 255, 255 ) ), FALSE );
 }
 
 void GetItemDimensions( INVTYPE *pItem, INT16 &sWidth, INT16 &sHeight )

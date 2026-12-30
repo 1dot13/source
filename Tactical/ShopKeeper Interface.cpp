@@ -2717,7 +2717,8 @@ UINT32 DisplayInvSlot( UINT16 ubSlotNum, UINT16 usItemIndex, UINT16 usPosX, UINT
 	
 	//Display the item graphic, and price
 	pItem = &Item[ usItemIndex ];
-	GetVideoObject( &hVObject, GetInterfaceGraphicForItem( pItem ) );
+	const UINT32 uiGraphic = GetInterfaceGraphicForItem( pItem );
+	GetVideoObject( &hVObject, uiGraphic );
 	UINT16 usGraphicNum = g_bUsePngItemImages ? 0 : pItem->ubGraphicNum;
 	pTrav = &(hVObject->pETRLEObject[ usGraphicNum ] );
 
@@ -2728,10 +2729,11 @@ UINT32 DisplayInvSlot( UINT16 ubSlotNum, UINT16 usItemIndex, UINT16 usPosX, UINT
 	sCenY = usPosY + (INT16)( abs( (long) (SKI_INV_HEIGHT - usHeight) ) / 2 ) - pTrav->sOffsetY;
 	
 	//blt the shadow of the item
-	if(gGameSettings.fOptions[ TOPTION_SHOW_ITEM_SHADOW ]) BltVideoObjectOutlineShadowFromIndex( FRAME_BUFFER, GetInterfaceGraphicForItem( pItem ), g_bUsePngItemImages ? 0 : pItem->ubGraphicNum, sCenX-2, sCenY+2);
+	if ( gGameSettings.fOptions[ TOPTION_SHOW_ITEM_SHADOW ] )
+		BltVideoObjectOutlineShadowFromIndex( FRAME_BUFFER, uiGraphic, usGraphicNum, sCenX - 2, sCenY + 2 );
 
 	//blt the item
-	BltVideoObjectOutlineFromIndex( FRAME_BUFFER, GetInterfaceGraphicForItem( pItem ), g_bUsePngItemImages ? 0 : pItem->ubGraphicNum, sCenX, sCenY, Get16BPPColor( FROMRGB( 255, 255, 255 ) ), fHighlighted );
+	BltVideoObjectOutline( FRAME_BUFFER, hVObject, usGraphicNum, sCenX, sCenY, Get16BPPColor( FROMRGB( 255, 255, 255 ) ), fHighlighted );
 
 #ifdef ENCYCLOPEDIA_WORKS
 	//Moa: encyclopedia item visibility
