@@ -612,10 +612,12 @@ void RebuildRoofUsingFloorInfo( INT32 iMapIndex, UINT16 usRoofType )
 	AddToUndoList( iMapIndex );
 	EraseRoof( iMapIndex );
 
-	fTop = FloorAtGridNo( iMapIndex - WORLD_COLS ) ? FALSE : TRUE;
-	fLeft = FloorAtGridNo( iMapIndex - 1 ) ? FALSE : TRUE;
-	fBottom = FloorAtGridNo( iMapIndex + WORLD_COLS ) ? FALSE : TRUE;
-	fRight = FloorAtGridNo( iMapIndex + 1 ) ? FALSE : TRUE;
+	// A neighbour beyond the grid has no floor to continue the roof.
+	const auto hasFloor = []( INT32 grid ) { return !TileIsOutOfBounds( grid ) && FloorAtGridNo( grid ); };
+	fTop = !hasFloor( iMapIndex - WORLD_COLS );
+	fLeft = !hasFloor( iMapIndex - 1 );
+	fBottom = !hasFloor( iMapIndex + WORLD_COLS );
+	fRight = !hasFloor( iMapIndex + 1 );
 	if( fTop && fLeft )						usRoofIndex = TOPLEFT_ROOF_INDEX;
 	else if( fTop && fRight)			usRoofIndex = TOPRIGHT_ROOF_INDEX;
 	else if( fBottom && fLeft )		usRoofIndex = BOTTOMLEFT_ROOF_INDEX;
