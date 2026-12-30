@@ -1786,6 +1786,14 @@ void AddCorpsesToBloodcatLair( INT16 sSectorX, INT16 sSectorY )
 
 
 
+#ifdef FORCE_ASSERTS_ON
+static const char* GroupArrivalError( const char* caller, const GROUP* pGroup )
+{
+	return String( "%s: Failed to schedule arrival for group %d at minute %u (now %u).",
+		caller, pGroup->ubGroupID, pGroup->uiArrivalTime, GetWorldTotalMin() );
+}
+#endif
+
 //ARRIVALCALLBACK
 //...............
 //This is called whenever any group arrives in the next sector (player or enemy)
@@ -1918,7 +1926,7 @@ void GroupArrivedAtSector( UINT8 ubGroupID, BOOLEAN fCheckForBattle, BOOLEAN fNe
 			}
 
 			if( !AddStrategicEvent( EVENT_GROUP_ARRIVAL, pGroup->uiArrivalTime, pGroup->ubGroupID ) )
-				AssertMsg( 0, "Failed to add movement event." );
+				AssertMsg( 0, GroupArrivalError( __FUNCTION__, pGroup ) );
 
 			if ( pGroup->usGroupTeam == OUR_TEAM )
 			{
@@ -2769,7 +2777,7 @@ void DelayEnemyGroupsIfPathsCross( GROUP *pPlayerGroup )
 					// if you have any code that uses these 3 values to figure out how far along its route a group is!
 					SetGroupArrivalTime( pGroup, pPlayerGroup->uiArrivalTime + 1 + Random( 10 ) );
 					if( !AddStrategicEvent( EVENT_GROUP_ARRIVAL, pGroup->uiArrivalTime, pGroup->ubGroupID ) )
-						AssertMsg( 0, "Failed to add movement event." );
+						AssertMsg( 0, GroupArrivalError( __FUNCTION__, pGroup ) );
 				}
 			}
 		}
@@ -2978,7 +2986,7 @@ void InitiateGroupMovementToNextSector( GROUP *pGroup )
 
 	//Post the event!
 	if ( !AddStrategicEvent( EVENT_GROUP_ARRIVAL, pGroup->uiArrivalTime, pGroup->ubGroupID ) )
-		AssertMsg( 0, "Failed to add movement event." );
+		AssertMsg( 0, GroupArrivalError( __FUNCTION__, pGroup ) );
 
 	//For the case of player groups, we need to update the information of the soldiers.
 	if ( pGroup->usGroupTeam == OUR_TEAM )
@@ -4837,7 +4845,7 @@ void RetreatGroupToPreviousSector( GROUP *pGroup )
 
 	//Post the event!
 	if( !AddStrategicEvent( EVENT_GROUP_ARRIVAL, pGroup->uiArrivalTime, pGroup->ubGroupID ) )
-		AssertMsg( 0, "Failed to add movement event." );
+		AssertMsg( 0, GroupArrivalError( __FUNCTION__, pGroup ) );
 
 	//For the case of player groups, we need to update the information of the soldiers.
 	if ( pGroup->usGroupTeam == OUR_TEAM )
@@ -5015,7 +5023,7 @@ void ResetMovementForNonPlayerGroup( GROUP *pGroup )
 
 							if ( !AddStrategicEvent( EVENT_GROUP_ARRIVAL, pGroup->uiArrivalTime, pGroup->ubGroupID ) )
 							{
-								AssertMsg( 0, "Failed to add movement event." );
+								AssertMsg( 0, GroupArrivalError( __FUNCTION__, pGroup ) );
 								break;
 							}
 						}
