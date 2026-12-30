@@ -6318,11 +6318,6 @@ void DeleteMilitiaPanelBottomButton( void )
 	UnloadButtonImage( giMapMilitiaButtonImage[ 4 ] );
 	UnloadButtonImage( giMapMilitiaButtonImage[ 5 ] );
 
-	if( sSelectedMilitiaTown != 0 )
-	{
-		HandleShutDownOfMilitiaPanelIfPeopleOnTheCursor( sSelectedMilitiaTown );
-	}
-
 	// redraw the map
 	fMapPanelDirty = TRUE;
 
