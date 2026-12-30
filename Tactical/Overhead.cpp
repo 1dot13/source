@@ -10967,8 +10967,26 @@ static void EscapeTimerCallback()
     }
 }
 
+static void SurrenderTimerCallback()
+{
+    // On expiry the timer has already been cleared. On replacement the setter
+    // calls us first and will overwrite any follow-up we schedule on return.
+    const bool replacing = gpCustomizableTimerCallback == SurrenderTimerCallback;
+    AttemptToCapturePlayerSoldiers();
+    if ( replacing && gpCustomizableTimerCallback == CaptureTimerCallback )
+    {
+        gpCustomizableTimerCallback = NULL;
+        CaptureTimerCallback();
+    }
+}
+
 void AttemptToCapturePlayerSoldiers()
 {
+    // A direct surrender or an early timer replacement consumes the same offer.
+    // Detach it before scheduling the escape and prisoner callbacks.
+    if ( gpCustomizableTimerCallback == SurrenderTimerCallback )
+        gpCustomizableTimerCallback = NULL;
+
 #ifdef JA2UB
     ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, szPrisonerTextStr[STR_PRISONER_REFUSE_TAKE_PRISONERS]);
 #else
@@ -11209,12 +11227,11 @@ static void PrisonerSurrenderMessageBoxCallBack( UINT8 ubExitValue )
             return;
         }
 
-        // Replacing a pending capture runs it immediately, while it is still
-        // the timer callback. Scheduling the prisoner message then re-enters it.
-        if ( gpCustomizableTimerCallback != AttemptToCapturePlayerSoldiers )
+        // Keep the original deadline and charge talk AP only once.
+        if ( gpCustomizableTimerCallback != SurrenderTimerCallback )
         {
             DeductPoints( gusSelectedSoldier, APBPConstants[AP_TALK], 0, UNTRIGGERED_INTERRUPT );
-            SetCustomizableTimerCallbackAndDelay(500, AttemptToCapturePlayerSoldiers, FALSE);
+            SetCustomizableTimerCallbackAndDelay(500, SurrenderTimerCallback, FALSE);
         }
     }
 	// we distract the enemy by essentially talking them to death
