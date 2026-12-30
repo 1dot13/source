@@ -702,8 +702,7 @@ Lors d'un attachement d'une canette + ficelle = 32.
           <Description_RUS>Определяет количество АР, затрачиваемых на открытие рюкзака </Description_RUS>
           <Description_POL></Description_POL>
 		  <Description_CHI>打开大背包拉链需要的 AP 。</Description_CHI>
-		  <Description_FRE>Cette valeur est le nombre de PA qui sont nécessaires pour ouvrir un sac à dos.
-(NdT : Attention, au moment de la traduction, cette valeur était celle pour "AP_CLOSE_ZIPPER".)</Description_FRE>
+		  <Description_FRE>Cette valeur est le nombre de PA qui sont nécessaires pour ouvrir un sac à dos.</Description_FRE>
         </Property>
         <Property name="AP_CLOSE_ZIPPER" datatype="numeric" minvalue="0" maxvalue="100" defaultvalue="28" interval="1">
           <Description_ENG>Backpack-related AP-costs.</Description_ENG>
@@ -711,8 +710,7 @@ Lors d'un attachement d'une canette + ficelle = 32.
           <Description_RUS>Определяет количество АР, затрачиваемых на закрытие рюкзака </Description_RUS>
           <Description_POL></Description_POL>
 		  <Description_CHI>闭合大背包拉链需要的 AP 。在回合中你需要拉上拉链才能移动。</Description_CHI>
-		  <Description_FRE>Cette valeur est le nombre de PA qui sont nécessaires pour fermer un sac à dos.
-(NdT : Attention, au moment de la traduction, cette valeur était celle pour "AP_OPEN_ZIPPER".)</Description_FRE>
+		  <Description_FRE>Cette valeur est le nombre de PA qui sont nécessaires pour fermer un sac à dos.</Description_FRE>
         </Property>
         <Property name="AP_CLICK_AIM" datatype="numeric" minvalue="0" maxvalue="100" defaultvalue="4" interval="1">
           <Description_ENG>AP for aiming clicks.</Description_ENG>
