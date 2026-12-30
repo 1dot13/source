@@ -318,6 +318,7 @@ void ConfirmTransformationMessageBoxCallBack( UINT8 bExitValue );
 // Flugente:
 void TransformationMenuPopup_Arm( OBJECTTYPE* pObj );
 BOOLEAN TransformationMenuPopup_Arm_TestValid(OBJECTTYPE * pObj);
+static BOOLEAN TransformationMenuPopup_Disarm_TestValid(OBJECTTYPE * pObj);
 void BombInventoryMessageBoxCallBack( UINT8 ubExitValue );
 void BombInventoryDisArmMessageBoxCallBack( UINT8 ubExitValue );
 
@@ -13458,6 +13459,7 @@ void ItemDescTransformRegionCallback( MOUSE_REGION *pRegion, INT32 reason )
 					if ( detonatortype == BOMB_TIMED || detonatortype == BOMB_REMOTE )
 					{
 						fHaveToDisarm = TRUE;
+						usAPCost = gpItemDescSoldier ? GetAPsToDisarmMine( gpItemDescSoldier ) : 0;
 
 						if ( usAPCost > 0 && gTacticalStatus.uiFlags & INCOMBAT && gTacticalStatus.uiFlags & TURNBASED )
 						{
@@ -13483,7 +13485,8 @@ void ItemDescTransformRegionCallback( MOUSE_REGION *pRegion, INT32 reason )
 					// Generate a new option for the menu
 					POPUP_OPTION *pOption = new POPUP_OPTION(std::wstring( MenuRowText ), new popupCallbackFunction<void, OBJECTTYPE*>( &TransformationMenuPopup_Arm, gpItemDescObject ) );
 					// Set the function that tests whether it's valid at the moment.
-					pOption->setAvail(new popupCallbackFunction<bool,OBJECTTYPE*>( &TransformationMenuPopup_Arm_TestValid, gpItemDescObject ));
+					pOption->setAvail(new popupCallbackFunction<BOOLEAN,OBJECTTYPE*>(
+						fHaveToDisarm ? &TransformationMenuPopup_Disarm_TestValid : &TransformationMenuPopup_Arm_TestValid, gpItemDescObject ));
 					// Add the option to the menu.
 					gItemDescTransformPopup->addOption( *pOption );
 					// Set this flag so we know we have at least one Transformation available.
@@ -13853,6 +13856,18 @@ void TransformationMenuPopup_Arm( OBJECTTYPE* pObj )
 			DoMessageBox( MSG_BOX_BASIC_SMALL_BUTTONS, TacticalStr[ CHOOSE_REMOTE_FREQUENCY_STR ], screen, MSG_BOX_FLAG_FOUR_NUMBERED_BUTTONS, BombInventoryMessageBoxCallBack, NULL );
 		}
 	}
+}
+
+static BOOLEAN TransformationMenuPopup_Disarm_TestValid(OBJECTTYPE * pObj)
+{
+	if ( !pObj || !gpItemDescSoldier )
+		return FALSE;
+
+	// Match the cost check in BombInventoryDisArmMessageBoxCallBack.
+	if ( (gTacticalStatus.uiFlags & INCOMBAT) || gTacticalStatus.fEnemyInSector )
+		return EnoughPoints( gpItemDescSoldier, GetAPsToDisarmMine( gpItemDescSoldier ), APBPConstants[BP_DISARM_MINE], FALSE );
+
+	return TRUE;
 }
 
 BOOLEAN TransformationMenuPopup_Arm_TestValid(OBJECTTYPE * pObj)
