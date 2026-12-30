@@ -16219,6 +16219,8 @@ void	SOLDIERTYPE::ApplyCovert( BOOLEAN aWithMessage )
 	// check that we have correct clothes
 	if ( this->usSoldierFlagMask & SOLDIER_NEW_VEST && this->usSoldierFlagMask & SOLDIER_NEW_PANTS )
 	{
+		const bool wasCovert = (usSoldierFlagMask & (SOLDIER_COVERT_CIV | SOLDIER_COVERT_SOLDIER)) != 0;
+
 		// first, remove the covert flags, and then reapply the correct ones, in case we switch between civilian and military clothes
 		this->usSoldierFlagMask &= ~(SOLDIER_COVERT_CIV | SOLDIER_COVERT_SOLDIER);
 
@@ -16252,6 +16254,24 @@ void	SOLDIERTYPE::ApplyCovert( BOOLEAN aWithMessage )
 
 				if ( aWithMessage && this->bTeam == OUR_TEAM )
 					ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, szCovertTextStr[STR_COVERT_DISGUISED_AS_CIVILIAN], this->GetName( ) );
+			}
+
+			// A disguised merc can still see an enemy without counting them.
+			// Keep contacts that ignore the disguise, such as creatures.
+			if ( !wasCovert && aiData.bOppCnt > 0 && !IsAssassin() )
+			{
+				int retained = 0;
+				for ( UINT32 i = 0; i < guiNumMercSlots; ++i )
+				{
+					SOLDIERTYPE* target = MercSlots[i];
+					if ( target && target->stats.bLife > 0 && target->bSide != bSide &&
+						aiData.bOppList[target->ubID] == SEEN_CURRENTLY &&
+						!CONSIDERED_NEUTRAL( this, target ) && !CONSIDERED_NEUTRAL( target, this ) )
+						++retained;
+				}
+
+				while ( aiData.bOppCnt > retained )
+					RemoveOneOpponent( this );
 			}
 		}
 		
