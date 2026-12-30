@@ -142,7 +142,7 @@ SOLDIERTYPE* UninvolvedSoldier( INT32 index );
 MOUSE_REGION PBInterfaceBlanket;
 static BOOLEAN gfPreBattleInterfaceActive = FALSE;
 UINT32 iPBButton[3] = {0,0,0};
-UINT32 iPBButtonImage[3] = {0,0,0};
+static INT32 iPBButtonImage = -1;
 // WDS Graphics bug die to uninitialized variable
 UINT32 uiInterfaceImages = 0;
 BOOLEAN gfRenderPBInterface = FALSE;
@@ -297,6 +297,19 @@ void ValidateAndCorrectInBattleCounters( GROUP *pLocGroup )
 #endif
 
 FLOAT gAmbushRadiusModifier = 1.0f;
+
+static INT32 CreatePreBattleButton( INT16 x, STR16 text, GUI_CALLBACK click )
+{
+	const INT32 button = QuickCreateButton( iPBButtonImage, x + xOffset, 54 + yOffset,
+		BUTTON_NO_TOGGLE, MSYS_PRIORITY_HIGHEST, DEFAULT_MOVE_CALLBACK, click );
+	SpecifyGeneralButtonTextAttributes( button, text, BLOCKFONT, FONT_BEIGE, 141 );
+	SpecifyButtonHilitedTextColors( button, FONT_WHITE, FONT_NEARBLACK );
+	SpecifyButtonTextOffsets( button, 8, 7, TRUE );
+	SpecifyButtonTextWrappedWidth( button, 51 );
+	SpecifyButtonTextJustification( button, BUTTON_TEXT_CENTER );
+	AllowDisabledButtonFastHelp( button, TRUE );
+	return button;
+}
 
 void InitPreBattleInterface( GROUP *pBattleGroup, BOOLEAN fPersistantPBI )
 {
@@ -550,34 +563,14 @@ void InitPreBattleInterface( GROUP *pBattleGroup, BOOLEAN fPersistantPBI )
 	//Define the blanket region to cover all of the other regions used underneath the panel.
 	MSYS_DefineRegion( &PBInterfaceBlanket, blanketStartX, blanketStartY, PREBATTLE_INTERFACE_WIDTH + xOffset, iPrebattleInterfaceHeight + yOffset, MSYS_PRIORITY_HIGHEST, 0, 0, 0 );
 
-	//Create the 3 buttons
-	iPBButtonImage[0] = LoadButtonImage( "INTERFACE\\PreBattleButton.sti", -1, 0, -1, 1, -1 );
-	if( iPBButtonImage[ 0 ] == -1 )
+	// All three buttons use the same frames. The panel owns the image.
+	iPBButtonImage = LoadButtonImage( "INTERFACE\\PreBattleButton.sti", -1, 0, -1, 1, -1 );
+	if( iPBButtonImage == -1 )
 		AssertMsg( 0, "Failed to load interface\\PreBattleButton.sti" );
-	iPBButtonImage[1] = UseLoadedButtonImage( iPBButtonImage[ 0 ], -1, 0, -1, 1, -1 );
-	iPBButtonImage[2] = UseLoadedButtonImage( iPBButtonImage[ 0 ], -1, 0, -1, 1, -1 );
-	iPBButton[0] = QuickCreateButton( iPBButtonImage[0], 27 + xOffset, 54 + yOffset, BUTTON_NO_TOGGLE, MSYS_PRIORITY_HIGHEST, DEFAULT_MOVE_CALLBACK, AutoResolveBattleCallback );
-	iPBButton[1] = QuickCreateButton( iPBButtonImage[1], 98 + xOffset, 54 + yOffset, BUTTON_NO_TOGGLE, MSYS_PRIORITY_HIGHEST, DEFAULT_MOVE_CALLBACK, GoToSectorCallback );
-	iPBButton[2] = QuickCreateButton( iPBButtonImage[2], 169 + xOffset, 54 + yOffset, BUTTON_NO_TOGGLE, MSYS_PRIORITY_HIGHEST, DEFAULT_MOVE_CALLBACK, RetreatMercsCallback );
 
-	SpecifyGeneralButtonTextAttributes( iPBButton[0], gpStrategicString[ STR_PB_AUTORESOLVE_BTN ], BLOCKFONT, FONT_BEIGE, 141 );
-	SpecifyGeneralButtonTextAttributes( iPBButton[1], gpStrategicString[ STR_PB_GOTOSECTOR_BTN ], BLOCKFONT, FONT_BEIGE, 141 );
-	SpecifyGeneralButtonTextAttributes( iPBButton[2], gpStrategicString[ STR_PB_RETREATMERCS_BTN ], BLOCKFONT, FONT_BEIGE, 141 );
-	SpecifyButtonHilitedTextColors( iPBButton[0], FONT_WHITE, FONT_NEARBLACK );
-	SpecifyButtonHilitedTextColors( iPBButton[1], FONT_WHITE, FONT_NEARBLACK );
-	SpecifyButtonHilitedTextColors( iPBButton[2], FONT_WHITE, FONT_NEARBLACK );
-	SpecifyButtonTextOffsets( iPBButton[0], 8, 7, TRUE );
-	SpecifyButtonTextOffsets( iPBButton[1], 8, 7, TRUE );
-	SpecifyButtonTextOffsets( iPBButton[2], 8, 7, TRUE );
-	SpecifyButtonTextWrappedWidth( iPBButton[0], 51 );
-	SpecifyButtonTextWrappedWidth( iPBButton[1], 51 );
-	SpecifyButtonTextWrappedWidth( iPBButton[2], 51 );
-	SpecifyButtonTextJustification( iPBButton[0], BUTTON_TEXT_CENTER );
-	SpecifyButtonTextJustification( iPBButton[1], BUTTON_TEXT_CENTER );
-	SpecifyButtonTextJustification( iPBButton[2], BUTTON_TEXT_CENTER );
-	AllowDisabledButtonFastHelp( iPBButton[0], TRUE );
-	AllowDisabledButtonFastHelp( iPBButton[1], TRUE );
-	AllowDisabledButtonFastHelp( iPBButton[2], TRUE );
+	iPBButton[0] = CreatePreBattleButton( 27, gpStrategicString[ STR_PB_AUTORESOLVE_BTN ], AutoResolveBattleCallback );
+	iPBButton[1] = CreatePreBattleButton( 98, gpStrategicString[ STR_PB_GOTOSECTOR_BTN ], GoToSectorCallback );
+	iPBButton[2] = CreatePreBattleButton( 169, gpStrategicString[ STR_PB_RETREATMERCS_BTN ], RetreatMercsCallback );
 
 	gusRetreatButtonLeft		= ButtonList[ iPBButton[2] ]->Area.RegionTopLeftX;
 	gusRetreatButtonTop			= ButtonList[ iPBButton[2] ]->Area.RegionTopLeftY;
@@ -1229,9 +1222,8 @@ void KillPreBattleInterface()
 	RemoveButton( iPBButton[0] );
 	RemoveButton( iPBButton[1] );
 	RemoveButton( iPBButton[2] );
-	UnloadButtonImage( iPBButtonImage[0] );
-	UnloadButtonImage( iPBButtonImage[1] );
-	UnloadButtonImage( iPBButtonImage[2] );
+	UnloadButtonImage( iPBButtonImage );
+	iPBButtonImage = -1;
 
 	/*
 	MSYS_RemoveRegion( &InvolvedRegion );
