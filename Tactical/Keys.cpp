@@ -242,55 +242,25 @@ BOOLEAN DoUnlockDoor( DOOR * pDoor, UINT8 ubKeyID )
 
 BOOLEAN AttemptToUnlockDoor( SOLDIERTYPE * pSoldier, DOOR * pDoor )
 {
-	UINT8 ubLoop;
-	UINT8		ubKeyID;
-
-	for( ubLoop = 0; ubLoop < MAX_KEYS_PER_LOCK; ubLoop++)
+	const UINT8 ubKeyID = pDoor->ubLockID;
+	if ( !SoldierHasKey( pSoldier, ubKeyID ) )
 	{
-		ubKeyID = pDoor->ubLockID;
-		if (KeyExistsInKeyRing( pSoldier, ubKeyID, NULL ))
-		{
-			// unlock door and move key to front of key ring!
-			DoUnlockDoor( pDoor, ubKeyID );
-			return( TRUE );
-		}
-		else if (KeyExistsInInventory( pSoldier, ubKeyID ))
-		{
-			// unlock door!
-			DoUnlockDoor( pDoor, ubKeyID );
-			return( TRUE );
-		}
+		PlayJA2Sample( KEY_FAILURE, RATE_11025, MIDVOLUME, 1, MIDDLEPAN );
+		return FALSE;
 	}
 
-	// drat, couldn't find the key
-	PlayJA2Sample( KEY_FAILURE, RATE_11025, MIDVOLUME, 1, MIDDLEPAN );
-
-	return( FALSE );
+	DoUnlockDoor( pDoor, ubKeyID );
+	return TRUE;
 }
 
 BOOLEAN AttemptToLockDoor( SOLDIERTYPE * pSoldier, DOOR * pDoor )
 {
-	UINT8 ubLoop;
-	UINT8		ubKeyID;
+	const UINT8 ubKeyID = pDoor->ubLockID;
+	if ( !SoldierHasKey( pSoldier, ubKeyID ) )
+		return FALSE;
 
-	for( ubLoop = 0; ubLoop < MAX_KEYS_PER_LOCK; ubLoop++)
-	{
-		ubKeyID = pDoor->ubLockID;
-		if (KeyExistsInKeyRing( pSoldier, ubKeyID, NULL ))
-		{
-			// lock door and move key to front of key ring!
-			DoLockDoor( pDoor, ubKeyID );
-			return( TRUE );
-		}
-		else if (KeyExistsInInventory( pSoldier, ubKeyID ))
-		{
-			// lock door!
-			DoLockDoor( pDoor, ubKeyID );
-			return( TRUE );
-		}
-	}
-	// drat, couldn't find the key
-	return( FALSE );
+	DoLockDoor( pDoor, ubKeyID );
+	return TRUE;
 }
 
 
