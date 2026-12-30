@@ -5075,60 +5075,44 @@ void DisplayLevelString( void )
 }
 
 
-// function to manipulate the number of towns people on the cursor
+static INT16* GetPickedUpMilitia( UINT8 rank )
+{
+	switch ( rank )
+	{
+		case GREEN_MILITIA:   return &sGreensOnCursor;
+		case REGULAR_MILITIA: return &sRegularsOnCursor;
+		case ELITE_MILITIA:   return &sElitesOnCursor;
+		default:              return NULL;
+	}
+}
+
+static INT16 MilitiaTransferCount( INT16 available )
+{
+	if ( _KeyDown( SHIFT ) )
+		return available;
+	if ( _KeyDown( CTRL ) )
+		return min( 5, available );
+	return 1;
+}
+
 BOOLEAN PickUpATownPersonFromSector( UINT8 ubType, INT16 sX, INT16 sY )
 {
-	// see if there are any militia of this type in this sector
-	if( !SectorInfo[ SECTOR( sX, sY ) ].ubNumberOfCivsAtLevel[ ubType ] )
-	{
-		// failed, no one here
-		return( FALSE );
-	}
+	// Only stationary militia can be picked up.
+	INT16* const pickedUp = GetPickedUpMilitia( ubType );
+	if ( !pickedUp )
+		return FALSE;
 
-	// are they in the same town as they were pickedup from
-	if( GetTownIdForSector( sX, sY ) != sSelectedMilitiaTown )
-	{
-		return( FALSE );
-	}
+	UINT16& stationed = SectorInfo[ SECTOR( sX, sY ) ].ubNumberOfCivsAtLevel[ ubType ];
+	if ( !stationed || GetTownIdForSector( sX, sY ) != sSelectedMilitiaTown || !SectorOursAndPeaceful( sX, sY, 0 ) )
+		return FALSE;
 
-	if( !SectorOursAndPeaceful( sX, sY, 0 ) )
-	{
-		return( FALSE );
-	}
-
-	if( sX == gWorldSectorX && sY == gWorldSectorY )
-	{
+	if ( sX == gWorldSectorX && sY == gWorldSectorY )
 		gfStrategicMilitiaChangesMade = TRUE;
-	}
 
-	// the number of units transferred
-	INT16 countMovedCivs = 1;
-	// all units in sector
-	if (_KeyDown(SHIFT))
-		countMovedCivs = SectorInfo[ SECTOR( sX, sY )].ubNumberOfCivsAtLevel[ ubType ];
-	// 5 units in sector
-	else if (_KeyDown(CTRL))
-		countMovedCivs = min(5, SectorInfo[ SECTOR( sX, sY )].ubNumberOfCivsAtLevel[ ubType ]);
-
-	// otherwise pick this guy up
-	switch( ubType )
-	{
-		case( GREEN_MILITIA ):
-			sGreensOnCursor += countMovedCivs;
-		break;
-		case( REGULAR_MILITIA ):
-			sRegularsOnCursor += countMovedCivs;
-		break;
-		case( ELITE_MILITIA ):
-			sElitesOnCursor += countMovedCivs;
-		break;
-	}
-
-	// reduce number in this sector
-	SectorInfo[ SECTOR( sX, sY )].ubNumberOfCivsAtLevel[ ubType ] -= countMovedCivs;
-
-	// Flugente: indivdual militia
-	PickIndividualMilitia( SECTOR( sX, sY ), ubType, countMovedCivs );
+	const INT16 count = MilitiaTransferCount( (INT16)stationed );
+	*pickedUp += count;
+	stationed -= count;
+	PickIndividualMilitia( SECTOR( sX, sY ), ubType, count );
 
 	fMapPanelDirty = TRUE;
 
@@ -5164,94 +5148,14 @@ DebugMsg (TOPIC_JA2,DBG_LEVEL_3,"Map Screen2");
 		gfStrategicMilitiaChangesMade = TRUE;
 	}
 
-	// the number of units transferred
-	INT16 countMovedCivs = 1;
+	INT16* const pickedUp = GetPickedUpMilitia( ubType );
+	if ( !pickedUp || !*pickedUp )
+		return FALSE;
 
-	// drop the guy into this sector
-	switch( ubType )
-	{
-		case( GREEN_MILITIA ):
-
-			if( !sGreensOnCursor )
-			{
-				return( FALSE );
-			}
-			
-			// drop max allowable units
-			if (_KeyDown(SHIFT)) 
-			{
-				if (countFreeCivPlace <= sGreensOnCursor)
-					countMovedCivs = countFreeCivPlace;
-				else 
-					countMovedCivs = sGreensOnCursor;
-			}
-			// drop 5 units
-			else if (_KeyDown(CTRL))
-			{
-				if (countFreeCivPlace <= 5)
-					countMovedCivs = min(countFreeCivPlace, sGreensOnCursor);
-				else 
-					countMovedCivs = min(5, sGreensOnCursor);
-			}
-			sGreensOnCursor -= countMovedCivs;
-		break;
-		case( REGULAR_MILITIA ):
-			if( !sRegularsOnCursor )
-			{
-				return( FALSE );
-			}
-
-			// drop max allowable units
-			if (_KeyDown(SHIFT)) 
-			{
-				if (countFreeCivPlace <= sRegularsOnCursor)
-					countMovedCivs = countFreeCivPlace;
-				else
-					countMovedCivs = sRegularsOnCursor;
-			}
-			// drop 5 units
-			else if (_KeyDown(CTRL))
-			{
-				if (countFreeCivPlace <= 5)
-					countMovedCivs = min(countFreeCivPlace, sRegularsOnCursor);
-				else 
-					countMovedCivs = min(5, sRegularsOnCursor);
-			}
-
-			sRegularsOnCursor -= countMovedCivs;
-		break;
-		case( ELITE_MILITIA ):
-			if( !sElitesOnCursor )
-			{
-				return( FALSE );
-			}
-
-			// drop max allowable units
-			if (_KeyDown(SHIFT)) 
-			{
-				if (countFreeCivPlace <= sElitesOnCursor)
-					countMovedCivs = countFreeCivPlace;
-				else
-					countMovedCivs = sElitesOnCursor;
-			}
-			// drop 5 units
-			else if (_KeyDown(CTRL))
-			{
-				if (countFreeCivPlace <= 5)
-					countMovedCivs = min(countFreeCivPlace, sElitesOnCursor);
-				else 
-					countMovedCivs = min(5, sElitesOnCursor);
-			}
-
-			sElitesOnCursor -= countMovedCivs;
-		break;
-	}
-
-	// up the number in this sector of this type of militia
-	SectorInfo[ SECTOR( sX, sY )].ubNumberOfCivsAtLevel[ ubType ] += countMovedCivs;
-
-	// Flugente: indivdual militia
-	DropIndividualMilitia( SECTOR( sX, sY ), ubType, countMovedCivs );
+	const INT16 count = MilitiaTransferCount( (INT16)min( countFreeCivPlace, *pickedUp ) );
+	*pickedUp -= count;
+	SectorInfo[ SECTOR( sX, sY ) ].ubNumberOfCivsAtLevel[ ubType ] += count;
+	DropIndividualMilitia( SECTOR( sX, sY ), ubType, count );
 
 	fMapPanelDirty = TRUE;
 
