@@ -526,7 +526,7 @@ void BlitTownGridMarkers( void );
 void BlitMineGridMarkers( void );
 void BlitSAMGridMarkers( void );
 void BlitMineIcon( INT16 sMapX, INT16 sMapY );
-void BlitMineText( INT16 sMapX, INT16 sMapY );
+void BlitMineText( UINT8 ubMineIndex );
 extern BOOLEAN GetMouseMapXY( INT16 *psMapWorldX, INT16 *psMapWorldY );
 INT16 GetBaseSectorForCurrentTown( void );
 void RenderIconsPerSectorForSelectedTown( void );
@@ -1097,7 +1097,7 @@ UINT32 DrawMap(void)
 			// show mine name/production text
 			for (INT32 iCounter = 0; iCounter < MAX_NUMBER_OF_MINES; ++iCounter)
 			{
-				BlitMineText(gMineStatus[iCounter].sSectorX, gMineStatus[iCounter].sSectorY);
+				BlitMineText(static_cast<UINT8>(iCounter));
 			}
 		}
 
@@ -4759,14 +4759,13 @@ void BlitMineIcon( INT16 sMapX, INT16 sMapY )
 }
 
 
-void BlitMineText( INT16 sMapX, INT16 sMapY )
+void BlitMineText( UINT8 ubMineIndex )
 {
 	INT16 sScreenX, sScreenY;
 	CHAR16 wString[ 32 ], wSubString[ 32 ];
-	UINT8 ubMineIndex;
 	UINT8 ubLineCnt = 0;
 
-	GetScreenXYFromMapXY( ( INT16 )( sMapX ), ( INT16 )( sMapY ), &sScreenX, &sScreenY );
+	GetScreenXYFromMapXY( gMineStatus[ubMineIndex].sSectorX, gMineStatus[ubMineIndex].sSectorY, &sScreenX, &sScreenY );
 
 	// set coordinates for start of mine text
 	sScreenX += UI_MAP.GridSize.iX / 2;			// centered around middle of mine square
@@ -4791,10 +4790,7 @@ void BlitMineText( INT16 sMapX, INT16 sMapY )
 	SetFontForeground( FONT_LTGREEN );
 	SetFontBackground( FONT_BLACK );
 
-	ubMineIndex = GetMineIndexForSector( sMapX, sMapY );
-
-	// display associated town name, followed by "mine"
-	//swprintf( wString, L"%s %s", pTownNames[ GetTownAssociatedWithMine( GetMineIndexForSector( sMapX, sMapY ) ) ],  pwMineStrings[ 0 ] );
+	// Display the associated town and mineral.
 	swprintf( wString, L"%s %s", pTownNames[ GetTownAssociatedWithMine( ubMineIndex ) ],  MineralsName[gMineStatus[ubMineIndex].ubMineType].sType );
 	AdjustXForLeftMapEdge(wString, &sScreenX, MapMineLabelsFont);
 	mprintf( ( sScreenX - StringPixLength( wString, MapMineLabelsFont ) / 2 ) , sScreenY + ubLineCnt * GetFontHeight( MapMineLabelsFont ) , wString );
