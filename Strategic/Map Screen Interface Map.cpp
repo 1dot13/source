@@ -539,7 +539,7 @@ void MilitiaButtonCallback(GUI_BUTTON *btn,INT32 reason);
 void DisplayUnallocatedMilitia( void );
 BOOLEAN IsThisMilitiaTownSectorAllowable( INT16 sSectorIndexValue );
 void DrawTownMilitiaName( void );
-void HandleShutDownOfMilitiaPanelIfPeopleOnTheCursor( INT16 sTownValue );
+static void HandleShutDownOfMilitiaPanelIfPeopleOnTheCursor( INT16 town, const INT32* stationedAtOpen );
 void HandleRemovalOfAllTroopsAmongstSectors( void );
 void HandleEveningOutOfTroopsAmongstSectors( void );
 void CreateMilitiaPanelBottomButton( void );
@@ -5367,15 +5367,29 @@ BOOLEAN DrawMilitiaPopUpBox( void )
 
 
 
+static INT32 StationaryMilitiaForPanel( INT32 townEntry )
+{
+	const INT16 x = GET_X_FROM_STRATEGIC_INDEX( pTownLocationsList[townEntry] );
+	const INT16 y = GET_Y_FROM_STRATEGIC_INDEX( pTownLocationsList[townEntry] );
+	const UINT16* stationed = SectorInfo[ SECTOR( x, y ) ].ubNumberOfCivsAtLevel;
+	return stationed[GREEN_MILITIA] + stationed[REGULAR_MILITIA] + stationed[ELITE_MILITIA];
+}
+
 void CreateDestroyMilitiaPopUPRegions( void )
 {
 	static INT16 sOldTown = 0;
+	static INT32 stationedAtOpen[MAX_TOWN_SECTORS];
 	INT32 iCounter = 0;
 
-	// create destroy militia pop up regions for mapscreen militia pop up box
-	if( sSelectedMilitiaTown != 0 )
+	if ( sSelectedMilitiaTown && !gfMilitiaPopupCreated )
 	{
+		// 1.13 can open a town that already has more militia than its current limit.
 		sOldTown = sSelectedMilitiaTown;
+		for ( INT32 i = 0; i < MAX_TOWN_SECTORS && pTownNamesList[i]; ++i )
+		{
+			if ( pTownNamesList[i] == sOldTown )
+				stationedAtOpen[i] = StationaryMilitiaForPanel( i );
+		}
 	}
 
 	if( fShowMilitia && sSelectedMilitiaTown && !gfMilitiaPopupCreated )
@@ -5401,8 +5415,7 @@ void CreateDestroyMilitiaPopUPRegions( void )
 			MSYS_RemoveRegion( &gMapScreenMilitiaBoxRegions[ iCounter ] );
 		}
 
-		// handle the shutdown of the panel...there maybe people on the cursor, distribute them evenly over all the sectors
-		HandleShutDownOfMilitiaPanelIfPeopleOnTheCursor( sOldTown );
+		HandleShutDownOfMilitiaPanelIfPeopleOnTheCursor( sOldTown, stationedAtOpen );
 
 		DeleteMilitiaPanelBottomButton( );
 
@@ -5951,105 +5964,51 @@ void DrawTownMilitiaName( void )
 }
 
 
-void HandleShutDownOfMilitiaPanelIfPeopleOnTheCursor( INT16 sTownValue  )
+static void HandleShutDownOfMilitiaPanelIfPeopleOnTheCursor( INT16 town, const INT32* stationedAtOpen )
 {
-	INT32 iCounter = 0, iCounterB = 0, iNumberUnderControl = 0, iNumberThatCanFitInSector= 0, iCount = 0;
-	BOOLEAN fLastOne = FALSE;
-DebugMsg (TOPIC_JA2,DBG_LEVEL_3,"Map Screen3");
+	INT16* const held[MAX_MILITIA_LEVELS] = { &sGreensOnCursor, &sRegularsOnCursor, &sElitesOnCursor };
+	INT32 remaining = sGreensOnCursor + sRegularsOnCursor + sElitesOnCursor;
 
-	// check if anyone still on the cursor
-	if( !sGreensOnCursor && !sRegularsOnCursor && !sElitesOnCursor )
+	// Use all ordinary spaces first, including space freed by a manual pickup.
+	// If the town started over capacity, return the rest only to vacated positions.
+	for ( INT32 pass = 0; pass < 2 && remaining; ++pass )
 	{
-		return;
-	}
-
-	// yep someone left
-	iNumberUnderControl = GetTownSectorsUnderControl( ( INT8 ) sTownValue );
-
-	// find number of sectors under player's control
-	while( pTownNamesList[ iCounter ] != 0 )
-	{
-		if( pTownNamesList[ iCounter] == sTownValue )
+		for ( INT32 i = 0; i < MAX_TOWN_SECTORS && pTownNamesList[i] && remaining; ++i )
 		{
-			INT16 sX = GET_X_FROM_STRATEGIC_INDEX( pTownLocationsList[iCounter] );
-			INT16 sY = GET_Y_FROM_STRATEGIC_INDEX( pTownLocationsList[iCounter] );
+			if ( pTownNamesList[i] != town )
+				continue;
 
-			if ( SectorOursAndPeaceful( sX, sY, 0 ) )
+			const INT16 x = GET_X_FROM_STRATEGIC_INDEX( pTownLocationsList[i] );
+			const INT16 y = GET_Y_FROM_STRATEGIC_INDEX( pTownLocationsList[i] );
+			INT32 room;
+			if ( pass == 0 )
 			{
-				iCount = 0;
-				iNumberThatCanFitInSector = gGameExternalOptions.iMaxMilitiaPerSector - NumNonPlayerTeamMembersInSector( sX, sY, MILITIA_TEAM );
-				
-				while( ( iCount < iNumberThatCanFitInSector ) && ( sGreensOnCursor || sRegularsOnCursor || sElitesOnCursor ) )
-				{
-					// green
-					if( ( iCount < iNumberThatCanFitInSector ) && sGreensOnCursor )
-					{
-						StrategicAddMilitiaToSector( sX, sY, GREEN_MILITIA, 1 );
-						++iCount;
-						--sGreensOnCursor;
-
-						// Flugente: indivdual militia
-						DropIndividualMilitia( SECTOR( sX, sY ), GREEN_MILITIA, 1 );
-					}
-
-					// regular
-					if( ( iCount < iNumberThatCanFitInSector ) && sRegularsOnCursor )
-					{
-						StrategicAddMilitiaToSector( sX, sY, REGULAR_MILITIA, 1 );
-						++iCount;
-						--sRegularsOnCursor;
-
-						// Flugente: indivdual militia
-						DropIndividualMilitia( SECTOR( sX, sY ), REGULAR_MILITIA, 1 );
-					}
-
-					// elite
-					if( ( iCount < iNumberThatCanFitInSector ) && sElitesOnCursor )
-					{
-						StrategicAddMilitiaToSector( sX, sY, ELITE_MILITIA, 1 );
-						++iCount;
-						--sElitesOnCursor;
-
-						// Flugente: indivdual militia
-						DropIndividualMilitia( SECTOR( sX, sY ), ELITE_MILITIA, 1 );
-					}
-				}
+				if ( !SectorOursAndPeaceful( x, y, 0 ) )
+					continue;
+				room = gGameExternalOptions.iMaxMilitiaPerSector - NumNonPlayerTeamMembersInSector( x, y, MILITIA_TEAM );
+			}
+			else
+			{
+				room = stationedAtOpen[i] - StationaryMilitiaForPanel( i );
 			}
 
-			fLastOne = TRUE;
-
-			iCounterB = iCounter + 1;
-
-			while( pTownNamesList[ iCounterB ] != 0 )
+			while ( room > 0 && remaining )
 			{
-				if( pTownNamesList[ iCounterB ] == sTownValue )
+				for ( UINT8 rank = 0; rank < MAX_MILITIA_LEVELS && room > 0; ++rank )
 				{
-					fLastOne = FALSE;
+					INT16& count = *held[rank];
+					if ( !count )
+						continue;
+
+					StrategicAddMilitiaToSector( x, y, rank, 1 );
+					DropIndividualMilitia( SECTOR( x, y ), rank, 1 );
+					--count;
+					--remaining;
+					--room;
 				}
-
-				++iCounterB;
-			}
-
-			if( fLastOne )
-			{
-				StrategicAddMilitiaToSector( sX, sY, GREEN_MILITIA, (UINT8)(sGreensOnCursor % iNumberUnderControl) );
-				StrategicAddMilitiaToSector( sX, sY, REGULAR_MILITIA, (UINT8)(sRegularsOnCursor % iNumberUnderControl) );
-				StrategicAddMilitiaToSector( sX, sY, ELITE_MILITIA, (UINT8)(sElitesOnCursor % iNumberUnderControl) );
-
-				// Flugente: indivdual militia
-				DropIndividualMilitia( SECTOR( sX, sY ), GREEN_MILITIA, (UINT8)(sGreensOnCursor % iNumberUnderControl) );
-				DropIndividualMilitia( SECTOR( sX, sY ), REGULAR_MILITIA, (UINT8)(sRegularsOnCursor % iNumberUnderControl) );
-				DropIndividualMilitia( SECTOR( sX, sY ), ELITE_MILITIA, (UINT8)(sElitesOnCursor % iNumberUnderControl) );
 			}
 		}
-
-		++iCounter;
 	}
-
-	// zero out numbers on the cursor
-	sGreensOnCursor = 0;
-	sRegularsOnCursor = 0;
-	sElitesOnCursor = 0;
 }
 
 void HandleRemovalOfAllTroopsAmongstSectors( void )
