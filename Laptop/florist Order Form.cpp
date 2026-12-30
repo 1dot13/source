@@ -1090,7 +1090,7 @@ BOOLEAN CreateDestroyFlowerOrderDestDropDown( UINT8 ubDropDownMode )
 
 		case 	FLOWER_ORDER_DROP_DOWN_DISPLAY:
 		{
-			UINT8 i;
+			INT32 i;
 			UINT16 usPosY, usPosX;
 			UINT16 usFontHeight = GetFontHeight( FLOWER_ORDER_DROP_DOWN_FONT );
 			HVOBJECT	hImageHandle;
@@ -1137,10 +1137,10 @@ BOOLEAN CreateDestroyFlowerOrderDestDropDown( UINT8 ubDropDownMode )
 			//Display the list of cities
 			usPosY = FLOWER_ORDER_DROP_DOWN_CITY_START_Y + 3;
 			//for( i=0; i< FLOWER_ORDER_NUMBER_OF_DROP_DOWN_LOCATIONS; i++)
-			for( i=0; i< gPostalService.LookupDestinationList().size(); i++)
+			for( size_t city = 0; city < gPostalService.LookupDestinationList().size(); ++city )
 			{
 				//DrawTextToScreen( *(FlowerOrderLocations[i].psCityLoc), FLOWER_ORDER_DROP_DOWN_CITY_START_X+6, usPosY, 0, FLOWER_ORDER_DROP_DOWN_FONT, FLOWER_ORDER_DROP_DOWN_COLOR, FONT_MCOLOR_BLACK, FALSE, LEFT_JUSTIFIED	);
-				DrawTextToScreen( (STR16)gDestinationTable[i]->wstrName.c_str(), FLOWER_ORDER_DROP_DOWN_CITY_START_X+6, usPosY, 0, FLOWER_ORDER_DROP_DOWN_FONT, FLOWER_ORDER_DROP_DOWN_COLOR, FONT_MCOLOR_BLACK, FALSE, LEFT_JUSTIFIED	);
+				DrawTextToScreen( (STR16)gDestinationTable[city]->wstrName.c_str(), FLOWER_ORDER_DROP_DOWN_CITY_START_X+6, usPosY, 0, FLOWER_ORDER_DROP_DOWN_FONT, FLOWER_ORDER_DROP_DOWN_COLOR, FONT_MCOLOR_BLACK, FALSE, LEFT_JUSTIFIED	);
 				usPosY += usFontHeight + 2;
 			}
 
