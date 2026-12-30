@@ -1438,9 +1438,35 @@ BOOLEAN ImpExists ( STR nickName )
 	return (oldExists || newExists);
 }
 
+// MERCPROFILESTRUCT::operator= copies through the inventory vectors only.
+// Preserve the remaining fields too when rolling back an unsuccessful import.
+static void CopyImpProfile( MERCPROFILESTRUCT &dest, const MERCPROFILESTRUCT &src )
+{
+	dest = src;
+	dest.records = src.records;
+	dest.usBackground = src.usBackground;
+	dest.ubSnitchExposedCooldown = src.ubSnitchExposedCooldown;
+	memcpy( dest.usDynamicOpinionFlagmask, src.usDynamicOpinionFlagmask, sizeof(dest.usDynamicOpinionFlagmask) );
+	memcpy( dest.sDynamicOpinionLongTerm, src.sDynamicOpinionLongTerm, sizeof(dest.sDynamicOpinionLongTerm) );
+	dest.usVoiceIndex = src.usVoiceIndex;
+	dest.Type = src.Type;
+	dest.bGrowthModifierLife = src.bGrowthModifierLife;
+	dest.bGrowthModifierStrength = src.bGrowthModifierStrength;
+	dest.bGrowthModifierAgility = src.bGrowthModifierAgility;
+	dest.bGrowthModifierDexterity = src.bGrowthModifierDexterity;
+	dest.bGrowthModifierWisdom = src.bGrowthModifierWisdom;
+	dest.bGrowthModifierMarksmanship = src.bGrowthModifierMarksmanship;
+	dest.bGrowthModifierExplosive = src.bGrowthModifierExplosive;
+	dest.bGrowthModifierLeadership = src.bGrowthModifierLeadership;
+	dest.bGrowthModifierMedical = src.bGrowthModifierMedical;
+	dest.bGrowthModifierMechanical = src.bGrowthModifierMechanical;
+	dest.bGrowthModifierExpLevel = src.bGrowthModifierExpLevel;
+}
+
 BOOLEAN LoadImpCharacter( STR nickName )
 {
 	INT32 iProfileId = 0;
+	INT32 portrait = 0;
 	HWFILE hFile;
 	UINT32 uiBytesRead = 0;
 
@@ -1477,6 +1503,7 @@ BOOLEAN LoadImpCharacter( STR nickName )
 	// read in the profile
 	if (!FileRead(hFile, &iProfileId, sizeof( INT32 ), &uiBytesRead))
 	{
+		FileClose(hFile);
 		DoLapTopMessageBox( MSG_BOX_IMP_STYLE, pImpPopUpStrings[ 7 ], LAPTOP_SCREEN, MSG_BOX_FLAG_OK, NULL);
 		return FALSE;
 	}
@@ -1491,6 +1518,7 @@ BOOLEAN LoadImpCharacter( STR nickName )
 		//load the version, atm not used
 		if (!FileRead(hFile, &version, sizeof( INT32 ), &uiBytesRead))
 		{
+			FileClose(hFile);
 			DoLapTopMessageBox( MSG_BOX_IMP_STYLE, pImpPopUpStrings[ 7 ], LAPTOP_SCREEN, MSG_BOX_FLAG_OK, NULL);
 			return FALSE;
 		}
@@ -1498,14 +1526,16 @@ BOOLEAN LoadImpCharacter( STR nickName )
 		//load the REAL iProfileId
 		if (!FileRead(hFile, &iProfileId, sizeof( INT32 ), &uiBytesRead))
 		{
+			FileClose(hFile);
 			DoLapTopMessageBox( MSG_BOX_IMP_STYLE, pImpPopUpStrings[ 7 ], LAPTOP_SCREEN, MSG_BOX_FLAG_OK, NULL);
 			return FALSE;
 		}
 	}
 
 	// read in the portrait
-	if (!FileRead(hFile, &iPortraitNumber ,sizeof( INT32 ), &uiBytesRead))
+	if (!FileRead(hFile, &portrait, sizeof( INT32 ), &uiBytesRead))
 	{
+		FileClose(hFile);
 		DoLapTopMessageBox( MSG_BOX_IMP_STYLE, pImpPopUpStrings[ 7 ], LAPTOP_SCREEN, MSG_BOX_FLAG_OK, NULL);
 		return FALSE;
 	}
@@ -1516,8 +1546,10 @@ BOOLEAN LoadImpCharacter( STR nickName )
 	// We can create the new imp, beacuse we found an empty slot
 	if (iProfileId != -1)
 	{
-		LaptopSaveInfo.iIMPIndex = iProfileId;
-		
+		// Loading directly into the slot keeps the existing dynamic price calculation.
+		MERCPROFILESTRUCT previous;
+		CopyImpProfile( previous, gMercProfiles[iProfileId] );
+
 		// anv: before loading profile we need to set guiCurrentSaveGameVersion to profile's version
 		// and set it back to SAVE_GAME_VERSION right after or else new saves will be broken!
 		guiCurrentSaveGameVersion = version;
@@ -1525,18 +1557,20 @@ BOOLEAN LoadImpCharacter( STR nickName )
 		if ( !gMercProfiles[ iProfileId ].Load(hFile, isOldVersion, false, false) )
 		{
 			guiCurrentSaveGameVersion = SAVE_GAME_VERSION;
+			FileClose(hFile);
+			CopyImpProfile( gMercProfiles[iProfileId], previous );
 			DoLapTopMessageBox( MSG_BOX_IMP_STYLE, pImpPopUpStrings[ 7 ], LAPTOP_SCREEN, MSG_BOX_FLAG_OK, NULL);
 			return FALSE;
 		}
 
 		/// Flugente: until the introduction of a separate variable for the voiceset, the voice was identical with the slot
-		if ( guiCurrentSaveGameVersion < SEPARATE_VOICESETS )
+		if ( isOldVersion || guiCurrentSaveGameVersion < SEPARATE_VOICESETS )
 		{
 			gMercProfiles[iProfileId].usVoiceIndex = iProfileId;
 		}
 
 		// Flugente: if this is an older savefile, load from separate structure
-		if ( guiCurrentSaveGameVersion < PROFILETYPE_STORED )
+		if ( isOldVersion || guiCurrentSaveGameVersion < PROFILETYPE_STORED )
 		{
 			gMercProfiles[iProfileId].Type = gProfileType[iProfileId];
 		}
@@ -1558,6 +1592,7 @@ BOOLEAN LoadImpCharacter( STR nickName )
 		// Changed to find actual IMP cost - SANDRO
 		if( LaptopSaveInfo.iCurrentBalance < iIMPCost )
 		{
+			CopyImpProfile( gMercProfiles[iProfileId], previous );
 			DoLapTopMessageBox( MSG_BOX_IMP_STYLE, pImpPopUpStrings[ 3 ], LAPTOP_SCREEN, MSG_BOX_FLAG_OK, NULL);
 
 			// not enough
@@ -1575,14 +1610,15 @@ BOOLEAN LoadImpCharacter( STR nickName )
 				}
 		*/
 
-		// charge the player
-		// is the character male?
+		iPortraitNumber = portrait;
+		LaptopSaveInfo.iIMPIndex = iProfileId;
 		fCharacterIsMale = ( gMercProfiles[ iProfileId ].bSex == MALE );
 		fLoadingCharacterForPreviousImpProfile = TRUE;
-		// Changed to find actual IMP cost - SANDRO
-		AddTransactionToPlayersBook(IMP_PROFILE,0, GetWorldTotalMin( ), - ( iIMPCost ) );
+
+		// The file may include the fee from a previous campaign.
+		gMercProfiles[iProfileId].uiTotalCostToDate = 0;
+		AddTransactionToPlayersBook( IMP_PROFILE, static_cast<UINT8>(iProfileId), GetWorldTotalMin(), -iIMPCost );
 		AddHistoryToPlayersLog( HISTORY_CHARACTER_GENERATED, 0,GetWorldTotalMin( ), -1, -1 );
-		LaptopSaveInfo.iIMPIndex = iProfileId;
 		AddCharacterToPlayersTeam( );
 		// WANNE: Email is sent immediatly after the imp was created. So no need to send it later again
 		//AddFutureDayStrategicEvent( EVENT_DAY2_ADD_EMAIL_FROM_IMP, 60 * 7, 0, 2 );
