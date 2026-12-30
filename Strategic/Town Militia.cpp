@@ -481,7 +481,7 @@ void StrategicAddMilitiaToSector(INT16 sMapX, INT16 sMapY, UINT8 ubRank, UINT16 
 	fMapPanelDirty = TRUE;
 }
 
-void StrategicPromoteMilitiaInSector(INT16 sMapX, INT16 sMapY, UINT8 ubCurrentRank, UINT16 ubHowMany)
+BOOLEAN StrategicPromoteMilitiaInSector(INT16 sMapX, INT16 sMapY, UINT8 ubCurrentRank, UINT16 ubHowMany)
 {
 	SECTORINFO *pSectorInfo = &( SectorInfo[ SECTOR( sMapX, sMapY ) ] );
 
@@ -494,7 +494,7 @@ void StrategicPromoteMilitiaInSector(INT16 sMapX, INT16 sMapY, UINT8 ubCurrentRa
 	//KM : July 21, 1999 patch fix
 	if ( ubCurrentRank >= ELITE_MILITIA || stationary + ingroups < ubHowMany )
 	{
-		return;
+		return FALSE;
 	}
 
 	// determine how many static and  - if necessary - group-based militia we have to remove
@@ -534,6 +534,7 @@ void StrategicPromoteMilitiaInSector(INT16 sMapX, INT16 sMapY, UINT8 ubCurrentRa
 
 	// update the screen display
 	fMapPanelDirty = TRUE;
+	return ubHowMany != 0;
 }
 
 void StrategicRemoveMilitiaFromSector(INT16 sMapX, INT16 sMapY, UINT8 ubRank, UINT16 ubHowMany)
@@ -641,7 +642,10 @@ UINT8 CheckOneMilitiaForPromotion(INT16 sMapX, INT16 sMapY, UINT8 ubCurrentRank,
 	// roll the bones, and see if he makes it
 	if ( Chance( uiChanceToLevel ) )
 	{
-		StrategicPromoteMilitiaInSector(sMapX, sMapY, ubCurrentRank, 1);
+		// The sector may have lost its last soldier of this rank since the battle.
+		if ( !StrategicPromoteMilitiaInSector( sMapX, sMapY, ubCurrentRank, 1 ) )
+			return 0;
+
 		if( ubCurrentRank == GREEN_MILITIA )
 		{
 			//Attempt yet another level up if sufficient points
