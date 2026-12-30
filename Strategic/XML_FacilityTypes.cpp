@@ -16,6 +16,7 @@
 	#include "XML.h"
 	#include "FileMan.h"
 	#include "Campaign Types.h"
+	#include "Assignments.h"
 
 FACILITYTYPE gFacilityTypes[ MAX_NUM_FACILITY_TYPES ];
 UINT16 NUM_FACILITY_TYPES = 0;
@@ -251,6 +252,7 @@ facilitytypeStartElementHandle(void *userData, const XML_Char *name, const XML_C
 				strcmp(name, "usSleep") == 0 ||
 				strcmp(name, "usKitDegrade") == 0 ||
 				strcmp(name, "ubMaximumMorale") == 0 ||
+				strcmp(name, "ubMaximumBreath") == 0 ||
 				strcmp(name, "ubMaximumFatigue") == 0 ||
 				strcmp(name, "ubDetectEnemiesImmediate") == 0 ||
 				strcmp(name, "fDetectEnemiesDynamic") == 0 ||
@@ -995,10 +997,14 @@ facilitytypeEndElementHandle(void *userData, const XML_Char *name)
 			pData->curAssignmentData.ubMaximumMorale = (UINT8) atol(pData->szCharData);
 		}
 
-		else if(strcmp(name, "ubMaximumBreath") == 0 )
+		else if(strcmp(name, "ubMaximumBreath") == 0 || strcmp(name, "ubMaximumFatigue") == 0 )
 		{
 			pData->curElement = FACILITYTYPE_ASSIGNMENT;
-			pData->curAssignmentData.ubMaximumBreath = (UINT8) atol(pData->szCharData);
+			// Collapsed mercs need to be able to recover enough breath to wake up.
+			char *end;
+			const long limit = strtol(pData->szCharData, &end, 10);
+			if (end != pData->szCharData && end[strspn(end, " \t\r\n")] == '\0' && limit >= BREATHMAX_CANCEL_COLLAPSE && limit <= 100)
+				pData->curAssignmentData.ubMaximumBreath = (UINT8)limit;
 		}
 
 		else if(strcmp(name, "ubDetectEnemiesImmediate") == 0 )
