@@ -44,52 +44,7 @@
 #define		AIM_SORT_SORT_BY_TEXT_X				AIM_SORT_SORT_BY_X + 9
 #define		AIM_SORT_SORT_BY_TEXT_Y				AIM_SORT_SORT_BY_Y + 8
 
-#define		AIM_SORT_PRICE_TEXT_X				AIM_SORT_SORT_BY_X + 22
-#define		AIM_SORT_PRICE_TEXT_Y				AIM_SORT_SORT_BY_Y + 36
-
-#define		AIM_SORT_EXP_TEXT_X					AIM_SORT_PRICE_TEXT_X
-#define		AIM_SORT_EXP_TEXT_Y					AIM_SORT_PRICE_TEXT_Y + 13
-
-#define		AIM_SORT_MARKMNSHP_TEXT_X			AIM_SORT_PRICE_TEXT_X
-#define		AIM_SORT_MARKMNSHP_TEXT_Y			AIM_SORT_EXP_TEXT_Y + 13
-
-#define		AIM_SORT_MECHANICAL_X				AIM_SORT_SORT_BY_X + 118
-#define		AIM_SORT_MECHANICAL_Y				AIM_SORT_PRICE_TEXT_Y
-
-#define		AIM_SORT_EXPLOSIVES_X				AIM_SORT_MECHANICAL_X
-#define		AIM_SORT_EXPLOSIVES_Y				AIM_SORT_EXP_TEXT_Y
-
-#define		AIM_SORT_MEDICAL_X					AIM_SORT_MECHANICAL_X
-#define		AIM_SORT_MEDICAL_Y					AIM_SORT_MARKMNSHP_TEXT_Y
-
-#define		AIM_SORT_HEALTH_X					AIM_SORT_SORT_BY_X + 214
-#define		AIM_SORT_HEALTH_Y					AIM_SORT_PRICE_TEXT_Y
-
-#define		AIM_SORT_AGILITY_X					AIM_SORT_HEALTH_X
-#define		AIM_SORT_AGILITY_Y					AIM_SORT_EXP_TEXT_Y
-
-#define		AIM_SORT_DEXTERITY_X				AIM_SORT_HEALTH_X
-#define		AIM_SORT_DEXTERITY_Y				AIM_SORT_MARKMNSHP_TEXT_Y
-
-#define		AIM_SORT_STRENGTH_X					AIM_SORT_SORT_BY_X + 310
-#define		AIM_SORT_STRENGTH_Y					AIM_SORT_PRICE_TEXT_Y
-
-#define		AIM_SORT_LEADERSHP_X				AIM_SORT_STRENGTH_X
-#define		AIM_SORT_LEADERSHP_Y				AIM_SORT_EXP_TEXT_Y
-
-#define		AIM_SORT_WISDOM_X					AIM_SORT_STRENGTH_X
-#define		AIM_SORT_WISDOM_Y					AIM_SORT_MARKMNSHP_TEXT_Y
-
-#define		AIM_SORT_NAME_X						AIM_SORT_PRICE_TEXT_X
-#define		AIM_SORT_NAME_Y						AIM_SORT_PRICE_TEXT_Y - 13
-
 #define		AIM_SORT_ASC_DESC_WIDTH				100
-#define		AIM_SORT_ASCEND_TEXT_X				AIM_SORT_SORT_BY_X + 354 - AIM_SORT_ASC_DESC_WIDTH - 4 + 18
-#define		AIM_SORT_ASCEND_TEXT_Y				iScreenHeightOffset + 128 + LAPTOP_SCREEN_WEB_DELTA_Y
-
-#define		AIM_SORT_DESCEND_TEXT_X				AIM_SORT_ASCEND_TEXT_X
-#define		AIM_SORT_DESCEND_TEXT_Y				iScreenHeightOffset + 141 + LAPTOP_SCREEN_WEB_DELTA_Y
-
 
 #define		AIM_SORT_MUGSHOT_TEXT_X				iScreenWidthOffset + 266
 #define		AIM_SORT_MUGSHOT_TEXT_Y				iScreenHeightOffset + 230 + LAPTOP_SCREEN_WEB_DELTA_Y
@@ -107,27 +62,36 @@
 #define		AIM_SORT_SORT_BY_WIDTH				394
 #define		AIM_SORT_SORT_BY_HEIGHT				81
 
-UINT16		AimSortCheckBoxLoc[]={
-							static_cast<UINT16>(AIM_SORT_SORT_BY_X + 9), static_cast<UINT16>(AIM_SORT_SORT_BY_Y + 34),
-							static_cast<UINT16>(AIM_SORT_SORT_BY_X + 9), static_cast<UINT16>(AIM_SORT_SORT_BY_Y + 47),
-							static_cast<UINT16>(AIM_SORT_SORT_BY_X + 9), static_cast<UINT16>(AIM_SORT_SORT_BY_Y + 60),
-							static_cast<UINT16>(AIM_SORT_SORT_BY_X + 105), static_cast<UINT16>(AIM_SORT_SORT_BY_Y + 34),
-							static_cast<UINT16>(AIM_SORT_SORT_BY_X + 105), static_cast<UINT16>(AIM_SORT_SORT_BY_Y + 47),
-							static_cast<UINT16>(AIM_SORT_SORT_BY_X + 105), static_cast<UINT16>(AIM_SORT_SORT_BY_Y + 60),
-							static_cast<UINT16>(AIM_SORT_SORT_BY_X + 201), static_cast<UINT16>(AIM_SORT_SORT_BY_Y + 34),
-							static_cast<UINT16>(AIM_SORT_SORT_BY_X + 201), static_cast<UINT16>(AIM_SORT_SORT_BY_Y + 47),
-							static_cast<UINT16>(AIM_SORT_SORT_BY_X + 201), static_cast<UINT16>(AIM_SORT_SORT_BY_Y + 60),
-							static_cast<UINT16>(AIM_SORT_SORT_BY_X + 297), static_cast<UINT16>(AIM_SORT_SORT_BY_Y + 34),
-							static_cast<UINT16>(AIM_SORT_SORT_BY_X + 297), static_cast<UINT16>(AIM_SORT_SORT_BY_Y + 47),
-							static_cast<UINT16>(AIM_SORT_SORT_BY_X + 297), static_cast<UINT16>(AIM_SORT_SORT_BY_Y + 60),
-							static_cast<UINT16>(AIM_SORT_SORT_BY_X + 9), static_cast<UINT16>(AIM_SORT_SORT_BY_Y + 21),
-							static_cast<UINT16>(AIM_SORT_SORT_BY_X + 372), static_cast<UINT16>(AIM_SORT_SORT_BY_Y + 4),
-							static_cast<UINT16>(AIM_SORT_SORT_BY_X + 372), static_cast<UINT16>(AIM_SORT_SORT_BY_Y + 17)};
+struct AimSortOption
+{
+	UINT16 x, y;
+	UINT8 text;
+	MOUSE_REGION region = {};
+};
 
-UINT8			gubCurrentSortMode;
-UINT8			gubOldSortMode;
-UINT8			gubCurrentListMode;
-UINT8			gubOldListMode;
+// Offsets are relative to the Sort By panel. The first 13 entries match QsortCompare.
+static AimSortOption gAimSortOptions[] =
+{
+	{   9, 34, PRICE },
+	{   9, 47, EXPERIENCE },
+	{   9, 60, AIMMARKSMANSHIP },
+	{ 105, 34, AIMMECHANICAL },
+	{ 105, 47, AIMEXPLOSIVES },
+	{ 105, 60, AIMMEDICAL },
+	{ 201, 34, AIMHEALTH },
+	{ 201, 47, AIMAGILITY },
+	{ 201, 60, AIMDEXTERITY },
+	{ 297, 34, AIMSTRENGTH },
+	{ 297, 47, AIMLEADERSHIP },
+	{ 297, 60, AIMWISDOM },
+	{   9, 21, NAME },
+	{ 372,  4, ASCENDING },
+	{ 372, 17, DESCENDING }
+};
+static_assert(sizeof(gAimSortOptions) / sizeof(gAimSortOptions[0]) == AIM_DESCEND + 1, "Missing A.I.M. sort option");
+
+UINT8 gubCurrentSortMode;
+UINT8 gubCurrentListMode;
 
 // Mouse stuff
 //Clicking on To Mugshot
@@ -142,55 +106,9 @@ void SelectToStatsRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason );
 MOUSE_REGION	gSelectedToArchiveRegion;
 void SelectToArchiveRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason );
 
-//Clicking on Price Check Box
-MOUSE_REGION	gSelectedPriceBoxRegion;
-void SelectPriceBoxRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason );
-//Clicking on Explosive Check Box
-MOUSE_REGION	gSelectedExpBoxRegion;
-void SelectExpBoxRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason );
-//Clicking on Markmanship Check Box
-MOUSE_REGION	gSelectedMarkBoxRegion;
-void SelectMarkBoxRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason );
-//Clicking on Mechanical Check Box
-MOUSE_REGION	gSelectedMechanicalBoxRegion;
-void SelectMechanicalBoxRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason );
-//Clicking on Explosive Check Box
-MOUSE_REGION	gSelectedExplosiveBoxRegion;
-void SelectExplosiveBoxRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason );
-//Clicking on Medical Check box
-MOUSE_REGION	gSelectedMedicalBoxRegion;
-void SelectMedicalBoxRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason );
-//Clicking on Health Check box
-MOUSE_REGION	gSelectedHealthBoxRegion;
-void SelectHealthBoxRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason );
-//Clicking on Agility Check box
-MOUSE_REGION	gSelectedAgilityBoxRegion;
-void SelectAgilityBoxRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason );
-//Clicking on Dexterity Check box
-MOUSE_REGION	gSelectedDexterityBoxRegion;
-void SelectDexterityBoxRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason );
-//Clicking on Strength Check box
-MOUSE_REGION	gSelectedStrengthBoxRegion;
-void SelectStrengthBoxRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason );
-//Clicking on Leadership Check box
-MOUSE_REGION	gSelectedLeadershipBoxRegion;
-void SelectLeadershipBoxRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason );
-//Clicking on Wisdom Check box
-MOUSE_REGION	gSelectedWisdomBoxRegion;
-void SelectWisdomBoxRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason );
-//Clicking on Name Check box
-MOUSE_REGION	gSelectedNameBoxRegion;
-void SelectNameBoxRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason );
-//Clicking on Ascending Check Box
-MOUSE_REGION	gSelectedAscendBoxRegion;
-void SelectAscendBoxRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason );
-//Clicking on Descending Check Box
-MOUSE_REGION	gSelectedDescendBoxRegion;
-void SelectDescendBoxRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason );
+static void SelectSortBox(MOUSE_REGION* region, INT32 reason);
+static void DrawSelectLight(UINT8 mode, UINT8 image);
 
-
-
-void DrawSelectLight(UINT8 ubMode, UINT8 ubImage);
 INT32 QsortCompare( const void *pNum1, const void *pNum2);
 INT32 CompareValue(const INT32 Num1, const INT32 Num2);
 INT32 CompareName(const STR16 name1, const STR16 name2);
@@ -212,49 +130,12 @@ void GameInitAimSort()
 {
 	// initial sort is by name, ascending (A-Z)
 	gubCurrentSortMode=12;
-	gubOldSortMode=12;
 	gubCurrentListMode = AIM_ASCEND;
-	gubOldListMode = AIM_ASCEND;
 }
 
 BOOLEAN EnterAimSort()
 {
 	VOBJECT_DESC	VObjectDesc;
-	UINT8						ubCurNumber=0;
-	UINT16						ubWidth;
-
-	AimSortCheckBoxLoc[0] = AIM_SORT_SORT_BY_X + 9;
-	AimSortCheckBoxLoc[1] = AIM_SORT_SORT_BY_Y + 34;
-	AimSortCheckBoxLoc[2] = AIM_SORT_SORT_BY_X + 9;
-	AimSortCheckBoxLoc[3] = AIM_SORT_SORT_BY_Y + 47;
-	AimSortCheckBoxLoc[4] = AIM_SORT_SORT_BY_X + 9;
-	AimSortCheckBoxLoc[5] = AIM_SORT_SORT_BY_Y + 60;
-	AimSortCheckBoxLoc[6] = AIM_SORT_SORT_BY_X + 105;
-	AimSortCheckBoxLoc[7] = AIM_SORT_SORT_BY_Y + 34;
-	AimSortCheckBoxLoc[8] = AIM_SORT_SORT_BY_X + 105;
-	AimSortCheckBoxLoc[9] = AIM_SORT_SORT_BY_Y + 47;
-	AimSortCheckBoxLoc[10] = AIM_SORT_SORT_BY_X + 105;
-	AimSortCheckBoxLoc[11] = AIM_SORT_SORT_BY_Y + 60;
-	AimSortCheckBoxLoc[12] = AIM_SORT_SORT_BY_X + 201;
-	AimSortCheckBoxLoc[13] = AIM_SORT_SORT_BY_Y + 34;
-	AimSortCheckBoxLoc[14] = AIM_SORT_SORT_BY_X + 201;
-	AimSortCheckBoxLoc[15] = AIM_SORT_SORT_BY_Y + 47;
-	AimSortCheckBoxLoc[16] = AIM_SORT_SORT_BY_X + 201;
-	AimSortCheckBoxLoc[17] = AIM_SORT_SORT_BY_Y + 60;
-	AimSortCheckBoxLoc[18] = AIM_SORT_SORT_BY_X + 297;
-	AimSortCheckBoxLoc[19] = AIM_SORT_SORT_BY_Y + 34;
-	AimSortCheckBoxLoc[20] = AIM_SORT_SORT_BY_X + 297;
-	AimSortCheckBoxLoc[21] = AIM_SORT_SORT_BY_Y + 47;
-	AimSortCheckBoxLoc[22] = AIM_SORT_SORT_BY_X + 297;
-	AimSortCheckBoxLoc[23] = AIM_SORT_SORT_BY_Y + 60;
-	AimSortCheckBoxLoc[24] = AIM_SORT_SORT_BY_X + 9;
-	AimSortCheckBoxLoc[25] = AIM_SORT_SORT_BY_Y + 21;
-	//Ascending & Descending Check Box
-	AimSortCheckBoxLoc[26] = AIM_SORT_SORT_BY_X + 372;
-	AimSortCheckBoxLoc[27] = AIM_SORT_SORT_BY_Y + 4;
-	AimSortCheckBoxLoc[28] = AIM_SORT_SORT_BY_X + 372;
-	AimSortCheckBoxLoc[29] = AIM_SORT_SORT_BY_Y + 17;
-
 
 	InitAimDefaults();
 
@@ -300,98 +181,20 @@ BOOLEAN EnterAimSort()
 
 
 
-	//CURSOR_WWW MSYS_NO_CURSOR
-	ubCurNumber = 0;
-	//Mouse region for the Price Check Box
-	ubWidth = StringPixLength( AimSortText[PRICE], AIM_SORT_FONT_SORT_TEXT) + AimSortCheckBoxLoc[ ubCurNumber ] + (AIM_SORT_PRICE_TEXT_X - AimSortCheckBoxLoc[ ubCurNumber ]) - 3;
-	MSYS_DefineRegion( &gSelectedPriceBoxRegion, AimSortCheckBoxLoc[ ubCurNumber ] , AimSortCheckBoxLoc[ubCurNumber + 1] , (UINT16)ubWidth, (UINT16)(AimSortCheckBoxLoc[ ubCurNumber + 1 ] + AIM_SORT_CHECKBOX_SIZE), MSYS_PRIORITY_HIGH,
-							MSYS_NO_CURSOR, MSYS_NO_CALLBACK, SelectPriceBoxRegionCallBack );
+	for (UINT8 mode = 0; mode <= AIM_DESCEND; ++mode)
+	{
+		AimSortOption& option = gAimSortOptions[mode];
+		const UINT16 x = AIM_SORT_SORT_BY_X + option.x;
+		const UINT16 y = AIM_SORT_SORT_BY_Y + option.y;
+		const UINT16 width = StringPixLength(AimSortText[option.text], AIM_SORT_FONT_SORT_TEXT);
 
-	ubCurNumber+=2;
-	ubWidth = StringPixLength( AimSortText[EXPERIENCE], AIM_SORT_FONT_SORT_TEXT) + AimSortCheckBoxLoc[ ubCurNumber ] + (AIM_SORT_PRICE_TEXT_X - AimSortCheckBoxLoc[ ubCurNumber ]) - 3;
-	//Mouse region for the Experience Check Box
-	MSYS_DefineRegion( &gSelectedExpBoxRegion, AimSortCheckBoxLoc[ ubCurNumber ] , AimSortCheckBoxLoc[ubCurNumber + 1] , (UINT16)ubWidth, (UINT16)(AimSortCheckBoxLoc[ ubCurNumber + 1 ] + AIM_SORT_CHECKBOX_SIZE), MSYS_PRIORITY_HIGH,
-							MSYS_NO_CURSOR, MSYS_NO_CALLBACK, SelectExpBoxRegionCallBack );
-
-	ubCurNumber+=2;
-	ubWidth = StringPixLength( AimSortText[AIMMARKSMANSHIP], AIM_SORT_FONT_SORT_TEXT) + AimSortCheckBoxLoc[ ubCurNumber ] + (AIM_SORT_PRICE_TEXT_X - AimSortCheckBoxLoc[ ubCurNumber ]) - 3;
-	//Mouse region for the Markmanship Check Box
-	MSYS_DefineRegion( &gSelectedMarkBoxRegion, AimSortCheckBoxLoc[ ubCurNumber ] , AimSortCheckBoxLoc[ubCurNumber + 1] , (UINT16)ubWidth, (UINT16)(AimSortCheckBoxLoc[ ubCurNumber + 1 ] + AIM_SORT_CHECKBOX_SIZE), MSYS_PRIORITY_HIGH,
-							MSYS_NO_CURSOR, MSYS_NO_CALLBACK, SelectMarkBoxRegionCallBack );
-
-	ubCurNumber+=2;
-	ubWidth = StringPixLength( AimSortText[AIMMECHANICAL], AIM_SORT_FONT_SORT_TEXT) + AimSortCheckBoxLoc[ ubCurNumber ] + (AIM_SORT_MECHANICAL_X - AimSortCheckBoxLoc[ ubCurNumber ]) - 3;
-	//Mouse region for the Mechanical Check Box
-	MSYS_DefineRegion( &gSelectedMechanicalBoxRegion, AimSortCheckBoxLoc[ ubCurNumber ] , AimSortCheckBoxLoc[ubCurNumber + 1] , (UINT16)ubWidth, (UINT16)(AimSortCheckBoxLoc[ ubCurNumber + 1 ] + AIM_SORT_CHECKBOX_SIZE), MSYS_PRIORITY_HIGH,
-							MSYS_NO_CURSOR, MSYS_NO_CALLBACK, SelectMechanicalBoxRegionCallBack );
-
-	ubCurNumber+=2;
-	ubWidth = StringPixLength( AimSortText[AIMEXPLOSIVES], AIM_SORT_FONT_SORT_TEXT) + AimSortCheckBoxLoc[ ubCurNumber ] + (AIM_SORT_MECHANICAL_X - AimSortCheckBoxLoc[ ubCurNumber ]) - 3;
-	//Mouse region for the Explosive Check Box
-	MSYS_DefineRegion( &gSelectedExplosiveBoxRegion, AimSortCheckBoxLoc[ ubCurNumber ] , AimSortCheckBoxLoc[ubCurNumber + 1] , (UINT16)ubWidth, (UINT16)(AimSortCheckBoxLoc[ ubCurNumber + 1 ] + AIM_SORT_CHECKBOX_SIZE), MSYS_PRIORITY_HIGH,
-							MSYS_NO_CURSOR, MSYS_NO_CALLBACK, SelectExplosiveBoxRegionCallBack );
-
-	ubCurNumber+=2;
-	ubWidth = StringPixLength( AimSortText[AIMMEDICAL], AIM_SORT_FONT_SORT_TEXT) + AimSortCheckBoxLoc[ ubCurNumber ] + (AIM_SORT_MECHANICAL_X - AimSortCheckBoxLoc[ ubCurNumber ]) - 3;
-	//Mouse region for the Medical Check Box
-	MSYS_DefineRegion( &gSelectedMedicalBoxRegion, AimSortCheckBoxLoc[ ubCurNumber ] , AimSortCheckBoxLoc[ubCurNumber + 1] , (UINT16)ubWidth, (UINT16)(AimSortCheckBoxLoc[ ubCurNumber + 1 ] + AIM_SORT_CHECKBOX_SIZE), MSYS_PRIORITY_HIGH,
-							MSYS_NO_CURSOR, MSYS_NO_CALLBACK, SelectMedicalBoxRegionCallBack );
-
-	ubCurNumber+=2;
-	ubWidth = StringPixLength( AimSortText[AIMHEALTH], AIM_SORT_FONT_SORT_TEXT) + AimSortCheckBoxLoc[ ubCurNumber ] + (AIM_SORT_HEALTH_X - AimSortCheckBoxLoc[ ubCurNumber ]) - 3;
-	//Mouse region for the Health Check Box
-	MSYS_DefineRegion( &gSelectedHealthBoxRegion, AimSortCheckBoxLoc[ ubCurNumber ] , AimSortCheckBoxLoc[ubCurNumber + 1] , (UINT16)ubWidth, (UINT16)(AimSortCheckBoxLoc[ ubCurNumber + 1 ] + AIM_SORT_CHECKBOX_SIZE), MSYS_PRIORITY_HIGH,
-							MSYS_NO_CURSOR, MSYS_NO_CALLBACK, SelectHealthBoxRegionCallBack );
-
-	ubCurNumber+=2;
-	ubWidth = StringPixLength( AimSortText[AIMAGILITY], AIM_SORT_FONT_SORT_TEXT) + AimSortCheckBoxLoc[ ubCurNumber ] + (AIM_SORT_HEALTH_X - AimSortCheckBoxLoc[ ubCurNumber ]) - 3;
-	//Mouse region for the Agility Check Box
-	MSYS_DefineRegion( &gSelectedAgilityBoxRegion, AimSortCheckBoxLoc[ ubCurNumber ] , AimSortCheckBoxLoc[ubCurNumber + 1] , (UINT16)ubWidth, (UINT16)(AimSortCheckBoxLoc[ ubCurNumber + 1 ] + AIM_SORT_CHECKBOX_SIZE), MSYS_PRIORITY_HIGH,
-							MSYS_NO_CURSOR, MSYS_NO_CALLBACK, SelectAgilityBoxRegionCallBack );
-
-	ubCurNumber+=2;
-	ubWidth = StringPixLength( AimSortText[AIMDEXTERITY], AIM_SORT_FONT_SORT_TEXT) + AimSortCheckBoxLoc[ ubCurNumber ] + (AIM_SORT_HEALTH_X - AimSortCheckBoxLoc[ ubCurNumber ]) - 3;
-	//Mouse region for the Dexterity Check Box
-	MSYS_DefineRegion( &gSelectedDexterityBoxRegion, AimSortCheckBoxLoc[ ubCurNumber ] , AimSortCheckBoxLoc[ubCurNumber + 1] , (UINT16)ubWidth, (UINT16)(AimSortCheckBoxLoc[ ubCurNumber + 1 ] + AIM_SORT_CHECKBOX_SIZE), MSYS_PRIORITY_HIGH,
-							MSYS_NO_CURSOR, MSYS_NO_CALLBACK, SelectDexterityBoxRegionCallBack );
-
-	ubCurNumber+=2;
-	ubWidth = StringPixLength( AimSortText[AIMSTRENGTH], AIM_SORT_FONT_SORT_TEXT) + AimSortCheckBoxLoc[ ubCurNumber ] + (AIM_SORT_STRENGTH_X - AimSortCheckBoxLoc[ ubCurNumber ]) - 3;
-	//Mouse region for the Strength Check Box
-	MSYS_DefineRegion( &gSelectedStrengthBoxRegion, AimSortCheckBoxLoc[ ubCurNumber ] , AimSortCheckBoxLoc[ubCurNumber + 1] , (UINT16)ubWidth, (UINT16)(AimSortCheckBoxLoc[ ubCurNumber + 1 ] + AIM_SORT_CHECKBOX_SIZE), MSYS_PRIORITY_HIGH,
-							MSYS_NO_CURSOR, MSYS_NO_CALLBACK, SelectStrengthBoxRegionCallBack );
-
-	ubCurNumber+=2;
-	ubWidth = StringPixLength( AimSortText[AIMLEADERSHIP], AIM_SORT_FONT_SORT_TEXT) + AimSortCheckBoxLoc[ ubCurNumber ] + (AIM_SORT_STRENGTH_X - AimSortCheckBoxLoc[ ubCurNumber ]) - 3;
-	//Mouse region for the Leadership Check Box
-	MSYS_DefineRegion( &gSelectedLeadershipBoxRegion, AimSortCheckBoxLoc[ ubCurNumber ] , AimSortCheckBoxLoc[ubCurNumber + 1] , (UINT16)ubWidth, (UINT16)(AimSortCheckBoxLoc[ ubCurNumber + 1 ] + AIM_SORT_CHECKBOX_SIZE), MSYS_PRIORITY_HIGH,
-							MSYS_NO_CURSOR, MSYS_NO_CALLBACK, SelectLeadershipBoxRegionCallBack );
-
-	ubCurNumber+=2;
-	ubWidth = StringPixLength( AimSortText[AIMWISDOM], AIM_SORT_FONT_SORT_TEXT) + AimSortCheckBoxLoc[ ubCurNumber ] + (AIM_SORT_STRENGTH_X - AimSortCheckBoxLoc[ ubCurNumber ]) - 3;
-	//Mouse region for the Wisdom Check Box
-	MSYS_DefineRegion( &gSelectedWisdomBoxRegion, AimSortCheckBoxLoc[ ubCurNumber ] , AimSortCheckBoxLoc[ubCurNumber + 1] , (UINT16)ubWidth, (UINT16)(AimSortCheckBoxLoc[ ubCurNumber + 1 ] + AIM_SORT_CHECKBOX_SIZE), MSYS_PRIORITY_HIGH,
-							MSYS_NO_CURSOR, MSYS_NO_CALLBACK, SelectWisdomBoxRegionCallBack );
-
-	ubCurNumber+=2;
-	ubWidth = StringPixLength( AimSortText[NAME], AIM_SORT_FONT_SORT_TEXT) + AimSortCheckBoxLoc[ ubCurNumber ] + (AIM_SORT_NAME_X - AimSortCheckBoxLoc[ ubCurNumber ]) - 3;
-	//Mouse region for the Name Check Box
-	MSYS_DefineRegion( &gSelectedNameBoxRegion, AimSortCheckBoxLoc[ ubCurNumber ] , AimSortCheckBoxLoc[ubCurNumber + 1] , (UINT16)ubWidth, (UINT16)(AimSortCheckBoxLoc[ ubCurNumber + 1 ] + AIM_SORT_CHECKBOX_SIZE), MSYS_PRIORITY_HIGH,
-							MSYS_NO_CURSOR, MSYS_NO_CALLBACK, SelectNameBoxRegionCallBack );
-
-	ubCurNumber+=2;
-	ubWidth = AimSortCheckBoxLoc[ ubCurNumber ] - StringPixLength( AimSortText[ASCENDING], AIM_SORT_FONT_SORT_TEXT) - 6;
-	//Mouse region for the Ascend Check Box
-	MSYS_DefineRegion( &gSelectedAscendBoxRegion, ubWidth , AimSortCheckBoxLoc[ubCurNumber + 1] , (UINT16)(AimSortCheckBoxLoc[ ubCurNumber ] + AIM_SORT_CHECKBOX_SIZE), (UINT16)(AimSortCheckBoxLoc[ ubCurNumber + 1 ] + AIM_SORT_CHECKBOX_SIZE), MSYS_PRIORITY_HIGH,
-							MSYS_NO_CURSOR, MSYS_NO_CALLBACK, SelectAscendBoxRegionCallBack );
-
-	ubCurNumber+=2;
-	ubWidth = AimSortCheckBoxLoc[ ubCurNumber ] - StringPixLength( AimSortText[DESCENDING], AIM_SORT_FONT_SORT_TEXT) - 6;
-
-	//Mouse region for the Descend Check Box
-	MSYS_DefineRegion( &gSelectedDescendBoxRegion, ubWidth, AimSortCheckBoxLoc[ubCurNumber + 1] , (UINT16)(AimSortCheckBoxLoc[ ubCurNumber ] + AIM_SORT_CHECKBOX_SIZE), (UINT16)(AimSortCheckBoxLoc[ ubCurNumber + 1 ] + AIM_SORT_CHECKBOX_SIZE), MSYS_PRIORITY_HIGH,
-							MSYS_NO_CURSOR, MSYS_NO_CALLBACK, SelectDescendBoxRegionCallBack );
-
+		// The direction labels sit to the left of their checkboxes.
+		const UINT16 left = mode >= AIM_ASCEND ? x - width - 6 : x;
+		const UINT16 right = x + AIM_SORT_CHECKBOX_SIZE + (mode >= AIM_ASCEND ? 0 : width);
+		MSYS_DefineRegion(&option.region, left, y, right, y + AIM_SORT_CHECKBOX_SIZE,
+			MSYS_PRIORITY_HIGH, MSYS_NO_CURSOR, MSYS_NO_CALLBACK, SelectSortBox);
+		MSYS_SetRegionUserData(&option.region, 0, mode);
+	}
 
 	InitAimMenuBar();
 
@@ -417,21 +220,9 @@ void ExitAimSort()
 	MSYS_RemoveRegion( &gSelectedToStatsRegion);
 	MSYS_RemoveRegion( &gSelectedToArchiveRegion);
 
-	MSYS_RemoveRegion( &gSelectedPriceBoxRegion);
-	MSYS_RemoveRegion( &gSelectedExpBoxRegion);
-	MSYS_RemoveRegion( &gSelectedMarkBoxRegion);
-	MSYS_RemoveRegion( &gSelectedMechanicalBoxRegion);
-	MSYS_RemoveRegion( &gSelectedExplosiveBoxRegion);
-	MSYS_RemoveRegion( &gSelectedMedicalBoxRegion);
-	MSYS_RemoveRegion( &gSelectedHealthBoxRegion);
-	MSYS_RemoveRegion( &gSelectedAgilityBoxRegion);
-	MSYS_RemoveRegion( &gSelectedDexterityBoxRegion);
-	MSYS_RemoveRegion( &gSelectedStrengthBoxRegion);
-	MSYS_RemoveRegion( &gSelectedLeadershipBoxRegion);
-	MSYS_RemoveRegion( &gSelectedWisdomBoxRegion);
-	MSYS_RemoveRegion( &gSelectedNameBoxRegion);
-	MSYS_RemoveRegion( &gSelectedAscendBoxRegion);
-	MSYS_RemoveRegion( &gSelectedDescendBoxRegion);
+	for (AimSortOption& option : gAimSortOptions)
+		MSYS_RemoveRegion(&option.region);
+
 	ExitAimMenuBar();
 
 }
@@ -475,47 +266,25 @@ void RenderAimSort()
 	//Display sort title
 	DrawTextToScreen(AimSortText[SORT_BY], AIM_SORT_SORT_BY_TEXT_X, AIM_SORT_SORT_BY_TEXT_Y, 0, AIM_SORT_FONT_TITLE, AIM_SORT_SORT_BY_COLOR, FONT_MCOLOR_BLACK, FALSE, LEFT_JUSTIFIED	);
 
-	//Display all the sort by text
-	DrawTextToScreen(AimSortText[PRICE], AIM_SORT_PRICE_TEXT_X, AIM_SORT_PRICE_TEXT_Y, 0, AIM_SORT_FONT_SORT_TEXT, AIM_SORT_COLOR_SORT_TEXT, FONT_MCOLOR_BLACK, FALSE, LEFT_JUSTIFIED	);
-	DrawTextToScreen(AimSortText[EXPERIENCE], AIM_SORT_EXP_TEXT_X, AIM_SORT_EXP_TEXT_Y, 0, AIM_SORT_FONT_SORT_TEXT, AIM_SORT_COLOR_SORT_TEXT, FONT_MCOLOR_BLACK, FALSE, LEFT_JUSTIFIED	);
-	DrawTextToScreen(AimSortText[AIMMARKSMANSHIP], AIM_SORT_MARKMNSHP_TEXT_X, AIM_SORT_MARKMNSHP_TEXT_Y, 0, AIM_SORT_FONT_SORT_TEXT, AIM_SORT_COLOR_SORT_TEXT, FONT_MCOLOR_BLACK, FALSE, LEFT_JUSTIFIED	);
-	DrawTextToScreen(AimSortText[AIMMECHANICAL], AIM_SORT_MECHANICAL_X, AIM_SORT_MECHANICAL_Y, 0, AIM_SORT_FONT_SORT_TEXT, AIM_SORT_COLOR_SORT_TEXT, FONT_MCOLOR_BLACK, FALSE, LEFT_JUSTIFIED	);
-	DrawTextToScreen(AimSortText[AIMEXPLOSIVES], AIM_SORT_EXPLOSIVES_X, AIM_SORT_EXPLOSIVES_Y, 0, AIM_SORT_FONT_SORT_TEXT, AIM_SORT_COLOR_SORT_TEXT, FONT_MCOLOR_BLACK, FALSE, LEFT_JUSTIFIED	);
-	DrawTextToScreen(AimSortText[AIMMEDICAL], AIM_SORT_MEDICAL_X, AIM_SORT_MEDICAL_Y, 0, AIM_SORT_FONT_SORT_TEXT, AIM_SORT_COLOR_SORT_TEXT, FONT_MCOLOR_BLACK, FALSE, LEFT_JUSTIFIED	);
-	DrawTextToScreen(AimSortText[AIMHEALTH], AIM_SORT_HEALTH_X, AIM_SORT_HEALTH_Y, 0, AIM_SORT_FONT_SORT_TEXT, AIM_SORT_COLOR_SORT_TEXT, FONT_MCOLOR_BLACK, FALSE, LEFT_JUSTIFIED	);
-	DrawTextToScreen(AimSortText[AIMAGILITY], AIM_SORT_AGILITY_X, AIM_SORT_AGILITY_Y, 0, AIM_SORT_FONT_SORT_TEXT, AIM_SORT_COLOR_SORT_TEXT, FONT_MCOLOR_BLACK, FALSE, LEFT_JUSTIFIED	);
-	DrawTextToScreen(AimSortText[AIMDEXTERITY], AIM_SORT_DEXTERITY_X, AIM_SORT_DEXTERITY_Y, 0, AIM_SORT_FONT_SORT_TEXT, AIM_SORT_COLOR_SORT_TEXT, FONT_MCOLOR_BLACK, FALSE, LEFT_JUSTIFIED	);
-	DrawTextToScreen(AimSortText[AIMSTRENGTH], AIM_SORT_STRENGTH_X, AIM_SORT_STRENGTH_Y, 0, AIM_SORT_FONT_SORT_TEXT, AIM_SORT_COLOR_SORT_TEXT, FONT_MCOLOR_BLACK, FALSE, LEFT_JUSTIFIED	);
-	DrawTextToScreen(AimSortText[AIMLEADERSHIP], AIM_SORT_LEADERSHP_X, AIM_SORT_LEADERSHP_Y, 0, AIM_SORT_FONT_SORT_TEXT, AIM_SORT_COLOR_SORT_TEXT, FONT_MCOLOR_BLACK, FALSE, LEFT_JUSTIFIED	);
-	DrawTextToScreen(AimSortText[AIMWISDOM], AIM_SORT_WISDOM_X, AIM_SORT_WISDOM_Y, 0, AIM_SORT_FONT_SORT_TEXT, AIM_SORT_COLOR_SORT_TEXT, FONT_MCOLOR_BLACK, FALSE, LEFT_JUSTIFIED	);
-	DrawTextToScreen(AimSortText[NAME], AIM_SORT_NAME_X, AIM_SORT_NAME_Y, 0, AIM_SORT_FONT_SORT_TEXT, AIM_SORT_COLOR_SORT_TEXT, FONT_MCOLOR_BLACK, FALSE, LEFT_JUSTIFIED	);
-
-	DrawTextToScreen(AimSortText[ASCENDING], AIM_SORT_ASCEND_TEXT_X, AIM_SORT_ASCEND_TEXT_Y, AIM_SORT_ASC_DESC_WIDTH, AIM_SORT_FONT_SORT_TEXT, AIM_SORT_COLOR_SORT_TEXT, FONT_MCOLOR_BLACK, FALSE, RIGHT_JUSTIFIED	);
-	DrawTextToScreen(AimSortText[DESCENDING], AIM_SORT_DESCEND_TEXT_X, AIM_SORT_DESCEND_TEXT_Y, AIM_SORT_ASC_DESC_WIDTH, AIM_SORT_FONT_SORT_TEXT, AIM_SORT_COLOR_SORT_TEXT, FONT_MCOLOR_BLACK, FALSE, RIGHT_JUSTIFIED	);
-
+	for (UINT8 mode = 0; mode <= AIM_DESCEND; ++mode)
+	{
+		const AimSortOption& option = gAimSortOptions[mode];
+		const bool direction = mode >= AIM_ASCEND;
+		const UINT16 x = AIM_SORT_SORT_BY_X + option.x + (direction ? -AIM_SORT_ASC_DESC_WIDTH - 4 : 13);
+		const UINT16 y = AIM_SORT_SORT_BY_Y + option.y + (direction ? 1 : 2);
+		DrawTextToScreen(AimSortText[option.text], x, y, direction ? AIM_SORT_ASC_DESC_WIDTH : 0,
+			AIM_SORT_FONT_SORT_TEXT, AIM_SORT_COLOR_SORT_TEXT, FONT_MCOLOR_BLACK, FALSE,
+			direction ? RIGHT_JUSTIFIED : LEFT_JUSTIFIED);
+	}
 
 	// Display text for the 3 icons
 	DrawTextToScreen(AimSortText[MUGSHOT_INDEX], AIM_SORT_MUGSHOT_TEXT_X, AIM_SORT_MUGSHOT_TEXT_Y, 0, AIM_SORT_FONT_SORT_TEXT, AIM_SORT_LINK_TEXT_COLOR, FONT_MCOLOR_BLACK, FALSE, LEFT_JUSTIFIED	);
 	DrawTextToScreen(AimSortText[MERCENARY_FILES], AIM_SORT_MERC_STATS_TEXT_X, AIM_SORT_MERC_STATS_TEXT_Y, 0, AIM_SORT_FONT_SORT_TEXT, AIM_SORT_LINK_TEXT_COLOR, FONT_MCOLOR_BLACK, FALSE, LEFT_JUSTIFIED	);
 	DrawTextToScreen(AimSortText[ALUMNI_GALLERY], AIM_SORT_ALUMNI_TEXT_X, AIM_SORT_ALUMNI_TEXT_Y, 0, AIM_SORT_FONT_SORT_TEXT, AIM_SORT_LINK_TEXT_COLOR, FONT_MCOLOR_BLACK, FALSE, LEFT_JUSTIFIED	);
 
-	// pre-render unchecked box	
-	DrawSelectLight(0, AIM_SORT_OFF);
-	DrawSelectLight(1, AIM_SORT_OFF);
-	DrawSelectLight(2, AIM_SORT_OFF);
-	DrawSelectLight(3, AIM_SORT_OFF);
-	DrawSelectLight(4, AIM_SORT_OFF);
-	DrawSelectLight(5, AIM_SORT_OFF);
-	DrawSelectLight(6, AIM_SORT_OFF);
-	DrawSelectLight(7, AIM_SORT_OFF);
-	DrawSelectLight(8, AIM_SORT_OFF);
-	DrawSelectLight(9, AIM_SORT_OFF);
-	DrawSelectLight(10, AIM_SORT_OFF);
-	DrawSelectLight(11, AIM_SORT_OFF);
-	DrawSelectLight(12, AIM_SORT_OFF);
-	DrawSelectLight(AIM_ASCEND, AIM_SORT_OFF);
-	DrawSelectLight(AIM_DESCEND, AIM_SORT_OFF);
-	
+	for (UINT8 mode = 0; mode <= AIM_DESCEND; ++mode)
+		DrawSelectLight(mode, AIM_SORT_OFF);
+
 	// highlight checked box
 	DrawSelectLight(gubCurrentSortMode, AIM_SORT_ON);
 	DrawSelectLight(gubCurrentListMode, AIM_SORT_ON);
@@ -582,367 +351,32 @@ void SelectToArchiveRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason )
 
 
 
-void SelectPriceBoxRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason )
+static void SelectSortBox(MOUSE_REGION* region, INT32 reason)
 {
-	if (iReason & MSYS_CALLBACK_REASON_INIT)
-	{
+	if ((reason & MSYS_CALLBACK_REASON_INIT) || !(reason & MSYS_CALLBACK_REASON_LBUTTON_UP))
+		return;
 
-	}
-	else if(iReason & MSYS_CALLBACK_REASON_LBUTTON_UP)
-	{
-		if(gubCurrentSortMode != 0)
-		{
-			gubCurrentSortMode = 0;
-			DrawSelectLight(gubCurrentSortMode, AIM_SORT_ON);
-			DrawSelectLight(gubOldSortMode, AIM_SORT_OFF);
-			gubOldSortMode = gubCurrentSortMode;
-		}
-	}
-	else if (iReason & MSYS_CALLBACK_REASON_RBUTTON_UP)
-	{
-	}
+	const UINT8 mode = static_cast<UINT8>(MSYS_GetRegionUserData(region, 0));
+	UINT8& current = mode >= AIM_ASCEND ? gubCurrentListMode : gubCurrentSortMode;
+	if (mode == current)
+		return;
+
+	const UINT8 previous = current;
+	current = mode;
+	DrawSelectLight(current, AIM_SORT_ON);
+	DrawSelectLight(previous, AIM_SORT_OFF);
 }
 
-
-
-void SelectExpBoxRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason )
+static void DrawSelectLight(UINT8 mode, UINT8 image)
 {
-	if (iReason & MSYS_CALLBACK_REASON_INIT)
-	{
-
-	}
-	else if(iReason & MSYS_CALLBACK_REASON_LBUTTON_UP)
-	{
-		if(gubCurrentSortMode != 1)
-		{
-			gubCurrentSortMode = 1;
-			DrawSelectLight(gubCurrentSortMode, AIM_SORT_ON);
-			DrawSelectLight(gubOldSortMode, AIM_SORT_OFF);
-			gubOldSortMode = gubCurrentSortMode;
-		}
-	}
-	else if (iReason & MSYS_CALLBACK_REASON_RBUTTON_UP)
-	{
-	}
+	const AimSortOption& option = gAimSortOptions[mode];
+	const UINT16 x = AIM_SORT_SORT_BY_X + option.x;
+	const UINT16 y = AIM_SORT_SORT_BY_Y + option.y;
+	HVOBJECT handle;
+	GetVideoObject(&handle, guiSelectLight);
+	BltVideoObject(FRAME_BUFFER, handle, image, x, y, VO_BLT_SRCTRANSPARENCY, NULL);
+	InvalidateRegion(x, y, x + AIM_SORT_CHECKBOX_SIZE, y + AIM_SORT_CHECKBOX_SIZE);
 }
-
-
-void SelectMarkBoxRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason )
-{
-	if (iReason & MSYS_CALLBACK_REASON_INIT)
-	{
-
-	}
-	else if(iReason & MSYS_CALLBACK_REASON_LBUTTON_UP)
-	{
-		if(gubCurrentSortMode != 2)
-		{
-			gubCurrentSortMode = 2;
-			DrawSelectLight(gubCurrentSortMode, AIM_SORT_ON);
-			DrawSelectLight(gubOldSortMode, AIM_SORT_OFF);
-			gubOldSortMode = gubCurrentSortMode;
-		}
-	}
-	else if (iReason & MSYS_CALLBACK_REASON_RBUTTON_UP)
-	{
-	}
-}
-
-
-
-void SelectMechanicalBoxRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason )
-{
-	if (iReason & MSYS_CALLBACK_REASON_INIT)
-	{
-
-	}
-	else if(iReason & MSYS_CALLBACK_REASON_LBUTTON_UP)
-	{
-		if(gubCurrentSortMode != 3)
-		{
-			gubCurrentSortMode = 3;
-			DrawSelectLight(gubCurrentSortMode, AIM_SORT_ON);
-			DrawSelectLight(gubOldSortMode, AIM_SORT_OFF);
-			gubOldSortMode = gubCurrentSortMode;
-		}
-	}
-	else if (iReason & MSYS_CALLBACK_REASON_RBUTTON_UP)
-	{
-	}
-}
-
-
-
-void SelectExplosiveBoxRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason )
-{
-	if (iReason & MSYS_CALLBACK_REASON_INIT)
-	{
-
-	}
-	else if(iReason & MSYS_CALLBACK_REASON_LBUTTON_UP)
-	{
-		if(gubCurrentSortMode != 4)
-		{
-			gubCurrentSortMode = 4;
-			DrawSelectLight(gubCurrentSortMode, AIM_SORT_ON);
-			DrawSelectLight(gubOldSortMode, AIM_SORT_OFF);
-			gubOldSortMode = gubCurrentSortMode;
-		}
-	}
-	else if (iReason & MSYS_CALLBACK_REASON_RBUTTON_UP)
-	{
-	}
-}
-
-
-
-void SelectMedicalBoxRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason )
-{
-	if (iReason & MSYS_CALLBACK_REASON_INIT)
-	{
-
-	}
-	else if(iReason & MSYS_CALLBACK_REASON_LBUTTON_UP)
-	{
-		if(gubCurrentSortMode != 5)
-		{
-			gubCurrentSortMode = 5;
-			DrawSelectLight(gubCurrentSortMode, AIM_SORT_ON);
-			DrawSelectLight(gubOldSortMode, AIM_SORT_OFF);
-			gubOldSortMode = gubCurrentSortMode;
-		}
-	}
-	else if (iReason & MSYS_CALLBACK_REASON_RBUTTON_UP)
-	{
-	}
-}
-
-
-
-void SelectHealthBoxRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason )
-{
-	if (iReason & MSYS_CALLBACK_REASON_INIT)
-	{
-
-	}
-	else if(iReason & MSYS_CALLBACK_REASON_LBUTTON_UP)
-	{
-		if(gubCurrentSortMode != 6)
-		{
-			gubCurrentSortMode = 6;
-			DrawSelectLight(gubCurrentSortMode, AIM_SORT_ON);
-			DrawSelectLight(gubOldSortMode, AIM_SORT_OFF);
-			gubOldSortMode = gubCurrentSortMode;
-		}
-	}
-	else if (iReason & MSYS_CALLBACK_REASON_RBUTTON_UP)
-	{
-	}
-}
-
-
-
-void SelectAgilityBoxRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason )
-{
-	if (iReason & MSYS_CALLBACK_REASON_INIT)
-	{
-
-	}
-	else if(iReason & MSYS_CALLBACK_REASON_LBUTTON_UP)
-	{
-		if(gubCurrentSortMode != 7)
-		{
-			gubCurrentSortMode = 7;
-			DrawSelectLight(gubCurrentSortMode, AIM_SORT_ON);
-			DrawSelectLight(gubOldSortMode, AIM_SORT_OFF);
-			gubOldSortMode = gubCurrentSortMode;
-		}
-	}
-	else if (iReason & MSYS_CALLBACK_REASON_RBUTTON_UP)
-	{
-	}
-}
-
-
-
-void SelectDexterityBoxRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason )
-{
-	if (iReason & MSYS_CALLBACK_REASON_INIT)
-	{
-
-	}
-	else if(iReason & MSYS_CALLBACK_REASON_LBUTTON_UP)
-	{
-		if(gubCurrentSortMode != 8)
-		{
-			gubCurrentSortMode = 8;
-			DrawSelectLight(gubCurrentSortMode, AIM_SORT_ON);
-			DrawSelectLight(gubOldSortMode, AIM_SORT_OFF);
-			gubOldSortMode = gubCurrentSortMode;
-		}
-	}
-	else if (iReason & MSYS_CALLBACK_REASON_RBUTTON_UP)
-	{
-	}
-}
-
-
-
-void SelectStrengthBoxRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason )
-{
-	if (iReason & MSYS_CALLBACK_REASON_INIT)
-	{
-
-	}
-	else if(iReason & MSYS_CALLBACK_REASON_LBUTTON_UP)
-	{
-		if(gubCurrentSortMode != 9)
-		{
-			gubCurrentSortMode = 9;
-			DrawSelectLight(gubCurrentSortMode, AIM_SORT_ON);
-			DrawSelectLight(gubOldSortMode, AIM_SORT_OFF);
-			gubOldSortMode = gubCurrentSortMode;
-		}
-	}
-	else if (iReason & MSYS_CALLBACK_REASON_RBUTTON_UP)
-	{
-	}
-}
-
-
-
-void SelectLeadershipBoxRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason )
-{
-	if (iReason & MSYS_CALLBACK_REASON_INIT)
-	{
-
-	}
-	else if(iReason & MSYS_CALLBACK_REASON_LBUTTON_UP)
-	{
-		if(gubCurrentSortMode != 10)
-		{
-			gubCurrentSortMode = 10;
-			DrawSelectLight(gubCurrentSortMode, AIM_SORT_ON);
-			DrawSelectLight(gubOldSortMode, AIM_SORT_OFF);
-			gubOldSortMode = gubCurrentSortMode;
-		}
-	}
-	else if (iReason & MSYS_CALLBACK_REASON_RBUTTON_UP)
-	{
-	}
-}
-
-
-
-void SelectWisdomBoxRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason )
-{
-	if (iReason & MSYS_CALLBACK_REASON_INIT)
-	{
-
-	}
-	else if(iReason & MSYS_CALLBACK_REASON_LBUTTON_UP)
-	{
-		if(gubCurrentSortMode != 11)
-		{
-			gubCurrentSortMode = 11;
-			DrawSelectLight(gubCurrentSortMode, AIM_SORT_ON);
-			DrawSelectLight(gubOldSortMode, AIM_SORT_OFF);
-			gubOldSortMode = gubCurrentSortMode;
-		}
-	}
-	else if (iReason & MSYS_CALLBACK_REASON_RBUTTON_UP)
-	{
-	}
-}
-
-
-
-void SelectNameBoxRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason )
-{
-	if (iReason & MSYS_CALLBACK_REASON_INIT)
-	{
-
-	}
-	else if(iReason & MSYS_CALLBACK_REASON_LBUTTON_UP)
-	{
-		if(gubCurrentSortMode != 12)
-		{
-			gubCurrentSortMode = 12;
-			DrawSelectLight(gubCurrentSortMode, AIM_SORT_ON);
-			DrawSelectLight(gubOldSortMode, AIM_SORT_OFF);
-			gubOldSortMode = gubCurrentSortMode;
-		}
-	}
-	else if (iReason & MSYS_CALLBACK_REASON_RBUTTON_UP)
-	{
-	}
-}
-
-
-
-void SelectAscendBoxRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason )
-{
-	if (iReason & MSYS_CALLBACK_REASON_INIT)
-	{
-
-	}
-	else if(iReason & MSYS_CALLBACK_REASON_LBUTTON_UP)
-	{
-		if(gubCurrentListMode != AIM_ASCEND)
-		{
-			gubCurrentListMode = AIM_ASCEND;
-			DrawSelectLight(gubCurrentListMode, AIM_SORT_ON);
-			DrawSelectLight(gubOldListMode, AIM_SORT_OFF);
-			gubOldListMode = gubCurrentListMode;
-		}
-	}
-	else if (iReason & MSYS_CALLBACK_REASON_RBUTTON_UP)
-	{
-	}
-}
-
-
-
-void SelectDescendBoxRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason )
-{
-	if (iReason & MSYS_CALLBACK_REASON_INIT)
-	{
-
-	}
-	else if(iReason & MSYS_CALLBACK_REASON_LBUTTON_UP)
-	{
-		if(gubCurrentListMode != AIM_DESCEND) 
-		{
-			gubCurrentListMode = AIM_DESCEND;
-			DrawSelectLight(gubCurrentListMode, AIM_SORT_ON);
-			DrawSelectLight(gubOldListMode, AIM_SORT_OFF);
-			gubOldListMode = gubCurrentListMode;
-		}
-	}
-	else if (iReason & MSYS_CALLBACK_REASON_RBUTTON_UP)
-	{
-	}
-}
-
-
-
-void DrawSelectLight(UINT8 ubMode, UINT8 ubImage)
-{
-	HVOBJECT	hSelectLightHandle;
-
-	ubMode *= 2;
-
-	GetVideoObject(&hSelectLightHandle, guiSelectLight);
-	BltVideoObject(FRAME_BUFFER, hSelectLightHandle, ubImage, (AimSortCheckBoxLoc[ubMode] ), ( AimSortCheckBoxLoc[ubMode + 1] ), VO_BLT_SRCTRANSPARENCY,NULL);
-
-//	InvalidateRegion(LAPTOP_SCREEN_UL_X,LAPTOP_SCREEN_WEB_UL_Y,LAPTOP_SCREEN_LR_X,LAPTOP_SCREEN_WEB_LR_Y);
-
-	InvalidateRegion(AimSortCheckBoxLoc[ubMode],AimSortCheckBoxLoc[ubMode+1], (AimSortCheckBoxLoc[ubMode] + AIM_SORT_CHECKBOX_SIZE), (AimSortCheckBoxLoc[ubMode+1] + AIM_SORT_CHECKBOX_SIZE) );
-}
-
-
-
-
 
 BOOLEAN SortMercArray(void)
 {
