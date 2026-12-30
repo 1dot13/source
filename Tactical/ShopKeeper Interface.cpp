@@ -5269,48 +5269,21 @@ void EnableDisableShopkeeperButtons(UINT32 uiCurrentItemDescriptionScreen, int b
 
 void EnableDisableEvaluateAndTransactionButtons()
 {
-	BOOLEAN	fItemsHere=FALSE;
-	BOOLEAN	fItemEvaluated=FALSE;
 	UINT32	uiArmsDealerTotalCost = CalculateTotalArmsDealerCost();
 	UINT32	uiPlayersOfferAreaTotalCost = CalculateTotalPlayersValue();
 	UINT32	uiPlayersOfferAreaTotalMoney = CalculateHowMuchMoneyIsInPlayersOfferArea( );
-	
-	//loop through the players offer area
-	//loop through all the items in the players offer area and determine if they can be sold here.
-	for ( int ubCnt = 0; ubCnt < gPlayersOfferActiveRegions; ++ubCnt )
+
+	const bool repairDealer = armsDealerInfo[gbSelectedArmsDealerID].ubTypeOfArmsDealer == ARMS_DEALER_REPAIRS;
+	const bool cashCountsAsEvaluated = !repairDealer && !( armsDealerInfo[gbSelectedArmsDealerID].uiFlags & ARMS_DEALER_DEALWITHINTEL );
+
+	// Every item on the repairman's side has already been evaluated.
+	const bool hasRepairOffer = repairDealer && AreThereItemsInTheArmsDealersOfferArea();
+	bool fItemEvaluated = hasRepairOffer;
+	for ( int i = 0; !fItemEvaluated && i < gPlayersOfferActiveRegions; ++i )
 	{
-		//if there is an item here
-		if( PlayersOfferArea[ ubCnt ].fActive )
-		{
-			fItemsHere = TRUE;
-
-			//if the item has value
-			if( PlayersOfferArea[ ubCnt ].uiFlags & ARMS_INV_PLAYERS_ITEM_HAS_VALUE )
-			{
-				//if the item isnt money ( which is always evaluated )
-				if( Item[ PlayersOfferArea[ ubCnt ].sItemIndex ].usItemClass != IC_MONEY )
-					fItemEvaluated = TRUE;
-
-				//else if it is not a repair dealer, and the item is money
-				else if( armsDealerInfo[ gbSelectedArmsDealerID ].ubTypeOfArmsDealer != ARMS_DEALER_REPAIRS && 
-					Item[ PlayersOfferArea[ ubCnt ].sItemIndex ].usItemClass == IC_MONEY &&
-					!( armsDealerInfo[gbSelectedArmsDealerID].uiFlags & ARMS_DEALER_DEALWITHINTEL ) )
-					fItemEvaluated = TRUE;
-			}
-		}
-	}
-
-	for ( int ubCnt = 0; ubCnt < gDealersOfferActiveRegions; ++ubCnt )
-	{		
-		//if the dealer is a repair dealer
-		if ( armsDealerInfo[gbSelectedArmsDealerID].ubTypeOfArmsDealer == ARMS_DEALER_REPAIRS )
-		{
-			//if there is an item here, the item has to have been evaluated
-			if ( ArmsDealerOfferArea[ubCnt].fActive )
-			{
-				fItemEvaluated = TRUE;
-			}
-		}
+		const INVENTORY_IN_SLOT& slot = PlayersOfferArea[i];
+		if ( slot.fActive && ( slot.uiFlags & ARMS_INV_PLAYERS_ITEM_HAS_VALUE ) )
+			fItemEvaluated = cashCountsAsEvaluated || Item[slot.sItemIndex].usItemClass != IC_MONEY;
 	}
 	
 	//if there are evaluated items here
@@ -5328,11 +5301,7 @@ void EnableDisableEvaluateAndTransactionButtons()
 			DisableButton( guiSKI_TransactionButton );
 */
 
-		//If its a repair dealer, and there is no items in the Dealer Offer area,
-		if( armsDealerInfo[ gbSelectedArmsDealerID ].ubTypeOfArmsDealer == ARMS_DEALER_REPAIRS &&
-				CountNumberOfItemsInTheArmsDealersOfferArea( ) == 0 &&
-				uiPlayersOfferAreaTotalMoney < uiArmsDealerTotalCost
-			)
+		if ( repairDealer && !hasRepairOffer && uiPlayersOfferAreaTotalMoney < uiArmsDealerTotalCost )
 			DisableButton( guiSKI_TransactionButton );
 	}
 	//else if there is
@@ -5379,7 +5348,7 @@ void EnableDisableEvaluateAndTransactionButtons()
 //	if( armsDealerInfo[ gbSelectedArmsDealerID ].uiFlags & ARMS_DEALER_ACCEPTS_GIFTS )
 	{
 		//if the player is giving the dealer money, without buying anything
-		if( IsMoneyTheOnlyItemInThePlayersOfferArea( ) && CountNumberOfItemsInTheArmsDealersOfferArea( ) == 0 )
+		if ( IsMoneyTheOnlyItemInThePlayersOfferArea() && !AreThereItemsInTheArmsDealersOfferArea() )
 		{
 			EnableButton( guiSKI_TransactionButton );
 		}
