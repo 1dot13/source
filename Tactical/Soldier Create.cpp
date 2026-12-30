@@ -3095,7 +3095,7 @@ SOLDIERTYPE* ReserveTacticalSoldierForAutoresolve( UINT8 ubSoldierClass )
 }
 
 //USED BY STRATEGIC AI and AUTORESOLVE
-SOLDIERTYPE* TacticalCreateAdministrator()
+static SOLDIERTYPE* TacticalCreateEnemySoldier( UINT8 ubSoldierClass )
 {
 	BASIC_SOLDIERCREATE_STRUCT bp;
 	SOLDIERCREATE_STRUCT pp;
@@ -3104,19 +3104,26 @@ SOLDIERTYPE* TacticalCreateAdministrator()
 
 	if( guiCurrentScreen == AUTORESOLVE_SCREEN && !gfPersistantPBI )
 	{
-		pSoldier = ReserveTacticalSoldierForAutoresolve( SOLDIER_CLASS_ADMINISTRATOR );
+		pSoldier = ReserveTacticalSoldierForAutoresolve( ubSoldierClass );
 		if( pSoldier ) return pSoldier;
 	}
 
 	memset( &bp, 0, sizeof( BASIC_SOLDIERCREATE_STRUCT ) );
-	RandomizeRelativeLevel( &( bp.bRelativeAttributeLevel ), SOLDIER_CLASS_ADMINISTRATOR );
-	RandomizeRelativeLevel( &( bp.bRelativeEquipmentLevel ), SOLDIER_CLASS_ADMINISTRATOR );
+	RandomizeRelativeLevel( &( bp.bRelativeAttributeLevel ), ubSoldierClass );
+	RandomizeRelativeLevel( &( bp.bRelativeEquipmentLevel ), ubSoldierClass );
 	bp.bTeam = ENEMY_TEAM;
 	bp.bOrders = SEEKENEMY;
 	bp.bAttitude = (INT8) Random( MAXATTITUDES );
 	bp.ubBodyType = -1;
-	bp.ubSoldierClass = SOLDIER_CLASS_ADMINISTRATOR;
+	bp.ubSoldierClass = ubSoldierClass;
 	CreateDetailedPlacementGivenBasicPlacementInfo( &pp, &bp );
+
+	// Only elites can become profiled enemies such as Mike or Iggy.
+	if ( ubSoldierClass == SOLDIER_CLASS_ELITE )
+	{
+		OkayToUpgradeEliteToSpecialProfiledEnemy( &pp );
+	}
+
 	pSoldier = TacticalCreateSoldier( &pp, &ubID );
 	if ( pSoldier )
 	{
@@ -3127,80 +3134,19 @@ SOLDIERTYPE* TacticalCreateAdministrator()
 	return( pSoldier );
 }
 
-//USED BY STRATEGIC AI and AUTORESOLVE
+SOLDIERTYPE* TacticalCreateAdministrator()
+{
+	return TacticalCreateEnemySoldier( SOLDIER_CLASS_ADMINISTRATOR );
+}
+
 SOLDIERTYPE* TacticalCreateArmyTroop()
 {
-	BASIC_SOLDIERCREATE_STRUCT bp;
-	SOLDIERCREATE_STRUCT pp;
-	SoldierID ubID;
-	SOLDIERTYPE * pSoldier;
-
-	if( guiCurrentScreen == AUTORESOLVE_SCREEN && !gfPersistantPBI )
-	{
-		pSoldier = ReserveTacticalSoldierForAutoresolve( SOLDIER_CLASS_ARMY );
-		if( pSoldier ) return pSoldier;
-	}
-
-	memset( &bp, 0, sizeof( BASIC_SOLDIERCREATE_STRUCT ) );
-	RandomizeRelativeLevel( &( bp.bRelativeAttributeLevel ), SOLDIER_CLASS_ARMY );
-	RandomizeRelativeLevel( &( bp.bRelativeEquipmentLevel ), SOLDIER_CLASS_ARMY );
-	bp.bTeam = ENEMY_TEAM;
-	bp.bOrders	= SEEKENEMY;
-	bp.bAttitude = (INT8) Random( MAXATTITUDES );
-	bp.ubBodyType = -1;
-	bp.ubSoldierClass = SOLDIER_CLASS_ARMY;
-	CreateDetailedPlacementGivenBasicPlacementInfo( &pp, &bp );
-	pSoldier = TacticalCreateSoldier( &pp, &ubID );
-	if ( pSoldier )
-	{
-		// send soldier to centre of map, roughly
-		pSoldier->aiData.sNoiseGridno = (CENTRAL_GRIDNO + ( Random( CENTRAL_RADIUS * 2 + 1 ) - CENTRAL_RADIUS ) + ( Random( CENTRAL_RADIUS * 2 + 1 ) - CENTRAL_RADIUS ) * WORLD_COLS);
-		pSoldier->aiData.ubNoiseVolume = MAX_MISC_NOISE_DURATION;
-	}
-
-	return( pSoldier );
+	return TacticalCreateEnemySoldier( SOLDIER_CLASS_ARMY );
 }
 
-//USED BY STRATEGIC AI and AUTORESOLVE
 SOLDIERTYPE* TacticalCreateEliteEnemy()
 {
-	BASIC_SOLDIERCREATE_STRUCT bp;
-	SOLDIERCREATE_STRUCT pp;
-	SoldierID ubID;
-	SOLDIERTYPE * pSoldier;
-
-	if( guiCurrentScreen == AUTORESOLVE_SCREEN && !gfPersistantPBI )
-	{
-		pSoldier = ReserveTacticalSoldierForAutoresolve( SOLDIER_CLASS_ELITE );
-		if( pSoldier ) return pSoldier;
-	}
-
-	memset( &bp, 0, sizeof( BASIC_SOLDIERCREATE_STRUCT ) );
-	RandomizeRelativeLevel( &( bp.bRelativeAttributeLevel ), SOLDIER_CLASS_ELITE );
-	RandomizeRelativeLevel( &( bp.bRelativeEquipmentLevel ), SOLDIER_CLASS_ELITE );
-	bp.bTeam = ENEMY_TEAM;
-	bp.bOrders	= SEEKENEMY;
-	bp.bAttitude = (INT8) Random( MAXATTITUDES );
-	bp.ubBodyType = -1;
-	bp.ubSoldierClass = SOLDIER_CLASS_ELITE;
-	CreateDetailedPlacementGivenBasicPlacementInfo( &pp, &bp );
-
-	//SPECIAL!	Certain events in the game can cause profiled NPCs to become enemies.	The two cases are
-	//adding Mike and Iggy.	We will only add one NPC in any given combat and the conditions for setting
-	//the associated facts are done elsewhere.	There is also another place where NPCs can get added, which
-	//is in AddPlacementToWorld() used for inserting defensive enemies.
-	//NOTE:	We don't want to add Mike or Iggy if this is being called from autoresolve!
-	OkayToUpgradeEliteToSpecialProfiledEnemy( &pp );
-
-	pSoldier = TacticalCreateSoldier( &pp, &ubID );
-	if ( pSoldier )
-	{
-		// send soldier to centre of map, roughly
-		pSoldier->aiData.sNoiseGridno = (CENTRAL_GRIDNO + ( Random( CENTRAL_RADIUS * 2 + 1 ) - CENTRAL_RADIUS ) + ( Random( CENTRAL_RADIUS * 2 + 1 ) - CENTRAL_RADIUS ) * WORLD_COLS);
-		pSoldier->aiData.ubNoiseVolume = MAX_MISC_NOISE_DURATION;
-	}
-
-	return( pSoldier );
+	return TacticalCreateEnemySoldier( SOLDIER_CLASS_ELITE );
 }
 
 //USED BY STRATEGIC AI and AUTORESOLVE
