@@ -1956,12 +1956,12 @@ extern void WriteMessageToFile( const STR16 pString );
 /**********************************************************************************************
 	Blt16BPPTo16BPP
 
-	Copies a rect of 16 bit data from a video buffer to a buffer position of the brush
-	in the data area, for later blitting. Used to copy background information for mercs
-	etc. to their unblit buffer, for later reblitting. Does NOT clip.
+	Copies a rectangle of 16-bit pixels. Registered surfaces use their own clipping
+	bounds. Software DirectDraw copies can supply destination bounds when the
+	locked pixel pointer has no registered surface ID.
 
 **********************************************************************************************/
-BOOLEAN Blt16BPPTo16BPP(UINT16 *pDest, UINT32 uiDestPitch, UINT16 *pSrc, UINT32 uiSrcPitch, INT32 iDestXPos, INT32 iDestYPos, INT32 iSrcXPos, INT32 iSrcYPos, UINT32 uiWidth, UINT32 uiHeight)
+BOOLEAN Blt16BPPTo16BPP(UINT16 *pDest, UINT32 uiDestPitch, UINT16 *pSrc, UINT32 uiSrcPitch, INT32 iDestXPos, INT32 iDestYPos, INT32 iSrcXPos, INT32 iSrcYPos, UINT32 uiWidth, UINT32 uiHeight, ClipRectangle* rawDestBounds)
 {
 UINT16 *pSrcPtr, *pDestPtr;
 UINT32 uiLineSkipDest, uiLineSkipSrc;
@@ -1972,8 +1972,9 @@ UINT32 uiLineSkipDest, uiLineSkipSrc;
 	try
 	{
 		UINT32 surfID = SurfaceData::GetSurfaceID((BYTE*)pDest);
+		ClipRectangle& destBounds = (!surfID && rawDestBounds) ? *rawDestBounds : g_SurfaceRectangle[surfID];
 		ClipRectangle::ClipType ct;
-		if( (ct=g_SurfaceRectangle[surfID].Clip(iDestXPos, iDestYPos,uiWidth, uiHeight)) != ClipRectangle::NoClip )
+		if( (ct=destBounds.Clip(iDestXPos, iDestYPos,uiWidth, uiHeight)) != ClipRectangle::NoClip )
 		{
 #if _DEBUG
 			WriteMessageToFile(L"Trying to render to outside of destination surface");

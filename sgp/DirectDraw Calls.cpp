@@ -380,6 +380,15 @@ void DDSetClipperList( LPDIRECTDRAWCLIPPER pDDClipper, LPRGNDATA pClipList, UINT
 
 
 
+// Raw DirectDraw locks do not register a pixel pointer with the surface manager.
+static ClipRectangle SoftwareBlitBounds(const DDSURFACEDESC& surface)
+{
+	ClipRectangle bounds;
+	// ClipRectangle includes the right and bottom pixels.
+	bounds.Set(0, 0, (INT32)surface.dwWidth - 1, (INT32)surface.dwHeight - 1);
+	return bounds;
+}
+
 HRESULT BltFastDDSurfaceUsingSoftware( LPDIRECTDRAWSURFACE2 pDestSurface, INT32 uiX, INT32 uiY, LPDIRECTDRAWSURFACE2 pSrcSurface, LPRECT pSrcRect, UINT32 uiTrans )
 {
 	DDSURFACEDESC SurfaceDescription;
@@ -394,7 +403,7 @@ HRESULT BltFastDDSurfaceUsingSoftware( LPDIRECTDRAWSURFACE2 pDestSurface, INT32 
 	DDLockSurface( (LPDIRECTDRAWSURFACE2)pDestSurface, NULL, &SurfaceDescription, 0, NULL);
 	uiDestPitchBYTES = SurfaceDescription.lPitch;
 	pDestBuf				= (UINT8 *) SurfaceDescription.lpSurface;
-
+	ClipRectangle destBounds = SoftwareBlitBounds(SurfaceDescription);
 
 	// Lock surfaces
 	DDLockSurface( (LPDIRECTDRAWSURFACE2)pSrcSurface, NULL, &SurfaceDescription, 0, NULL);
@@ -408,7 +417,7 @@ HRESULT BltFastDDSurfaceUsingSoftware( LPDIRECTDRAWSURFACE2 pDestSurface, INT32 
 					uiX , uiY,
 					pSrcRect->left , pSrcRect->top,
 					( pSrcRect->right - pSrcRect->left ),
-					( pSrcRect->bottom - pSrcRect->top ) );
+					( pSrcRect->bottom - pSrcRect->top ), &destBounds );
 	}
 	else if ( uiTrans == DDBLTFAST_SRCCOLORKEY )
 	{
@@ -455,7 +464,7 @@ HRESULT BltDDSurfaceUsingSoftware( LPDIRECTDRAWSURFACE2 pDestSurface, LPRECT pDe
 	DDLockSurface( (LPDIRECTDRAWSURFACE2)pDestSurface, NULL, &SurfaceDescription, 0, NULL);
 	uiDestPitchBYTES = SurfaceDescription.lPitch;
 	pDestBuf				= (UINT8 *) SurfaceDescription.lpSurface;
-
+	ClipRectangle destBounds = SoftwareBlitBounds(SurfaceDescription);
 
 	if ( pSrcSurface != NULL )
 	{
@@ -493,7 +502,7 @@ HRESULT BltDDSurfaceUsingSoftware( LPDIRECTDRAWSURFACE2 pDestSurface, LPRECT pDe
 					pDestRect->left , pDestRect->top,
 					pSrcRect->left , pSrcRect->top,
 					( pSrcRect->right - pSrcRect->left ),
-					( pSrcRect->bottom - pSrcRect->top ) );
+					( pSrcRect->bottom - pSrcRect->top ), &destBounds );
 	}
 	else if ((pSrcSurface != nullptr) && (pSrcRect != nullptr) && (uiFlags & DDBLT_KEYSRC ))
 	{
