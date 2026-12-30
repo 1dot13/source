@@ -861,8 +861,14 @@ void CalcBestThrow(SOLDIERTYPE *pSoldier, ATTACKTYPE *pBestThrow)
 	INT8	bMaxLeft,bMaxRight,bMaxUp,bMaxDown,bXOffset,bYOffset;
 	INT8	bPersonalKnowledge, bPublicKnowledge, bKnowledge;
 	SOLDIERTYPE *pOpponent, *pFriend;
-	static INT16	sExcludeTile[100]; // This array is for storing tiles that we have
-	UINT8	ubNumExcludedTiles = 0;		// already considered, to prevent duplication of effort
+	struct ThrowTarget
+	{
+		INT32 gridNo;
+		INT8 level;
+	};
+	constexpr UINT8 maxExcludedTiles = 100;
+	ThrowTarget excludedTiles[maxExcludedTiles];
+	UINT8 ubNumExcludedTiles = 0;
 	INT32	iTossRange;
 	UINT8	ubSafetyMargin = 0;
 	UINT8	ubDiff;
@@ -1426,7 +1432,7 @@ void CalcBestThrow(SOLDIERTYPE *pSoldier, ATTACKTYPE *pBestThrow)
 				// Check to see if we have considered this tile before:
 				for (ubLoop2 = 0; ubLoop2 < ubNumExcludedTiles; ubLoop2++)
 				{
-					if (sExcludeTile[ubLoop2] == sGridNo)
+					if (excludedTiles[ubLoop2].gridNo == sGridNo && excludedTiles[ubLoop2].level == bOpponentLevel[ubLoop])
 					{
 						// already checked!
 						fSkipLocation = TRUE;
@@ -1509,10 +1515,10 @@ void CalcBestThrow(SOLDIERTYPE *pSoldier, ATTACKTYPE *pBestThrow)
 					continue;
 				}
 
-				if (ubOppsAdjacent >= 1 && ubNumExcludedTiles < 100)
+				if (ubOppsAdjacent >= 1 && ubNumExcludedTiles < maxExcludedTiles)
 				{
 					// add to exclusion list so we don't calculate for this location twice
-					sExcludeTile[ubNumExcludedTiles] = sGridNo;
+					excludedTiles[ubNumExcludedTiles] = { sGridNo, bOpponentLevel[ubLoop] };
 					ubNumExcludedTiles++;
 				}
 
