@@ -846,12 +846,31 @@ INT32 CurrentSquad( void )
 	return( iCurrentTacticalSquad );
 }
 
+static void AddCurrentSquadToTeamPanel()
+{
+	if ( iCurrentTacticalSquad == NO_CURRENT_SQUAD )
+		return;
+
+	for ( INT32 i = 0; i < NUMBER_OF_SOLDIERS_PER_SQUAD; ++i )
+	{
+		if ( Squad[iCurrentTacticalSquad][i] )
+			CheckForAndAddMercToTeamPanel( Squad[iCurrentTacticalSquad][i] );
+	}
+
+	for ( INT32 i = 0; i < NUMBER_OF_SOLDIERS_PER_SQUAD; ++i )
+	{
+		const INT16 profile = sDeadMercs[iCurrentTacticalSquad][i];
+		if ( profile == -1 )
+			continue;
+
+		SOLDIERTYPE* pDeadSoldier = FindSoldierByProfileID( (UINT8)profile, TRUE );
+		if ( pDeadSoldier )
+			CheckForAndAddMercToTeamPanel( pDeadSoldier );
+	}
+}
+
 BOOLEAN SetCurrentSquad( INT32 iCurrentSquad, BOOLEAN fForce )
 {
-	// set the current tactical squad
-	INT32 iCounter = 0;
-
-
 	// ARM: can't call SetCurrentSquad() in mapscreen, it calls SelectSoldier(), that will initialize interface panels!!!
 	// ATE: Adjusted conditions a bit ( sometimes were not getting selected )
 	if ( guiCurrentScreen == LAPTOP_SCREEN || guiCurrentScreen == MAP_SCREEN )
@@ -897,31 +916,7 @@ BOOLEAN SetCurrentSquad( INT32 iCurrentSquad, BOOLEAN fForce )
 	// set all auto faces inactive
 	SetAllAutoFacesInactive( );
 
-	if( iCurrentTacticalSquad != NO_CURRENT_SQUAD )
-	{
-		for( iCounter = 0; iCounter < NUMBER_OF_SOLDIERS_PER_SQUAD; iCounter++ )
-		{
-			if(	Squad[ iCurrentTacticalSquad ][ iCounter ] != NULL )
-			{
-				// squad set, now add soldiers in
-				CheckForAndAddMercToTeamPanel( Squad[ iCurrentTacticalSquad ][ iCounter ] );
-			}
-		}
-		SOLDIERTYPE *pDeadSoldier = NULL;
-		for (iCounter = 0; iCounter < NUMBER_OF_SOLDIERS_PER_SQUAD; iCounter++)
-		{
-			if (sDeadMercs[iCurrentTacticalSquad][iCounter] != -1)
-			{
-				pDeadSoldier = FindSoldierByProfileID((UINT8)(sDeadMercs[iCurrentTacticalSquad][iCounter]), TRUE);
-
-				if (pDeadSoldier)
-				{
-					// squad set, now add soldiers in
-					CheckForAndAddMercToTeamPanel(pDeadSoldier);
-				}
-			}
-		}
-	}
+	AddCurrentSquadToTeamPanel();
 
 	// check if the currently selected guy is on this squad, if not, get the first one on the new squad
 	if ( gusSelectedSoldier != NOBODY )
@@ -943,10 +938,6 @@ BOOLEAN SetCurrentSquad( INT32 iCurrentSquad, BOOLEAN fForce )
 
 void RebuildCurrentSquad( void )
 {
-	// rebuilds current squad to reset faces in tactical
-	INT32 iCounter = 0;
-	SOLDIERTYPE *pDeadSoldier = NULL;
-
 	// check if valid value passed
 	if( ( iCurrentTacticalSquad >= NUMBER_OF_SQUADS ) || ( iCurrentTacticalSquad < 0 ) )
 	{
@@ -965,31 +956,7 @@ void RebuildCurrentSquad( void )
 
 	gfPausedTacticalRenderInterfaceFlags = DIRTYLEVEL2;
 
-	if( iCurrentTacticalSquad != NO_CURRENT_SQUAD )
-	{
-		for( iCounter = 0; iCounter < NUMBER_OF_SOLDIERS_PER_SQUAD; iCounter++ )
-		{
-			if(	Squad[ iCurrentTacticalSquad ][ iCounter ] != NULL )
-			{
-				// squad set, now add soldiers in
-				CheckForAndAddMercToTeamPanel( Squad[ iCurrentTacticalSquad ][ iCounter ] );
-			}
-		}
-
-		for( iCounter = 0; iCounter < NUMBER_OF_SOLDIERS_PER_SQUAD; iCounter++ )
-		{
-			if(	sDeadMercs[ iCurrentTacticalSquad ][ iCounter ] != -1 )
-			{
-				pDeadSoldier = FindSoldierByProfileID( ( UINT8 )( sDeadMercs[ iCurrentTacticalSquad ][ iCounter ] ), TRUE );
-
-				if( pDeadSoldier )
-				{
-					// squad set, now add soldiers in
-					CheckForAndAddMercToTeamPanel( pDeadSoldier );
-				}
-			}
-		}
-	}
+	AddCurrentSquadToTeamPanel();
 }
 
 
