@@ -156,8 +156,6 @@ extern UINT8 gubHelicopterTimeToFullRefuel;
 extern BOOLEAN gfSkyriderSaidCongratsOnTakingSAM;
 extern UINT8 gubPlayerProgressSkyriderLastCommentedOn;
 
-// add and remove grunts from the helicopter
-BOOLEAN AddSoldierToHelicopter( SOLDIERTYPE *pSoldier );
 BOOLEAN RemoveSoldierFromHelicopter( SOLDIERTYPE *pSoldier );
 
 #ifdef JA2TESTVERSION
@@ -274,12 +272,6 @@ void HandleAnimationOfSectors( void );
 
 // check and handle skyrider monologue
 void CheckAndHandleSkyriderMonologues( void );
-
-// last sector value in helicopter's path
-INT16 LastSectorInHelicoptersPath( void );
-
-// total cost of helicopter trip
-//INT32 GetTotalCostOfHelicopterTrip( void );
 
 void HandleHelicopterOnGroundGraphic( void );
 
