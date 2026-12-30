@@ -73,10 +73,11 @@ typedef struct TEXTINPUTNODE{
 	struct TEXTINPUTNODE *next, *prev;
 }TEXTINPUTNODE;
 
-//Stack list containing the head nodes of each level.	Only the top level is the active level.
+// Each input level keeps its own field list.
 typedef struct STACKTEXTINPUTNODE
 {
 	TEXTINPUTNODE *head;
+	TEXTINPUTNODE *tail;
 	TextInputColors *pColors;
 	struct STACKTEXTINPUTNODE *next;
 }STACKTEXTINPUTNODE;
@@ -97,6 +98,7 @@ TEXTINPUTNODE *gpTextInputHead = NULL, *gpTextInputTail = NULL, *gpActive = NULL
 
 //Saving current mode
 TEXTINPUTNODE *pSavedHead = NULL;
+static TEXTINPUTNODE *pSavedTail = NULL;
 TextInputColors *pSavedColors = NULL;
 UINT16 gusTextInputCursor = CURSOR_IBEAM;
 
@@ -109,6 +111,7 @@ void PushTextInputLevel()
 	pNewLevel = (STACKTEXTINPUTNODE*)MemAlloc( sizeof( STACKTEXTINPUTNODE ) );
 	Assert( pNewLevel );
 	pNewLevel->head = gpTextInputHead;
+	pNewLevel->tail = gpTextInputTail;
 	pNewLevel->pColors = pColors;
 	pNewLevel->next = pInputStack;
 	pInputStack = pNewLevel;
@@ -122,6 +125,7 @@ void PopTextInputLevel()
 {
 	STACKTEXTINPUTNODE *pLevel;
 	gpTextInputHead = pInputStack->head;
+	gpTextInputTail = pInputStack->tail;
 	pColors = pInputStack->pColors;
 	pLevel = pInputStack;
 	pInputStack = pInputStack->next;
@@ -162,7 +166,7 @@ void InitTextInputMode()
 		PushTextInputLevel();
 		//KillTextInputMode();
 	}
-	gpTextInputHead = NULL;
+	gpTextInputHead = gpTextInputTail = NULL;
 	pColors = (TextInputColors*)MemAlloc( sizeof( TextInputColors ) );
 	Assert( pColors );
 	gfTextInputMode = TRUE;
@@ -211,7 +215,7 @@ void KillTextInputMode()
 	}
 	MemFree( pColors );
 	pColors = NULL;
-	gpTextInputHead = NULL;
+	gpTextInputHead = gpTextInputTail = NULL;
 	if( pInputStack )
 	{
 		PopTextInputLevel();
@@ -351,6 +355,8 @@ void RemoveTextInputField( UINT8 ubField )
 				SelectNextField();
 			if( curr == gpTextInputHead )
 				gpTextInputHead = gpTextInputHead->next;
+			if( curr == gpTextInputTail )
+				gpTextInputTail = curr->prev;
 			//Detach the node.
 			if( curr->next )
 				curr->next->prev = curr->prev;
@@ -1727,15 +1733,17 @@ void SaveAndRemoveCurrentTextInputMode()
 	if( pSavedHead )
 		AssertMsg( 0, "Attempting to save text input stack head, when one already exists.");
 	pSavedHead = gpTextInputHead;
+	pSavedTail = gpTextInputTail;
 	pSavedColors = pColors;
 	if( pInputStack )
 	{
 		gpTextInputHead = pInputStack->head;
+		gpTextInputTail = pInputStack->tail;
 		pColors = pInputStack->pColors;
 	}
 	else
 	{
-		gpTextInputHead = NULL;
+		gpTextInputHead = gpTextInputTail = NULL;
 		pColors = NULL;
 	}
 }
@@ -1745,8 +1753,10 @@ void RestoreSavedTextInputMode()
 	if( !pSavedHead )
 		AssertMsg( 0, "Attempting to restore saved text input stack head, when one doesn't exist.");
 	gpTextInputHead = pSavedHead;
+	gpTextInputTail = pSavedTail;
 	pColors = pSavedColors;
 	pSavedHead = NULL;
+	pSavedTail = NULL;
 	pSavedColors = NULL;
 }
 
