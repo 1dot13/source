@@ -6934,8 +6934,8 @@ static void NavigateMapRoster( void (*navigate)() )
 	const INT16 previous = bSelectedInfoChar;
 	navigate();
 
-	// Keep the current map view if navigation was blocked or wrapped back to the same merc.
-	if ( bSelectedInfoChar != previous && bSelectedInfoChar != -1 )
+	// The movement list must stay on the surface sector it was opened for.
+	if ( !fShowMapScreenMovementList && bSelectedInfoChar != previous && bSelectedInfoChar != -1 )
 		SelectMercSector( gCharactersList[bSelectedInfoChar].usSolID );
 }
 
