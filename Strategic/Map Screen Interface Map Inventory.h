@@ -48,6 +48,10 @@ void HandleFlashForHighLightedItem( void );
 // the list for the inventory
 extern std::vector<WORLDITEM> pInventoryPoolList;
 
+// A null source or destination represents an unrestricted merc inventory.
+void SetPoolCursorSource( WORLDITEM* source );
+bool CanStackWithPoolCursor( const WORLDITEM* dest );
+
 // autoplace down object
 BOOLEAN AutoPlaceObjectInInventoryStash( OBJECTTYPE *pItemPtr, INT32 sGridNo=0, INT8 ubLevel=0 );
 

@@ -201,9 +201,21 @@ SoldierID  sObjectSourseSoldierID = NOBODY;
 // Only a sector inventory cursor carries world item restrictions.
 static UINT16 usPoolCursorTaboos = 0;
 
-static UINT16 GetPoolCursorTaboos()
+void SetPoolCursorSource( WORLDITEM* source )
 {
-	return gpItemPointerSoldier ? 0 : usPoolCursorTaboos;
+	usPoolCursorTaboos = source ? source->usFlags & WORLD_ITEM_TABOO_FOR_MILITIA_EQ_ALL : 0;
+	if ( source && !source->object.exists() )
+		source->usFlags &= ~WORLD_ITEM_TABOO_FOR_MILITIA_EQ_ALL;
+}
+
+bool CanStackWithPoolCursor( const WORLDITEM* dest )
+{
+	const UINT16 taboos = dest ? dest->usFlags & WORLD_ITEM_TABOO_FOR_MILITIA_EQ_ALL : 0;
+	if ( taboos == usPoolCursorTaboos )
+		return true;
+
+	PlayJA2Sample( COMPUTER_BEEP2_OUT, RATE_11025, 15, 1, MIDDLEPAN );
+	return false;
 }
 
 // number of unseen items in sector
@@ -1748,7 +1760,7 @@ void MapInvenPoolSlots(MOUSE_REGION * pRegion, INT32 iReason )
 			if ( _KeyDown(CTRL) )
 			{
 				WORLDITEM& slot = pInventoryPoolList[ iCurrentInventoryPoolPage * MAP_INVENTORY_POOL_SLOT_COUNT + iCounter ];
-				if ( (slot.usFlags & WORLD_ITEM_TABOO_FOR_MILITIA_EQ_ALL) != GetPoolCursorTaboos() )
+				if ( !CanStackWithPoolCursor( &slot ) )
 					return;
 
 				CleanUpStack( &slot.object, gpItemPointer );
@@ -2479,11 +2491,9 @@ void BeginInventoryPoolPtr( OBJECTTYPE *pInventorySlot )
 	if (fOk)
 	{
 		WORLDITEM& source = pInventoryPoolList[ iCurrentlyPickedUpItem ];
-		usPoolCursorTaboos = source.usFlags & WORLD_ITEM_TABOO_FOR_MILITIA_EQ_ALL;
-		if (pInventorySlot->exists() == false) {
-			source.usFlags &= ~WORLD_ITEM_TABOO_FOR_MILITIA_EQ_ALL;
+		SetPoolCursorSource( &source );
+		if (pInventorySlot->exists() == false)
 			pInventorySlot->initialize();
-		}
 		// Dirty interface
 		fMapPanelDirty = TRUE;
 		gpItemPointer = &gItemPointer;
@@ -2601,6 +2611,8 @@ void BeginInventoryPoolPtr( OBJECTTYPE *pInventorySlot )
 					}
 				}
 			}
+			if ( !gpItemPointer )
+				SetPoolCursorSource( NULL );
 			if ( fShowMapInventoryPool )
 				HandleButtonStatesWhileMapInventoryActive();
 		}
@@ -2610,6 +2622,7 @@ void BeginInventoryPoolPtr( OBJECTTYPE *pInventorySlot )
 			INT32 iPrice = SellItem( gItemPointer, TRUE );
 			PlayJA2Sample( COMPUTER_BEEP2_IN, RATE_11025, 15, 1, MIDDLEPAN );
 			gpItemPointer = NULL;
+			SetPoolCursorSource( NULL );
 			fMapInventoryItem = FALSE;
 			if ( _KeyDown( 89 ) ) //Lalien: sell all items of this type on Alt+Y
 			{
@@ -2672,7 +2685,7 @@ void BeginInventoryPoolPtr( OBJECTTYPE *pInventorySlot )
 
 BOOLEAN PlaceObjectInInventoryStash( OBJECTTYPE *pInventorySlot, OBJECTTYPE *pItemPtr, INT32 iDestSlot, INT32 iSrcSlot )
 {
-	const UINT16 taboos = GetPoolCursorTaboos();
+	const UINT16 taboos = usPoolCursorTaboos;
 	WORLDITEM& dest = pInventoryPoolList[ iDestSlot ];
 
 	// if there is something there, swap it, if they are of the same type and stackable then add to the count
@@ -2697,7 +2710,7 @@ BOOLEAN PlaceObjectInInventoryStash( OBJECTTYPE *pInventorySlot, OBJECTTYPE *pIt
 		if (pItemPtr->usItem == pInventorySlot->usItem && ItemSlotLimit(pItemPtr, STACK_SIZE_LIMIT) >= 2)
 		{
 			// A world stack has one restriction mask for every item in it.
-			if ( (dest.usFlags & WORLD_ITEM_TABOO_FOR_MILITIA_EQ_ALL) != taboos )
+			if ( !CanStackWithPoolCursor( &dest ) )
 				return FALSE;
 
 			// anv: disable soldier's ownership, as otherwise stacked backpacks would share it
@@ -2726,7 +2739,7 @@ BOOLEAN PlaceObjectInInventoryStash( OBJECTTYPE *pInventorySlot, OBJECTTYPE *pIt
 				iCurrentlyPickedUpItem = iDestSlot;
 			}
 			SwapObjs( pItemPtr, pInventorySlot );
-			usPoolCursorTaboos = dest.usFlags & WORLD_ITEM_TABOO_FOR_MILITIA_EQ_ALL;
+			SetPoolCursorSource( &dest );
 			dest.usFlags = (dest.usFlags & ~WORLD_ITEM_TABOO_FOR_MILITIA_EQ_ALL) | taboos;
 			gpItemPointerSoldier = NULL;
 		}
