@@ -38,10 +38,6 @@
 #define		INS_CTRCT_ORDER_GRID1_X							(76 + LAPTOP_SCREEN_UL_X)
 #define		INS_CTRCT_ORDER_GRID1_Y							(126 + LAPTOP_SCREEN_WEB_UL_Y)
 
-#define		INS_CTRCT_ORDER_GRID2_X							INS_CTRCT_ORDER_GRID1_X + INS_CTRCT_ORDER_GRID_OFFSET_X
-
-#define		INS_CTRCT_ORDER_GRID3_X							INS_CTRCT_ORDER_GRID2_X + INS_CTRCT_ORDER_GRID_OFFSET_X
-
 #define		INS_CTRCT_OG_FACE_OFFSET_X					5
 #define		INS_CTRCT_OG_FACE_OFFSET_Y					4
 
@@ -109,13 +105,18 @@
 UINT32	guiInsOrderGridImage;
 UINT32	guiInsOrderBulletImage;
 
-INT16		gsForm1InsuranceLengthNumber;
-INT16		gsForm2InsuranceLengthNumber;
-INT16		gsForm3InsuranceLengthNumber;
+struct InsuranceForm
+{
+	UINT32 button;
+	UINT8 mercID;
+};
 
-UINT8		gubMercIDForMercInForm1;
-UINT8		gubMercIDForMercInForm2;
-UINT8		gubMercIDForMercInForm3;
+static InsuranceForm gInsuranceForms[3];
+
+static UINT16 InsuranceFormX( UINT8 index )
+{
+	return INS_CTRCT_ORDER_GRID1_X + index * (INS_CTRCT_ORDER_GRID_OFFSET_X);
+}
 
 UINT8		gubNumberofDisplayedInsuranceGrids;
 
@@ -140,21 +141,7 @@ void		BtnInsContractNextButtonCallBack(GUI_BUTTON *btn,INT32 reason);
 UINT32	guiInsContractNextBackButton;
 
 
-//Graphic for Accept, Clear button for form 1
-INT32		guiInsuranceAcceptClearForm1ButtonImage;
-void		BtnInsuranceAcceptClearForm1ButtonCallback(GUI_BUTTON *btn,INT32 reason);
-UINT32	guiInsuranceAcceptClearForm1Button;
-
-//Graphic for Accept, Clear button for form 2
-void		BtnInsuranceAcceptClearForm2ButtonCallback(GUI_BUTTON *btn,INT32 reason);
-UINT32	guiInsuranceAcceptClearForm2Button;
-
-//Graphic for Accept, Clear button for form 3
-void		BtnInsuranceAcceptClearForm3ButtonCallback(GUI_BUTTON *btn,INT32 reason);
-UINT32	guiInsuranceAcceptClearForm3Button;
-
-
-
+static INT32 guiInsuranceAcceptButtonImage;
 
 //
 //	Function Prototypes
@@ -166,16 +153,13 @@ void			InsuranceContractUserTextFieldCallBack( UINT8 ubID, BOOLEAN fEntering );
 UINT16		CountInsurableMercs();
 void			DisableInsuranceContractNextPreviousbuttons();
 void			CreateDestroyInsuranceContractFormButtons( BOOLEAN fCreate);
-void			HandleAcceptButton( SoldierID ubSoldierID, UINT8 ubFormID );
 FLOAT		DiffFromNormRatio( INT16 sThisValue, INT16 sNormalValue );
 void			InsContractNoMercsPopupCallBack( UINT8 bExitValue );
 void			BuildInsuranceArray();
 BOOLEAN		MercIsInsurable( SOLDIERTYPE *pSoldier );
-//UINT32		GetContractLengthForFormNumber( UINT8 ubFormID );
 void			EnableDisableInsuranceContractAcceptButtons();
 UINT32		GetTimeRemainingOnSoldiersContract( SOLDIERTYPE *pSoldier );
 UINT32		GetTimeRemainingOnSoldiersInsuranceContract( SOLDIERTYPE *pSoldier );
-void			EnableDisableIndividualInsuranceContractButton( UINT8 ubMercIDForMercInForm1, UINT32 *puiAcceptButton );
 BOOLEAN		CanSoldierExtendInsuranceContract( SOLDIERTYPE *pSoldier );
 INT32		CalculateSoldiersInsuranceContractLength( SOLDIERTYPE *pSoldier );
 INT32		CalcStartDayOfInsurance( SOLDIERTYPE *pSoldier );
@@ -518,31 +502,9 @@ BOOLEAN DisplayOrderGrid( UINT8 ubGridNumber, UINT8 ubMercID )
 	SOLDIERTYPE	*pSoldier = usID;
 	usPosX=usPosY=0;
 
-	switch( ubGridNumber )
-	{
-		case 0:
-			usPosX = INS_CTRCT_ORDER_GRID1_X;
-			gubMercIDForMercInForm1 = ubMercID;
-			gsForm1InsuranceLengthNumber = (INT16) pSoldier->iTotalLengthOfInsuranceContract;
-			break;
-
-		case 1:
-			usPosX = INS_CTRCT_ORDER_GRID2_X;
-			gubMercIDForMercInForm2 = ubMercID;
-			gsForm2InsuranceLengthNumber = (INT16) pSoldier->iTotalLengthOfInsuranceContract;
-			break;
-
-		case 2:
-			usPosX = INS_CTRCT_ORDER_GRID3_X;
-			gubMercIDForMercInForm3 = ubMercID;
-			gsForm3InsuranceLengthNumber = (INT16) pSoldier->iTotalLengthOfInsuranceContract;
-			break;
-
-		default:
-			//should never get in here
-			Assert(0);
-			break;
-	}
+	Assert( ubGridNumber < 3 );
+	gInsuranceForms[ubGridNumber].mercID = ubMercID;
+	usPosX = InsuranceFormX( ubGridNumber );
 
 	//Get and display the insurance order grid #1
 	GetVideoObject(&hPixHandle, guiInsOrderGridImage );
@@ -739,137 +701,33 @@ BOOLEAN DisplayOrderGrid( UINT8 ubGridNumber, UINT8 ubMercID )
 
 
 
-void BtnInsuranceAcceptClearForm1ButtonCallback(GUI_BUTTON *btn,INT32 reason)
+static void BtnInsuranceAcceptButtonCallback( GUI_BUTTON *btn, INT32 reason )
 {
-	if(reason & MSYS_CALLBACK_REASON_LBUTTON_DWN )
+	if( reason & MSYS_CALLBACK_REASON_LBUTTON_DWN )
 	{
 		btn->uiFlags |= BUTTON_CLICKED_ON;
 		InvalidateRegion(btn->Area.RegionTopLeftX, btn->Area.RegionTopLeftY, btn->Area.RegionBottomRightX, btn->Area.RegionBottomRightY);
 	}
-	if(reason & MSYS_CALLBACK_REASON_LBUTTON_UP )
+	if( ( reason & MSYS_CALLBACK_REASON_LBUTTON_UP ) && ( btn->uiFlags & BUTTON_CLICKED_ON ) )
 	{
-		if (btn->uiFlags & BUTTON_CLICKED_ON)
+		btn->uiFlags &= ~BUTTON_CLICKED_ON;
+		const INT32 index = MSYS_GetBtnUserData( btn, 0 );
+		Assert( index >= 0 && index < 3 );
+		SoldierID soldier = GetSoldierIDFromMercID( gInsuranceForms[index].mercID );
+		if( soldier != NOBODY )
 		{
-			UINT8		ubButton = (UINT8) MSYS_GetBtnUserData( btn, 0 );
-			SoldierID	ubSoldierID =  GetSoldierIDFromMercID( gubMercIDForMercInForm1 );
-
-			btn->uiFlags &= (~BUTTON_CLICKED_ON );
-
-			//the accept button
-			if( ubButton == 0 )
-			{
-				//handle the accept button, (global to all accept button
-				HandleAcceptButton( ubSoldierID, 1 );
-
-				//specify the length of the insurance contract
-				ubSoldierID->iTotalLengthOfInsuranceContract = gsForm1InsuranceLengthNumber;
-
-				//reset the insurance length
-				gsForm1InsuranceLengthNumber = 0;
-			}
-
-			//redraw the screen
-			fPausedReDrawScreenFlag = TRUE;
-
-			InvalidateRegion(btn->Area.RegionTopLeftX, btn->Area.RegionTopLeftY, btn->Area.RegionBottomRightX, btn->Area.RegionBottomRightY);
+			PurchaseOrExtendInsuranceForSoldier( soldier, CalculateSoldiersInsuranceContractLength( soldier ) );
+			RenderInsuranceContract();
 		}
+		fPausedReDrawScreenFlag = TRUE;
+		InvalidateRegion(btn->Area.RegionTopLeftX, btn->Area.RegionTopLeftY, btn->Area.RegionBottomRightX, btn->Area.RegionBottomRightY);
 	}
-	if(reason & MSYS_CALLBACK_REASON_LOST_MOUSE)
+	if( reason & MSYS_CALLBACK_REASON_LOST_MOUSE )
 	{
-		btn->uiFlags &= (~BUTTON_CLICKED_ON );
+		btn->uiFlags &= ~BUTTON_CLICKED_ON;
 		InvalidateRegion(btn->Area.RegionTopLeftX, btn->Area.RegionTopLeftY, btn->Area.RegionBottomRightX, btn->Area.RegionBottomRightY);
 	}
 }
-
-
-
-void BtnInsuranceAcceptClearForm2ButtonCallback(GUI_BUTTON *btn,INT32 reason)
-{
-	if(reason & MSYS_CALLBACK_REASON_LBUTTON_DWN )
-	{
-		btn->uiFlags |= BUTTON_CLICKED_ON;
-		InvalidateRegion(btn->Area.RegionTopLeftX, btn->Area.RegionTopLeftY, btn->Area.RegionBottomRightX, btn->Area.RegionBottomRightY);
-	}
-	if(reason & MSYS_CALLBACK_REASON_LBUTTON_UP )
-	{
-		if (btn->uiFlags & BUTTON_CLICKED_ON)
-		{
-			UINT8		ubButton = (UINT8) MSYS_GetBtnUserData( btn, 0 );
-			SoldierID	ubSoldierID = GetSoldierIDFromMercID( gubMercIDForMercInForm2 );
-
-			btn->uiFlags &= (~BUTTON_CLICKED_ON );
-
-			//the accept button
-			if( ubButton == 0 )
-			{
-				//handle the accept button, (global to all accept button
-				HandleAcceptButton( ubSoldierID, 2 );
-
-				//specify the length of the insurance contract
-				ubSoldierID->iTotalLengthOfInsuranceContract = gsForm2InsuranceLengthNumber;
-
-				//reset the insurance length
-				gsForm2InsuranceLengthNumber = 0;
-			}
-
-			//redraw the screen
-			fPausedReDrawScreenFlag = TRUE;
-
-			InvalidateRegion(btn->Area.RegionTopLeftX, btn->Area.RegionTopLeftY, btn->Area.RegionBottomRightX, btn->Area.RegionBottomRightY);
-		}
-	}
-	if(reason & MSYS_CALLBACK_REASON_LOST_MOUSE)
-	{
-		btn->uiFlags &= (~BUTTON_CLICKED_ON );
-		InvalidateRegion(btn->Area.RegionTopLeftX, btn->Area.RegionTopLeftY, btn->Area.RegionBottomRightX, btn->Area.RegionBottomRightY);
-	}
-}
-
-
-
-
-void BtnInsuranceAcceptClearForm3ButtonCallback(GUI_BUTTON *btn,INT32 reason)
-{
-	if(reason & MSYS_CALLBACK_REASON_LBUTTON_DWN )
-	{
-		btn->uiFlags |= BUTTON_CLICKED_ON;
-		InvalidateRegion(btn->Area.RegionTopLeftX, btn->Area.RegionTopLeftY, btn->Area.RegionBottomRightX, btn->Area.RegionBottomRightY);
-	}
-	if(reason & MSYS_CALLBACK_REASON_LBUTTON_UP )
-	{
-		if (btn->uiFlags & BUTTON_CLICKED_ON)
-		{
-			UINT8		ubButton = (UINT8) MSYS_GetBtnUserData( btn, 0 );
-			SoldierID	ubSoldierID = GetSoldierIDFromMercID( gubMercIDForMercInForm3 );
-
-			btn->uiFlags &= (~BUTTON_CLICKED_ON );
-
-			//the accept button
-			if( ubButton == 0 )
-			{
-				//handle the accept button, (global to all accept button
-				HandleAcceptButton( ubSoldierID, 3 );
-
-				//specify the length of the insurance contract
-				ubSoldierID->iTotalLengthOfInsuranceContract = gsForm3InsuranceLengthNumber;
-
-				//reset the insurance length
-				gsForm3InsuranceLengthNumber = 0;
-			}
-
-			//redraw the screen
-			fPausedReDrawScreenFlag = TRUE;
-
-			InvalidateRegion(btn->Area.RegionTopLeftX, btn->Area.RegionTopLeftY, btn->Area.RegionBottomRightX, btn->Area.RegionBottomRightY);
-		}
-	}
-	if(reason & MSYS_CALLBACK_REASON_LOST_MOUSE)
-	{
-		btn->uiFlags &= (~BUTTON_CLICKED_ON );
-		InvalidateRegion(btn->Area.RegionTopLeftX, btn->Area.RegionTopLeftY, btn->Area.RegionBottomRightX, btn->Area.RegionBottomRightY);
-	}
-}
-
 
 
 INT8 GetNumberOfHireMercsStartingFromID( UINT8 ubStartMercID )
@@ -979,110 +837,37 @@ void DisableInsuranceContractNextPreviousbuttons()
 
 }
 
-void CreateDestroyInsuranceContractFormButtons( BOOLEAN fCreate)
+void CreateDestroyInsuranceContractFormButtons( BOOLEAN fCreate )
 {
-	static BOOLEAN	fButtonsCreated = FALSE;
+	static BOOLEAN fButtonsCreated = FALSE;
 
-	if( fCreate && !fButtonsCreated )
+	if( fCreate == fButtonsCreated )
+		return;
+
+	if( fCreate )
 	{
-		//place the 3 accept buttons for the different forms
-
-		//The accept button image
-		guiInsuranceAcceptClearForm1ButtonImage	= LoadButtonImage("LAPTOP\\AcceptClearBox.sti", -1,0,-1,1,-1 );
-
-		if( gubNumberofDisplayedInsuranceGrids >= 1 )
+		guiInsuranceAcceptButtonImage = LoadButtonImage( "LAPTOP\\AcceptClearBox.sti", -1, 0, -1, 1, -1 );
+		for( UINT8 i = 0; i < gubNumberofDisplayedInsuranceGrids; ++i )
 		{
-			//the accept button for form 1
-			guiInsuranceAcceptClearForm1Button = CreateIconAndTextButton( guiInsuranceAcceptClearForm1ButtonImage, InsContractText[INS_CONTRACT_ACCEPT], INS_FONT_MED,
-															INS_FONT_BTN_COLOR, INS_FONT_BTN_SHADOW_COLOR,
-															INS_FONT_BTN_COLOR, INS_FONT_BTN_SHADOW_COLOR,
-															TEXT_CJUSTIFIED,
-															INS_CTRCT_ORDER_GRID1_X+INS_CTRCT_ACCEPT_BTN_X, INS_CTRCT_ORDER_GRID1_Y+INS_CTRCT_ACCEPT_BTN_Y, BUTTON_TOGGLE, MSYS_PRIORITY_HIGH,
-															DEFAULT_MOVE_CALLBACK, BtnInsuranceAcceptClearForm1ButtonCallback);
-			SetButtonCursor( guiInsuranceAcceptClearForm1Button, CURSOR_LAPTOP_SCREEN );
-			MSYS_SetBtnUserData( guiInsuranceAcceptClearForm1Button, 0, 0);
+			const INT32 button = CreateIconAndTextButton( guiInsuranceAcceptButtonImage, InsContractText[INS_CONTRACT_ACCEPT], INS_FONT_MED,
+				INS_FONT_BTN_COLOR, INS_FONT_BTN_SHADOW_COLOR, INS_FONT_BTN_COLOR, INS_FONT_BTN_SHADOW_COLOR, TEXT_CJUSTIFIED,
+				InsuranceFormX( i ) + INS_CTRCT_ACCEPT_BTN_X, INS_CTRCT_ORDER_GRID1_Y + INS_CTRCT_ACCEPT_BTN_Y,
+				BUTTON_TOGGLE, MSYS_PRIORITY_HIGH, DEFAULT_MOVE_CALLBACK, BtnInsuranceAcceptButtonCallback );
+			gInsuranceForms[i].button = button;
+			SetButtonCursor( button, CURSOR_LAPTOP_SCREEN );
+			MSYS_SetBtnUserData( button, 0, i );
 		}
+	}
+	else
+	{
+		for( UINT8 i = 0; i < gubNumberofDisplayedInsuranceGrids; ++i )
+			RemoveButton( gInsuranceForms[i].button );
 
-
-
-		if( gubNumberofDisplayedInsuranceGrids >= 2 )
-		{
-			//the accept button for form 2
-			guiInsuranceAcceptClearForm2Button = CreateIconAndTextButton( guiInsuranceAcceptClearForm1ButtonImage, InsContractText[INS_CONTRACT_ACCEPT], INS_FONT_MED,
-															INS_FONT_BTN_COLOR, INS_FONT_BTN_SHADOW_COLOR,
-															INS_FONT_BTN_COLOR, INS_FONT_BTN_SHADOW_COLOR,
-															TEXT_CJUSTIFIED,
-															INS_CTRCT_ORDER_GRID2_X+INS_CTRCT_ACCEPT_BTN_X, INS_CTRCT_ORDER_GRID1_Y+INS_CTRCT_ACCEPT_BTN_Y, BUTTON_TOGGLE, MSYS_PRIORITY_HIGH,
-															DEFAULT_MOVE_CALLBACK, BtnInsuranceAcceptClearForm2ButtonCallback);
-			SetButtonCursor(guiInsuranceAcceptClearForm2Button, CURSOR_LAPTOP_SCREEN );
-			MSYS_SetBtnUserData( guiInsuranceAcceptClearForm2Button, 0, 0);
-
-		}
-
-
-
-
-		if( gubNumberofDisplayedInsuranceGrids >= 3 )
-		{
-			//the accept button for form 3
-			guiInsuranceAcceptClearForm3Button = CreateIconAndTextButton( guiInsuranceAcceptClearForm1ButtonImage, InsContractText[INS_CONTRACT_ACCEPT], INS_FONT_MED,
-															INS_FONT_BTN_COLOR, INS_FONT_BTN_SHADOW_COLOR,
-															INS_FONT_BTN_COLOR, INS_FONT_BTN_SHADOW_COLOR,
-															TEXT_CJUSTIFIED,
-															INS_CTRCT_ORDER_GRID3_X+INS_CTRCT_ACCEPT_BTN_X, INS_CTRCT_ORDER_GRID1_Y+INS_CTRCT_ACCEPT_BTN_Y, BUTTON_TOGGLE, MSYS_PRIORITY_HIGH,
-															DEFAULT_MOVE_CALLBACK, BtnInsuranceAcceptClearForm3ButtonCallback);
-			SetButtonCursor( guiInsuranceAcceptClearForm3Button, CURSOR_LAPTOP_SCREEN );
-			MSYS_SetBtnUserData( guiInsuranceAcceptClearForm3Button, 0, 0);
-		}
-
-		fButtonsCreated = TRUE;
+		UnloadButtonImage( guiInsuranceAcceptButtonImage );
 	}
 
-	if( fButtonsCreated && ! fCreate )
-	{
-		//the accept image
-		UnloadButtonImage( guiInsuranceAcceptClearForm1ButtonImage );
-
-		if( gubNumberofDisplayedInsuranceGrids >= 1 )
-		{
-			//the accept for the first form
-			RemoveButton( guiInsuranceAcceptClearForm1Button );
-		}
-
-		if( gubNumberofDisplayedInsuranceGrids >= 2 )
-		{
-			//the accept clear for the second form
-			RemoveButton( guiInsuranceAcceptClearForm2Button );
-		}
-
-		if( gubNumberofDisplayedInsuranceGrids >= 3 )
-		{
-			//the accept clear for the third form
-			RemoveButton( guiInsuranceAcceptClearForm3Button );
-		}
-
-		fButtonsCreated = FALSE;
-	}
+	fButtonsCreated = fCreate;
 }
-
-
-
-void HandleAcceptButton( SoldierID ubSoldierID, UINT8 ubFormID )
-{
-	//passed in either 1,2,3 should be 0,1,2
-	ubFormID--;
-
-	PurchaseOrExtendInsuranceForSoldier( ubSoldierID, CalculateSoldiersInsuranceContractLength( ubSoldierID ) );
-
-	RenderInsuranceContract();
-}
-
-
-
-
-
-
-
 
 
 // determines if a merc will run out of their insurance contract
@@ -1537,74 +1322,16 @@ BOOLEAN MercIsInsurable( SOLDIERTYPE *pSoldier )
 
 void EnableDisableInsuranceContractAcceptButtons()
 {
-	//If it is the first grid
-	if( gubNumberofDisplayedInsuranceGrids >= 1 )
+	for( UINT8 i = 0; i < gubNumberofDisplayedInsuranceGrids; ++i )
 	{
-		EnableDisableIndividualInsuranceContractButton( gubMercIDForMercInForm1, &guiInsuranceAcceptClearForm1Button );
-	}
-
-	//If it is the 2nd grid
-	if( gubNumberofDisplayedInsuranceGrids >= 2 )
-	{
-		EnableDisableIndividualInsuranceContractButton( gubMercIDForMercInForm2, &guiInsuranceAcceptClearForm2Button );
-	}
-
-	//If it is the 3rd grid
-	if( gubNumberofDisplayedInsuranceGrids >= 3 )
-	{
-		EnableDisableIndividualInsuranceContractButton( gubMercIDForMercInForm3, &guiInsuranceAcceptClearForm3Button );
+		const InsuranceForm &form = gInsuranceForms[i];
+		SoldierID soldier = GetSoldierIDFromMercID( form.mercID );
+		if( soldier != NOBODY && CanSoldierExtendInsuranceContract( soldier ) )
+			EnableButton( form.button );
+		else
+			DisableButton( form.button );
 	}
 }
-
-
-void EnableDisableIndividualInsuranceContractButton( UINT8 ubMercIDForMercInForm, UINT32 *puiAcceptButton )
-{
-	SoldierID sSoldierID = GetSoldierIDFromMercID( ubMercIDForMercInForm );
-	if( sSoldierID == NOBODY)
-		return;
-
-	// if the soldiers contract can be extended, enable the button
-	if( CanSoldierExtendInsuranceContract( sSoldierID ) )
-		EnableButton( *puiAcceptButton );
-
-	// else the soldier cant extend their insurance contract, disable the button
-	else
-		DisableButton( *puiAcceptButton );
-
-	//if the merc is dead, disable the button
-	if( IsMercDead( ubMercIDForMercInForm ) )
-		DisableButton( *puiAcceptButton );
-}
-
-
-/*
-UINT32	GetContractLengthForFormNumber( UINT8 ubFormID )
-{
-	UINT8	ubMercID;
-	SOLDIERTYPE	*pSoldier;
-
-	switch( ubFormID )
-	{
-		case 0:
-			ubMercID = gubMercIDForMercInForm1;
-			break;
-		case 1:
-			ubMercID = gubMercIDForMercInForm1;
-			break;
-		case 2:
-			ubMercID = gubMercIDForMercInForm1;
-			break;
-
-		default:
-			Assert( 0 );
-			break;
-	}
-
-	pSoldier = &Menptr[ GetSoldierIDFromMercID( ubMercID ) ];
-
-	return( pSoldier->iTotalContractLength );
-}
-*/
 
 UINT32	GetTimeRemainingOnSoldiersInsuranceContract( SOLDIERTYPE *pSoldier )
 {
