@@ -1557,29 +1557,10 @@ static void DrawSubject(INT32 iCounter, STR16 pSubject, BOOLEAN fRead)
 	
 	wcscpy( pTempSubject, pSubject );
 
-	if( fRead )
-	{
-		//if the subject will be too long, cap it, and add the '...'
-		if( StringPixLength( pTempSubject, MESSAGE_FONT ) >= SUBJECT_WIDTH - 10 )
-		{
-			ReduceStringLength( pTempSubject, SUBJECT_WIDTH - 10, MESSAGE_FONT );
-		}
+	const INT32 font = fRead ? MESSAGE_FONT : FONT10ARIALBOLD;
+	ReduceStringLength( pTempSubject, SUBJECT_WIDTH - 10, font );
+	IanDisplayWrappedString( SUBJECT_X, (UINT16)( 4 + MIDDLE_Y + iCounter * MIDDLE_WIDTH ), SUBJECT_WIDTH, MESSAGE_GAP, font, MESSAGE_COLOR, pTempSubject, 0, FALSE, LEFT_JUSTIFIED );
 
-	// display string subject
-	IanDisplayWrappedString(SUBJECT_X, (( UINT16 )( 4 + MIDDLE_Y + iCounter * MIDDLE_WIDTH ) ) , SUBJECT_WIDTH, MESSAGE_GAP, MESSAGE_FONT, MESSAGE_COLOR ,pTempSubject,0 ,FALSE ,LEFT_JUSTIFIED );
-	}
-	else
-	{
-		//if the subject will be too long, cap it, and add the '...'
-		if( StringPixLength( pTempSubject, FONT10ARIALBOLD ) >= SUBJECT_WIDTH - 10 )
-		{
-			ReduceStringLength( pTempSubject, SUBJECT_WIDTH - 10, FONT10ARIALBOLD );
-		}
-
-		// display string subject
-	IanDisplayWrappedString(SUBJECT_X, (( UINT16 )( 4 + MIDDLE_Y + iCounter * MIDDLE_WIDTH ) ) , SUBJECT_WIDTH, MESSAGE_GAP, FONT10ARIALBOLD, MESSAGE_COLOR ,pTempSubject,0 ,FALSE ,LEFT_JUSTIFIED );
-
-	}
 	SetFontShadow(DEFAULT_SHADOW);
 	// reset font dest buffer
 	SetFontDestBuffer(FRAME_BUFFER, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, FALSE	);

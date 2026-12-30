@@ -2784,11 +2784,7 @@ void RenderInventoryForCharacter( SoldierID iId, INT32 iSlot )
 				// grab item name
 				LoadItemInfo(sIndex, sString, NULL );
 
-				// shorten if needed
-				if( StringPixLength( sString, FONT10ARIAL) > ( 171 - 75 ) )
-				{
-					ReduceStringLength( sString, ( 171 - 75 ), FONT10ARIAL );
-				}
+				ReduceStringLength( sString, 171 - 75, FONT10ARIAL );
 
 				// print name
 				mprintf( PosX + 65, PosY + 3, sString );
@@ -2824,11 +2820,7 @@ void RenderInventoryForCharacter( SoldierID iId, INT32 iSlot )
 				{
 					swprintf( sString, L"%s", AmmoCaliber[ Weapon[ Item[	pSoldier->inv[ ubCounter ].usItem ].ubClassIndex ].ubCalibre ]);
 
-					// shorten if needed
-					if( StringPixLength( sString, FONT10ARIAL) > ( 171 - 75 ) )
-					{
-						ReduceStringLength( sString, ( 171 - 75 ), FONT10ARIAL );
-					}
+					ReduceStringLength( sString, 171 - 75, FONT10ARIAL );
 
 					// print name
 					mprintf( PosX + 65, PosY + 15 , sString );
