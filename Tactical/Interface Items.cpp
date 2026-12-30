@@ -2880,21 +2880,14 @@ void HandleAnyMercInSquadHasCompatibleStuff( UINT8 ubSquad, OBJECTTYPE *pObject,
 
 	for( iCounter = 0; iCounter < NUMBER_OF_SOLDIERS_PER_SQUAD; ++iCounter )
 	{
-		if(  Squad[ iCurrentTacticalSquad ][ iCounter ] != NULL )
-		{
-			if ( !fReset )
-			{
-				if ( SoldierContainsAnyCompatibleStuff( Squad[ iCurrentTacticalSquad ][ iCounter ], pObject )	)
-				{
-					// Get face and set value....
-					gFacesData[ Squad[ iCurrentTacticalSquad ][ iCounter ]->iFaceIndex ].fCompatibleItems = TRUE;
-				}
-			}
-			else
-			{
-				gFacesData[ Squad[ iCurrentTacticalSquad ][ iCounter ]->iFaceIndex ].fCompatibleItems = FALSE;
-			}
-		}
+		SOLDIERTYPE* const pSoldier = Squad[iCurrentTacticalSquad][iCounter];
+		if (!pSoldier || pSoldier->iFaceIndex == -1)
+			continue;
+
+		if (fReset)
+			gFacesData[pSoldier->iFaceIndex].fCompatibleItems = FALSE;
+		else if (SoldierContainsAnyCompatibleStuff(pSoldier, pObject))
+			gFacesData[pSoldier->iFaceIndex].fCompatibleItems = TRUE;
 	}
 }
 
