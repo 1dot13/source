@@ -903,6 +903,8 @@ void ExitSaveLoadScreen()
 	if( !gfSaveLoadScreenButtonsCreated )
 		return;
 
+	// Cancel can arrive before the deferred manual save error is shown.
+	gfFailedToSaveGameWhenInsideAMessageBox = FALSE;
 	gfSaveLoadScreenExit = FALSE;
 	gfSaveLoadScreenEntry = TRUE;
 	gfExitAfterMessageBox = FALSE;
@@ -2942,6 +2944,10 @@ void SaveGameToSlotNum()
 		gubSaveGameNextPass = 0;
 		DisableSelectedSlot();
 		DisableButton( guiSlgSaveLoadBtn );
+
+		// A failed overwrite may have removed the old file. Refresh the slot and its date.
+		InitSaveGameArray();
+		InitMSysButtons( TRUE );
 
 		// An overwrite confirmation still owns the message box during its callback.
 		gfFailedToSaveGameWhenInsideAMessageBox = TRUE;
