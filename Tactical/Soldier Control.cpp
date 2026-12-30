@@ -7123,7 +7123,11 @@ BOOLEAN SOLDIERTYPE::EVENT_InternalGetNewSoldierPath( INT32 sDestGridNo, UINT16 
 		// Only if we were standing!
 		if ( usAnimState != INVALID_ANIMATION && gAnimControl[this->usAnimState].ubEndHeight == ANIM_STAND )
 		{
-			this->EVENT_InitNewSoldierAnim( usAnimState, 0, FALSE );
+			// Lowering a weapon in shallow water clears the reverse order before the walk starts.
+			const bool keepReverse = fFromUI && !is_networked && this->bReverse && usMoveAnimState == WALKING;
+			if ( this->EVENT_InitNewSoldierAnim( usAnimState, 0, FALSE ) && keepReverse )
+				this->bReverse = TRUE;
+
 			this->usPendingAnimation = usMoveAnimState;
 			if ( is_server || (is_client && this->ubID <20) ) send_path( this, sDestGridNo, usAnimState, 0, FALSE );
 		}
