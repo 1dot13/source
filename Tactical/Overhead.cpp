@@ -10473,65 +10473,36 @@ void HandleCreatureTenseQuote( )
 
 void DoCreatureTensionQuote( SOLDIERTYPE *pSoldier )
 {
-    INT32   iRandomQuote;
-    BOOLEAN fCanDoQuote = TRUE;
-    INT32   iQuoteToUse;
+    UINT16 usQuote;
+    UINT16 usFlag;
 
-    // Check for playing smell quote....
-    iRandomQuote = Random( 3 );
-
-    switch( iRandomQuote )
+    switch ( Random( 3 ) )
     {
         case 0:
-
-            iQuoteToUse = QUOTE_SMELLED_CREATURE;
-            if ( !( pSoldier->usQuoteSaidFlags & SOLDIER_QUOTE_SAID_SMELLED_CREATURE ) )
-            {
-                // set flag
-                pSoldier->usQuoteSaidFlags |= SOLDIER_QUOTE_SAID_SMELLED_CREATURE;
-            }
-            else
-            {
-                fCanDoQuote = FALSE;
-            }
+            usQuote = QUOTE_SMELLED_CREATURE;
+            usFlag = SOLDIER_QUOTE_SAID_SMELLED_CREATURE;
             break;
 
         case 1:
-
-            iQuoteToUse = QUOTE_TRACES_OF_CREATURE_ATTACK;
-            if ( !( pSoldier->usQuoteSaidFlags & SOLDIER_QUOTE_SAID_SPOTTING_CREATURE_ATTACK ) )
-            {
-                // set flag
-                pSoldier->usQuoteSaidFlags |= SOLDIER_QUOTE_SAID_SPOTTING_CREATURE_ATTACK;
-            }
-            else
-            {
-                fCanDoQuote = FALSE;
-            }
+            usQuote = QUOTE_TRACES_OF_CREATURE_ATTACK;
+            usFlag = SOLDIER_QUOTE_SAID_SPOTTING_CREATURE_ATTACK;
             break;
 
         case 2:
-
-            iQuoteToUse = QUOTE_WORRIED_ABOUT_CREATURE_PRESENCE;
-            if ( !( pSoldier->usQuoteSaidFlags & SOLDIER_QUOTE_SAID_WORRIED_ABOUT_CREATURES ) )
-            {
-                // set flag
-                pSoldier->usQuoteSaidFlags |= SOLDIER_QUOTE_SAID_WORRIED_ABOUT_CREATURES;
-            }
-            else
-            {
-                fCanDoQuote = FALSE;
-            }
+            usQuote = QUOTE_WORRIED_ABOUT_CREATURE_PRESENCE;
+            usFlag = SOLDIER_QUOTE_SAID_WORRIED_ABOUT_CREATURES;
             break;
+
         default:
             AssertMsg(0, "Invalid quote");
             return;
     }
 
-    if ( fCanDoQuote )
-    {
-        TacticalCharacterDialogue( pSoldier, (INT16)iQuoteToUse );
-    }
+    if ( pSoldier->usQuoteSaidFlags & usFlag )
+        return;
+
+    pSoldier->usQuoteSaidFlags |= usFlag;
+    TacticalCharacterDialogue( pSoldier, usQuote );
 }
 
 // Kaiden: Taken from UB to reveal all items after combat.
