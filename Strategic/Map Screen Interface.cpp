@@ -3281,87 +3281,55 @@ BOOLEAN AllSoldiersInSquadSelected( INT32 iSquadNumber )
 
 void SelectVehicleForMovement( INT32 iVehicleId, BOOLEAN fAndAllOnBoard )
 {
-	INT32 iCounter = 0, iCount = 0;
-	SOLDIERTYPE *pPassenger = NULL;
-	BOOLEAN fHasDriver = FALSE;
-	BOOLEAN fFirstFailure;
-
-
-	// run through vehicle list and set them on
-	for( iCounter = 0; iCounter < giNumberOfVehiclesInSectorMoving; iCounter++ )
+	for ( INT32 i = 0; i < giNumberOfVehiclesInSectorMoving; ++i )
 	{
-		if( iVehicleMovingList[ iCounter ] == iVehicleId )
+		if ( iVehicleMovingList[ i ] != iVehicleId )
+			continue;
+
+		BOOLEAN fFirstFailure = TRUE;
+		BOOLEAN fHasDriver = FALSE;
+		for ( SOLDIERTYPE* pPassenger : pVehicleList[ iVehicleId ].pPassengers )
 		{
-			// found it
+			if ( !pPassenger )
+				continue;
 
-			fFirstFailure = TRUE;
-
-			for( iCount = 0; iCount < 10; iCount++ )
+			if ( fAndAllOnBoard && pPassenger->bActive )
 			{
-				pPassenger = pVehicleList[ iVehicleId ].pPassengers[ iCount ];
-
-				if ( fAndAllOnBoard )
-				{
-					// try to select everyone in vehicle
-
-					if ( pPassenger && pPassenger->bActive )
-					{
-						// is he able & allowed to move?
-						if ( CanMoveBoxSoldierMoveStrategically( pPassenger, fFirstFailure ) )
-						{
-							SelectSoldierForMovement( pPassenger );
-						}
-						else
-						{
-							fFirstFailure = FALSE;
-						}
-					}
-				}
-
-				if( IsSoldierSelectedForMovement( pPassenger ) )
-				{
-					fHasDriver = TRUE;
-				}
+				if ( CanMoveBoxSoldierMoveStrategically( pPassenger, fFirstFailure ) )
+					SelectSoldierForMovement( pPassenger );
+				else
+					fFirstFailure = FALSE;
 			}
 
-			// vehicle itself can only move if at least one passenger can move and is moving!
-			if ( fHasDriver )
+			// One selected passenger is enough, but still process the rest when selecting everyone.
+			if ( !fHasDriver && IsSoldierSelectedForMovement( pPassenger ) )
 			{
-				fVehicleIsMoving[ iCounter ] = TRUE;
+				fHasDriver = TRUE;
+				if ( !fAndAllOnBoard )
+					break;
 			}
-
-			break;
 		}
+
+		if ( fHasDriver )
+			fVehicleIsMoving[ i ] = TRUE;
+		return;
 	}
 }
 
 void DeselectVehicleForMovement( INT32 iVehicleId )
 {
-	INT32 iCounter = 0, iCount = 0;
-	SOLDIERTYPE *pPassenger = NULL;
-
-
-	// run through vehicle list and set them off
-	for( iCounter = 0; iCounter < giNumberOfVehiclesInSectorMoving; iCounter++ )
+	for ( INT32 i = 0; i < giNumberOfVehiclesInSectorMoving; ++i )
 	{
-		if( iVehicleMovingList[ iCounter ] == iVehicleId )
+		if ( iVehicleMovingList[ i ] != iVehicleId )
+			continue;
+
+		fVehicleIsMoving[ i ] = FALSE;
+		for ( SOLDIERTYPE* pPassenger : pVehicleList[ iVehicleId ].pPassengers )
 		{
-			// found it
-			fVehicleIsMoving[ iCounter ] = FALSE;
-
-			// now deselect everyone in vehicle
-			for( iCount = 0; iCount < MAXPASSENGERS ; iCount++ )
-			{
-				pPassenger = pVehicleList[ iVehicleId ].pPassengers[ iCount ];
-
-				if ( pPassenger && pPassenger->bActive )
-				{
-					DeselectSoldierForMovement( pPassenger );
-				}
-			}
-
-			break;
+			if ( pPassenger && pPassenger->bActive )
+				DeselectSoldierForMovement( pPassenger );
 		}
+		return;
 	}
 }
 
