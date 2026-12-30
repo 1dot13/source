@@ -6746,6 +6746,17 @@ void TellPlayerAboutNoise( SOLDIERTYPE *pSoldier, SoldierID ubNoiseMaker, INT32 
 		#endif
 	}
 
+	// Visible vehicles already play their movement sound. For an unseen one,
+	// play it once when the team reports hearing it.
+	if ( ubNoiseType == NOISE_MOVEMENT && pSoldier->bTeam == OUR_TEAM && ubNoiseMaker != NOBODY &&
+		ubNoiseMaker->bTeam == ENEMY_TEAM && ARMED_VEHICLE( ubNoiseMaker ) && ubNoiseMaker->bVisible == -1 &&
+		pVehicleList && VehicleIdIsValid( ubNoiseMaker->bVehicleID ) )
+	{
+		const INT32 sound = pVehicleList[ubNoiseMaker->bVehicleID].iMoveSound;
+		if ( sound >= 0 && sound < MAX_SAMPLES )
+			PlaySoldierJA2Sample( ubNoiseMaker, sound, RATE_11025, SoundVolume( HIGHVOLUME, sGridNo ), 1, SoundDir( sGridNo ), FALSE );
+	}
+
 	// anv: special treatment of NOISE_VOICE - also display taunt message
 	if (ubNoiseType == NOISE_VOICE && ubNoiseMaker != NOBODY)
 	{
