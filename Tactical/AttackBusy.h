@@ -100,6 +100,14 @@ public:
 		return count == 0 && !hasPendingAttack();
 	}
 
+	// A real-time item use can abandon legacy counts, but live effects
+	// still need their own completion callbacks.
+	void resetLegacy()
+	{
+		count = static_cast<std::uint8_t>(owned > UINT8_MAX ? UINT8_MAX : owned);
+		overflow = owned - count;
+	}
+
 	void reset()
 	{
 		active.clear();

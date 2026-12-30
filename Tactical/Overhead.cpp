@@ -9926,6 +9926,11 @@ void CancelAttackWait( AttackWait kind, const void* owner )
     }
 }
 
+void ResetLegacyAttackBusyCount()
+{
+    attackBusy.resetLegacy();
+}
+
 void ResetAttackBusyCount()
 {
     DebugAttackBusy( String( "[%u] Reset attack waits (%d)\n", ++attackEvent, gTacticalStatus.ubAttackBusyCount ) );

@@ -290,12 +290,9 @@ INT32 HandleItem( SOLDIERTYPE *pSoldier, INT32 sGridNo, INT8 bLevel, UINT16 usHa
 		}
 	}
 
-	// ATE: If in realtime, set attacker count to 0...
+	// Do not discard another real-time attack that is still in flight.
 	if ( !(gTacticalStatus.uiFlags & INCOMBAT) )
-	{
-		DebugMsg( TOPIC_JA2, DBG_LEVEL_3, String("Setting attack busy count to 0 due to no combat" ) );
-		ResetAttackBusyCount();
-	}
+		ResetLegacyAttackBusyCount();
 
 	// Check our soldier's life for unconscious!
 	if ( pSoldier->stats.bLife < OKLIFE )

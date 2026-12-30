@@ -8388,8 +8388,8 @@ BOOLEAN LoadSoldierStructure(CHAR8** ppBuffer)
 			if ( !TacticalCreateSoldier(&CreateStruct, &ubId) )
 				return(FALSE);
 
-			// Only in-sector soldiers will advance their animations after loading.
-			if (ubId->bInSector)
+			// Dead mercs can stay in the sector in a terminal ANIM_ATTACK state.
+			if (ubId->bInSector && !(ubId->flags.uiStatusFlags & SOLDIER_DEAD))
 			{
 				if (ubId->usAnimState < NUMANIMATIONSTATES && (gAnimControl[ubId->usAnimState].uiFlags & ANIM_ATTACK))
 					BeginAttackWait( AttackWait::Animation, MercPtrs[ubId], ubId.i, ubId->usAnimState, true );

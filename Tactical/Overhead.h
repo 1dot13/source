@@ -287,6 +287,7 @@ void EndAttackWait( AttackWait kind, const void* owner );
 void CancelAttackWait( AttackWait kind, const void* owner );
 void UpdateSoldierAttackWait( SOLDIERTYPE* soldier, bool oldAttack, bool newAttack );
 void ResetAttackBusyCount();
+void ResetLegacyAttackBusyCount();
 void ResetAttackBusyCountAfterLoad();
 bool ShouldLockForLoadedAttack();
 void BeginLegacyAttack();
