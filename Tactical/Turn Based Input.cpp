@@ -7974,14 +7974,47 @@ void HandleTBReload( void )
 {
 	AutoReload( gusSelectedSoldier );
 }
+
+// Return true only when the caller must remove the last empty magazine.
+// Leave that object intact until the world pool or inventory slot is cleaned up.
+static bool RefillMagazineFromStack( OBJECTTYPE &mags, UINT16 index, OBJECTTYPE &source )
+{
+	if ( &mags == &source )
+		return false;
+
+	const auto &target = Magazine[Item[mags.usItem].ubClassIndex];
+	const auto &ammo = Magazine[Item[source.usItem].ubClassIndex];
+	if ( target.ubCalibre != ammo.ubCalibre || target.ubAmmoType != ammo.ubAmmoType )
+		return false;
+
+	UINT16 &shots = mags[index]->data.ubShotsLeft;
+	while ( shots < target.ubMagSize && source.ubNumberOfObjects > 0 )
+	{
+		UINT16 &available = source[0]->data.ubShotsLeft;
+		const UINT16 bullets = min( target.ubMagSize - shots, available );
+		shots += bullets;
+		available -= bullets;
+
+		fCharacterInfoPanelDirty = TRUE;
+		fInterfacePanelDirty = DIRTYLEVEL2;
+
+		if ( available )
+			break;
+		if ( source.ubNumberOfObjects == 1 )
+			return true;
+		if ( !source.RemoveObjectAtIndex( 0 ) )
+			break;
+	}
+	return false;
+}
+
 void HandleTBReloadAll( void )
 {
 	if ( !(gTacticalStatus.fEnemyInSector) )
 	{
 		SOLDIERTYPE *pTeamSoldier;
 		SoldierID 	bLoop;
-		UINT16		bullets;
-		OBJECTTYPE *pGun, *pAmmo, *pAmmoMags;
+		OBJECTTYPE *pGun = NULL, *pAmmo, *pAmmoMags;
 
 		// Search for soldier
 		for ( bLoop = gTacticalStatus.Team[gbPlayerNum].bFirstID; bLoop <= gTacticalStatus.Team[gbPlayerNum].bLastID; ++bLoop )
@@ -8069,28 +8102,11 @@ void HandleTBReloadAll( void )
 										{
 											pAmmo = &(gWorldItems[uiLoop].object);
 
-											if ( Magazine[Item[pAmmoMags->usItem].ubClassIndex].ubCalibre == Magazine[Item[pAmmo->usItem].ubClassIndex].ubCalibre ) // same calibre
-											{
-												// same ammo type
-												if ( Magazine[Item[pAmmoMags->usItem].ubClassIndex].ubAmmoType == Magazine[Item[pAmmo->usItem].ubClassIndex].ubAmmoType )
-												{
-													bullets = Magazine[Item[pAmmoMags->usItem].ubClassIndex].ubMagSize - (*pAmmoMags)[stackMag]->data.ubShotsLeft;
+											if ( RefillMagazineFromStack( *pAmmoMags, stackMag, *pAmmo ) )
+												RemoveItemFromPool( gWorldItems[uiLoop].sGridNo, uiLoop, gWorldItems[uiLoop].ubLevel );
 
-													if ( (*pAmmo)[0]->data.ubShotsLeft < bullets )
-														bullets = (*pAmmo)[0]->data.ubShotsLeft;
-
-													(*pAmmoMags)[stackMag]->data.ubShotsLeft += bullets;
-													(*pAmmo)[0]->data.ubShotsLeft -= bullets;
-
-													fCharacterInfoPanelDirty = TRUE;
-													fInterfacePanelDirty = DIRTYLEVEL2;
-												}
-
-												if ( (*pAmmo)[0]->data.ubShotsLeft == 0 )
-												{
-													RemoveItemFromPool( gWorldItems[uiLoop].sGridNo, uiLoop, gWorldItems[uiLoop].ubLevel );
-												}
-											}
+											if ( (*pAmmoMags)[stackMag]->data.ubShotsLeft >= Magazine[Item[pAmmoMags->usItem].ubClassIndex].ubMagSize )
+												break;
 										}
 									}
 								}
@@ -8105,33 +8121,18 @@ void HandleTBReloadAll( void )
 										{
 											pAmmo = &(pTeamSoldier->inv[uiLoop]);
 
-											if ( Magazine[Item[pAmmoMags->usItem].ubClassIndex].ubCalibre == Magazine[Item[pAmmo->usItem].ubClassIndex].ubCalibre ) // same calibre
-											{
-												// same ammo type
-												if ( Magazine[Item[pAmmoMags->usItem].ubClassIndex].ubAmmoType == Magazine[Item[pAmmo->usItem].ubClassIndex].ubAmmoType )
-												{
-													bullets = Magazine[Item[pAmmoMags->usItem].ubClassIndex].ubMagSize - (*pAmmoMags)[stackMag]->data.ubShotsLeft;
+											if ( RefillMagazineFromStack( *pAmmoMags, stackMag, *pAmmo ) )
+												DeleteObj( pAmmo );
 
-													if ( (*pAmmo)[0]->data.ubShotsLeft < bullets )
-														bullets = (*pAmmo)[0]->data.ubShotsLeft;
-
-													(*pAmmoMags)[stackMag]->data.ubShotsLeft += bullets;
-													(*pAmmo)[0]->data.ubShotsLeft -= bullets;
-
-													fCharacterInfoPanelDirty = TRUE;
-													fInterfacePanelDirty = DIRTYLEVEL2;
-												}
-
-												if ( (*pAmmo)[0]->data.ubShotsLeft == 0 )
-													DeleteObj( pAmmo );
-											}
+											if ( (*pAmmoMags)[stackMag]->data.ubShotsLeft >= Magazine[Item[pAmmoMags->usItem].ubClassIndex].ubMagSize )
+												break;
 										}
 									}
 								}
 							}
 						}
 
-						if ( IsWeaponAttached( pGun, IC_GUN ) )
+						if ( pGun && IsWeaponAttached( pGun, IC_GUN ) )
 						{
 							OBJECTTYPE *pGun2 = FindAttachedWeapon( pGun, IC_GUN );
 
