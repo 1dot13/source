@@ -6626,8 +6626,8 @@ UINT32 HandleMapUI( )
 				if( ( IsTheCursorAllowedToHighLightThisSector( sMapX, sMapY ) == TRUE ) &&
 						( SectorInfo[ ( SECTOR( sMapX, sMapY ) ) ].ubTraversability[ THROUGH_STRATEGIC_MOVE ] != GROUNDBARRIER ) )
 				{
-					// Can we get go there?	(NULL temp character path)
-					if ( GetLengthOfPath( pTempCharacterPath ) > 0 )
+					// A nonempty preview means we can plot a route to this sector.
+					if ( pTempCharacterPath )
 					{
 						PlotPathForCharacter( gCharactersList[GetSelectedDestChar()].usSolID, sMapX, sMapY, FALSE );
 
@@ -8273,17 +8273,10 @@ void GetMapKeyboardInput( UINT32 *puiNewEvent )
 								break;
 
 							// figure out where they would've come from						
-							if (pTempCharacterPath)
+							const PathSt* pLast = MoveToEndOfPathList( pTempCharacterPath ? pTempCharacterPath : pTempHelicopterPath );
+							if (pLast && pLast->pPrev)
 							{
-								pTempCharacterPath = MoveToEndOfPathList(pTempCharacterPath);
-								UINT32 sSectorId = pTempCharacterPath->pPrev->uiSectorId;
-								sPrevX = GET_X_FROM_STRATEGIC_INDEX(sSectorId);
-								sPrevY = GET_Y_FROM_STRATEGIC_INDEX(sSectorId);
-							}
-							else if (pTempHelicopterPath)
-							{
-								pTempHelicopterPath = MoveToEndOfPathList(pTempHelicopterPath);
-								UINT32 sSectorId = pTempHelicopterPath->pPrev->uiSectorId;
+								const UINT32 sSectorId = pLast->pPrev->uiSectorId;
 								sPrevX = GET_X_FROM_STRATEGIC_INDEX(sSectorId);
 								sPrevY = GET_Y_FROM_STRATEGIC_INDEX(sSectorId);
 							}
@@ -10782,20 +10775,10 @@ void AbortMovementPlottingMode( void )
 	ClearPreviousPaths();
 
 	// clear the character's temporary path (this is the route being constantly updated on the map)
-	if( pTempCharacterPath )
-	{
-		// make sure we're at the beginning
-		pTempCharacterPath = MoveToBeginningOfPathList( pTempCharacterPath );
-		pTempCharacterPath = ClearStrategicPathList( pTempCharacterPath, 0 );
-	}
+	pTempCharacterPath = ClearStrategicPathList( pTempCharacterPath, 0 );
 
 	// clear the helicopter's temporary path (this is the route being constantly updated on the map)
-	if( pTempHelicopterPath )
-	{
-		// make sure we're at the beginning
-		pTempHelicopterPath = MoveToBeginningOfPathList( pTempHelicopterPath );
-		pTempHelicopterPath = ClearStrategicPathList( pTempHelicopterPath, 0 );
-	}
+	pTempHelicopterPath = ClearStrategicPathList( pTempHelicopterPath, 0 );
 
 	if ( pTempMilitiaPath )
 	{
@@ -10867,7 +10850,6 @@ void CheckToSeeIfMouseHasLeftMapRegionDuringPathPlotting(	)
 				// clear the temp path
 				if( pTempCharacterPath )
 				{
-					pTempCharacterPath = MoveToBeginningOfPathList( pTempCharacterPath);
 					pTempCharacterPath = ClearStrategicPathList( pTempCharacterPath, 0 );
 				}
 				else if ( pTempMilitiaPath )
