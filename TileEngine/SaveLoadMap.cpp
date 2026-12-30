@@ -337,6 +337,8 @@ BOOLEAN LoadAllMapChangesFromMapTempFileAndApplyThem( )
 	if( !uiFileSize )
 	{
 		FileClose( hFile );
+		FileDelete( zMapName );
+		ReSetSectorFlag( gWorldSectorX, gWorldSectorY, gbWorldSectorZ, SF_MAP_MODIFICATIONS_TEMP_FILE_EXISTS );
 		return( TRUE );
 	}
 
@@ -1324,6 +1326,7 @@ BOOLEAN RemoveGraphicFromTempFile( INT32 uiMapIndex, UINT16 usIndex, INT16 sSect
 	if( !uiFileSize )
 	{
 		FileClose( hFile );
+		FileDelete( zMapName );
 		return( FALSE );
 	}
 
