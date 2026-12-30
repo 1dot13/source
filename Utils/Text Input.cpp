@@ -1757,33 +1757,7 @@ UINT16 GetTextInputCursor()
 
 void SetTextInputCursor( UINT16 usNewCursor )
 {
-	STACKTEXTINPUTNODE *stackCurr;
-	TEXTINPUTNODE *curr;
-	if(	gusTextInputCursor == usNewCursor )
-	{
-		return;
-	}
 	gusTextInputCursor = usNewCursor;
-	//Render all of the other text input levels first,
-	//if they exist at all.
-	stackCurr = pInputStack;
-	while( stackCurr )
-	{
-		curr = stackCurr->head;
-		while( curr )
-		{
-			MSYS_SetCurrentCursor( usNewCursor );
-			curr = curr->next;
-		}
-		stackCurr = stackCurr->next;
-	}
-	//Render the current text input level
-	curr = gpTextInputHead;
-	while( curr )
-	{
-		MSYS_SetCurrentCursor( usNewCursor );
-		curr = curr->next;
-	}
 }
 
 //Utility functions for the INPUTTYPE_EXCLUSIVE_24HOURCLOCK input type.
