@@ -159,7 +159,7 @@ void RenderFilesBackGround( void );
 BOOLEAN LoadFiles( void );
 void RemoveFiles( void );
 UINT32 ProcessAndEnterAFilesRecord( UINT8 ubCode, UINT32 uiDate, UINT8 ubFormat,STR8 pFirstPicFile, STR8 pSecondPicFile, BOOLEAN fRead );
-void OpenAndReadFilesFile( void );
+static BOOLEAN OpenAndReadFilesFile();
 BOOLEAN OpenAndWriteFilesFile( void );
 void ClearFilesList( void );
 void DrawFilesTitleText( void );
@@ -446,27 +446,20 @@ static void LocateAdditionalFiles( )
 }
 
 
+static void FinishFilesUpdate()
+{
+	CheckForUnreadFiles();
+	if (!fInFilesMode)
+		OpenAndWriteFilesFile();
+}
+
 UINT32 AddFilesToPlayersLog(UINT8 ubCode, UINT32 uiDate, UINT8 ubFormat, STR8 pFirstPicFile, STR8 pSecondPicFile )
 {
-	// adds Files item to player's log(Files List), returns unique id number of it
-	// outside of the Files system(the code in this .c file), this is the only function you'll ever need
-	UINT32 uiId=0;
+	if (!fInFilesMode && !OpenAndReadFilesFile())
+		return 0;
 
-	// if not in Files mode, read in from file
-	if(!fInFilesMode)
-	OpenAndReadFilesFile( );
-
-	// process the actual data
-	uiId = ProcessAndEnterAFilesRecord(ubCode, uiDate, ubFormat ,pFirstPicFile, pSecondPicFile, FALSE );
-
-	// set unread flag, if nessacary
-	CheckForUnreadFiles( );
-
-	// write out to file if not in Files mode
-	if(!fInFilesMode)
-	OpenAndWriteFilesFile( );
-
-	// return unique id of this transaction
+	const UINT32 uiId = ProcessAndEnterAFilesRecord(ubCode, uiDate, ubFormat, pFirstPicFile, pSecondPicFile, FALSE);
+	FinishFilesUpdate();
 	return uiId;
 }
 
@@ -505,9 +498,6 @@ void EnterFiles()
 	//AddFilesToPlayersLog(1, 0, 0,"LAPTOP\\portrait.sti", "LAPTOP\\portrait.sti");
 	//AddFilesToPlayersLog(0, 0, 3,"LAPTOP\\portrait.sti", "LAPTOP\\portrait.sti");
 	//AddFilesToPlayersLog(2, 0, 1,"LAPTOP\\portrait.sti", "LAPTOP\\portrait.sti");
-	// in files mode now, set the fact
-	fInFilesMode=TRUE;
-
 	// initialize mouse regions
 	InitializeFilesMouseRegions( );
 
@@ -521,8 +511,8 @@ void EnterFiles()
 	// files mode opening come handy for modders, also it follows such rule of this (files.cpp) module.
 	LocateAdditionalFiles( );
 
-	// build files list
-	OpenAndReadFilesFile( );
+	// Only write the list back on exit if we could read it in full.
+	fInFilesMode = OpenAndReadFilesFile();
 
 	// render files system
 	RenderFiles( );
@@ -539,8 +529,8 @@ void EnterFiles()
 
 void ExitFiles()
 {
-	// write files list out to disk
-	OpenAndWriteFilesFile( );
+	if (fInFilesMode)
+		OpenAndWriteFilesFile();
 
 	// remove mouse regions
 	RemoveFilesMouseRegions( );
@@ -756,71 +746,42 @@ UINT32 ProcessAndEnterAFilesRecord( UINT8 ubCode, UINT32 uiDate, UINT8 ubFormat 
 	return uiId;
 }
 
-void OpenAndReadFilesFile( void )
+static BOOLEAN OpenAndReadFilesFile()
 {
-	// this procedure will open and read in data to the finance list
-	HWFILE hFileHandle;
-	UINT8 ubCode;
-	UINT32 uiDate;
-	INT32 iBytesRead=0;
-	UINT32 uiByteCount=0;
-	CHAR8 pFirstFilePath[128];
-	CHAR8 pSecondFilePath[128];
-	UINT8 ubFormat;
-	BOOLEAN fRead;
+	ClearFilesList();
+	if (!FileExists(FILES_DAT_FILE))
+		return TRUE;
 
-	// clear out the old list
-	ClearFilesList( );
+	HWFILE file = FileOpen(FILES_DAT_FILE, FILE_OPEN_EXISTING | FILE_ACCESS_READ, FALSE);
+	if (!file)
+		return FALSE;
 
-	// no file, return
-	if ( ! (FileExists( FILES_DAT_FILE ) ) )
-		return;
-
-	// open file
- 	hFileHandle=FileOpen( FILES_DAT_FILE,( FILE_OPEN_EXISTING |	FILE_ACCESS_READ ), FALSE );
-
-	// failed to get file, return
-	if(!hFileHandle)
+	UINT8 code, format;
+	UINT32 date;
+	CHAR8 first[128], second[128];
+	BOOLEAN read;
+	const UINT32 recordSize = sizeof(code) + sizeof(date) + sizeof(first) + sizeof(second) + sizeof(format) + sizeof(read);
+	for (UINT32 remaining = FileGetSize(file); remaining != 0; remaining -= recordSize)
 	{
-		return;
+		if (remaining < recordSize ||
+			!FileRead(file, &code, sizeof(code), NULL) ||
+			!FileRead(file, &date, sizeof(date), NULL) ||
+			!FileRead(file, first, sizeof(first), NULL) ||
+			!FileRead(file, second, sizeof(second), NULL) ||
+			!FileRead(file, &format, sizeof(format), NULL) ||
+			!FileRead(file, &read, sizeof(read), NULL))
+		{
+			FileClose(file);
+			ClearFilesList();
+			return FALSE;
+		}
+
+		ProcessAndEnterAFilesRecord(code, date, format, first, second, read);
 	}
 
-	// make sure file is more than 0 length
-	if ( FileGetSize( hFileHandle ) == 0 )
-	{
-	FileClose( hFileHandle );
-		return;
-	}
-
-	// file exists, read in data, continue until file end
-	while( FileGetSize( hFileHandle ) > uiByteCount)
-	{
-
-		// read in data
-	FileRead( hFileHandle, &ubCode, sizeof(UINT8), (UINT32 *)&iBytesRead );
-
-		FileRead( hFileHandle, &uiDate, sizeof(UINT32), (UINT32 *)&iBytesRead );
-
-	FileRead( hFileHandle, &pFirstFilePath,	128, (UINT32 *)&iBytesRead );
-
-	FileRead( hFileHandle, &pSecondFilePath,	128, (UINT32 *)&iBytesRead );
-
-		FileRead( hFileHandle, &ubFormat,	sizeof(UINT8), (UINT32 *)&iBytesRead );
-
-		FileRead( hFileHandle, &fRead,	sizeof(UINT8), (UINT32 *)&iBytesRead );
-		// add transaction
-	ProcessAndEnterAFilesRecord(ubCode, uiDate, ubFormat,pFirstFilePath, pSecondFilePath, fRead);
-
-		// increment byte counter
-	uiByteCount += sizeof( UINT32 ) + sizeof( UINT8 )+ 128 + 128 + sizeof(UINT8) + sizeof( BOOLEAN );
-	}
-
-	// close file
-	FileClose( hFileHandle );
-
-	return;
+	FileClose(file);
+	return TRUE;
 }
-
 
 BOOLEAN OpenAndWriteFilesFile( void )
 {
@@ -2386,22 +2347,28 @@ BOOLEAN HandleSpecialTerroristFile( INT32 iFileNumber, STR sPictureName )
 		return( TRUE );
 }
 
-// add a file about this terrorist
-BOOLEAN AddFileAboutTerrorist( INT32 iProfileId )
+void AddFilesAboutTerrorists()
 {
-	INT32 iCounter = 0;
-
-	for( iCounter = 1; iCounter < 7; iCounter++ )
+	// Keep the existing profile order and mapping, including JA2UB's different SLAY ID.
+	BOOLEAN started = FALSE;
+	for (UINT32 i = 0; gubTerrorists[i] != 0; ++i)
 	{
-		if( usProfileIdsForTerroristFiles[ iCounter ] == iProfileId )
+		for (UINT8 code = SLAY_BACKGROUND; code <= ELGIN_BACKGROUND; ++code)
 		{
-			// checked, and this file is there
-				AddFilesToPlayersLog( ( UINT8 )iCounter, 0, 3, NULL, NULL );
-				return( TRUE );
+			if (usProfileIdsForTerroristFiles[code] != gubTerrorists[i])
+				continue;
+
+			if (!started && !fInFilesMode && !OpenAndReadFilesFile())
+				return;
+
+			ProcessAndEnterAFilesRecord(code, 0, 3, NULL, NULL, FALSE);
+			started = TRUE;
+			break;
 		}
 	}
 
-	return( FALSE );
+	if (started)
+		FinishFilesUpdate();
 }
 
 
