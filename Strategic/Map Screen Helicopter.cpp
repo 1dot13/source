@@ -770,7 +770,7 @@ BOOLEAN CheckIfHelicopterHasEnoughFuelToReturn( INT16 sX, INT16 sY )
 		{
 			// kick everyone out!
 			// anv: possibly show prompt, if option is on, and heli has any passengers
-			if( gHelicopterSettings.fAskBeforeKickingPassengersOut == FALSE || GetNumberInVehicle( iHelicopterVehicleId ) == 0 )
+			if( gHelicopterSettings.fAskBeforeKickingPassengersOut == FALSE || !DoesVehicleHaveAnyPassengers( iHelicopterVehicleId ) )
 			{
 				MoveAllInHelicopterToFootMovementGroup( );
 				MakeHeliReturnToBase( HELICOPTER_RETURN_REASON_LOW_FUEL );
@@ -1393,7 +1393,7 @@ void HandleHeliHoverTooLong( void )
 	if ( NumNonPlayerTeamMembersInSector( pVehicleList[iHelicopterVehicleId].sSectorX, pVehicleList[iHelicopterVehicleId].sSectorY, ENEMY_TEAM ) == 0 )
 	{
 		// anv: possibly show prompt, if option is on, and heli has any passengers
-		if( gHelicopterSettings.fAskBeforeKickingPassengersOut == FALSE || GetNumberInVehicle( iHelicopterVehicleId ) == 0 )
+		if( gHelicopterSettings.fAskBeforeKickingPassengersOut == FALSE || !DoesVehicleHaveAnyPassengers( iHelicopterVehicleId ) )
 		{
 			MoveAllInHelicopterToFootMovementGroup( );
 			MakeHeliReturnToBase( HELICOPTER_RETURN_REASON_LOW_FUEL );

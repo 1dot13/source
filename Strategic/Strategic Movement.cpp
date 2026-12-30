@@ -151,7 +151,7 @@ BOOLEAN WildernessSectorWithAllProfiledNPCsNotSpokenWith( INT16 sSectorX, INT16 
 void HandlePlayerGroupEnteringSectorToCheckForNPCsOfNoteCallback( UINT8 ubExitValue );
 void DelayEnemyGroupsIfPathsCross( GROUP *pPlayerGroup );
 
-UINT8 NumberMercsInVehicleGroup( GROUP *pGroup );
+static BOOLEAN BattleGroupHasPassengers( const GROUP *pGroup );
 
 // waiting for input from user
 BOOLEAN gfWaitingForInput = FALSE;
@@ -1225,7 +1225,7 @@ BOOLEAN CheckConditionsForBattle( GROUP *pGroup )
 				{
 					if( !GroupHasInTransitDeadOrPOWMercs( curr ) &&
 							(!IsGroupTheHelicopterGroup( curr ) || !fHelicopterIsAirBorne) &&
-							(!curr->fVehicle || NumberMercsInVehicleGroup( curr )) )
+							(!curr->fVehicle || BattleGroupHasPassengers( curr )) )
 					{
 						//Now, a player group is in this sector. Determine if the group contains any mercs that can fight.
 						//Vehicles, EPCs and the robot doesn't count. Mercs below OKLIFE do.
@@ -6026,16 +6026,11 @@ BOOLEAN GroupHasInTransitDeadOrPOWMercs( GROUP *pGroup )
 	return( FALSE );
 }
 
-UINT8 NumberMercsInVehicleGroup( GROUP *pGroup )
+static BOOLEAN BattleGroupHasPassengers( const GROUP *pGroup )
 {
-	INT32 iVehicleID;
-	iVehicleID = GivenMvtGroupIdFindVehicleId( pGroup->ubGroupID );
+	const INT32 iVehicleID = GivenMvtGroupIdFindVehicleId( pGroup->ubGroupID );
 	Assert( iVehicleID != -1 );
-	if( iVehicleID != -1 )
-	{
-		return (UINT8)GetNumberInVehicle( iVehicleID );
-	}
-	return 0;
+	return iVehicleID != -1 && DoesVehicleHaveAnyPassengers( iVehicleID );
 }
 
 
@@ -6234,7 +6229,7 @@ void CheckCombatInSectorDueToUnusualEnemyArrival( UINT8 aTeam, INT16 sX, INT16 s
 				{
 					if ( !GroupHasInTransitDeadOrPOWMercs( curr ) &&
 						 (!IsGroupTheHelicopterGroup( curr ) || !fHelicopterIsAirBorne) &&
-						 (!curr->fVehicle || NumberMercsInVehicleGroup( curr )) )
+						 (!curr->fVehicle || BattleGroupHasPassengers( curr )) )
 					{
 						//Now, a player group is in this sector. Determine if the group contains any mercs that can fight.
 						//Vehicles, EPCs and the robot doesn't count. Mercs below OKLIFE do.

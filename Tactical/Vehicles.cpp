@@ -510,7 +510,7 @@ BOOLEAN AddSoldierToVehicle( SOLDIERTYPE *pSoldier, INT32 iId, UINT8 ubSeatIndex
 	}
 
 	// If vehicle is empty, add to unique squad now that it has somebody in it!
-	if ( GetNumberInVehicle( iId ) == 0 && pVehicleSoldier && pSoldier->bTeam == gbPlayerNum )
+	if ( !DoesVehicleHaveAnyPassengers( iId ) && pVehicleSoldier && pSoldier->bTeam == gbPlayerNum )
 	{
 		// 2 ) Add to unique squad...
 		AddCharacterToUniqueSquad( pVehicleSoldier );
@@ -1448,27 +1448,33 @@ BOOLEAN HurtPassengersInHelicopter( INT32 iId )
 	return ( TRUE );
 }
 
+static INT32 CountVehiclePassengers( INT32 iId, bool stopAtFirst )
+{
+	if ( !VehicleIdIsValid( iId ) )
+		return 0;
+
+	const VEHICLETYPE& vehicle = pVehicleList[ iId ];
+	const INT32 seats = gNewVehicle[ vehicle.ubVehicleType ].iNewSeatingCapacities;
+	INT32 count = 0;
+	for ( INT32 i = 0; i < seats; ++i )
+	{
+		if ( !vehicle.pPassengers[ i ] )
+			continue;
+		if ( stopAtFirst )
+			return 1;
+		++count;
+	}
+	return count;
+}
+
 INT32 GetNumberInVehicle( INT32 iId )
 {
-	// go through list of occupants in vehicles and count them
-	INT32 iCounter = 0;
-	INT32 iCount = 0;
+	return CountVehiclePassengers( iId, false );
+}
 
-	// find if vehicle is valid
-	if( VehicleIdIsValid( iId ) == FALSE )
-	{
-		return ( 0 );
-	}
-
-	for( iCounter = 0; iCounter < gNewVehicle[ pVehicleList[ iId ].ubVehicleType ].iNewSeatingCapacities; iCounter++ )
-	{
-		if( pVehicleList[ iId ].pPassengers[ iCounter ] != NULL )
-		{
-			iCount++;
-		}
-	}
-
-	return( iCount );
+BOOLEAN DoesVehicleHaveAnyPassengers( INT32 iId )
+{
+	return CountVehiclePassengers( iId, true ) != 0;
 }
 
 INT32 GetNumberOfNonEPCsInVehicle( INT32 iId )
@@ -3016,15 +3022,6 @@ SOLDIERTYPE*	PickRandomPassengerFromVehicle( SOLDIERTYPE *pSoldier )
 	}
 
 	return( NULL );
-}
-
-BOOLEAN DoesVehicleHaveAnyPassengers( INT32 iVehicleID )
-{
-	if( !GetNumberInVehicle( iVehicleID ) )
-	{
-		return FALSE;
-	}
-	return TRUE;
 }
 
 BOOLEAN DoesVehicleGroupHaveAnyPassengers( GROUP *pGroup )

@@ -3645,7 +3645,7 @@ void SetUpMovingListsForSector( INT16 sSectorX, INT16 sSectorY, INT16 sSectorZ )
 				{
 					// vehicle
 					// if it can move (can't be empty)
-					if ( GetNumberInVehicle( pSoldier->bVehicleID ) > 0 )
+					if ( DoesVehicleHaveAnyPassengers( pSoldier->bVehicleID ) )
 					{
 						// add vehicle
 						AddVehicleToMovingLists( pSoldier->bVehicleID );
@@ -6407,7 +6407,7 @@ BOOLEAN CanCharacterMoveInStrategic( SOLDIERTYPE *pSoldier, INT8 *pbErrorNumber 
 	if ( pSoldier->flags.uiStatusFlags & SOLDIER_VEHICLE )
 	{
 		// empty (needs a driver!)?
-		if ( GetNumberInVehicle( pSoldier->bVehicleID ) == 0 )
+		if ( !DoesVehicleHaveAnyPassengers( pSoldier->bVehicleID ) )
 		{
 			*pbErrorNumber = 32;
 			return( FALSE );
