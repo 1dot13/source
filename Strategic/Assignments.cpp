@@ -9078,17 +9078,15 @@ void HandleTrainWorkers()
 					if ( !pSectorInfo )
 						continue;
 
-					INT16 trainpts = pSectorInfo->ubWorkerTrainingHundredths;
-
-					trainpts += GetTrainWorkerPts(pSoldier);
-
-					INT8 workersadded = trainpts / gGameExternalOptions.usWorkerTrainingPoints;
+					const INT32 trainpts = pSectorInfo->ubWorkerTrainingHundredths + GetTrainWorkerPts(pSoldier);
+					const INT32 pointsPerWorker = gGameExternalOptions.usWorkerTrainingPoints;
+					const INT16 workersadded = static_cast<INT16>(min(trainpts / pointsPerWorker, maxworkforce - workforce));
 
 					totalworkersadded += workersadded;
 
 					AddTownWorkers( ubTownId, workersadded );
 					
-					pSectorInfo->ubWorkerTrainingHundredths = trainpts - gGameExternalOptions.usWorkerTrainingPoints * workersadded;
+					pSectorInfo->ubWorkerTrainingHundredths = static_cast<UINT8>(trainpts % pointsPerWorker);
 													
 					StatChange( pSoldier, LDRAMT,	2 * workersadded, TRUE );
 					StatChange( pSoldier, EXPERAMT,		workersadded, TRUE );
