@@ -2189,6 +2189,9 @@ BOOLEAN CalculateLaunchItemChanceToGetThrough( SOLDIERTYPE *pSoldier, OBJECTTYPE
 	if ( pSoldier->sGridNo == sGridNo )
 	{
 		printf("Warning! Soldier #%d attempted to launch item at himself\n", pSoldier->ubID.i);
+		// CalcBestThrow checks where even a failed throw would land.
+		*psFinalGridNo = sGridNo;
+		*pbLevel = pSoldier->pathing.bLevel;
 		return FALSE;
 	}
 	// Ge7t basic launch params...
