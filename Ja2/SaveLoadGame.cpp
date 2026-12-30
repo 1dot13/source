@@ -5021,7 +5021,8 @@ bool SaveGameModsDiffer(const SAVED_GAME_HEADER& header)
 		return false;
 
 	const std::string active = ActiveModList();
-	return !active.empty() && strncmp(header.zModList, active.c_str(), sizeof(header.zModList)) != 0;
+	// A tagged list fit in this header. An oversized active list cannot match it.
+	return active.empty() || strncmp(header.zModList, active.c_str(), sizeof(header.zModList)) != 0;
 }
 
 BOOLEAN SaveGame( int ubSaveGameID, STR16 pGameDesc )

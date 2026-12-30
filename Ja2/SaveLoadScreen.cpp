@@ -1291,7 +1291,12 @@ void SaveLoadGameNumber( INT32 bSaveGameID )
 	{
 		SAVED_GAME_HEADER header{};
 		if (!LoadSavedGameHeader(bSaveGameID, &header))
+		{
+			// Loading has not started, so the current game is still intact.
+			DoSaveLoadMessageBox(MSG_BOX_BASIC_STYLE, zSaveLoadText[SLG_LOAD_GAME_ERROR], SAVE_LOAD_SCREEN,
+				MSG_BOX_FLAG_OK, RedrawSaveLoadScreenAfterMessageBox);
 			return;
+		}
 
 		ubRetVal = CompareSaveGameVersion(header);
 		if (SaveGameModsDiffer(header))
