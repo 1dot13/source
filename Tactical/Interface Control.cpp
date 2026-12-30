@@ -321,7 +321,8 @@ void SetUpInterface( )
 		const UINT16 cursor = gfUIHandleShowMoveGrid == 2 ? FIRSTPOINTERS4 :
 			gusSelectedSoldier->bStealthMode ? FIRSTPOINTERS9 : FIRSTPOINTERS2;
 		const UINT16 index = GetSnapCursorIndex( cursor );
-		const BOOLEAN roof = gsInterfaceLevel == I_ROOF_LEVEL;
+		// The action can be planned while viewing a different level.
+		const BOOLEAN roof = gusSelectedSoldier->pathing.bLevel == I_ROOF_LEVEL;
 		if ( roof ? AddOnRoofToHead( grid, index ) : AddTopmostToHead( grid, index ) )
 		{
 			LEVELNODE* node = roof ? gpWorldLevelData[grid].pOnRoofHead : gpWorldLevelData[grid].pTopmostHead;
@@ -368,7 +369,7 @@ void ResetInterface( )
 	CreateDestroyMilitiaControlPopUpBoxes( );
 
 
-	// HideUICursor can also remove pointers on this tile.
+	// Remove the marker from the layer recorded when it was drawn.
 	if ( !TileIsOutOfBounds( gsMoveMarkerGrid ) )
 	{
 		if ( gfMoveMarkerOnRoof )
