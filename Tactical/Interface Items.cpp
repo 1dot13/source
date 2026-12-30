@@ -7859,23 +7859,25 @@ void RenderItemDescriptionBox( )
 		}
 		else if ( gpItemDescObject->usItem == MONEY )
 		{
-			if ((UsingEDBSystem() && gubDescBoxPage == 0) || !UsingEDBSystem())
+			const bool showAmounts = !UsingEDBSystem() || gubDescBoxPage == 0;
+			// A right click can put money back, so use the original total.
+			const UINT32 minimumAmount[] = { 1000, 100, 10, 0 };
+			for ( INT32 i = M_1000; i <= M_DONE; ++i )
 			{
-				for (INT8 x = 0; x < 4; x++)
-				{
-					EnableButton(guiMoneyButtonBtn[ x ]);
-				}
-				//Labels
-				SetFont( BLOCKFONT2 );
-				SetFontShadow( DEFAULT_SHADOW );
-				SetFontForeground( 6 );
-
-				//Display the 'Seperate text'
-				if( gfAddingMoneyToMercFromPlayersAccount )
-					mprintf( (UINT16)(gMoneyButtonLoc.x + gMoneyButtonOffsets[4].x), (UINT16)(gMoneyButtonLoc.y + gMoneyButtonOffsets[4].y), gzMoneyAmounts[5] );
+				if ( showAmounts && gRemoveMoney.uiTotalAmount >= minimumAmount[i] )
+					EnableButton( guiMoneyButtonBtn[i] );
 				else
-					mprintf( (UINT16)(gMoneyButtonLoc.x + gMoneyButtonOffsets[4].x), (UINT16)(gMoneyButtonLoc.y + gMoneyButtonOffsets[4].y ), gzMoneyAmounts[4] );
+					DisableButton( guiMoneyButtonBtn[i] );
+			}
 
+			SetFont( BLOCKFONT2 );
+			SetFontShadow( DEFAULT_SHADOW );
+			SetFontForeground( showAmounts ? 6 : FONT_GRAY6 );
+			mprintf( (UINT16)(gMoneyButtonLoc.x + gMoneyButtonOffsets[4].x), (UINT16)(gMoneyButtonLoc.y + gMoneyButtonOffsets[4].y),
+				gzMoneyAmounts[gfAddingMoneyToMercFromPlayersAccount ? 5 : 4] );
+
+			if ( showAmounts )
+			{
 				//if the player is removing money from the players account
 				if( gfAddingMoneyToMercFromPlayersAccount )
 				{
@@ -7925,23 +7927,6 @@ void RenderItemDescriptionBox( )
 				else
 					FindFontRightCoordinates( gMoneyStats[ 5 ].sX + 5, gMoneyStats[ 5 ].sY, ITEM_STATS_WIDTH ,ITEM_STATS_HEIGHT ,pStr, BLOCKFONT2, &usX, &usY);
 				mprintf( usX, usY, pStr );
-			}
-			else
-			{
-				for (INT8 x = 0; x < 4; x++)
-				{
-					DisableButton(guiMoneyButtonBtn[ x ]);
-				//Labels
-				SetFont( BLOCKFONT2 );
-				SetFontShadow( DEFAULT_SHADOW );
-				SetFontForeground( FONT_GRAY6 );
-
-				//Display the 'Seperate text'
-				if( gfAddingMoneyToMercFromPlayersAccount )
-					mprintf( (UINT16)(gMoneyButtonLoc.x + gMoneyButtonOffsets[4].x), (UINT16)(gMoneyButtonLoc.y + gMoneyButtonOffsets[4].y), gzMoneyAmounts[5] );
-				else
-					mprintf( (UINT16)(gMoneyButtonLoc.x + gMoneyButtonOffsets[4].x), (UINT16)(gMoneyButtonLoc.y + gMoneyButtonOffsets[4].y ), gzMoneyAmounts[4] );
-				}
 			}
 //		}
 //		else if ( Item[ gpItemDescObject->usItem ].usItemClass == IC_MONEY )
