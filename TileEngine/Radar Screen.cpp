@@ -497,6 +497,11 @@ void RenderRadarScreen( )
 			sRadarTLX = gsRadarX;
 			sRadarBRX = gsRadarX + width - 1;
 		}
+		else
+		{
+			// The last drawable column is inclusive, even on a scrollable map.
+			sRadarBRX = std::min<int>( sRadarBRX, gsRadarX + width - 1 );
+		}
 
 		if (fAllowRadarMovementVer == FALSE)
 		{
