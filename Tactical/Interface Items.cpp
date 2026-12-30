@@ -6792,6 +6792,22 @@ UINT8 GetConditionString( UINT8 ubStatus, UINT8 *ubFontColor )
 	}
 }
 
+static const CHAR16 *GetWeaponImprintName( const OBJECTTYPE *pObject, int subObject )
+{
+	if ( !ItemHasFingerPrintID( pObject->usItem ) )
+		return NULL;
+
+	const UINT8 imprint = (*pObject)[subObject]->data.ubImprintID;
+	if ( imprint == NO_PROFILE || imprint >= NUM_PROFILES )
+		return NULL;
+
+	// An unprofiled shooter and a merc with profile 201 leave the same imprint.
+	if ( imprint == NO_PROFILE + 1 || !gMercProfiles[ imprint ].zNickname[0] )
+		return pwMiscSectorStrings[3];
+
+	return gMercProfiles[ imprint ].zNickname;
+}
+
 void RenderItemDescriptionBox( )
 {
 	ETRLEObject			*pTrav;
@@ -7198,10 +7214,10 @@ void RenderItemDescriptionBox( )
 			SetFontForeground( FONT_BLACK );
 			SetFontShadow( ITEMDESC_FONTSHADOW2 );
 			// Caliber
-			if ( ItemHasFingerPrintID(gpItemDescObject->usItem) && (*gpItemDescObject)[gubItemDescStatusIndex]->data.ubImprintID < NO_PROFILE )
+			if ( const CHAR16 *imprint = GetWeaponImprintName( gpItemDescObject, gubItemDescStatusIndex ) )
 			{
 				// Fingerprint ID
-				swprintf( pStr, L"%s %s (%s)", AmmoCaliber[ Weapon[ gpItemDescObject->usItem ].ubCalibre ], WeaponType[ Weapon[ gpItemDescObject->usItem ].ubWeaponType ], gMercProfiles[ (*gpItemDescObject)[gubItemDescStatusIndex]->data.ubImprintID ].zNickname );
+				swprintf( pStr, L"%s %s (%s)", AmmoCaliber[ Weapon[ gpItemDescObject->usItem ].ubCalibre ], WeaponType[ Weapon[ gpItemDescObject->usItem ].ubWeaponType ], imprint );
 			}
 			else
 			{
@@ -12702,10 +12718,10 @@ void GetHelpTextForItem( STR16 pzStr, OBJECTTYPE *pObject, SOLDIERTYPE *pSoldier
 
 
 		// Fingerprint ID (Soldier Name)
-		if ( ItemHasFingerPrintID(pObject->usItem) && (*pObject)[subObject]->data.ubImprintID < NO_PROFILE )
+		if ( const CHAR16 *imprint = GetWeaponImprintName( pObject, subObject ) )
 		{
 			CHAR16		pStr2[20];
-			swprintf( pStr2, L" [%s]", gMercProfiles[ (*pObject)[subObject]->data.ubImprintID ].zNickname );
+			swprintf( pStr2, L" [%s]", imprint );
 			wcscat( pStr, pStr2 );
 		}
 		if ( Item[usItem].usItemClass == IC_LBEGEAR){
