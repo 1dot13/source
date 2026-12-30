@@ -178,7 +178,6 @@ BOOLEAN AddCharacterToSquad( SOLDIERTYPE *pCharacter, INT8 bSquadValue )
 	INT8 bCounter =0;
 	INT16 sX, sY;
 	INT8	bZ;
-//	BOOLEAN fBetweenSectors = FALSE;
 	GROUP	*pGroup;
 	BOOLEAN fNewSquad;
 
@@ -237,34 +236,12 @@ BOOLEAN AddCharacterToSquad( SOLDIERTYPE *pCharacter, INT8 bSquadValue )
 		// free slot, add here
 		if( Squad[ bSquadValue ][ bCounter ] == NULL )
 		{
-			// check if squad empty, if not check sector x,y,z are the same as this guys
-			if( SquadIsEmpty( bSquadValue ) == FALSE )
-			{
-				GetLocationOfSquad( &sX, &sY, &bZ, bSquadValue );
+			// A non-empty squad must already be in the same sector.
+			if ( GetLocationOfSquad( &sX, &sY, &bZ, bSquadValue ) &&
+				 ( pCharacter->sSectorX != sX || pCharacter->sSectorY != sY || pCharacter->bSectorZ != bZ ) )
+				return FALSE;
 
-				// if not same, return false
-				if( ( pCharacter->sSectorX != sX ) || ( pCharacter->sSectorY != sY ) ||( pCharacter->bSectorZ != bZ) )
-				{
-					return ( FALSE );
-				}
-
-				// remove them
-				RemoveCharacterFromSquads( pCharacter );
-
-//				fBetweenSectors =	Squad[ bSquadValue ][ 0 ]->flags.fBetweenSectors;
-			}
-			else
-			{
-				// remove them
-				RemoveCharacterFromSquads( pCharacter );
-			}
-
-/*
-			if( fBetweenSectors == TRUE )
-			{
-				pCharacter->flags.fBetweenSectors = TRUE;
-			}
-*/
+			RemoveCharacterFromSquads( pCharacter );
 
 			// copy path of squad to this char
 			CopyPathOfSquadToCharacter( pCharacter, bSquadValue );
@@ -375,7 +352,8 @@ BOOLEAN AddCharacterToSquad( SOLDIERTYPE *pCharacter, INT8 bSquadValue )
 			}
 
 			// if current tactical squad...update panel
-			if( NumberOfPeopleInSquad( ( INT8 )iCurrentTacticalSquad ) == 0 )
+			const INT8 currentSquad = (INT8)iCurrentTacticalSquad;
+			if ( currentSquad >= NO_CURRENT_SQUAD || SquadIsEmpty( currentSquad ) )
 			{
 				SetCurrentSquad( bSquadValue, TRUE );
 			}
@@ -1258,23 +1236,21 @@ BOOLEAN LoadSquadInfoFromSavedGameFile(CHAR8** ppBuffer)
 	return(TRUE);
 }
 
-void GetLocationOfSquad( INT16 *sX, INT16 *sY, INT8 *bZ, INT8 bSquadValue )
+BOOLEAN GetLocationOfSquad( INT16 *sX, INT16 *sY, INT8 *bZ, INT8 bSquadValue )
 {
-	// run through list of guys, once valid merc found, get his sector x and y and z
-	INT32 iCounter = 0;
-
-	for( iCounter = 0; iCounter < NUMBER_OF_SOLDIERS_PER_SQUAD; iCounter++ )
+	// The last occupied slot supplies the location, even when the roster has gaps.
+	for ( INT32 i = NUMBER_OF_SOLDIERS_PER_SQUAD - 1; i >= 0; --i )
 	{
-		if( Squad[ bSquadValue ][ iCounter ] )
-		{
-			// valid guy
-			*sX = Squad[ bSquadValue ][ iCounter ]->sSectorX;
-			*sY = Squad[ bSquadValue ][ iCounter ]->sSectorY;
-			*bZ = Squad[ bSquadValue ][ iCounter ]->bSectorZ;
-		}
-	}
+		const SOLDIERTYPE* member = Squad[ bSquadValue ][ i ];
+		if ( !member )
+			continue;
 
-	return;
+		*sX = member->sSectorX;
+		*sY = member->sSectorY;
+		*bZ = member->bSectorZ;
+		return TRUE;
+	}
+	return FALSE;
 }
 
 BOOLEAN IsThisSquadOnTheMove( INT8 bSquadValue )
