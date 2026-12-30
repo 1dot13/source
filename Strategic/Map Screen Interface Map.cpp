@@ -7770,10 +7770,7 @@ void MilitiaDisbandYesNoBoxCallback( UINT8 bExitValue )
 			DecrementTownLoyalty( (UINT8)sSelectedMilitiaTown, uiTownLoyaltyBonus );
 		}
 
-		// Flugente: individual militia		
-		INT16 sGlobalMapSector = GetBaseSectorForCurrentTown() + ((sSectorMilitiaMapSector % MILITIA_BOX_ROWS) + (sSectorMilitiaMapSector / MILITIA_BOX_ROWS) * (16));
-
-		DisbandIndividualMilitia( sGlobalMapSector, sGreensOnCursor, sRegularsOnCursor, sElitesOnCursor );
+		DisbandUnassignedMilitia( (UINT8)sSelectedMilitiaTown, sGreensOnCursor, sRegularsOnCursor, sElitesOnCursor );
 
 		// zero out numbers on the cursor
 		sGreensOnCursor = 0;
