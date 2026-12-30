@@ -3740,63 +3740,21 @@ INT32 HandleBulletStructureInteraction( BULLET * pBullet, STRUCTURE * pStructure
 
 INT32 CTGTHandleBulletStructureInteraction( BULLET * pBullet, STRUCTURE * pStructure )
 {
-	// returns reduction in impact for summing in CTGT
-
-	INT32 iCurrImpact;
-	INT32 iImpactReduction;
-
-	if (pBullet->usFlags & BULLET_FLAG_KNIFE || pBullet->usFlags & BULLET_FLAG_MISSILE || pBullet->usFlags & (BULLET_FLAG_FLAME | BULLET_FLAG_WHITESMOKE) || pBullet->usFlags & BULLET_FLAG_TANK_CANNON )
-	{
-		// knife/rocket stops when it hits anything, and people block completely
-		return( pBullet->iImpact );
-	}
-	//else if ( pBullet->usFlags & BULLET_FLAG_SMALL_MISSILE )
-	//{
-	// stops if using HE ammo
-	else if ( AmmoTypes[pBullet->pFirer->inv[pBullet->pFirer->ubAttackingHand][0]->data.gun.ubGunAmmoType].highExplosive && AmmoTypes[pBullet->pFirer->inv[pBullet->pFirer->ubAttackingHand][0]->data.gun.ubGunAmmoType].dDamageModifierTank < 0.1f )
+	if ( pBullet->usFlags & ( BULLET_FLAG_KNIFE | BULLET_FLAG_MISSILE | BULLET_FLAG_FLAME | BULLET_FLAG_WHITESMOKE | BULLET_FLAG_TANK_CANNON ) )
 	{
 		return( pBullet->iImpact );
 	}
-	//	}
-	else if ( pStructure->fFlags & STRUCTURE_PERSON )
+
+	const AMMOTYPE& ammo = AmmoTypes[ pBullet->pFirer->inv[ pBullet->pFirer->ubAttackingHand ][0]->data.gun.ubGunAmmoType ];
+	if ( ammo.highExplosive && ammo.dDamageModifierTank < 0.1f )
 	{
-		if ( pStructure->usStructureID != pBullet->ubFirerID && pStructure->usStructureID != pBullet->ubTargetID )
-		{
-		}
+		return( pBullet->iImpact );
 	}
 
-	// okay, this seems pretty weird, so here's the comment to explain it:
-	// iImpactReduction is the reduction in impact due to the structure
-	// pBullet->iImpactReduction is the accumulated reduction in impact
-	//	for all bullets encountered thus far
-	// iCurrImpact is the original impact value of the bullet reduced due to
-	//	range.	To avoid problems involving multiple multiplication
-	//	( (1 - X) * (1 - Y) != (1 - X - Y) ! ), this is calculated from
-	//	scratch at each collision with an obstacle
-	//	reduction due to range is 25% per "max range"
-	//iCurrImpact = BulletImpactReducedByRange( pBullet->iImpact, pBullet->iLoop, pBullet->iRange );
-	iCurrImpact = pBullet->iImpact;
-	// multiply impact reduction by 100 to retain fractions for a bit...
-	iImpactReduction = gubMaterialArmour[ pStructure->pDBStructureRef->pDBStructure->ubArmour ] * pStructure->pDBStructureRef->pDBStructure->ubDensity / 100;
+	const DB_STRUCTURE *pDBStructure = pStructure->pDBStructureRef->pDBStructure;
+	INT32 iImpactReduction = gubMaterialArmour[ pDBStructure->ubArmour ] * pDBStructure->ubDensity / 100;
 	iImpactReduction = StructureResistanceIncreasedByRange( iImpactReduction, pBullet->iRange, pBullet->iLoop );
-
-	iImpactReduction = (INT32)(iImpactReduction * AmmoTypes[pBullet->pFirer->inv[ pBullet->pFirer->ubAttackingHand ][0]->data.gun.ubGunAmmoType].structureImpactReductionMultiplier / max(1,AmmoTypes[pBullet->pFirer->inv[ pBullet->pFirer->ubAttackingHand ][0]->data.gun.ubGunAmmoType].structureImpactReductionDivisor));
-
-	//switch (pBullet->pFirer->inv[ pBullet->pFirer->ubAttackingHand ][0]->data.gun.ubGunAmmoType)
-	//{
-	//	case AMMO_HP:
-	//		iImpactReduction = AMMO_STRUCTURE_ADJUSTMENT_HP( iImpactReduction );
-	//		break;
-	//	case AMMO_AP:
-	//		iImpactReduction = AMMO_STRUCTURE_ADJUSTMENT_AP( iImpactReduction );
-	//		break;
-	//	case AMMO_SUPER_AP:
-	//		iImpactReduction = AMMO_STRUCTURE_ADJUSTMENT_SAP( iImpactReduction );
-	//		break;
-	//	default:
-	//		break;
-	//}
-	return( iImpactReduction );
+	return( iImpactReduction * ammo.structureImpactReductionMultiplier / max( 1, ammo.structureImpactReductionDivisor ) );
 }
 
 static BOOLEAN PositionAllowsHit(BULLET * pBullet, STRUCTURE *	pStructure)
