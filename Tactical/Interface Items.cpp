@@ -569,6 +569,18 @@ INV_DESC_REGIONS gItemDescAdvRegions[NUM_UDB_ADV_LINES][4]; // Advanced data reg
 
 INV_DESC_REGIONS gODBItemDescRegions[4][8]; // Four regions of eight sub-regions each.
 
+static void SetMapInventoryItemCursor()
+{
+	INVTYPE *pItem = &Item[ gpItemPointer->usItem ];
+	guiExternVo = GetInterfaceGraphicForItem( pItem );
+	gusExternVoSubIndex = g_bUsePngItemImages ? 0 : pItem->ubGraphicNum;
+
+	MSYS_ChangeRegionCursor( &gMPanelRegion, EXTERN_CURSOR );
+	MSYS_SetCurrentCursor( EXTERN_CURSOR );
+	fMapInventoryItem = TRUE;
+	fTeamPanelDirty = TRUE;
+}
+
 // ------------------- Attachment popup callbacks
 
 INT16 getStatusOfLeastDamagedItemInStack( OBJECTTYPE * stack );
@@ -651,14 +663,7 @@ void popupCallbackItem(INT16 itemId){
 
 				// If attaching failed, change mouse cursor to item as we're still holding it
 				if ( gpItemPointer->exists() ) {
-					// Set mouse
-					guiExternVo = GetInterfaceGraphicForItem(&(Item[gpItemPointer->usItem]));
-					gusExternVoSubIndex = Item[gpItemPointer->usItem].ubGraphicNum;
-
-					MSYS_ChangeRegionCursor(&gMPanelRegion, EXTERN_CURSOR);
-					MSYS_SetCurrentCursor(EXTERN_CURSOR);
-					fMapInventoryItem = TRUE;
-					fTeamPanelDirty = TRUE;
+					SetMapInventoryItemCursor();
 
 					//Dirty interface
 					fInterfacePanelDirty = DIRTYLEVEL2;
@@ -6125,14 +6130,7 @@ void ItemDescAmmoCallback(GUI_BUTTON *btn,INT32 reason)
 			// Set mouse
 			if(gpItemPointer->exists() == true)
 			{
-				guiExternVo = GetInterfaceGraphicForItem( &(Item[ gpItemPointer->usItem ]) );
-				gusExternVoSubIndex = g_bUsePngItemImages ? 0 : Item[ gpItemPointer->usItem ].ubGraphicNum;
-
-				MSYS_ChangeRegionCursor( &gMPanelRegion , EXTERN_CURSOR );
-				MSYS_SetCurrentCursor( EXTERN_CURSOR );
-
-				fMapInventoryItem=TRUE;
-				fTeamPanelDirty=TRUE;
+				SetMapInventoryItemCursor();
 			}
 		}
 		else
@@ -6327,14 +6325,7 @@ void ItemDescAttachmentsCallback( MOUSE_REGION * pRegion, INT32 iReason )
 				if(gpItemPointer->exists()){
 					if( guiCurrentItemDescriptionScreen == MAP_SCREEN )
 					{
-						// Set mouse
-						guiExternVo = GetInterfaceGraphicForItem( &(Item[ gpItemPointer->usItem ]) );
-						gusExternVoSubIndex = Item[ gpItemPointer->usItem ].ubGraphicNum;
-
-						MSYS_ChangeRegionCursor( &gMPanelRegion , EXTERN_CURSOR );
-						MSYS_SetCurrentCursor( EXTERN_CURSOR );
-						fMapInventoryItem=TRUE;
-						fTeamPanelDirty=TRUE;
+						SetMapInventoryItemCursor();
 					}
 
 					//Dirty interface
@@ -6454,14 +6445,7 @@ void ItemDescAttachmentsCallback( MOUSE_REGION * pRegion, INT32 iReason )
 							gpItemPointer = NULL;
 						}
 						else {
-							// Set mouse
-							guiExternVo = GetInterfaceGraphicForItem(&(Item[gpItemPointer->usItem]));
-							gusExternVoSubIndex = g_bUsePngItemImages ? 0 : Item[gpItemPointer->usItem].ubGraphicNum;
-
-							MSYS_ChangeRegionCursor(&gMPanelRegion, EXTERN_CURSOR);
-							MSYS_SetCurrentCursor(EXTERN_CURSOR);
-							fMapInventoryItem = TRUE;
-							fTeamPanelDirty = TRUE;
+							SetMapInventoryItemCursor();
 						}
 
 					}
