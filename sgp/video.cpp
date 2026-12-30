@@ -890,27 +890,21 @@ void InvalidateRegion(INT32 iLeft, INT32 iTop, INT32 iRight, INT32 iBottom)
 
 void InvalidateRegionEx(INT32 iLeft, INT32 iTop, INT32 iRight, INT32 iBottom, UINT32 uiFlags )
 {
-	INT32 iOldBottom;
+	if (gfForceFullScreenRefresh == TRUE)
+		return;
 
-	iOldBottom = iBottom;
-
-	// Check if we are spanning the rectangle - if so slit it up!
 	if ( iTop <= gsVIEWPORT_WINDOW_END_Y && iBottom > gsVIEWPORT_WINDOW_END_Y )
 	{
-		// Add new top region
-		iBottom				= gsVIEWPORT_WINDOW_END_Y;
-		AddRegionEx( iLeft, iTop, iRight, iBottom, uiFlags );
+		AddRegionEx( iLeft, iTop, iRight, gsVIEWPORT_WINDOW_END_Y, uiFlags );
 
-		// Add new bottom region
-		iTop	= gsVIEWPORT_WINDOW_END_Y;
-		iBottom	= iOldBottom;
-		AddRegionEx( iLeft, iTop, iRight, iBottom, uiFlags );
+		// The first half can overflow the queue and force a full refresh.
+		if (gfForceFullScreenRefresh == TRUE)
+			return;
 
+		iTop = gsVIEWPORT_WINDOW_END_Y;
 	}
-	else
-	{
-		AddRegionEx( iLeft, iTop, iRight, iBottom, uiFlags );
-	}
+
+	AddRegionEx( iLeft, iTop, iRight, iBottom, uiFlags );
 }
 
 
