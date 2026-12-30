@@ -97,7 +97,6 @@
 
 UINT32		guiAlumniFrame;
 UINT32		guiOldAim;
-UINT32		guiPageButtons;
 UINT32		guiAlumniPopUp;
 UINT32		guiPopUpPic;
 UINT32		guiDoneButton;
@@ -206,11 +205,6 @@ BOOLEAN EnterAimArchives()
 	VObjectDesc.fCreateFlags=VOBJECT_CREATE_FROMFILE;
 	FilenameForBPP("LAPTOP\\Old_Aim.sti", VObjectDesc.ImageFile);
 	CHECKF(AddVideoObject(&VObjectDesc, &guiOldAim));
-
-	// load the Bottom Buttons graphic and add it
-	VObjectDesc.fCreateFlags=VOBJECT_CREATE_FROMFILE;
-	FilenameForBPP("LAPTOP\\BottomButton.sti", VObjectDesc.ImageFile);
-	CHECKF(AddVideoObject(&VObjectDesc, &guiPageButtons));
 
 	// load the PopupPic graphic and add it
 	VObjectDesc.fCreateFlags=VOBJECT_CREATE_FROMFILE;
@@ -327,7 +321,6 @@ void RenderAimArchives()
 {
 	HVOBJECT	hFrameHandle;
 	HVOBJECT	hFaceHandle;
-//	HVOBJECT	hBottomButtonHandle;
 	UINT16		usPosX, usPosY,x,y,i=0;
 	UINT8			ubNumRows=0;
 	UINT32			uiStartLoc=0;
@@ -426,7 +419,6 @@ void RenderAimArchives()
 
 
 
-//	GetVideoObject(&hBottomButtonHandle, guiPageButtons);
 	usPosX = AIM_ALUMNI_PAGE1_X;
 
 	if( gfDrawPopUpBox )
