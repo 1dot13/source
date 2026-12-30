@@ -2107,8 +2107,6 @@ void ClearMercPathsAndWaypointsForAllInGroup( GROUP *pGroup )
 
 	// clear the waypoints for this group too - no mercpath = no waypoints!
 	RemovePGroupWaypoints( pGroup );
-	// not used anymore
-	//SetWayPointsAsCanceled( pCurrentMerc->ubGroupID );
 }
 
 

@@ -135,7 +135,7 @@ typedef struct GROUP
 	UINT32 uiArrivalTime;					//the arrival time in world minutes that the group will arrive at the next sector.
 	UINT32 uiTraverseTime;				//the total traversal time from the previous sector to the next sector.
 	BOOLEAN fRestAtNight;					//set when the group is permitted to rest between 2200 and 0600 when moving
-	BOOLEAN fWaypointsCancelled;	//set when groups waypoints have been removed.
+	BOOLEAN fWaypointsCancelled;	// Unused. Keep this byte in the saved group layout.
 	WAYPOINT *pWaypoints;					//a list of all of the waypoints in the groups movement.
 	UINT8 ubTransportationMask;		//the mask combining all of the groups transportation methods.
 	UINT32 uiFlags;								//various conditions that apply to the group
@@ -253,9 +253,6 @@ INT32 GetTravelTimeForGroup( UINT8 ubSector, UINT8 ubDirection, UINT8 ubGroup );
 
 // get number of mercs between sectors
 BOOLEAN PlayersBetweenTheseSectors( INT16 sSource, INT16 sDest, INT32 *iCountEnter, INT32 *iCountExit, BOOLEAN *fAboutToArriveEnter );
-
-// set this groups waypoints as cancelled
-void SetWayPointsAsCanceled( UINT8 ubGroupID );
 
 void SetGroupPrevSectors( UINT8 ubGroupID, UINT8 ubX, UINT8 ubY );
 
