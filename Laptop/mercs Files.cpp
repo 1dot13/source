@@ -11,6 +11,7 @@
 	#include "Encrypted File.h"
 	#include "AimMembers.h"
 	#include "Interface Items.h"
+	#include "InterfaceItemImages.h"
 	#include "Game Clock.h"
 	#include "Soldier Add.h"
 	#include "Overhead.h"
