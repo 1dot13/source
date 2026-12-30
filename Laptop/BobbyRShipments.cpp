@@ -77,6 +77,7 @@ extern void SelectGridScrollColumnRegionCallBack(MOUSE_REGION * pRegion, INT32 i
 extern void SelectGridScrollColumnMovementCallBack(MOUSE_REGION * pRegion, INT32 iReason );
 
 UINT32		guiBobbyRShipmentGrid;
+static UINT32 guiBobbyRShipmentOrderGrid = 0;
 
 BOOLEAN		gfBobbyRShipmentsDirty = FALSE;
 
@@ -112,7 +113,6 @@ INT32	CountNumberValidShipmentForTheShipmentsPage();
 extern CPostalService gPostalService;
 extern vector<PShipmentStruct> gShipmentTable;
 extern UINT32		guiGoldArrowImages;
-extern UINT32		guiBobbyROrderGrid;
 void HandleBobbyRShipmentsKeyBoardInput();
 //
 // Function
@@ -235,6 +235,11 @@ void ExitBobbyRShipments()
 	DestroyBobbyROrderTitle();
 
 	DeleteVideoObjectFromIndex(guiBobbyRShipmentGrid);
+	if (guiBobbyRShipmentOrderGrid != 0)
+	{
+		DeleteVideoObjectFromIndex(guiBobbyRShipmentOrderGrid);
+		guiBobbyRShipmentOrderGrid = 0;
+	}
 	DeleteVideoObjectFromIndex(guiGoldArrowImages);
 
 	UnloadButtonImage( guiBobbyRShipmentBackImage );
@@ -416,19 +421,22 @@ void BtnBobbyRShipmentHomeCallback(GUI_BUTTON *btn,INT32 reason)
 void DisplayShipmentGrid()
 {
 	HVOBJECT hPixHandle, hPixGrid;
-	VOBJECT_DESC	VObjectDesc;
 	GetVideoObject(&hPixHandle, guiBobbyRShipmentGrid);
 	// Shipment Order Grid
 	BltVideoObject(FRAME_BUFFER, hPixHandle, 0, BOBBYR_SHIPMENT_DELIVERY_GRID_X, BOBBYR_SHIPMENT_DELIVERY_GRID_Y, VO_BLT_SRCTRANSPARENCY,NULL);
 
-	VObjectDesc.fCreateFlags=VOBJECT_CREATE_FROMFILE;
-	FilenameForBPP("LAPTOP\\BobbyOrderGrid.sti", VObjectDesc.ImageFile);
-	AddVideoObject(&VObjectDesc, &guiBobbyROrderGrid);
-	GetVideoObject(&hPixGrid, guiBobbyROrderGrid);
-	BltVideoObject(FRAME_BUFFER, hPixGrid, 0, BOBBYR_SHIPMENT_ORDER_GRID_X, BOBBYR_SHIPMENT_ORDER_GRID_Y, VO_BLT_SRCTRANSPARENCY,NULL);
+	// The order form owns a separate copy of this image.
+	if (guiBobbyRShipmentOrderGrid == 0)
+	{
+		VOBJECT_DESC VObjectDesc;
+		VObjectDesc.fCreateFlags = VOBJECT_CREATE_FROMFILE;
+		FilenameForBPP("LAPTOP\\BobbyOrderGrid.sti", VObjectDesc.ImageFile);
+		if (!AddVideoObject(&VObjectDesc, &guiBobbyRShipmentOrderGrid))
+			return;
+	}
 
-	// Order Grid
-	//BltVideoObject(FRAME_BUFFER, hPixGrid, 0, BOBBYR_SHIPMENT_ORDER_GRID_X, BOBBYR_SHIPMENT_ORDER_GRID_Y, VO_BLT_SRCTRANSPARENCY,NULL);
+	GetVideoObject(&hPixGrid, guiBobbyRShipmentOrderGrid);
+	BltVideoObject(FRAME_BUFFER, hPixGrid, 0, BOBBYR_SHIPMENT_ORDER_GRID_X, BOBBYR_SHIPMENT_ORDER_GRID_Y, VO_BLT_SRCTRANSPARENCY,NULL);
 }
 
 
