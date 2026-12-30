@@ -5560,6 +5560,10 @@ void UpdateGear()
 
 void BombMessageBoxCallBack( UINT8 ubExitValue )
 {
+	// Escape closes a custom button menu with 99, without choosing a setting.
+	if ( ubExitValue > 16 )
+		return;
+
 	if (gpTempSoldier)
 	{
 		// sevenfm: remember last tripwire network settings

@@ -8577,6 +8577,10 @@ BOOLEAN ArmBomb( OBJECTTYPE * pObj, INT8 bSetting )
 	// e) if we place tripwire: the tripwire network plus the hierachy in that network: 1-16
 	//
 	// It is clear that we only have to reinterpret the values if a defuse is equiped, or we are placing tripwire
+	// A failed arming roll can shift a combined timer and defuse choice past either end.
+	if ( fTimed && fDefuse )
+		bSetting = (INT8)max( 1, min( 16, (int)bSetting ) );
+
 	INT8 detonatesetting = bSetting;
 	INT8 defusesetting	 = bSetting;
 
