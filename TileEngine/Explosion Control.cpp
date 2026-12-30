@@ -920,6 +920,28 @@ INT8 ExplosiveDamageStructureAtGridNo( STRUCTURE * pCurrent, STRUCTURE **ppNextC
 					}
 				}
 
+				// A wall sharing this tile may still support the decals.
+				if ( docontinue == 1 && (pBase->fFlags & STRUCTURE_WIREFENCE) &&
+					!FindStructure( sBaseGridNo, STRUCTURE_WALLSTUFF ) )
+				{
+					// Decals with their own structure take damage separately.
+					LEVELNODE *pDecal = gpWorldLevelData[ sBaseGridNo ].pStructHead;
+					while ( pDecal )
+					{
+						LEVELNODE *pNext = pDecal->pNext;
+						UINT32 uiType;
+						if ( !pDecal->pStructureData && GetTileType( pDecal->usIndex, &uiType ) &&
+							((uiType >= FIRSTWALLDECAL && uiType <= FOURTHWALLDECAL) ||
+							 (uiType >= FIFTHWALLDECAL && uiType <= EIGTHWALLDECAL)) )
+						{
+							ApplyMapChangesToMapTempFile( TRUE );
+							RemoveStructFromLevelNode( sBaseGridNo, pDecal );
+							ApplyMapChangesToMapTempFile( FALSE );
+						}
+						pDecal = pNext;
+					}
+				}
+
 				// OK, Check if this is a wall, then search and change other walls based on this
 				if ( pCurrent->fFlags & STRUCTURE_WALLSTUFF )
 				{
