@@ -645,13 +645,7 @@ static void RemoveWallAttachments( INT32 sGridNo, UINT32 uiFlags, STRUCTURE **pp
 		STRUCTURE *pBase = FindBaseStructure( pAttached );
 		LEVELNODE *pNode = NULL;
 		if ( pBase )
-		{
-			// Skip any parts of the attachment about to be removed from the current list.
-			while ( ppNextCurrent && *ppNextCurrent && (*ppNextCurrent)->usStructureID == pBase->usStructureID )
-				*ppNextCurrent = (*ppNextCurrent)->pNext;
-
 			pNode = FindLevelNodeBasedOnStructure( pBase->sGridNo, pBase );
-		}
 		if ( !pNode )
 		{
 #ifdef JA2BETAVERSION
@@ -659,6 +653,10 @@ static void RemoveWallAttachments( INT32 sGridNo, UINT32 uiFlags, STRUCTURE **pp
 #endif
 			break;
 		}
+
+		// Deleting a multi-tile attachment also removes its parts on the blast tile.
+		while ( *ppNextCurrent && (*ppNextCurrent)->usStructureID == pBase->usStructureID )
+			*ppNextCurrent = (*ppNextCurrent)->pNext;
 
 		ApplyMapChangesToMapTempFile( TRUE );
 		RemoveStructFromLevelNode( pBase->sGridNo, pNode );
@@ -981,15 +979,15 @@ INT8 ExplosiveDamageStructureAtGridNo( STRUCTURE * pCurrent, STRUCTURE **ppNextC
 						ReplaceNeighboringWall( NewGridNo( pBase->sGridNo, DirectionInc( WEST ) ), ubOrientation, ubOrientation == OUTSIDE_TOP_LEFT ? 48 : 52 );
 						ReplaceNeighboringWall( NewGridNo( pBase->sGridNo, DirectionInc( EAST ) ), ubOrientation, ubOrientation == OUTSIDE_TOP_LEFT ? 49 : 53 );
 						RemoveWallAttachments( pBase->sGridNo, STRUCTURE_ON_LEFT_WALL, ppNextCurrent );
-						RemoveWallAttachments( NewGridNo( pBase->sGridNo, DirectionInc( SOUTH ) ), STRUCTURE_ON_LEFT_WALL, NULL );
+						RemoveWallAttachments( NewGridNo( pBase->sGridNo, DirectionInc( SOUTH ) ), STRUCTURE_ON_LEFT_WALL, ppNextCurrent );
 						break;
 
 					case OUTSIDE_TOP_RIGHT:
 					case INSIDE_TOP_RIGHT:
 						ReplaceNeighboringWall( NewGridNo( pBase->sGridNo, DirectionInc( NORTH ) ), ubOrientation, ubOrientation == OUTSIDE_TOP_RIGHT ? 51 : 55 );
 						ReplaceNeighboringWall( NewGridNo( pBase->sGridNo, DirectionInc( SOUTH ) ), ubOrientation, ubOrientation == OUTSIDE_TOP_RIGHT ? 50 : 54 );
-						RemoveWallAttachments( pBase->sGridNo, STRUCTURE_ON_RIGHT_WALL, NULL );
-						RemoveWallAttachments( NewGridNo( pBase->sGridNo, DirectionInc( EAST ) ), STRUCTURE_ON_RIGHT_WALL, NULL );
+						RemoveWallAttachments( pBase->sGridNo, STRUCTURE_ON_RIGHT_WALL, ppNextCurrent );
+						RemoveWallAttachments( NewGridNo( pBase->sGridNo, DirectionInc( EAST ) ), STRUCTURE_ON_RIGHT_WALL, ppNextCurrent );
 						break;
 					}
 
