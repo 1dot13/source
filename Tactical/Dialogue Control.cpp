@@ -2876,6 +2876,17 @@ void ExecuteTacticalTextBox( INT16 sLeftPosition, STR16 pString )
 }
 
 
+static bool ActivateDialogueFace( INT32 iFaceIndex )
+{
+	if ( iFaceIndex == -1 )
+		return false;
+
+	SetAutoFaceActive( FACE_AUTO_DISPLAY_BUFFER, FACE_AUTO_RESTORE_BUFFER, iFaceIndex, 0, 0 );
+	// Failed allocation leaves the old buffers intact. An overlay needs a private pair.
+	const FACETYPE& face = gFacesData[ iFaceIndex ];
+	return !face.fDisabled && face.fAutoDisplayBuffer && face.fAutoRestoreBuffer;
+}
+
 void HandleExternNPCSpeechFace( INT32 iIndex )
 {
 	INT32 iFaceIndex;
@@ -2887,7 +2898,8 @@ void HandleExternNPCSpeechFace( INT32 iIndex )
 	iFaceIndex = iIndex;
 
 	// Enable it!
-	SetAutoFaceActive( FACE_AUTO_DISPLAY_BUFFER, FACE_AUTO_RESTORE_BUFFER, iFaceIndex , 0, 0 );
+	if ( !ActivateDialogueFace( iFaceIndex ) )
+		return;
 
 	// Set flag to say WE control when to set inactive!
 	gFacesData[ iFaceIndex ].uiFlags |= FACE_INACTIVE_HANDLED_ELSEWHERE;
@@ -2973,7 +2985,8 @@ void HandleTacticalSpeechUI( UINT8 ubCharacterNum, INT32 iFaceIndex	)
 	if ( fDoExternPanel )
 	{
 		// Enable it!
-		SetAutoFaceActive( FACE_AUTO_DISPLAY_BUFFER, FACE_AUTO_RESTORE_BUFFER, iFaceIndex , 0, 0 );
+		if ( !ActivateDialogueFace( iFaceIndex ) )
+			return;
 
 		// Set flag to say WE control when to set inactive!
 		gFacesData[ iFaceIndex ].uiFlags |= ( FACE_INACTIVE_HANDLED_ELSEWHERE | FACE_MAKEACTIVE_ONCE_DONE );
