@@ -421,7 +421,7 @@ void ShutDownLastQuoteTacticalTextBox( void );
 void DialogueAdvanceSpeech( );
 
 BOOLEAN DialogueQueueIsEmpty( );
-BOOLEAN	DialogueQueueIsEmptyOrSomebodyTalkingNow( );
+BOOLEAN	DialogueQueueIsEmptyAndNobodyIsTalking();
 
 // Adjust the face, etc when switching from panel to extern panel...
 void HandleDialogueUIAdjustments( );
