@@ -12005,21 +12005,18 @@ void CreateDestroyMouseRegionsForSquadMenu( BOOLEAN fPositionBox )
 
 		SetCurrentBox( ghSquadBox );
 
-		// define regions
-		for( iCounter = 0; iCounter < GetNumberOfLinesOfTextInBox( ghSquadBox ) - 1; ++iCounter )
+		const UINT32 uiLines = GetNumberOfLinesOfTextInBox( ghSquadBox );
+		const INT32 iTop = iBoxYPosition + GetTopMarginSize( ghSquadBox );
+		for( iCounter = 0; iCounter < uiLines; ++iCounter )
 		{
-			// add mouse region for each line of text..and set user data
-			MSYS_DefineRegion( &gSquadMenuRegion[ iCounter ], 	( INT16 )( iBoxXPosition ), ( INT16 )( iBoxYPosition + GetTopMarginSize( ghSquadBox ) + ( iFontHeight ) * iCounter ), ( INT16 )( iBoxXPosition + iBoxWidth ), ( INT16 )( iBoxYPosition + GetTopMarginSize( ghSquadBox ) + ( iFontHeight ) * ( iCounter + 1 ) ), MSYS_PRIORITY_HIGHEST - 2 ,
-							MSYS_NO_CURSOR, SquadMenuMvtCallBack, SquadMenuBtnCallback );
+			const INT32 iY = iTop + iFontHeight * iCounter;
+			MSYS_DefineRegion( &gSquadMenuRegion[ iCounter ], (INT16)iBoxXPosition, (INT16)iY,
+				(INT16)(iBoxXPosition + iBoxWidth), (INT16)(iY + iFontHeight), MSYS_PRIORITY_HIGHEST - 2,
+				MSYS_NO_CURSOR, SquadMenuMvtCallBack, SquadMenuBtnCallback );
 
-			MSYS_SetRegionUserData( &gSquadMenuRegion[ iCounter ], 0, iCounter );
+			// The last line is Cancel, regardless of how many squads are listed.
+			MSYS_SetRegionUserData( &gSquadMenuRegion[ iCounter ], 0, iCounter + 1 == uiLines ? SQUAD_MENU_CANCEL : iCounter );
 		}
-
-		// now create cancel region
-		MSYS_DefineRegion( &gSquadMenuRegion[ iCounter ], ( INT16 )( iBoxXPosition ), ( INT16 )( iBoxYPosition + GetTopMarginSize( ghSquadBox ) + ( iFontHeight ) * iCounter ), ( INT16 )( iBoxXPosition + iBoxWidth ), ( INT16 )( iBoxYPosition + GetTopMarginSize( ghSquadBox ) + ( iFontHeight ) * ( iCounter + 1 ) ), MSYS_PRIORITY_HIGHEST - 2 ,
-							MSYS_NO_CURSOR, SquadMenuMvtCallBack, SquadMenuBtnCallback );
-
-		MSYS_SetRegionUserData( &gSquadMenuRegion[ iCounter ], 0, SQUAD_MENU_CANCEL );
 
 		// created
 		fCreated = TRUE;
@@ -12036,7 +12033,8 @@ void CreateDestroyMouseRegionsForSquadMenu( BOOLEAN fPositionBox )
 	else if( ( ( fShowAssignmentMenu == FALSE ) || ( gAssignMenuState != ASMENU_SQUAD ) ) && fCreated )
 	{
 		// destroy
-		for( iCounter = 0; iCounter < GetNumberOfLinesOfTextInBox( ghSquadBox ); ++iCounter )
+		const UINT32 uiLines = GetNumberOfLinesOfTextInBox( ghSquadBox );
+		for( iCounter = 0; iCounter < uiLines; ++iCounter )
 		{
 			MSYS_RemoveRegion( &gSquadMenuRegion[ iCounter ] );
 		}
