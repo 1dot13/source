@@ -360,7 +360,7 @@ void ApplyTacticalLifeRatioToMilitia()
 
 	SoldierID cnt = gTacticalStatus.Team[MILITIA_TEAM].bFirstID;
 	SoldierID lastid = gTacticalStatus.Team[MILITIA_TEAM].bLastID;
-	for ( ; cnt < lastid; ++cnt )
+	for ( ; cnt <= lastid; ++cnt )
 	{
 		SOLDIERTYPE *pSoldier = cnt;
 		MILITIA militia;
@@ -386,7 +386,7 @@ void ApplyMilitiaHealthRatioToTactical()
 
 	SoldierID cnt = gTacticalStatus.Team[MILITIA_TEAM].bFirstID;
 	SoldierID lastid = gTacticalStatus.Team[MILITIA_TEAM].bLastID;
-	for ( ; cnt < lastid; ++cnt )
+	for ( ; cnt <= lastid; ++cnt )
 	{
 		SOLDIERTYPE *pSoldier = cnt;
 		MILITIA militia;
@@ -398,7 +398,8 @@ void ApplyMilitiaHealthRatioToTactical()
 
 			militia.healthratio = max( militia.healthratio, currenthealthratio );
 
-			pSoldier->stats.bLife = min( pSoldier->stats.bLifeMax, ( militia.healthratio / 100.0f ) * pSoldier->stats.bLifeMax );
+			// Converting the ratio back to whole HP can round down by one.
+			pSoldier->stats.bLife = min( pSoldier->stats.bLifeMax, max( oldlife, ( militia.healthratio / 100.0f ) * pSoldier->stats.bLifeMax ) );
 
 			// healing done will be displayed the next time the player sees this soldier
 			pSoldier->flags.fDisplayDamage = TRUE;
@@ -756,7 +757,7 @@ UINT32 GetIdOfUnusedIndividualMilitia( UINT8 aSoldierClass, UINT8 aSector )
 
 			SoldierID cnt = gTacticalStatus.Team[MILITIA_TEAM].bFirstID;
 			SoldierID lastid = gTacticalStatus.Team[MILITIA_TEAM].bLastID;
-			for ( ; cnt < lastid; ++cnt )
+			for ( ; cnt <= lastid; ++cnt )
 			{
 				SOLDIERTYPE *pSoldier = cnt;
 				
@@ -913,12 +914,12 @@ FLOAT PromoteIndividualMilitiaInSector( UINT8 aSector, FLOAT aPointsToAdd )
 
 		SoldierID cnt = gTacticalStatus.Team[MILITIA_TEAM].bFirstID;
 		SoldierID lastid = gTacticalStatus.Team[MILITIA_TEAM].bLastID;
-		for ( ; cnt < lastid; ++cnt )
+		for ( ; cnt <= lastid; ++cnt )
 		{
 			SOLDIERTYPE *pSoldier = cnt;
 			MILITIA militia;
 
-			if ( pSoldier && GetMilitia( pSoldier->usIndividualMilitiaID, &militia ) )
+			if ( pSoldier && pSoldier->bActive && GetMilitia( pSoldier->usIndividualMilitiaID, &militia ) )
 			{
 				if ( SoldierClassToMilitiaRank( pSoldier->ubSoldierClass ) < militia.militiarank )
 				{
