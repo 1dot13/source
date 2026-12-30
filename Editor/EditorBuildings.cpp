@@ -510,7 +510,7 @@ void ReplaceBuildingWithNewRoof( INT32 iMapIndex )
 	if( gfBasement || gfCaves )
 		return;
 	//if we don't have a floor here, then we can't replace the roof!
-	if( !FloorAtGridNo( iMapIndex ) )
+	if( iMapIndex < 0 || iMapIndex >= WORLD_MAX || !FloorAtGridNo( iMapIndex ) )
 		return;
 	//Extract the selected roof type.
 	usRoofType = (UINT16)SelSingleNewRoof[ iCurBank ].uiObject;
