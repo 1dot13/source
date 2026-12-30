@@ -168,6 +168,7 @@ INT32				iCurBank = 0;
 
 DisplayList *pDispList;
 INT16 iTopWinCutOff,iBotWinCutOff;
+static constexpr INT16 selectionButtonWidth = 40;
 DisplayList Selection;
 
 UINT16 SelWinFillColor = 0x0000;					// Black
@@ -225,14 +226,14 @@ void CreateJA2SelectionWindow( INT16 sWhat )
 
 	iOkWin = CreateIconButton((INT16)iButtonIcons[SEL_WIN_OK_ICON], 0,
 														BUTTON_USE_DEFAULT, selectWinWidth, 0,
-														40, 40, BUTTON_TOGGLE,
+														selectionButtonWidth, 40, BUTTON_TOGGLE,
 														MSYS_PRIORITY_HIGH,
 														DEFAULT_MOVE_CALLBACK, OkClkCallback);
 	SetButtonFastHelpText(iOkWin,pDisplaySelectionWindowButtonText[0]);
 
 	iCancelWin = CreateIconButton((INT16)iButtonIcons[SEL_WIN_CANCEL_ICON], 0,
 														BUTTON_USE_DEFAULT, selectWinWidth, 40,
-														40, 40, BUTTON_TOGGLE,
+														selectionButtonWidth, 40, BUTTON_TOGGLE,
  														MSYS_PRIORITY_HIGH,
 														DEFAULT_MOVE_CALLBACK, CnclClkCallback);
 	SetButtonFastHelpText(iCancelWin,pDisplaySelectionWindowButtonText[1]);
@@ -242,14 +243,14 @@ void CreateJA2SelectionWindow( INT16 sWhat )
 	const auto scrollMiddle = scrollTop + (selectWinHeight - scrollTop) / 2;
 	iScrollUp = CreateIconButton((INT16)iButtonIcons[SEL_WIN_UP_ICON], 0,
 														BUTTON_USE_DEFAULT, selectWinWidth, scrollTop,
-														40, scrollMiddle - scrollTop, BUTTON_NO_TOGGLE,
+														selectionButtonWidth, scrollMiddle - scrollTop, BUTTON_NO_TOGGLE,
 														MSYS_PRIORITY_HIGH,
 														DEFAULT_MOVE_CALLBACK, UpClkCallback);
 	SetButtonFastHelpText(iScrollUp,pDisplaySelectionWindowButtonText[2]);
 
 	iScrollDown = CreateIconButton((INT16)iButtonIcons[SEL_WIN_DOWN_ICON], 0,
 														BUTTON_USE_DEFAULT, selectWinWidth, scrollMiddle,
-														40, lastRow - scrollMiddle, BUTTON_NO_TOGGLE,
+														selectionButtonWidth, lastRow - scrollMiddle, BUTTON_NO_TOGGLE,
 														MSYS_PRIORITY_HIGH,
 														DEFAULT_MOVE_CALLBACK, DwnClkCallback);
 	SetButtonFastHelpText(iScrollDown,pDisplaySelectionWindowButtonText[3]);
@@ -874,8 +875,9 @@ void RenderSelectionWindow( void )
 	if (!fButtonsPresent)
 		return;
 
+	// Fill behind the buttons too. Their inclusive hit areas extend one row below the artwork.
 	ColorFillVideoSurfaceArea(FRAME_BUFFER,
-		gSelection.window.iLeft, gSelection.window.iTop, gSelection.window.iRight, gSelection.window.iBottom,
+		gSelection.window.iLeft, gSelection.window.iTop, gSelection.window.iRight + selectionButtonWidth, gSelection.window.iBottom,
 		GenericButtonFillColors[0]
 	);
 	DrawSelections( );
