@@ -966,7 +966,7 @@ INT16 PythSpacesAway(INT32 sOrigin, INT32 sDest)
 	INT16 sRows,sCols,sResult;
 
 	sRows = (sOrigin / MAXCOL) - (sDest / MAXCOL);
-	sCols = (sOrigin % MAXROW) - (sDest % MAXROW);
+	sCols = (sOrigin % MAXCOL) - (sDest % MAXCOL);
 
 
 	// apply Pythagoras's theorem for right-handed triangle:
@@ -980,7 +980,7 @@ INT16 PythSpacesAway(INT32 sOrigin, INT32 sDest)
 INT32 PythSpacesAwaySquared(INT32 sOrigin, INT32 sDest)
 {
 	const INT32 sRows = (sOrigin / MAXCOL) - (sDest / MAXCOL);
-	const INT32 sCols = (sOrigin % MAXROW) - (sDest % MAXROW);
+	const INT32 sCols = (sOrigin % MAXCOL) - (sDest % MAXCOL);
 
 	return sRows * sRows + sCols * sCols;
 }
@@ -991,7 +991,7 @@ INT16 SpacesAway(INT32 sOrigin, INT32 sDest)
  INT16 sRows,sCols;
 
  sRows = abs((sOrigin / MAXCOL) - (sDest / MAXCOL));
- sCols = abs((sOrigin % MAXROW) - (sDest % MAXROW));
+ sCols = abs((sOrigin % MAXCOL) - (sDest % MAXCOL));
 
 	return( __max( sRows, sCols ) );
 }
@@ -1002,7 +1002,7 @@ INT16 CardinalSpacesAway(INT32 sOrigin, INT32 sDest)
  INT16 sRows,sCols;
 
  sRows = abs((sOrigin / MAXCOL) - (sDest / MAXCOL));
- sCols = abs((sOrigin % MAXROW) - (sDest % MAXROW));
+ sCols = abs((sOrigin % MAXCOL) - (sDest % MAXCOL));
 
 	return( (INT16)( sRows + sCols ) );
 }
