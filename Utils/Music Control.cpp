@@ -11,7 +11,6 @@
 #include <Game Clock.h>
 
 static UINT32 uiMusicHandle = NO_SAMPLE;
-static BOOLEAN fMusicPlaying = FALSE;
 
 static BOOLEAN fMusicFadingOut = FALSE;
 static BOOLEAN fMusicFadingIn = FALSE;
@@ -188,7 +187,7 @@ static STR PickRandomSongFromList(NewMusicList mode)
 BOOLEAN StartMusicBasedOnMode(void);
 void DoneFadeOutDueToEndMusic(void);
 void MusicStopCallback(void *pData);
-BOOLEAN MusicStop(void);
+static void MusicStop(void);
 BOOLEAN MusicFadeOut(void);
 BOOLEAN MusicFadeIn(void);
 
@@ -205,8 +204,7 @@ static BOOLEAN MusicPlay(STR zFileName)
 {
 	SOUNDPARMS spParms;
 
-	if (fMusicPlaying)
-		MusicStop();
+	MusicStop();
 
 	memset(&spParms, 0xff, sizeof(SOUNDPARMS));
 	spParms.uiPriority = PRIORITY_MAX;
@@ -219,7 +217,6 @@ static BOOLEAN MusicPlay(STR zFileName)
 	{
 
 		gfMusicEnded = FALSE;
-		fMusicPlaying = TRUE;
 		MusicFadeIn();
 		return TRUE;
 	}
@@ -298,27 +295,14 @@ UINT32 MusicGetVolume(void)
 //
 //		Stops the currently playing music.
 //
-//	Returns:	TRUE if the music was stopped, FALSE if an error occurred
-//
 //********************************************************************************
-static BOOLEAN MusicStop(void)
+static void MusicStop(void)
 {
-	// WANNE: We want music in windowed mode
-	//if( 1==iScreenMode ) /* on Windowed mode, skip the music? was coded for WINDOWED_MODE that way...*/
-	//	return(FALSE);
-
-	if(uiMusicHandle != NO_SAMPLE)
+	if (uiMusicHandle != NO_SAMPLE)
 	{
-		//DebugMsg( TOPIC_JA2, DBG_LEVEL_3, String( "Music Stop %d %d", uiMusicHandle, gubMusicMode ) );
-
 		SoundStop(uiMusicHandle);
-		fMusicPlaying = FALSE;
 		uiMusicHandle = NO_SAMPLE;
-		return TRUE;
 	}
-
-	//DebugMsg( TOPIC_JA2, DBG_LEVEL_3, String( "Music Stop %d %d", uiMusicHandle, gubMusicMode ) );
-	return FALSE;
 }
 
 //********************************************************************************
@@ -645,7 +629,7 @@ void UseCreatureMusic(BOOLEAN fUseCreatureMusic)
 
 BOOLEAN IsMusicPlaying(void)
 {
-	return fMusicPlaying;
+	return uiMusicHandle != NO_SAMPLE;
 }
 
 UINT32 GetMusicHandle(void)
