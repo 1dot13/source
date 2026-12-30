@@ -4061,9 +4061,6 @@ void INVRenderItem( UINT32 uiBuffer, SOLDIERTYPE * pSoldier, OBJECTTYPE  *pObjec
 						swprintf( pStr, L"%2.0f", scopemagfactor );
 					}
 
-					// Get length of string
-					uiStringLength=StringPixLength(pStr, ITEM_FONT );
-										
 					if ( uiBuffer == guiSAVEBUFFER )
 					{
 						RestoreExternBackgroundRect( sNewX, sNewY, 20, 15 );
@@ -4082,9 +4079,6 @@ void INVRenderItem( UINT32 uiBuffer, SOLDIERTYPE * pSoldier, OBJECTTYPE  *pObjec
 
 					swprintf( pStr, L"*" );
 
-					// Get length of string
-					uiStringLength=StringPixLength(pStr, ITEM_FONT );
-										
 					if ( uiBuffer == guiSAVEBUFFER )
 					{
 						RestoreExternBackgroundRect( sNewX, sNewY, 20, 15 );
@@ -4333,11 +4327,7 @@ void INVRenderItem( UINT32 uiBuffer, SOLDIERTYPE * pSoldier, OBJECTTYPE  *pObjec
 
 				swprintf( pStr, L"%d", totalammo );
 
-				// Get length of string
-				uiStringLength=StringPixLength(pStr, ITEM_FONT );
-
 				sNewX = sX + 1;
-				//sNewX = sX + sWidth - uiStringLength - 4;
 									
 				if ( uiBuffer == guiSAVEBUFFER )
 				{
@@ -4585,10 +4575,7 @@ void MAPINVRenderItem( UINT32 uiBuffer, SOLDIERTYPE * pSoldier, OBJECTTYPE  *pOb
 
 		// Print
 		mprintf( sNewX, sNewY, pStr );
-		gprintfinvalidate( sNewX, sNewY, pStr );
-
-		// Record how long this text was in pixels.
-		UINT16 usAmmoWidth = StringPixLength( pStr, LARGEFONT1 );
+		UINT16 usAmmoWidth = gprintfinvalidate( sNewX, sNewY, pStr );
 
 		// Set font properties
 		SetFontForeground( FONT_GRAY4 );
@@ -4669,10 +4656,7 @@ void MAPINVRenderItem( UINT32 uiBuffer, SOLDIERTYPE * pSoldier, OBJECTTYPE  *pOb
 
 		// Print
 		mprintf( sNewX, sNewY, pStr );
-		gprintfinvalidate( sNewX, sNewY, pStr );
-
-		// Record how long this text was in pixels.
-		UINT16 usAmmoWidth = StringPixLength( pStr, LARGEFONT1 );
+		UINT16 usAmmoWidth = gprintfinvalidate( sNewX, sNewY, pStr );
 
 		// Set font properties
 		SetFontForeground( FONT_GRAY4 );
@@ -6801,7 +6785,6 @@ void RenderItemDescriptionBox( )
 	HVOBJECT			hVObject;
 	CHAR16				sTempString[ 128 ];
 
-	UINT16								uiStringLength;
 	static CHAR16		pStr[ 100 ];
 	INT32				cnt;
 	FLOAT				fWeight;
@@ -8025,7 +8008,6 @@ void RenderItemDescriptionBox( )
 
 					// Ammo
 					swprintf( pStr, L"%d/%d", shotsLeft, Magazine[ Item[ gpItemDescObject->usItem ].ubClassIndex ].ubMagSize ); //Pulmu: Correct # of rounds for stacked ammo.
-					uiStringLength=StringPixLength(pStr, ITEMDESC_FONT );
 					FindFontRightCoordinates( gODBItemDescRegions[0][0].sLeft, gODBItemDescRegions[0][0].sTop, gODBItemDescRegions[0][0].sRight - gODBItemDescRegions[0][0].sLeft ,gODBItemDescRegions[0][0].sBottom - gODBItemDescRegions[0][0].sTop ,pStr, BLOCKFONT2, &sStrX, &usY);
 					mprintf( sStrX, usY, pStr );
 				}
