@@ -9114,13 +9114,7 @@ static void HandleSuppressionFire( SoldierID ubTargetedMerc, SoldierID ubCausedA
                 {
                     DebugMsg(TOPIC_JA2,DBG_LEVEL_3,String("HandleSuppressionFire: say quote"));
                     pSoldier->usQuoteSaidFlags |= SOLDIER_QUOTE_SAID_BEING_PUMMELED;
-                    // say we're under heavy fire!
-
-                    // ATE: For some reason, we forgot #53!
-                    if ( pSoldier->ubProfile != 53 )
-                    {
-                        TacticalCharacterDialogue( pSoldier, QUOTE_UNDER_HEAVY_FIRE );
-                    }
+                    TacticalCharacterDialogue( pSoldier, QUOTE_UNDER_HEAVY_FIRE );
                 }
             }
 

@@ -1445,6 +1445,9 @@ void HandleDialogue( )
 	}
 }
 
+static CHAR8 *GetDialogueDataFilename( UINT8 ubCharacterNum, UINT16 usQuoteNum, BOOLEAN fWavFile );
+static BOOLEAN HasDialogueText( STR8 filename, UINT16 usQuoteNum );
+
 BOOLEAN GetDialogue( UINT8 ubCharacterNum, UINT16 usQuoteNum, UINT32 iDataSize, STR16 zDialogueText, UINT32 *puiSoundID, CHAR8 *zSoundString );
 
 BOOLEAN GetSnitchDialogue( UINT8 ubCharacterNum, UINT16 usQuoteNum, UINT32 iDataSize, STR16 zDialogueText, UINT32 *puiSound1ID, UINT32 *puiSound2ID, UINT32 *puiSound3ID, CHAR8 zSoundFiles[][64], UINT8 ubTargetProfile, UINT8 ubSecondaryTargetProfile );
@@ -1637,6 +1640,11 @@ BOOLEAN TacticalCharacterDialogue( SOLDIERTYPE *pSoldier, UINT16 usQuoteNum )
 	// Flugente: if we don't have a face index, then don't do a dialogue here...
 	if ( pSoldier->iFaceIndex <= -1 )
 		return( FALSE );
+
+	// An IMP's selected voice can lack the heavy fire line, regardless of the profile slot.
+	if ( usQuoteNum == QUOTE_UNDER_HEAVY_FIRE && gMercProfiles[pSoldier->ubProfile].Type == PROFILETYPE_IMP &&
+		!HasDialogueText( GetDialogueDataFilename( pSoldier->ubProfile, usQuoteNum, FALSE ), usQuoteNum ) )
+		return FALSE;
 
 	return( CharacterDialogue( pSoldier->ubProfile, usQuoteNum, pSoldier->iFaceIndex, DIALOGUE_TACTICAL_UI, TRUE, FALSE ) );
 }
