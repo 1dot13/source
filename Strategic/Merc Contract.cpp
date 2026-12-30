@@ -53,8 +53,6 @@ void ExtendMercInsuranceContractCallBack( UINT8 bExitValue );
 void HandleUniqueEventWhenPlayerLeavesTeam( SOLDIERTYPE *pSoldier );
 
 
-UINT32 uiContractTimeMode = 0;
-
 SOLDIERTYPE *pLeaveSoldier = NULL;
 
 BOOLEAN	fEnterMapDueToContract = FALSE;
@@ -1383,13 +1381,11 @@ void HandleExtendMercsContract( SOLDIERTYPE *pSoldier )
 		fEnterMapDueToContract = TRUE;
 		pContractReHireSoldier = pSoldier;
 		LeaveTacticalScreen( MAP_SCREEN );
-		uiContractTimeMode = TIME_COMPRESS_5MINS;
 	}
 	else
 	{
 		FindAndSetThisContractSoldier( pSoldier );
 		pContractReHireSoldier = pSoldier;
-		uiContractTimeMode = giTimeCompressMode;
 	}
 
 	fTeamPanelDirty = TRUE;
