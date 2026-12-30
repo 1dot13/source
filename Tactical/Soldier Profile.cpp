@@ -1819,12 +1819,14 @@ BOOLEAN RecruitRPC( UINT8 ubCharNum )
 
 	if ( pNewSoldier->inv[ HANDPOS ].exists() == false )
 	{
-		// empty handed - swap in first available weapon
-		INT8		bSlot;
-
-		bSlot = FindObjClass( pNewSoldier, IC_WEAPON );
-		if ( bSlot != NO_SLOT )
-			TryEquipItemInHand( pNewSoldier, bSlot, TRUE );
+		// A blocked two-handed weapon need not prevent equipping a later sidearm.
+		for ( INT8 slot = 0; slot < NUM_INV_SLOTS; ++slot )
+		{
+			OBJECTTYPE& item = pNewSoldier->inv[slot];
+			if ( item.exists() && (Item[item.usItem].usItemClass & IC_WEAPON) &&
+				TryEquipItemInHand( pNewSoldier, slot, TRUE ) )
+				break;
+		}
 	}
 #ifdef JA2UB
 // no Ja25 UB

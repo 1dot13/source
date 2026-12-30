@@ -109,7 +109,7 @@ void BeginAutoBandage( )
 		if ( CanCharacterBeAutoBandagedByTeammate( soldier ) )
 			fFoundAGuy = TRUE;
 
-		if ( FindObjClass( soldier, IC_MEDKIT ) != NO_SLOT )
+		if ( FindBandageKit( soldier ) != NO_SLOT )
 			fFoundAMedKit = TRUE;	
 
 		if ( fFoundAGuy && fFoundAMedKit )
@@ -309,7 +309,7 @@ static BOOLEAN CreateAutoBandageString( void )
 	SoldierID pSoldier = gTacticalStatus.Team[ OUR_TEAM ].bFirstID;
 	for ( ; pSoldier <= gTacticalStatus.Team[ OUR_TEAM ].bLastID; ++pSoldier )
 	{
-		if ( pSoldier->bActive && pSoldier->bInSector && pSoldier->stats.bLife >= OKLIFE && !(pSoldier->bCollapsed) && pSoldier->stats.bMedical > 0 && FindObjClass( pSoldier, IC_MEDKIT ) != NO_SLOT)
+		if ( CanCharacterAutoBandageTeammate( pSoldier ) )
 		{
 			ubDoctor[ubDoctors] = pSoldier->ubID;
 			++ubDoctors;
