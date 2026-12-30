@@ -61,9 +61,6 @@ UINT8 NUMBER_OF_BAD_MERCS = -1;
 #define		MERC_ACCOUNT_BOX_TEXT_Y					MERC_ACCOUNT_BOX_Y + 20
 #define		MERC_ACCOUNT_BOX_TEXT_WIDTH			110
 
-#define		MERC_ACCOUNT_ARROW_X						MERC_ACCOUNT_BOX_X + 125
-#define		MERC_ACCOUNT_ARROW_Y						MERC_ACCOUNT_BOX_Y + 18
-
 #define		MERC_ACCOUNT_BUTTON_X						MERC_ACCOUNT_BOX_X + 133
 #define		MERC_ACCOUNT_BUTTON_Y						MERC_ACCOUNT_BOX_Y + 8
 
@@ -73,9 +70,6 @@ UINT8 NUMBER_OF_BAD_MERCS = -1;
 #define		MERC_FILE_BOX_TEXT_X						MERC_FILE_BOX_X
 #define		MERC_FILE_BOX_TEXT_Y						MERC_FILE_BOX_Y + 20
 #define		MERC_FILE_BOX_TEXT_WIDTH				MERC_ACCOUNT_BOX_TEXT_WIDTH
-
-#define		MERC_FILE_ARROW_X								MERC_FILE_BOX_X + 125
-#define		MERC_FILE_ARROW_Y								MERC_FILE_BOX_Y + 18
 
 #define		MERC_FILE_BUTTON_X							MERC_ACCOUNT_BUTTON_X
 #define		MERC_FILE_BUTTON_Y							MERC_FILE_BOX_Y + 8
@@ -162,7 +156,6 @@ enum
 // Image Indetifiers
 
 UINT32		guiAccountBox;
-UINT32		guiArrow;
 UINT32		guiFilesBox;
 UINT32		guiMercSymbol;
 UINT32		guiSpecPortrait;
@@ -596,11 +589,6 @@ BOOLEAN EnterMercs()
 	FilenameForBPP("LAPTOP\\SpecPortrait.sti", VObjectDesc.ImageFile);
 	CHECKF(AddVideoObject(&VObjectDesc, &guiSpecPortrait));
 
-	// load the Arrow graphic and add it
-	VObjectDesc.fCreateFlags=VOBJECT_CREATE_FROMFILE;
-	FilenameForBPP("LAPTOP\\Arrow.sti", VObjectDesc.ImageFile);
-	CHECKF(AddVideoObject(&VObjectDesc, &guiArrow));
-
 	// load the Merc video conf background graphic and add it
 	VObjectDesc.fCreateFlags=VOBJECT_CREATE_FROMFILE;
 	FilenameForBPP("LAPTOP\\SpeckComWindow.sti", VObjectDesc.ImageFile);
@@ -711,7 +699,6 @@ void ExitMercs()
 	DeleteVideoObjectFromIndex(guiFilesBox);
 	DeleteVideoObjectFromIndex(guiMercSymbol);
 	DeleteVideoObjectFromIndex(guiSpecPortrait);
-	DeleteVideoObjectFromIndex(guiArrow);
 	DeleteVideoObjectFromIndex(guiMercVideoPopupBackground);
 
 	UnloadButtonImage( guiAccountBoxButtonImage );
