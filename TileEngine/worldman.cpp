@@ -3785,84 +3785,30 @@ SoldierID WhoIsThere2( INT32 sGridNo, INT8 bLevel )
 	return( NOBODY );
 }
 
-UINT8	GetTerrainType( INT32 sGridNo )
+UINT8 GetTerrainType( INT32 sGridNo )
 {
-	return( gpWorldLevelData[sGridNo].ubTerrainID );
-/*
-	LEVELNODE	*pNode;
+	return gpWorldLevelData[sGridNo].ubTerrainID;
+}
 
+static UINT8 GetGroundTerrainType( INT32 sGridNo, BOOLEAN bLevel )
+{
+	// Water on the ground does not affect a soldier on the roof.
+	if ( TileIsOutOfBounds( sGridNo ) || bLevel )
+		return NO_TERRAIN;
 
-	// Check if we have anything in object layer which has a terrain modifier
-	pNode = gpWorldLevelData[ sGridNo ].pObjectHead;
-
-	if ( pNode != NULL )
-	{
-		if ( gTileDatabase[ pNode->usIndex ].ubTerrainID != NO_TERRAIN )
-		{
-			return( gTileDatabase[ pNode->usIndex ].ubTerrainID );
-		}
-	}
-
-	// Now try terrain!
-	pNode = gpWorldLevelData[ sGridNo ].pLandHead;
-
-	return( gTileDatabase[ pNode->usIndex ].ubTerrainID );
-*/
+	return GetTerrainType( sGridNo );
 }
 
 BOOLEAN Water( INT32 sGridNo, BOOLEAN bLevel )
 {
-	MAP_ELEMENT *			pMapElement;
-
-	if( TileIsOutOfBounds( sGridNo ) )
-	{
-		return( FALSE );
-	}
-
-	// sevenfm: check bridge
-	if( bLevel )
-	{
-		return FALSE;
-	}
-
-	pMapElement = &(gpWorldLevelData[sGridNo]);
-	if ( TERRAIN_IS_WATER( pMapElement->ubTerrainID) )
-	{
-		// check for a bridge!  otherwise...
-		return( TRUE );
-	}
-	else
-	{
-		return( FALSE );
-	}
+	const UINT8 terrain = GetGroundTerrainType( sGridNo, bLevel );
+	return TERRAIN_IS_WATER( terrain );
 }
 
 BOOLEAN DeepWater( INT32 sGridNo, BOOLEAN bLevel )
 {
-	MAP_ELEMENT *			pMapElement;
-
-	if( TileIsOutOfBounds( sGridNo ) )
-	{
-		return( FALSE );
-	}
-
-	// sevenfm: check bridge
-	if( bLevel )
-	{
-		return FALSE;
-	}
-
-	pMapElement = &(gpWorldLevelData[sGridNo]);
-
-	if (TERRAIN_IS_DEEP_WATER( pMapElement->ubTerrainID) )
-	{
-		// check for a bridge!  otherwise...
-		return( TRUE );
-	}
-	else
-	{
-		return( FALSE );
-	}
+	const UINT8 terrain = GetGroundTerrainType( sGridNo, bLevel );
+	return TERRAIN_IS_DEEP_WATER( terrain );
 }
 
 BOOLEAN WaterTooDeepForAttacks( INT32 sGridNo, BOOLEAN bLevel ) 
