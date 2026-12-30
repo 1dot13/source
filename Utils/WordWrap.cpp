@@ -560,6 +560,17 @@ BOOLEAN DrawTextToScreen(const CHAR16* pStr, UINT16 usLocX, UINT16 usLocY, UINT1
 }
 
 
+static UINT16 WrappedWordWidth(const CHAR16* word, UINT16 widthBeforeSpace, INT32 font)
+{
+	// Windows fonts measure whole strings. Chinese wrapping can omit the trailing space.
+	if (iUseWinFonts || g_lang == i18n::Lang::zh)
+		return WFStringPixLength(word, font);
+
+	// Bitmap glyph widths are additive, so only the new space needs measuring.
+	return widthBeforeSpace + WFStringPixLength(L" ", font);
+}
+
+
 //
 // Pass in, the x,y location for the start of the string,
 //					the width of the buffer (how many pixels wide for word wrapping)
@@ -946,8 +957,7 @@ if(g_lang != i18n::Lang::zh) {
 				{
 					// yes we can fit this word.
 
-					// get the length AGAIN (in pixels with the SPACE) for this word
-					usWordLengthPixels = WFStringPixLength(zWordString,uiLocalFont);
+					usWordLengthPixels = WrappedWordWidth(zWordString, usWordLengthPixels, uiLocalFont);
 
 					// calc new pixel length for the line
 					usLineLengthPixels = usLineLengthPixels + usWordLengthPixels;
@@ -993,8 +1003,7 @@ if(g_lang != i18n::Lang::zh) {
 					// start off next line string with the word we couldn't fit
 					wcscpy(zLineString,zWordString);
 
-					// remeasure the line length
-					usLineLengthPixels = WFStringPixLength(zLineString,uiLocalFont);
+					usLineLengthPixels = WrappedWordWidth(zLineString, usWordLengthPixels, uiLocalFont);
 
 					// reset dest char counter
 					usDestCounter = 0;
@@ -1433,8 +1442,7 @@ INT16 IanDisplayWrappedStringToPages(UINT16 usPosX, UINT16 usPosY, UINT16 usWidt
 				{
 					// yes we can fit this word.
 
-					// get the length AGAIN (in pixels with the SPACE) for this word
-					usWordLengthPixels = WFStringPixLength(zWordString,uiLocalFont);
+					usWordLengthPixels = WrappedWordWidth(zWordString, usWordLengthPixels, uiLocalFont);
 
 					// calc new pixel length for the line
 					usLineLengthPixels = usLineLengthPixels + usWordLengthPixels;
@@ -1464,8 +1472,7 @@ INT16 IanDisplayWrappedStringToPages(UINT16 usPosX, UINT16 usPosY, UINT16 usWidt
 					// start off next line string with the word we couldn't fit
 					wcscpy(zLineString,zWordString);
 
-					// remeasure the line length
-					usLineLengthPixels = WFStringPixLength(zLineString,uiLocalFont);
+					usLineLengthPixels = WrappedWordWidth(zLineString, usWordLengthPixels, uiLocalFont);
 
 					// reset dest char counter
 					usDestCounter = 0;
@@ -1770,8 +1777,7 @@ UINT16 IanWrappedStringHeight(UINT16 usPosX, UINT16 usPosY, UINT16 usWidth, UINT
 				{
 					// yes we can fit this word.
 
-					// get the length AGAIN (in pixels with the SPACE) for this word
-					usWordLengthPixels = WFStringPixLength(zWordString,uiLocalFont);
+					usWordLengthPixels = WrappedWordWidth(zWordString, usWordLengthPixels, uiLocalFont);
 
 					// calc new pixel length for the line
 					usLineLengthPixels = usLineLengthPixels + usWordLengthPixels;
@@ -1799,8 +1805,7 @@ UINT16 IanWrappedStringHeight(UINT16 usPosX, UINT16 usPosY, UINT16 usWidth, UINT
 					// start off next line string with the word we couldn't fit
 					wcscpy(zLineString,zWordString);
 
-					// remeasure the line length
-					usLineLengthPixels = WFStringPixLength(zLineString,uiLocalFont);
+					usLineLengthPixels = WrappedWordWidth(zLineString, usWordLengthPixels, uiLocalFont);
 
 					// reset dest char counter
 					usDestCounter = 0;

@@ -54,7 +54,6 @@
 #define BTN_Y											iScreenHeightOffset + 53
 
 // graphics handles
-extern UINT32 guiTITLE; // symbol already defined in laptop.cpp (jonathanl)
 //UINT32 guiGREYFRAME;
 extern UINT32 guiTOP; // symbol already defined in finances.cpp (jonathanl)
 //UINT32 guiMIDDLE;
@@ -334,11 +333,6 @@ BOOLEAN LoadHistory( void )
 	VOBJECT_DESC	VObjectDesc;
 	// load History video objects into memory
 
-	// title bar
-	VObjectDesc.fCreateFlags=VOBJECT_CREATE_FROMFILE;
-	FilenameForBPP("LAPTOP\\programtitlebar.sti", VObjectDesc.ImageFile);
-	CHECKF(AddVideoObject(&VObjectDesc, &guiTITLE));
-
 	// top portion of the screen background
 	VObjectDesc.fCreateFlags=VOBJECT_CREATE_FROMFILE;
 	FilenameForBPP("LAPTOP\\historywindow.sti", VObjectDesc.ImageFile);
@@ -371,7 +365,6 @@ void RemoveHistory( void )
 	// delete history video objects from memory
 	DeleteVideoObjectFromIndex(guiLONGLINE);
 	DeleteVideoObjectFromIndex(guiTOP);
-	DeleteVideoObjectFromIndex(guiTITLE);
 	DeleteVideoObjectFromIndex(guiSHADELINE);
 
 	return;
@@ -383,11 +376,7 @@ void RenderHistoryBackGround( void )
 	// render generic background for history system
 	HVOBJECT hHandle;
 
-	// get title bar object
-	GetVideoObject(&hHandle, guiTITLE);
-
-	// blt title bar to screen
-	BltVideoObject(FRAME_BUFFER, hHandle, 0,TOP_X, TOP_Y -2 , VO_BLT_SRCTRANSPARENCY,NULL);
+	BlitLaptopTitleBar();
 
 
 	// get and blt the top part of the screen, video object and blt to screen

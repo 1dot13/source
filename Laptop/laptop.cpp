@@ -6598,26 +6598,19 @@ void HandleKeyBoardShortCutsForLapTop( UINT16 usEvent, UINT32 usParam, UINT16 us
 }
 
 
+void BlitLaptopTitleBar( void )
+{
+	HVOBJECT hHandle;
+	GetVideoObject(&hHandle, guiTITLEBARLAPTOP);
+	BltVideoObject(FRAME_BUFFER, hHandle, 0, LAPTOP_SCREEN_UL_X, LAPTOP_SCREEN_UL_Y - 2, VO_BLT_SRCTRANSPARENCY, NULL);
+}
+
 BOOLEAN RenderWWWProgramTitleBar( void )
 {
-	// will render the title bar for the www program
-	UINT32 uiTITLEFORWWW;
-	HVOBJECT hHandle;
-	VOBJECT_DESC VObjectDesc;
 	INT32 iIndex = 0;
 	CHAR16 sString[256], sTemp[256];
 
-	// title bar - load
-	VObjectDesc.fCreateFlags=VOBJECT_CREATE_FROMFILE;
-	FilenameForBPP("LAPTOP\\programtitlebar.sti", VObjectDesc.ImageFile);
-	CHECKF(AddVideoObject(&VObjectDesc, &uiTITLEFORWWW));
-
-	// blit title
-	GetVideoObject(&hHandle, uiTITLEFORWWW);
-	BltVideoObject( FRAME_BUFFER, hHandle, 0,LAPTOP_SCREEN_UL_X, LAPTOP_SCREEN_UL_Y - 2, VO_BLT_SRCTRANSPARENCY,NULL );
-	
-	// now delete
-	DeleteVideoObjectFromIndex( uiTITLEFORWWW );
+	BlitLaptopTitleBar();
 
 	// now slapdown text
 	SetFont( FONT14ARIAL );

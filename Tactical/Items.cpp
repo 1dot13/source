@@ -10590,25 +10590,16 @@ INT16 GetGearToHitBonus( SOLDIERTYPE * pSoldier )
 // Madd: check equipment for AP bonus (penalties)
 INT16 GetGearAPBonus( SOLDIERTYPE * pSoldier )
 {
-	INT16 bonus=0;
+	INT16 bonus = 0;
 
 	for (int j = HELMETPOS; j <= HEAD2POS; ++j)
 	{
-		if (pSoldier->inv[j].exists() == true) 
-		{
-			OBJECTTYPE* pObj = &pSoldier->inv[j];
-
-			for (attachmentList::iterator iter = (*pObj)[0]->attachments.begin(); iter != (*pObj)[0]->attachments.end(); ++iter) 
-			{
-				if(iter->exists())
-				{
-					bonus += Item[iter->usItem].APBonus;
-				}
-			}
-		}
+		if (pSoldier->inv[j].exists())
+			bonus += GetAPBonus( &pSoldier->inv[j] );
 	}
 
-	return( bonus );
+	// The loader scales items to AP_MAXIMUM. CalcActionPoints adds gear on the 100 AP scale.
+	return DynamicAdjustAPConstants( bonus, bonus, TRUE );
 }
 
 UINT32 FindRangeBonusAttachment( OBJECTTYPE * pObj )

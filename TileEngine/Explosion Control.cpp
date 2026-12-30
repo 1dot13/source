@@ -245,6 +245,24 @@ void RecountExplosions( void )
 
 extern void HandleLoyaltyForDemolitionOfBuilding( SOLDIERTYPE *pSoldier, INT16 sPointsDmg );
 
+static bool IsSmokeEffect( UINT16 usItem )
+{
+	switch( Explosive[Item[usItem].ubClassIndex].ubType )
+	{
+	case EXPLOSV_MUSTGAS:
+	case EXPLOSV_BURNABLEGAS:
+	case EXPLOSV_TEARGAS:
+	case EXPLOSV_SMOKE:
+	case EXPLOSV_CREATUREGAS:
+	case EXPLOSV_SIGNAL_SMOKE:
+	case EXPLOSV_SMOKE_DEBRIS:
+	case EXPLOSV_SMOKE_FIRERETARDANT:
+		return true;
+	default:
+		return false;
+	}
+}
+
 // GENERATE EXPLOSION
 void InternalIgniteExplosion( SoldierID ubOwner, INT16 sX, INT16 sY, INT16 sZ, INT32 sGridNo, UINT16 usItem, BOOLEAN fLocate, INT8 bLevel, UINT8 ubDirection, OBJECTTYPE * pObj )
 {
@@ -341,9 +359,10 @@ void InternalIgniteExplosion( SoldierID ubOwner, INT16 sX, INT16 sY, INT16 sZ, I
 
 	GenerateExplosion( &ExpParams );
 
-	// Flugente: if the explosion occured in a building, this might lower loyalty in town
+	// Only blast effects can apply structural damage in ExpAffect.
 	UINT16 tmp;
-	if ( Item[ usItem ].usItemClass & IC_EXPLOSV && ubOwner != NOBODY && ubOwner < NUM_PROFILES && InARoom( sGridNo, &tmp ) )
+	if ( ( Item[ usItem ].usItemClass & IC_EXPLOSV ) && ubOwner != NOBODY && ubOwner < NUM_PROFILES &&
+		!IsSmokeEffect( usItem ) && InARoom( sGridNo, &tmp ) )
 	{
 		HandleLoyaltyForDemolitionOfBuilding( ubOwner, Explosive[ Item[ usItem ].ubClassIndex ].ubDamage );
 
@@ -2975,22 +2994,7 @@ void SpreadEffect( INT32 sGridNo, UINT8 ubRadius, UINT16 usItem, SoldierID ubOwn
 	INT16 sRange;
 	BOOLEAN	fRecompileMovement = FALSE;
 	BOOLEAN	fAnyMercHit = FALSE;
-	BOOLEAN		fSmokeEffect = FALSE;
-
-	switch( Explosive[Item[usItem].ubClassIndex].ubType	)
-	{
-
-	case EXPLOSV_MUSTGAS:
-	case EXPLOSV_BURNABLEGAS:
-	case EXPLOSV_TEARGAS:
-	case EXPLOSV_SMOKE:
-	case EXPLOSV_CREATUREGAS:
-	case EXPLOSV_SIGNAL_SMOKE:
-	case EXPLOSV_SMOKE_DEBRIS:
-	case EXPLOSV_SMOKE_FIRERETARDANT:
-		fSmokeEffect = TRUE;
-		break;
-	}
+	const BOOLEAN fSmokeEffect = IsSmokeEffect( usItem );
 
 	// sevenfm: create light effect for fire and signal smoke
 	if (gGameExternalOptions.bAddLightAfterExplosion &&

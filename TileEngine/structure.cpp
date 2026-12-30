@@ -1660,52 +1660,20 @@ INT8 GetTallestStructureHeight( INT32 sGridNo, BOOLEAN fOnRoof )
 
 INT8 GetStructureTargetHeight( INT32 sGridNo, BOOLEAN fOnRoof )
 {
-	STRUCTURE *		pCurrent;
-	INT8					iHeight;
-	INT8					iTallest = 0;
-	INT16					sDesiredHeight;
+	const INT16 sDesiredHeight = fOnRoof ? STRUCTURE_ON_ROOF : STRUCTURE_ON_GROUND;
+	const UINT32 fFlags = STRUCTURE_DOOR | STRUCTURE_OPENABLE;
 
-	if (fOnRoof)
+	// Prefer the first door or openable structure on the targeted level.
+	for ( STRUCTURE *pCurrent = FindStructure( sGridNo, fFlags ); pCurrent; pCurrent = FindNextStructure( pCurrent, fFlags ) )
 	{
-		sDesiredHeight = STRUCTURE_ON_ROOF;
-	}
-	else
-	{
-		sDesiredHeight = STRUCTURE_ON_GROUND;
-	}
-
-	// prioritize openable structures and doors
-	pCurrent = FindStructure( sGridNo, (STRUCTURE_DOOR | STRUCTURE_OPENABLE ) );
-	if ( pCurrent )
-	{
-		// use this structure
-		if ( pCurrent->fFlags & STRUCTURE_DOOR )
+		if ( pCurrent->sCubeOffset == sDesiredHeight )
 		{
-			iTallest = 3; // don't aim at the very top of the door
-		}
-		else
-		{
-			iTallest = StructureHeight( pCurrent );
+			// Don't aim at the very top of the door.
+			return (pCurrent->fFlags & STRUCTURE_DOOR) ? 3 : StructureHeight( pCurrent );
 		}
 	}
-	else
-	{
-		pCurrent = gpWorldLevelData[sGridNo].pStructureHead;
-		while (pCurrent != NULL)
-		{
-			if (pCurrent->sCubeOffset == sDesiredHeight)
-			{
-				iHeight = StructureHeight( pCurrent );
 
-				if (iHeight > iTallest)
-				{
-					iTallest = iHeight;
-				}
-			}
-			pCurrent = pCurrent->pNext;
-		}
-	}
-	return( iTallest );
+	return GetTallestStructureHeight( sGridNo, fOnRoof );
 }
 
 

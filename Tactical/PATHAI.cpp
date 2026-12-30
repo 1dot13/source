@@ -2122,6 +2122,13 @@ void ShutDownPathAI(void)
 	MemFree(trailTree);
 }
 
+// PythSpacesAway truncates the distance, so a radius of r includes distances below r + 1.
+static bool WithinPathRadius( INT32 origin, INT32 destination, INT32 radius )
+{
+	const INT32 limit = radius + 1;
+	return PythSpacesAwaySquared( origin, destination ) < limit * limit;
+}
+
 ///////////////////////////////////////////////////////////////////////
 //	FINDBESTPATH													/
 ////////////////////////////////////////////////////////////////////////
@@ -2576,6 +2583,11 @@ if(!GridNoOnVisibleWorldTile(iDestination))
 		}
 	}
 
+	// Equipment and traits stay fixed while this search evaluates neighboring tiles.
+	const bool fHasAthletics = gubNPCAPBudget && gGameOptions.fNewTraitSystem && HAS_SKILL_TRAIT( s, ATHLETICS_NT );
+	const bool fHasScubaFins = gubNPCAPBudget && s->inv[LEGPOS].exists() && HasItemFlag( s->inv[LEGPOS].usItem, SCUBA_FINS );
+	const bool fHasRiotShield = gubNPCAPBudget && s->IsRiotShieldEquipped();
+
 	do
 	{
 		//remove the first and best path so far from the que
@@ -2787,7 +2799,7 @@ if(!GridNoOnVisibleWorldTile(iDestination))
 			{
 				if ( gfNPCCircularDistLimit )
 				{
-					if (PythSpacesAway( iOrigination, newLoc) > gubNPCDistLimit)
+					if ( !WithinPathRadius( iOrigination, newLoc, gubNPCDistLimit ) )
 					{
 						goto NEXTDIR;
 					}
@@ -3295,13 +3307,13 @@ if(!GridNoOnVisibleWorldTile(iDestination))
 
 				///////////////////////////////////////////////////////////////////////////////////////////////
 				// SANDRO - STOMP traits - Athletics trait decreases movement cost
-				if ( gGameOptions.fNewTraitSystem && HAS_SKILL_TRAIT( s, ATHLETICS_NT ))
+				if ( fHasAthletics )
 				{
 					ubAPCost = max(1, (INT16)(ubAPCost * (100 - gSkillTraitValues.ubATAPsMovementReduction) / 100.0f + 0.5f));
 				}
 
 				// Moa: scuba fins and swimming background
-				if ( s->inv[LEGPOS].exists() && HasItemFlag( s->inv[LEGPOS].usItem, SCUBA_FINS ) )
+				if ( fHasScubaFins )
 				{
 					if ( TERRAIN_IS_HIGH_WATER( gpWorldLevelData[ newLoc ].ubTerrainID) )
 					{
@@ -3316,7 +3328,7 @@ if(!GridNoOnVisibleWorldTile(iDestination))
 					ubAPCost = (ubAPCost * (100 + s->GetBackgroundValue(BG_SWIMMING))) / 100;
 
 				// Flugente: riot shields lower movement speed
-				if ( s->IsRiotShieldEquipped( ) )
+				if ( fHasRiotShield )
 				{
 					ubAPCost *= gItemSettings.fShieldMovementAPCostModifier;
 				}
@@ -3425,7 +3437,7 @@ if(!GridNoOnVisibleWorldTile(iDestination))
 
 			if ( fCloseGoodEnough )
 			{
-				if ( PythSpacesAway( newLoc, sDestination ) <= sClosePathLimit )
+				if ( WithinPathRadius( newLoc, sDestination, sClosePathLimit ) )
 				{
 					// stop the path here!
 					iDestination = newLoc;

@@ -2390,12 +2390,6 @@ INT8 AimMemberHireMerc()
 	HireMercStruct.ubInsertionCode	= INSERTION_CODE_ARRIVING_GAME;
 
 	HireMercStruct.fCopyProfileItemsOver = gfBuyEquipment;
-	//if the players is buying the equipment
-	if( gfBuyEquipment )
-	{
-		gMercProfiles[ ubCurrentSoldier ].usOptionalGearCost = 0;
-		gMercProfiles[ ubCurrentSoldier ].ubMiscFlags |= PROFILE_MISC_FLAG_ALREADY_USED_ITEMS;
-	}
 
 		//If 1 day
 	if( gubContractLength == AIM_CONTRACT_LENGTH_ONE_DAY)
@@ -2441,6 +2435,12 @@ INT8 AimMemberHireMerc()
 
 	sSoldierID->bTypeOfLastContract = bTypeOfContract;
 
+	// Keep the gear available if the hire failed, e.g. because the team was full.
+	if( gfBuyEquipment )
+	{
+		gMercProfiles[ ubCurrentSoldier ].usOptionalGearCost = 0;
+		gMercProfiles[ ubCurrentSoldier ].ubMiscFlags |= PROFILE_MISC_FLAG_ALREADY_USED_ITEMS;
+	}
 
 	//add an entry in the finacial page for the hiring of the merc
 	AddTransactionToPlayersBook(HIRED_MERC, ubCurrentSoldier, GetWorldTotalMin(), -( giContractAmount - gMercProfiles[gbCurrentSoldier].sMedicalDepositAmount ) );
@@ -3162,7 +3162,7 @@ UINT8 WillMercAcceptCall()
 BOOLEAN CanMercBeHired()
 {
 	UINT8	bMercID;
-	BOOLEAN fRetVal = FALSE;
+	UINT8 toleratedSlot = NUMBER_HATED_MERCS_ONTEAM;
 	BOOLEAN	fBuddyOnTeam=FALSE;
 	
 	StopMercTalking();
@@ -3194,7 +3194,7 @@ BOOLEAN CanMercBeHired()
 				continue;
 		}
 
-		if( bMercID < 0 )
+		if( bMercID == NUM_PROFILES )
 			continue;
 
 		//if the hated merc is dead
@@ -3223,7 +3223,7 @@ BOOLEAN CanMercBeHired()
 						continue;
 				}
 
-				if( bMercID < 0 )
+				if( bMercID == NUM_PROFILES )
 					continue;
 
 				if( IsMercOnTeam( bMercID, FALSE, FALSE ) && !IsMercDead( bMercID ) )
@@ -3257,87 +3257,22 @@ BOOLEAN CanMercBeHired()
 				}
 			}
 
-			// the merc doesnt like anybody on the team
-			//if merc doesnt like first hated merc
-			if( i == 0)
+			// Defer the first warning until all other hiring checks pass.
+			if (i < NUMBER_HATED_MERCS_ONTEAM - 1 && gMercProfiles[gbCurrentSoldier].bHatedTime[i] >= 24)
 			{
-				if( gMercProfiles[ gbCurrentSoldier ].bHatedTime[ i ] < 24 )
-				{
-					WaitForMercToFinishTalkingOrUserToClick();
-					InitVideoFaceTalking(gbCurrentSoldier, QUOTE_HATED_1_ON_TEAM );
-					fRetVal = FALSE;
-				}
-				else
-				{
-					InitVideoFaceTalking(gbCurrentSoldier, QUOTE_HATED_1_ON_TEAM_LONGTIMETOHATE );
-					fRetVal = TRUE;
-				}
-			}
-			else if( i == 1)
-			{
-				if( gMercProfiles[ gbCurrentSoldier ].bHatedTime[ i ] < 24 )
-				{
-					WaitForMercToFinishTalkingOrUserToClick();
-					InitVideoFaceTalking(gbCurrentSoldier, QUOTE_HATED_2_ON_TEAM );
-					fRetVal = FALSE;
-				}
-				else
-				{
-					InitVideoFaceTalking(gbCurrentSoldier, QUOTE_HATED_2_ON_TEAM_LONGTIMETOHATE );
-//					DelayMercSpeech( gbCurrentSoldier, QUOTE_HATED_2_ON_TEAM_LONGTIMETOHATE, 750, TRUE, FALSE );
-					fRetVal = TRUE;
-				}
-			}
-			else if( i == 2)
-			{
-				if( gMercProfiles[ gbCurrentSoldier ].bHatedTime[ i ] < 24 )
-				{
-					WaitForMercToFinishTalkingOrUserToClick();
-					InitVideoFaceTalking(gbCurrentSoldier, QUOTE_HATED_3_ON_TEAM );
-					fRetVal = FALSE;
-				}
-				else
-				{
-					InitVideoFaceTalking(gbCurrentSoldier, QUOTE_HATED_3_ON_TEAM_LONGTIMETOHATE );
-					fRetVal = TRUE;
-				}
-			}
-			else if( i == 3)
-			{
-				if( gMercProfiles[ gbCurrentSoldier ].bHatedTime[ i ] < 24 )
-				{
-					WaitForMercToFinishTalkingOrUserToClick();
-					InitVideoFaceTalking(gbCurrentSoldier, QUOTE_HATED_4_ON_TEAM );
-					fRetVal = FALSE;
-				}
-				else
-				{
-					InitVideoFaceTalking(gbCurrentSoldier, QUOTE_HATED_4_ON_TEAM_LONGTIMETOHATE );
-					fRetVal = TRUE;
-				}
-			}
-			else if( i == 4)
-			{
-				if( gMercProfiles[ gbCurrentSoldier ].bHatedTime[ i ] < 24 )
-				{
-					WaitForMercToFinishTalkingOrUserToClick();
-					InitVideoFaceTalking(gbCurrentSoldier, QUOTE_HATED_5_ON_TEAM );
-					fRetVal = FALSE;
-				}
-				else
-				{
-					InitVideoFaceTalking(gbCurrentSoldier, QUOTE_HATED_5_ON_TEAM_LONGTIMETOHATE );
-					fRetVal = TRUE;
-				}
-			}
-			else
-			{
-				WaitForMercToFinishTalkingOrUserToClick();
-				InitVideoFaceTalking(gbCurrentSoldier, QUOTE_LEARNED_TO_HATE_MERC_ON_TEAM);
-				fRetVal = FALSE;
+				if (toleratedSlot == NUMBER_HATED_MERCS_ONTEAM)
+					toleratedSlot = i;
+				continue;
 			}
 
-			return( fRetVal );
+			static const UINT16 refusalQuotes[NUMBER_HATED_MERCS_ONTEAM] =
+			{
+				QUOTE_HATED_1_ON_TEAM, QUOTE_HATED_2_ON_TEAM, QUOTE_HATED_3_ON_TEAM,
+				QUOTE_HATED_4_ON_TEAM, QUOTE_HATED_5_ON_TEAM, QUOTE_LEARNED_TO_HATE_MERC_ON_TEAM
+			};
+			WaitForMercToFinishTalkingOrUserToClick();
+			InitVideoFaceTalking(gbCurrentSoldier, refusalQuotes[i]);
+			return FALSE;
 		}
 	}
 
@@ -3362,6 +3297,17 @@ BOOLEAN CanMercBeHired()
 			InitVideoFaceTalking( gbCurrentSoldier, QUOTE_REPUTATION_REFUSAL );
 			return( FALSE );
 		}
+	}
+
+	if (toleratedSlot != NUMBER_HATED_MERCS_ONTEAM)
+	{
+		static const UINT16 joinQuotes[NUMBER_HATED_MERCS_ONTEAM - 1] =
+		{
+			QUOTE_HATED_1_ON_TEAM_LONGTIMETOHATE, QUOTE_HATED_2_ON_TEAM_LONGTIMETOHATE,
+			QUOTE_HATED_3_ON_TEAM_LONGTIMETOHATE, QUOTE_HATED_4_ON_TEAM_LONGTIMETOHATE,
+			QUOTE_HATED_5_ON_TEAM_LONGTIMETOHATE
+		};
+		InitVideoFaceTalking(gbCurrentSoldier, joinQuotes[toleratedSlot]);
 	}
 
 	return(TRUE);

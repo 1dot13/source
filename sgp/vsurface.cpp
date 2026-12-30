@@ -2466,40 +2466,17 @@ BOOLEAN InternalShadowVideoSurfaceRect(  UINT32	uiDestVSurface, INT32 X1, INT32 
 
 	// Lock video surface
 	pBuffer = (UINT16*)LockVideoSurface( uiDestVSurface, &uiPitch );
-	//UnLockVideoSurface( uiDestVSurface );
-
 	if ( pBuffer == NULL )
 	{
 		return( FALSE );
 	}
 
-	if ( !fLowPercentShadeTable )
-	{
-		// Now we have the video object and surface, call the shadow function
-		if(!Blt16BPPBufferShadowRect(pBuffer, uiPitch, &area))
-		{
-			// Blit has failed if false returned
-			return( FALSE );
-		}
-	}
-	else
-	{
-		// Now we have the video object and surface, call the shadow function
-		if(!Blt16BPPBufferShadowRectAlternateTable(pBuffer, uiPitch, &area))
-		{
-			// Blit has failed if false returned
-			return( FALSE );
-		}
-	}
-
-	// Mark as dirty if it's the backbuffer
-	//if ( uiDestVSurface == BACKBUFFER )
-	//{
-	//	InvalidateBackbuffer( );
-	//}
+	const BOOLEAN fResult = fLowPercentShadeTable
+		? Blt16BPPBufferShadowRectAlternateTable( pBuffer, uiPitch, &area )
+		: Blt16BPPBufferShadowRect( pBuffer, uiPitch, &area );
 
 	UnLockVideoSurface( uiDestVSurface );
-	return( TRUE );
+	return fResult;
 }
 
 

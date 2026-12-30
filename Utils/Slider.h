@@ -44,6 +44,7 @@ BOOLEAN InitSlider();
 void ShutDownSlider();
 
 
+void PrepareSliderRedraw( BOOLEAN fRedrawAll );
 void RenderAllSliderBars();
 
 

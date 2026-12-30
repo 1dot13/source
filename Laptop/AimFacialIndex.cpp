@@ -71,10 +71,10 @@ void SelectScreenRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason );
 BOOLEAN DrawMercsFaceToScreen(UINT8 ubMercID, UINT16 usPosX, UINT16 usPosY, UINT8 ubImage);
 
 //New profiles
-INT32		guiPreviousNewProfilesNextButtonImage;
+INT32		guiPreviousNewProfilesNextButtonImage = BUTTON_NO_IMAGE;
 void BtnNewProfilesButtonCallback(GUI_BUTTON *btn,INT32 reason);
 
-INT32 PAGE_BUTTON;
+INT32 PAGE_BUTTON = BUTTON_NO_SLOT;
 
 //Hotkey Assignment
 void HandleAimFacialIndexKeyBoardInput();
@@ -184,6 +184,12 @@ BOOLEAN EnterAimFacialIndex()
 	//Page button
 	guiPreviousNewProfilesNextButtonImage =	LoadButtonImage("LAPTOP\\BottomButtons2.sti", -1,0,-1,1,-1 ); //New profiles
 	
+	if ( guiPreviousNewProfilesNextButtonImage == BUTTON_NO_IMAGE )
+	{
+		DeleteVideoObjectFromIndex( guiMugShotBorder );
+		return FALSE;
+	}
+
 	STR16 buttonText = GetPageButtonText();
 	PAGE_BUTTON = CreateIconAndTextButton( guiPreviousNewProfilesNextButtonImage, buttonText, FONT14ARIAL,
 														FONT_MCOLOR_DKWHITE, DEFAULT_SHADOW,
@@ -191,6 +197,13 @@ BOOLEAN EnterAimFacialIndex()
 														TEXT_CJUSTIFIED,
 														IMAGE_OFFSET_X + 6, IMAGE_OFFSET_Y + 35, BUTTON_TOGGLE, MSYS_PRIORITY_HIGH,
 														DEFAULT_MOVE_CALLBACK, BtnNewProfilesButtonCallback);
+	if ( PAGE_BUTTON == BUTTON_NO_SLOT )
+	{
+		UnloadButtonImage( guiPreviousNewProfilesNextButtonImage );
+		guiPreviousNewProfilesNextButtonImage = BUTTON_NO_IMAGE;
+		DeleteVideoObjectFromIndex( guiMugShotBorder );
+		return FALSE;
+	}
 	SetButtonCursor(PAGE_BUTTON, CURSOR_WWW );
 	
 	usPosX = AIM_FI_FIRST_MUGSHOT_X;
@@ -249,6 +262,9 @@ void ExitAimFacialIndex()
 {
 	UINT8	i;
 
+	if ( guiPreviousNewProfilesNextButtonImage == BUTTON_NO_IMAGE )
+		return;
+
 	RemoveAimDefaults();
 
 	DeleteVideoObjectFromIndex(guiMugShotBorder);
@@ -264,8 +280,10 @@ void ExitAimFacialIndex()
 	}
 	
 	RemoveButton( PAGE_BUTTON );
-	
-	
+	PAGE_BUTTON = BUTTON_NO_SLOT;
+	UnloadButtonImage( guiPreviousNewProfilesNextButtonImage );
+	guiPreviousNewProfilesNextButtonImage = BUTTON_NO_IMAGE;
+
 	ExitAimMenuBar();
 
 	MSYS_RemoveRegion( &gScreenMouseRegions);
@@ -285,6 +303,7 @@ BOOLEAN RenderAimFacialIndex()
 	CHAR16		sString[150];
 	UINT8			i;
 	
+	CHECKF( PAGE_BUTTON != BUTTON_NO_SLOT );
 	SpecifyButtonText( PAGE_BUTTON, GetPageButtonText() );
 
 	if ( MAX_NUMBER_MERCS > 40 )
@@ -446,12 +465,12 @@ BOOLEAN DrawMercsFaceToScreen(UINT8 ubMercID, UINT16 usPosX, UINT16 usPosY, UINT
 	//if( IsMercDead( AimMercArray[ubMercID] ) )
 	if( IsMercDead( gAimAvailability[AimMercArray[ubMercID + START_MERC]].ProfilId ) )
 	{
-		//get the face object
-		GetVideoObject(&hFaceHandle, guiAimFiFace[ubMercID]);
-
-		//if the merc is dead
-		//shade the face red, (to signif that he is dead)
-		hFaceHandle->pShades[ 0 ]		= Create16BPPPaletteShaded( hFaceHandle->pPaletteEntry, DEAD_MERC_COLOR_RED, DEAD_MERC_COLOR_GREEN, DEAD_MERC_COLOR_BLUE, TRUE );
+		// Hovering redraws this portrait. Its video object owns the shade.
+		if ( !hFaceHandle->pShades[0] )
+		{
+			hFaceHandle->pShades[0] = Create16BPPPaletteShaded( hFaceHandle->pPaletteEntry,
+				DEAD_MERC_COLOR_RED, DEAD_MERC_COLOR_GREEN, DEAD_MERC_COLOR_BLUE, TRUE );
+		}
 
 		//set the red pallete to the face
 		SetObjectHandleShade( guiAimFiFace[ubMercID], 0 );

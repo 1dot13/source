@@ -1,4 +1,5 @@
 // font.c
+	#include <vector>
 	#include "types.h"
 	#include <stdio.h>
 	#include <stdarg.h>
@@ -45,6 +46,7 @@ typedef struct
 } FontManager;
 
 FontManager *pFManager;
+static std::vector<INT16> glyphByCharacter;
 HVOBJECT	FontObjs[MAX_FONTS];
 INT32		FontsLoaded=0;
 
@@ -738,24 +740,8 @@ UINT16 GetFontHeight(INT32 FontNum)
 //*****************************************************************************
 INT16 GetIndex(CHAR16 siChar)
 {
-	UINT16 *pTrav;
-	UINT16 ssCount=0;
-	UINT16	usNumberOfSymbols = pFManager->pTranslationTable->usNumberOfSymbols;
-
-//inshy: We don't need anymore ANSI convertation to UNICODE.
-//siChar = GetUnicodeChar(siChar);
-
-	// search the Translation Table and return the index for the font
-	pTrav = pFManager->pTranslationTable->DynamicArrayOf16BitValues;
-	while (ssCount < usNumberOfSymbols )
-	{
-		if (siChar == *pTrav)
-		{
-		return ssCount;
-	}
-		ssCount++;
-		pTrav++;
-	}
+	if (siChar < glyphByCharacter.size() && glyphByCharacter[siChar] != -1)
+		return glyphByCharacter[siChar];
 
 	// If here, present warning and give the first index
 	DbgMessage(TOPIC_FONT_HANDLER, DBG_LEVEL_0, String("Error: Invalid character given %d", siChar));
@@ -1297,6 +1283,16 @@ UINT8 uiPixelDepth;
 	pTransTab->usNumberOfSymbols = pTransTable->usNumberOfSymbols;
 	pTransTab->DynamicArrayOf16BitValues = pTransTable->DynamicArrayOf16BitValues;
 
+	// Build the reverse map once. Walk backwards so the first glyph wins for duplicate characters.
+	glyphByCharacter.clear();
+	for (INT32 i = pTransTab->usNumberOfSymbols - 1; i >= 0; --i)
+	{
+		const UINT16 character = pTransTab->DynamicArrayOf16BitValues[i];
+		if (character >= glyphByCharacter.size())
+			glyphByCharacter.resize(character + 1, -1);
+		glyphByCharacter[character] = static_cast<INT16>(i);
+	}
+
 	// Mark all font slots as empty
 	for(count=0; count < MAX_FONTS; count++)
 		FontObjs[count]=NULL;
@@ -1333,6 +1329,7 @@ void ShutdownFontManager(void)
 //*****************************************************************************
 void DestroyEnglishTransTable( void )
 {
+	std::vector<INT16>().swap(glyphByCharacter);
 	if(pFManager)
 	{
 		if (pFManager->pTranslationTable != NULL)
@@ -1856,8 +1853,8 @@ FontTranslationTable *CreateEnglishTransTable(	)
 	//temp++;
 	//*temp = FONT_GLYPH_TARGET_NONE;
 
-	// 200
-	
+	// Only the populated part of the allocated table defines glyphs.
+	pTable->usNumberOfSymbols = static_cast<UINT16>(temp - pTable->DynamicArrayOf16BitValues);
 	return pTable;
 }
 

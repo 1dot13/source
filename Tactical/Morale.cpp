@@ -1231,6 +1231,7 @@ void HourlyMoraleUpdate( void )
 										
 					if (bOpinion == HATED_OPINION)
 					{
+						// Opinion modifiers can reach HATED_OPINION without a matching hate slot.
 						bHated = WhichHated( pSoldier->ubProfile, pOtherSoldier->ubProfile );
 						if ( bHated >= 5 )
 						{
@@ -1238,7 +1239,7 @@ void HourlyMoraleUpdate( void )
 							fFoundHated = TRUE;
 							break;
 						}
-						else
+						else if ( bHated >= 0 )
 						{
 							// scale according to how close to we are to snapping
 							//KM : Divide by 0 error found.	Wrapped into an if statement.

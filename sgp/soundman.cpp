@@ -1348,7 +1348,7 @@ UINT32 uiCount, uiLowestHits=NO_SAMPLE, uiLowestHitsCount=0;
 		if((pSampleList[uiCount].uiFlags&SAMPLE_ALLOCATED) &&
 			!(pSampleList[uiCount].uiFlags&SAMPLE_LOCKED))
 		{
-			if((uiLowestHits==NO_SAMPLE) || (uiLowestHitsCount < pSampleList[uiCount].uiCacheHits))
+			if((uiLowestHits==NO_SAMPLE) || (uiLowestHitsCount > pSampleList[uiCount].uiCacheHits))
 			{
 				if(!SoundSampleIsPlaying(uiCount))
 				{
@@ -1384,7 +1384,8 @@ UINT32 uiCount;
 
 	for(uiCount=0; uiCount < SOUND_MAX_CHANNELS; uiCount++)
 	{
-		if(pSoundList[uiCount].uiSample==uiSample)
+		// Idle channels are zeroed, so their sample index alone would pin slot zero.
+		if(pSoundList[uiCount].hStream != NULL && pSoundList[uiCount].uiSample == uiSample)
 			return(TRUE);
 	}
 
@@ -1580,12 +1581,9 @@ UINT32 uiSoundID;
 	// Loop
 	if((pParms!=NULL) && (pParms->uiLoop!=SOUND_PARMS_DEFAULT))
 	{
-		// If looping infinitely, lock the sample so it can't be unloaded and mark it as a looping sound
+		// The open channel already prevents eviction. Leave explicit sample locks alone.
 		if(pParms->uiLoop==0)
-		{
-			pSampleList[uiSample].uiFlags|=SAMPLE_LOCKED;
 			pSoundList[uiChannel].fLooping=TRUE;
-		}
 		else
 			FSOUND_Stream_SetLoopCount(pSoundList[uiChannel].hStream, pParms->uiLoop-1);
 	}

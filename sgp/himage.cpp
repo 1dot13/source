@@ -5,6 +5,7 @@
 	#include "DEBUG.H"
 	#include "FileMan.h"
 	#include "himage.h"
+	#include "sgp_auto_memory.h"
 	#include "impTGA.h"
 	#include "pcx.h"
 	#include "STCI.h"
@@ -124,8 +125,6 @@ namespace ImageFileType
 
 HIMAGE CreateImage( SGPFILENAME ImageFile, UINT16 fContents, ImageFileType::TestOrder order )
 {
-	HIMAGE			hImage = NULL;	
-	CHAR8			ExtensionSep[] = ".";	
 	UINT32			iFileLoader;
 
 	std::string filename(ImageFile);
@@ -141,19 +140,14 @@ HIMAGE CreateImage( SGPFILENAME ImageFile, UINT16 fContents, ImageFileType::Test
 		return( NULL );
 	}
 
-
-	// Create memory for image structure
-	hImage = (HIMAGE)MemAlloc( sizeof( image_type ) );
+	// The format reader owns its temporary data. Keep the descriptor local until it succeeds.
+	sgp::AutoMMArray<image_type> image( 1, sizeof( image_type ) );
+	HIMAGE hImage = image();
 
 	AssertMsg( hImage, "Failed to allocate memory for hImage in CreateImage");
-	// Initialize some values
+	if ( !hImage )
+		return NULL;
 	memset( hImage, 0, sizeof( image_type ) );
-
-	//hImage->fFlags = 0;
-	// Set data pointers to NULL
-	//hImage->pImageData = NULL;
-	//hImage->pPalette	= NULL;
-	//hImage->pui16BPPPalette = NULL;
 
 	// Set filename and loader
 	strncpy( hImage->ImageFile, /*ImageFile*/filename.c_str(), filename.length() );
@@ -164,8 +158,7 @@ HIMAGE CreateImage( SGPFILENAME ImageFile, UINT16 fContents, ImageFileType::Test
 		return( NULL );
 	}
 
-	// All is fine, image is loaded and allocated, return pointer
-	return( hImage );
+	return image.release();
 
 }
 

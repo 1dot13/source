@@ -1951,10 +1951,15 @@ void HandleCrowShadowNewPosition( SOLDIERTYPE *pSoldier )
 
 extern INT16 DynamicAdjustAPConstants( INT16 iniReadValue, INT16 iniDefaultValue, BOOLEAN reverse );
 
+// Count half of the bandaged damage as healed for injury penalties.
+INT32 SOLDIERTYPE::EffectiveLife() const
+{
+	return stats.bLife + max( 0, BANDAGED(this) ) / 2;
+}
+
 INT16 SOLDIERTYPE::CalcActionPoints( void )
 {
 	INT16 ubPoints, ubMaxAPs;
-	INT8  bBandage;
 
 	// dead guys don't get any APs (they shouldn't be here asking for them!)
 	if ( !this->stats.bLife )
@@ -1982,13 +1987,10 @@ INT16 SOLDIERTYPE::CalcActionPoints( void )
 	//Madd: Add in AP Bonuses (Penalties) from worn gear
 	ubPoints += GetGearAPBonus( this );
 
-	// Calculate bandage
-	bBandage = this->stats.bLifeMax - this->stats.bLife - this->bBleeding;
-
 	// If injured, reduce action points accordingly (by up to 2/3rds)
 	if ( this->stats.bLife < this->stats.bLifeMax )
 	{
-		ubPoints -= (2 * ubPoints * (this->stats.bLifeMax - this->stats.bLife + (bBandage / 2))) /
+		ubPoints -= (2 * ubPoints * (this->stats.bLifeMax - EffectiveLife())) /
 			(3 * this->stats.bLifeMax);
 	}
 
@@ -9773,7 +9775,7 @@ void SOLDIERTYPE::BeginSoldierGetup( void )
 			SOLDIERTYPE *pSoldier;
 			for (UINT32 uiLoop = 0; uiLoop < guiNumMercSlots; uiLoop++)
 			{
-				pSoldier = MercPtrs[uiLoop];
+				pSoldier = MercSlots[uiLoop];
 				if (pSoldier && pSoldier->usDragPersonID == this->ubID)
 				{
 					pSoldier->CancelDrag();
@@ -20782,7 +20784,7 @@ void	SOLDIERTYPE::SetDragOrderPerson( SoldierID usID )
 		SOLDIERTYPE *pSoldier;
 		for (UINT32 uiLoop = 0; uiLoop < guiNumMercSlots; ++uiLoop)
 		{
-			pSoldier = MercPtrs[uiLoop];
+			pSoldier = MercSlots[uiLoop];
 			if (pSoldier && pSoldier->usDragPersonID == usID)
 			{
 				pSoldier->CancelDrag();
@@ -20803,7 +20805,7 @@ void	SOLDIERTYPE::SetDragOrderCorpse( UINT32 uiCorpseID )
 		SOLDIERTYPE *pSoldier;
 		for (UINT32 uiLoop = 0; uiLoop < guiNumMercSlots; uiLoop++)
 		{
-			pSoldier = MercPtrs[uiLoop];
+			pSoldier = MercSlots[uiLoop];
 			if (pSoldier && pSoldier->sDragCorpseID == uiCorpseID)
 			{
 				pSoldier->CancelDrag();
@@ -20824,7 +20826,7 @@ void	SOLDIERTYPE::SetDragOrderStructure( INT32 sGridNo )
 		SOLDIERTYPE *pSoldier;
 		for ( UINT32 uiLoop = 0; uiLoop < guiNumMercSlots; ++uiLoop )
 		{
-			pSoldier = MercPtrs[uiLoop];
+			pSoldier = MercSlots[uiLoop];
 			if ( pSoldier && pSoldier->sDragGridNo == sGridNo )
 			{
 				pSoldier->CancelDrag();
@@ -24872,7 +24874,7 @@ BOOLEAN ResolvePendingInterrupt( SOLDIERTYPE * pSoldier, UINT8 ubInterruptType )
 				// OK, this looks a bit complicated..
 				// our HP lost minus half of the bandaged part gives us 2% longer reaction time per 1% of our health down from full health
 				// this penalty is however slightly reduced by our experience level
-				iInjuryPenalty = (200 * (pInterrupter->stats.bLifeMax - pInterrupter->stats.bLife + ((pInterrupter->stats.bLifeMax - pInterrupter->stats.bLife - pInterrupter->bBleeding) / 2))) / (pInterrupter->stats.bLifeMax);
+				iInjuryPenalty = (200 * (pInterrupter->stats.bLifeMax - pInterrupter->EffectiveLife())) / (pInterrupter->stats.bLifeMax);
 				uiReactionTime = (uiReactionTime * (100 + iInjuryPenalty * (100 - (3 * EffectiveExpLevel( pInterrupter ))) / 100) / 100);
 			}
 
