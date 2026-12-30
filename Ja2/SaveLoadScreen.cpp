@@ -154,6 +154,7 @@ BOOLEAN		gfDoingQuickLoad = FALSE;
 BOOLEAN		gfFailedToSaveGameWhenInsideAMessageBox = FALSE;
 static BOOLEAN gfDeleteSaveFailed = FALSE;
 static INT32 giPendingDeleteSlot = -1;
+static bool enterDown = false, escapeDown = false;
 
 //This flag is used to diferentiate between loading a game and saveing a game.
 // gfSaveGame=TRUE		For saving a game
@@ -665,6 +666,7 @@ BOOLEAN	NewEnterSaveLoadScreen()
 
 BOOLEAN	EnterSaveLoadScreen()
 {
+	enterDown = escapeDown = false;
 	VOBJECT_DESC	VObjectDesc;
 	UINT16 usPosX = SLG_FIRST_SAVED_SPOT_X;
 	UINT16 usPosY = SLG_FIRST_SAVED_SPOT_Y;
@@ -1109,7 +1111,6 @@ void GetSaveLoadScreenUserInput()
 		// Save/Load itself received the matching press.
 		if ( Event.usParam == ENTER || Event.usParam == ESC )
 		{
-			static bool enterDown = false, escapeDown = false;
 			bool& down = Event.usParam == ENTER ? enterDown : escapeDown;
 			if ( Event.usEvent == KEY_DOWN )
 				down = true;
@@ -1352,7 +1353,8 @@ void SaveLoadGameNumber( INT32 bSaveGameID )
 
 BOOLEAN DoSaveLoadMessageBoxWithRect( UINT8 ubStyle, const STR16 zString, UINT32 uiExitScreen, UINT32 usFlags, MSGBOX_CALLBACK ReturnCallback, SGPRect *pCenteringRect )
 {
-	// do message box and return
+	// A release while the box is open will never reach Save/Load.
+	enterDown = escapeDown = false;
 	giSaveLoadMessageBox = DoMessageBox(ubStyle,zString,uiExitScreen,( UINT8 )( usFlags| MSG_BOX_FLAG_USE_CENTERING_RECT ),	ReturnCallback,	pCenteringRect );
 
 	// send back return state
@@ -1363,7 +1365,8 @@ BOOLEAN	DoSaveLoadMessageBox( UINT8 ubStyle, const STR16 zString, UINT32 uiExitS
 {
 	SGPRect CenteringRect= {0, 0, SCREEN_WIDTH-1, SCREEN_HEIGHT-1 };
 
-	// do message box and return
+	// A release while the box is open will never reach Save/Load.
+	enterDown = escapeDown = false;
 	giSaveLoadMessageBox = DoMessageBox(ubStyle,zString,uiExitScreen,( UINT8 ) ( usFlags| MSG_BOX_FLAG_USE_CENTERING_RECT ),ReturnCallback,	&CenteringRect );
 
 	// send back return state
