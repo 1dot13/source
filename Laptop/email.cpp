@@ -193,12 +193,6 @@ UINT32 guiEmailWarning;
 // maximum size of a email message page, so not to overrun the bottom of the screen
 #define MAX_EMAIL_MESSAGE_PAGE_SIZE ( GetFontHeight( MESSAGE_FONT ) + MESSAGE_GAP ) * MAX_EMAIL_LINES
 
-enum{
-	PREVIOUS_BUTTON=0,
-	NEXT_BUTTON,
-};
-
-
 // X button position
 #define BUTTON_X							VIEWER_X + 396
 #define BUTTON_Y							VIEWER_Y + 3
@@ -228,19 +222,15 @@ INT32 giMessageButton[MAX_BUTTON_COUNT];
 INT32 giMessageButtonImage[MAX_BUTTON_COUNT];
 INT32 giDeleteMailButton[2];
 INT32 giDeleteMailButtonImage[2];
-INT32 giSortButton[4];
-INT32 giSortButtonImage[4];
+static INT32 giSortButton[4] = { BUTTON_NO_SLOT, BUTTON_NO_SLOT, BUTTON_NO_SLOT, BUTTON_NO_SLOT };
+static INT32 giSortButtonImage[4] = { BUTTON_NO_IMAGE, BUTTON_NO_IMAGE, BUTTON_NO_IMAGE, BUTTON_NO_IMAGE };
 INT32 giNewMailButton[1];
 INT32 giNewMailButtonImage[1];
 INT32 giMailMessageButtons[3];
 INT32 giMailMessageButtonsImage[3];
-INT32 giMailPageButtons[ 2 ];
-INT32 giMailPageButtonsImage[ 2 ];
+static INT32 giMailPageButtons[2] = { BUTTON_NO_SLOT, BUTTON_NO_SLOT };
+static INT32 giMailPageButtonsImage[2] = { BUTTON_NO_IMAGE, BUTTON_NO_IMAGE };
 
-
-// mouse regions
-MOUSE_REGION pEmailMoveRegions[NEXT_BUTTON+1];
-MOUSE_REGION pSortMailRegions[3];
 
 // the message record list, for the currently displayed message
 RecordPtr pMessageRecordList=NULL;
@@ -275,12 +265,6 @@ enum{
 #define SUBJECTHEAD_X							iScreenWidthOffset + 368
 #define RECD_X									iScreenWidthOffset + 550
 
-// size of prev/next strings
-#define PREVIOUS_WIDTH StringPixLength(pTraverseStrings[PREVIOUS_BUTTON], TRAVERSE_EMAIL_FONT)
-#define NEXT_WIDTH StringPixLength(pTraverseStrings[NEXT_BUTTON], TRAVERSE_EMAIL_FONT)
-#define PREVIOUS_HEIGHT GetFontHeight(TRAVERSE_EMAIL_FONT)
-#define NEXT_HEIGHT GetFontHeight(TRAVERSE_EMAIL_FONT)
-
 
 // current line in the email list that is highlighted, -1 is no line highlighted
 INT32 iHighLightLine=-1;
@@ -302,13 +286,10 @@ void SetUnNewMessages();
 INT32 DisplayEmailMessage(EmailPtr pMail);
 void AddDeleteRegionsToMessageRegion(INT32 iViewerY);
 void DetermineNextPrevPageDisplay();
-void CreateDestroyNextPreviousRegions();
 void ReDraw();
 void DeleteEmail();
 BOOLEAN DisplayDeleteNotice(EmailPtr pMail);
 void CreateDestroyDeleteNoticeMailButton();
-void SetUpSortRegions();
-void DeleteSortRegions();
 void DisplayTextOnTitleBar( void );
 void DisplayEmailMessageSubjectDateFromLines( EmailPtr pMail, INT32 iViewerY );
 void DrawEmailMessageDisplayTitleText( INT32 iViewerY );
@@ -351,6 +332,58 @@ extern INT16 gusCurShipmentDestinationID;
 extern CPostalService gPostalService;
 
 
+struct InboxButton
+{
+	INT32 x;
+	INT32 up, down;
+	GUI_CALLBACK click;
+	STR16 label;
+};
+
+template <size_t N>
+static void RemoveInboxButtons(INT32 (&buttons)[N], INT32 (&images)[N])
+{
+	// Drop the shared mappings before the original image.
+	for (INT32 i = INT32(N) - 1; i >= 0; --i)
+	{
+		if (buttons[i] != BUTTON_NO_SLOT)
+			RemoveButton(buttons[i]);
+		if (images[i] != BUTTON_NO_IMAGE)
+			UnloadButtonImage(images[i]);
+		buttons[i] = BUTTON_NO_SLOT;
+		images[i] = BUTTON_NO_IMAGE;
+	}
+}
+
+template <size_t N>
+static void CreateInboxButtons(STR8 file, INT32 y, const InboxButton (&layout)[N], INT32 (&buttons)[N], INT32 (&images)[N])
+{
+	if (buttons[0] != BUTTON_NO_SLOT)
+		return;
+
+	for (size_t i = 0; i < N; ++i)
+	{
+		const InboxButton& entry = layout[i];
+		images[i] = i == 0 ? LoadButtonImage(file, -1, entry.up, -1, entry.down, -1)
+		                   : UseLoadedButtonImage(images[0], -1, entry.up, -1, entry.down, -1);
+		if (images[i] != BUTTON_NO_IMAGE)
+		{
+			buttons[i] = QuickCreateButton(images[i], entry.x, y, BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
+				BtnGenericMouseMoveButtonCallback, entry.click);
+		}
+		if (buttons[i] == BUTTON_NO_SLOT)
+		{
+			RemoveInboxButtons(buttons, images);
+			return;
+		}
+
+		SetButtonCursor(buttons[i], CURSOR_LAPTOP_SCREEN);
+		if (entry.label)
+			SpecifyFullButtonTextAttributes(buttons[i], entry.label, EMAIL_WARNING_FONT,
+				FONT_BLACK, FONT_BLACK, FONT_BLACK, FONT_BLACK, TEXT_CJUSTIFIED);
+	}
+}
+
 static void InitializeMouseRegions()
 {
 	INT32 iCounter=0;
@@ -363,9 +396,7 @@ static void InitializeMouseRegions()
 		MSYS_SetRegionUserData(&pEmailRegions[iCounter],0,iCounter);
 	}
 
-	//SetUpSortRegions();
-
-	CreateDestroyNextPreviousRegions();
+	CreateNextPreviousEmailPageButtons();
 }
 
 static void DeleteEmailMouseRegions()
@@ -379,8 +410,7 @@ static void DeleteEmailMouseRegions()
 	{
 	MSYS_RemoveRegion( &pEmailRegions[iCounter]);
 	}
-	//DeleteSortRegions();
-	CreateDestroyNextPreviousRegions();
+	RemoveInboxButtons(giMailPageButtons, giMailPageButtonsImage);
 
 }
 void GameInitEmail()
@@ -2620,41 +2650,6 @@ static void BtnDeleteYesback(GUI_BUTTON *btn,INT32 reason)
 	}
 }
 
-void CreateDestroyNextPreviousRegions()
-{
-	static BOOLEAN fCreated=FALSE;
-	if(fCreated)
-	{
-		// destroy already create next, previous mouse regions
-	fCreated=FALSE;
-
-		RemoveButton( giMailPageButtons[ 1 ] );
-		UnloadButtonImage( giMailPageButtonsImage[ 1 ] );
-
-		RemoveButton( giMailPageButtons[ 0 ] );
-		UnloadButtonImage( giMailPageButtonsImage[ 0 ] );
-
-	}
-	else
-	{
-		// create uncreated mouse regions
-		fCreated=TRUE;
-
-		CreateNextPreviousEmailPageButtons( );
-
-		/*
-		// ' next' region
-	MSYS_DefineRegion(&pEmailMoveRegions[NEXT_BUTTON],NEXT_PAGE_X, NEXT_PAGE_Y,(INT16) (NEXT_PAGE_X+NEXT_WIDTH), (INT16)(NEXT_PAGE_Y+NEXT_HEIGHT),
-			MSYS_PRIORITY_NORMAL+2,MSYS_NO_CURSOR, MSYS_NO_CALLBACK, NextRegionButtonCallback);
-
-		// ' previous ' region
-	MSYS_DefineRegion(&pEmailMoveRegions[PREVIOUS_BUTTON],PREVIOUS_PAGE_X,PREVIOUS_PAGE_Y, (INT16)(PREVIOUS_PAGE_X+PREVIOUS_WIDTH),(INT16)(PREVIOUS_PAGE_Y+PREVIOUS_HEIGHT),
-			MSYS_PRIORITY_NORMAL+2,MSYS_NO_CURSOR, MSYS_NO_CALLBACK, PreviousRegionButtonCallback );
-
-		*/
-	}
-}
-
 void ReDraw()
 {
 	// forces update of entire laptop screen
@@ -2964,42 +2959,6 @@ void ViewMessageRegionCallBack( MOUSE_REGION * pRegion, INT32 iReason )
 	}
 }
 
-void SetUpSortRegions()
-{
-	// have been replaced by buttons
-	return;
-
-	// will set up sort mail regions
-
-	// from region
-	/*
-	MSYS_DefineRegion(&pSortMailRegions[0],FROM_BOX_X ,FROM_BOX_Y, FROM_BOX_X+FROM_BOX_WIDTH ,FROM_BOX_Y+TOP_HEIGHT,
-			MSYS_PRIORITY_NORMAL+2,MSYS_NO_CURSOR,MSYS_NO_CALLBACK, FromCallback );
-
-	// subject region
-	MSYS_DefineRegion(&pSortMailRegions[1],SUBJECT_X ,FROM_BOX_Y, SUBJECT_BOX_X+SUBJECT_WIDTH ,FROM_BOX_Y+TOP_HEIGHT,
-			MSYS_PRIORITY_NORMAL+2,MSYS_NO_CURSOR,MSYS_NO_CALLBACK, SubjectCallback );
-
-	// date region
-	MSYS_DefineRegion(&pSortMailRegions[2],DATE_X ,FROM_BOX_Y, DATE_BOX_X+DATE_WIDTH ,FROM_BOX_Y+TOP_HEIGHT,
-			MSYS_PRIORITY_NORMAL+2,MSYS_NO_CURSOR,MSYS_NO_CALLBACK, DateCallback );
-
-	return;
-	*/
-}
-
-void DeleteSortRegions()
-{
-
-	// have been replaced by buttons
- return;
- /*
- MSYS_RemoveRegion(&pSortMailRegions[0]);
- MSYS_RemoveRegion(&pSortMailRegions[1]);
- MSYS_RemoveRegion(&pSortMailRegions[2]);
- */
-}
-
 void DisplayTextOnTitleBar( void )
 {
 	// draw email screen title text
@@ -3017,59 +2976,18 @@ void DisplayTextOnTitleBar( void )
 
 void DestroyMailScreenButtons( void )
 {
-	// this function will destory the buttons used in the email screen
-
-	// the sort email buttons
-	RemoveButton( giSortButton[0] );
-	UnloadButtonImage( giSortButtonImage[0] );
-	RemoveButton( giSortButton[1] );
-	UnloadButtonImage( giSortButtonImage[1] );
-	RemoveButton( giSortButton[2] );
-	UnloadButtonImage( giSortButtonImage[2] );
-	RemoveButton( giSortButton[3] );
-	UnloadButtonImage( giSortButtonImage[3] );
+	RemoveInboxButtons(giSortButton, giSortButtonImage);
 }
 
 void CreateMailScreenButtons( void )
 {
-	// create sort buttons, right now - not finished
-
-	// read sort
-	giSortButtonImage[0]=	LoadButtonImage( "LAPTOP\\mailbuttons.sti" ,-1,0,-1,4,-1 );
-	giSortButton[0] = QuickCreateButton( giSortButtonImage[0], ENVELOPE_BOX_X, FROM_BOX_Y,
-										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
-										(GUI_CALLBACK)BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)ReadCallback);
-	SetButtonCursor(giSortButton[0], CURSOR_LAPTOP_SCREEN);
-	
-	// subject sort
-	giSortButtonImage[1]=	LoadButtonImage( "LAPTOP\\mailbuttons.sti" ,-1,1,-1,5,-1 );
-	giSortButton[1] = QuickCreateButton( giSortButtonImage[1], FROM_BOX_X, FROM_BOX_Y,
-										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
-										(GUI_CALLBACK)BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)FromCallback);
-	SetButtonCursor(giSortButton[1], CURSOR_LAPTOP_SCREEN);
-	SpecifyFullButtonTextAttributes( giSortButton[1], pEmailHeaders[FROM_HEADER], EMAIL_WARNING_FONT,
-																		FONT_BLACK, FONT_BLACK,
-																			FONT_BLACK, FONT_BLACK, TEXT_CJUSTIFIED );
-	
-	// sender sort
-	giSortButtonImage[2]=	LoadButtonImage( "LAPTOP\\mailbuttons.sti" ,-1,2,-1,6,-1 );
-	giSortButton[2] = QuickCreateButton( giSortButtonImage[2], SUBJECT_BOX_X, FROM_BOX_Y,
-										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
-										(GUI_CALLBACK)BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)SubjectCallback );
-	SetButtonCursor(giSortButton[2], CURSOR_LAPTOP_SCREEN);
-	SpecifyFullButtonTextAttributes( giSortButton[2], pEmailHeaders[SUBJECT_HEADER], EMAIL_WARNING_FONT,
-																		FONT_BLACK, FONT_BLACK,
-																			FONT_BLACK, FONT_BLACK, TEXT_CJUSTIFIED );
-	
-	// date sort
-	giSortButtonImage[3]=	LoadButtonImage( "LAPTOP\\mailbuttons.sti" ,-1,3,-1,7,-1 );
-	giSortButton[3] = QuickCreateButton( giSortButtonImage[3], DATE_BOX_X, FROM_BOX_Y,
-										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
-										(GUI_CALLBACK)BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)DateCallback);
-	SetButtonCursor(giSortButton[3], CURSOR_LAPTOP_SCREEN);
-	SpecifyFullButtonTextAttributes( giSortButton[3], pEmailHeaders[RECD_HEADER], EMAIL_WARNING_FONT,
-																		FONT_BLACK, FONT_BLACK,
-																			FONT_BLACK, FONT_BLACK, TEXT_CJUSTIFIED );
+	const InboxButton headers[] = {
+		{ ENVELOPE_BOX_X, 0, 4, ReadCallback,    NULL },
+		{ FROM_BOX_X,     1, 5, FromCallback,    pEmailHeaders[FROM_HEADER] },
+		{ SUBJECT_BOX_X,  2, 6, SubjectCallback, pEmailHeaders[SUBJECT_HEADER] },
+		{ DATE_BOX_X,     3, 7, DateCallback,    pEmailHeaders[RECD_HEADER] }
+	};
+	CreateInboxButtons("LAPTOP\\mailbuttons.sti", FROM_BOX_Y, headers, giSortButton, giSortButtonImage);
 }
 
 void DisplayEmailMessageSubjectDateFromLines( EmailPtr pMail , INT32 iViewerY)
@@ -5240,35 +5158,17 @@ void DeleteCurrentMessage( void )
 
 void CreateNextPreviousEmailPageButtons( void )
 {
-
-	// this function will create the buttons to advance and go back email pages
-
-	// next button
-	giMailPageButtonsImage[0]=	LoadButtonImage( "LAPTOP\\NewMailButtons.sti" ,-1,1,-1,4,-1 );
-	giMailPageButtons[0] = QuickCreateButton( giMailPageButtonsImage[0],NEXT_PAGE_X, NEXT_PAGE_Y,
-										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
-										(GUI_CALLBACK)BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)NextRegionButtonCallback );
-	SetButtonCursor(giMailPageButtons[0], CURSOR_LAPTOP_SCREEN);
-
-	// previous button
-	giMailPageButtonsImage[1]=	LoadButtonImage( "LAPTOP\\NewMailButtons.sti" ,-1,0,-1,3,-1 );
-	giMailPageButtons[1] = QuickCreateButton( giMailPageButtonsImage[1],PREVIOUS_PAGE_X, NEXT_PAGE_Y,
-									BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
-									(GUI_CALLBACK)BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)PreviousRegionButtonCallback );
-	SetButtonCursor(giMailPageButtons[1], CURSOR_LAPTOP_SCREEN);
-
-	/*
-	// set up disable methods
-	SpecifyDisabledButtonStyle( giMailPageButtons[1], DISABLED_STYLE_SHADED );
-	SpecifyDisabledButtonStyle( giMailPageButtons[0], DISABLED_STYLE_SHADED );
-*/
-
-	return;
+	const InboxButton arrows[] = {
+		{ NEXT_PAGE_X,     1, 4, NextRegionButtonCallback,     NULL },
+		{ PREVIOUS_PAGE_X, 0, 3, PreviousRegionButtonCallback, NULL }
+	};
+	CreateInboxButtons("LAPTOP\\NewMailButtons.sti", NEXT_PAGE_Y, arrows, giMailPageButtons, giMailPageButtonsImage);
 }
-
 
 void UpdateStatusOfNextPreviousButtons( void )
 {
+	if (giMailPageButtons[0] == BUTTON_NO_SLOT)
+		return;
 
 	// set the states of the page advance buttons
 
