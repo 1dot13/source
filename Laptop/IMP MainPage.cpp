@@ -39,7 +39,7 @@ INT32 giIMPMainPageButtonImage[6];
 // mouse regions for not entablable warning
 MOUSE_REGION pIMPMainPageMouseRegions[ 4 ];
 
-UINT32 guiCHARACTERPORTRAITFORMAINPAGE;
+static UINT32 guiCHARACTERPORTRAITFORMAINPAGE = 0;
 
 // function definitions
 void CreateIMPMainPageButtons( void );
@@ -119,6 +119,11 @@ void ExitIMPMainPage( void )
 
 	// delete Buttons
 	DeleteIMPMainPageButtons( );
+	if (guiCHARACTERPORTRAITFORMAINPAGE != 0)
+	{
+		DeleteVideoObjectFromIndex(guiCHARACTERPORTRAITFORMAINPAGE);
+		guiCHARACTERPORTRAITFORMAINPAGE = 0;
+	}
 	DestoryMouseRegionsForIMPMainPageBasedOnCharGenStatus( );
 }
 
