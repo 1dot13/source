@@ -414,8 +414,6 @@ void DeselectAllOtherSoldiersInList( void );
 void HandleMoveoutOfSectorMovementTroops( void );
 void HandleSettingTheSelectedListOfMercs( void );
 void BuildMouseRegionsForMoveBox( void );
-INT32 HowManyMovingSoldiersInVehicle( INT32 iVehicleId );
-INT32 HowManyMovingSoldiersInSquad( INT32 iSquadNumber );
 void ClearMouseRegionsForMoveBox( void );
 BOOLEAN AllOtherSoldiersInListAreSelected( void );
 BOOLEAN AllSoldiersInSquadSelected( INT32 iSquadNumber );
@@ -3366,46 +3364,19 @@ void DeselectVehicleForMovement( INT32 iVehicleId )
 }
 
 
-INT32 HowManyMovingSoldiersInVehicle( INT32 iVehicleId )
+// The clicked soldier is already selected. Stop as soon as someone else is moving with them.
+static bool IsOnlySelectedMember( const SOLDIERTYPE& soldier )
 {
-	INT32 iNumber = 0, iCounter = 0;
-
-	for( iCounter = 0; iCounter < giNumberOfSoldiersInSectorMoving; iCounter++ )
+	for ( INT32 i = 0; i < giNumberOfSoldiersInSectorMoving; ++i )
 	{
-		// is he in the right vehicle
-		if( ( pSoldierMovingList[ iCounter ]->bAssignment == VEHICLE )&&( pSoldierMovingList[ iCounter ]->iVehicleId == iVehicleId ) )
-		{
-			// if he moving?
-			if ( fSoldierIsMoving[ iCounter ] )
-			{
-				// ok, another one in the vehicle that is going to move
-				iNumber++;
-			}
-		}
+		const SOLDIERTYPE* other = pSoldierMovingList[i];
+		if ( !fSoldierIsMoving[i] || other == &soldier || other->bAssignment != soldier.bAssignment )
+			continue;
+
+		if ( soldier.bAssignment != VEHICLE || other->iVehicleId == soldier.iVehicleId )
+			return false;
 	}
-
-	return( iNumber );
-}
-
-INT32 HowManyMovingSoldiersInSquad( INT32 iSquadNumber )
-{
-	INT32 iNumber = 0, iCounter = 0;
-
-	for( iCounter = 0; iCounter < giNumberOfSoldiersInSectorMoving; iCounter++ )
-	{
-		// is he in the right squad
-		if( pSoldierMovingList[ iCounter ]->bAssignment == iSquadNumber )
-		{
-			// if he moving?
-			if ( fSoldierIsMoving[ iCounter ] )
-			{
-				// ok, another one in the squad that is going to move
-				iNumber++;
-			}
-		}
-	}
-
-	return( iNumber );
+	return true;
 }
 
 
@@ -3864,7 +3835,7 @@ void AddStringsToMoveBox( void )
 			if( pSoldierMovingList[ iCountB ]->bAssignment == iSquadMovingList[ iCount ] )
 			{
 				// add mercs in squads
-				if( IsSoldierSelectedForMovement( pSoldierMovingList[ iCountB ] ) == TRUE )
+				if( fSoldierIsMoving[ iCountB ] )
 				{
 					swprintf( sString, L"  *%s*", pSoldierMovingList[ iCountB ]->name );
 				}
@@ -3952,7 +3923,7 @@ void AddStringsToMoveBox( void )
 			if( ( pSoldierMovingList[ iCountB ]->bAssignment == VEHICLE ) &&( pSoldierMovingList[ iCountB ]->iVehicleId == iVehicleMovingList[ iCount ] ) )
 			{
 				// add mercs in vehicles
-				if( IsSoldierSelectedForMovement( pSoldierMovingList[ iCountB ] ) == TRUE )
+				if( fSoldierIsMoving[ iCountB ] )
 				{
 					swprintf( sString, L"  *%s*", pSoldierMovingList[ iCountB ]->name );
 				}
@@ -4026,7 +3997,7 @@ void AddStringsToMoveBox( void )
 			}
 
 			// add OTHER soldiers (not on duty nor in a vehicle)
-			if( IsSoldierSelectedForMovement( pSoldierMovingList[ iCount ] ) == TRUE )
+			if( fSoldierIsMoving[ iCount ] )
 			{
 				swprintf( sString, L" *%s ( %s )*", pSoldierMovingList[ iCount ]->name, pAssignmentStrings[	pSoldierMovingList[ iCount ]->bAssignment ] );
 			}
@@ -4648,43 +4619,15 @@ void MoveMenuBtnCallback(MOUSE_REGION * pRegion, INT32 iReason )
 				}
 
 				// if soldier is currently selected to move
-				if( IsSoldierSelectedForMovement( pSoldier ) )
+				if( fSoldierIsMoving[ iListIndex ] )
 				{
-					// change him to NOT move instead
-
-					if( pSoldier->bAssignment == VEHICLE )
-					{
-						// if he's the only one left moving in the vehicle, deselect whole vehicle
-						if( HowManyMovingSoldiersInVehicle( pSoldier->iVehicleId ) == 1 )
-						{
-							// whole vehicle stays
-							DeselectVehicleForMovement( pSoldier->iVehicleId );
-						}
-						else
-						{
-							// soldier is staying behind
-							DeselectSoldierForMovement( pSoldier );
-						}
-					}
-					else if( pSoldier->bAssignment < ON_DUTY )
-					{
-						// if he's the only one left moving in the squad, deselect whole squad
-						if( HowManyMovingSoldiersInSquad( pSoldier->bAssignment ) == 1 )
-						{
-							// whole squad stays
-							DeselectSquadForMovement( pSoldier->bAssignment );
-						}
-						else
-						{
-							// soldier is staying behind
-							DeselectSoldierForMovement( pSoldier );
-						}
-					}
+					// When the last member stays behind, also deselect the vehicle or squad.
+					if ( pSoldier->bAssignment == VEHICLE && IsOnlySelectedMember( *pSoldier ) )
+						DeselectVehicleForMovement( pSoldier->iVehicleId );
+					else if ( pSoldier->bAssignment < ON_DUTY && IsOnlySelectedMember( *pSoldier ) )
+						DeselectSquadForMovement( pSoldier->bAssignment );
 					else
-					{
-						// soldier is staying behind
 						DeselectSoldierForMovement( pSoldier );
-					}
 				}
 				else	// currently NOT moving
 				{
