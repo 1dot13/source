@@ -15,6 +15,7 @@
 	#include "LaptopSave.h"
 
 #include "connect.h"
+#include <cstring>
 
 #define TOP_X											LAPTOP_SCREEN_UL_X
 #define TOP_Y											LAPTOP_SCREEN_UL_Y
@@ -139,6 +140,22 @@ void PerformCheckOnHistoryRecord( UINT32 uiErrorCode, INT16 sSectorX, INT16 sSec
 void BtnHistoryDisplayNextPageCallBack(GUI_BUTTON *btn,INT32 reason);
 void BtnHistoryDisplayPrevPageCallBack(GUI_BUTTON *btn,INT32 reason);
 void BtnHistoryFirstLastPageCallBack(GUI_BUTTON *btn,INT32 reason);
+
+static BOOLEAN WriteHistoryRecord(HWFILE file, const HistoryUnit& entry)
+{
+	// Keep the packed field order, including 1.13's final color byte.
+	UINT8 data[SIZE_OF_HISTORY_FILE_RECORD] = { entry.ubCode, entry.ubSecondCode };
+	UINT8* field = data + 2;
+	std::memcpy(field, &entry.uiDate, sizeof(entry.uiDate));
+	field += sizeof(entry.uiDate);
+	std::memcpy(field, &entry.sSectorX, sizeof(entry.sSectorX));
+	field += sizeof(entry.sSectorX);
+	std::memcpy(field, &entry.sSectorY, sizeof(entry.sSectorY));
+	field += sizeof(entry.sSectorY);
+	*field++ = static_cast<UINT8>(entry.bSectorZ);
+	*field = entry.ubColor;
+	return FileWrite(file, data, sizeof(data), NULL);
+}
 
 UINT32 SetHistoryFact( UINT8 ubCode, UINT8 ubSecondCode, UINT32 uiDate, INT16 sSectorX, INT16 sSectorY )
 {
@@ -763,14 +780,12 @@ BOOLEAN OpenAndWriteHistoryFile( void )
 		PerformCheckOnHistoryRecord( 2, pHistoryList->sSectorX, pHistoryList->sSectorY, pHistoryList->bSectorZ );
 		#endif
 
-		// now write date and amount, and code
-	FileWrite( hFileHandle, &(pHistoryList->ubCode ),	sizeof ( UINT8 ), NULL );
-	FileWrite( hFileHandle, &(pHistoryList->ubSecondCode ),	sizeof ( UINT8 ), NULL );
-		FileWrite( hFileHandle, &(pHistoryList->uiDate ),	sizeof ( UINT32 ), NULL );
-	FileWrite( hFileHandle, &(pHistoryList->sSectorX ),	sizeof ( INT16 ), NULL );
-		FileWrite( hFileHandle, &(pHistoryList->sSectorY ),	sizeof ( INT16 ), NULL );
-		FileWrite( hFileHandle, &(pHistoryList->bSectorZ ),	sizeof ( INT8 ), NULL );
-		FileWrite( hFileHandle, &(pHistoryList->ubColor ),	sizeof ( UINT8 ), NULL );
+		if (!WriteHistoryRecord(hFileHandle, *pHistoryList))
+		{
+			FileClose(hFileHandle);
+			ClearHistoryList();
+			return FALSE;
+		}
 
 		// next element in list
 		pHistoryList = pHistoryList->Next;
@@ -1472,13 +1487,12 @@ BOOLEAN WriteOutHistoryRecords( UINT32 uiPage )
 		PerformCheckOnHistoryRecord( 4, pList->sSectorX, pList->sSectorY, pList->bSectorZ );
 		#endif
 
-		FileWrite( hFileHandle, &(pList->ubCode ),	sizeof ( UINT8 ), NULL );
-	FileWrite( hFileHandle, &(pList->ubSecondCode ),	sizeof ( UINT8 ), NULL );
-		FileWrite( hFileHandle, &(pList->uiDate ),	sizeof ( UINT32 ), NULL );
-	FileWrite( hFileHandle, &(pList->sSectorX ),	sizeof ( INT16 ), NULL );
-		FileWrite( hFileHandle, &(pList->sSectorY ),	sizeof ( INT16 ), NULL );
-		FileWrite( hFileHandle, &(pList->bSectorZ ),	sizeof ( INT8 ), NULL );
-		FileWrite( hFileHandle, &(pList->ubColor ),	sizeof ( UINT8 ), NULL );
+		if (!WriteHistoryRecord(hFileHandle, *pList))
+		{
+			FileClose(hFileHandle);
+			ClearHistoryList();
+			return FALSE;
+		}
 
 		pList = pList->Next;
 
@@ -1625,48 +1639,23 @@ UINT32 ReadInLastElementOfHistoryListAndReturnIdNumber( void )
 
 BOOLEAN AppendHistoryToEndOfFile( HistoryUnitPtr pHistory )
 {
-		// will write the current finance to disk
-	HWFILE hFileHandle;
-	HistoryUnitPtr pHistoryList=pHistoryListHead;
+	HWFILE file = FileOpen(HISTORY_DATA_FILE, FILE_ACCESS_WRITE | FILE_OPEN_ALWAYS, FALSE);
+	if (!file)
+		return FALSE;
 
-
-	// open file
- 	hFileHandle=FileOpen( HISTORY_DATA_FILE, FILE_ACCESS_WRITE|FILE_OPEN_ALWAYS, FALSE);
-
-	// if no file exits, do nothing
-	if(!hFileHandle)
+	if (!FileSeek(file, 0, FILE_SEEK_FROM_END))
 	{
-	return ( FALSE );
+		FileClose(file);
+		return FALSE;
 	}
 
-	// go to the end
-	if( FileSeek( hFileHandle,0,FILE_SEEK_FROM_END ) == FALSE )
-	{
-		// error
-	FileClose( hFileHandle );
-		return( FALSE );
-	}
+#ifdef JA2TESTVERSION
+	PerformCheckOnHistoryRecord(5, pHistory->sSectorX, pHistory->sSectorY, pHistory->bSectorZ);
+#endif
 
-		#ifdef JA2TESTVERSION
-		//perform a check on the data to see if it is pooched
-		PerformCheckOnHistoryRecord( 5, pHistoryList->sSectorX, pHistoryList->sSectorY, pHistoryList->bSectorZ );
-		#endif
-
-
-		// now write date and amount, and code
-	FileWrite( hFileHandle, &(pHistoryList->ubCode ),	sizeof ( UINT8 ), NULL );
-	FileWrite( hFileHandle, &(pHistoryList->ubSecondCode ),	sizeof ( UINT8 ), NULL );
-		FileWrite( hFileHandle, &(pHistoryList->uiDate ),	sizeof ( UINT32 ), NULL );
-	FileWrite( hFileHandle, &(pHistoryList->sSectorX ),	sizeof ( INT16 ), NULL );
-		FileWrite( hFileHandle, &(pHistoryList->sSectorY ),	sizeof ( INT16 ), NULL );
-		FileWrite( hFileHandle, &(pHistoryList->bSectorZ ),	sizeof ( INT8 ), NULL );
-		FileWrite( hFileHandle, &(pHistoryList->ubColor ),	sizeof ( UINT8 ), NULL );
-
-
-		// close file
-	FileClose( hFileHandle );
-
-	return( TRUE );
+	const BOOLEAN written = WriteHistoryRecord(file, *pHistory);
+	FileClose(file);
+	return written;
 }
 
 void ResetHistoryFact( UINT8 ubCode, INT16 sSectorX, INT16 sSectorY )
