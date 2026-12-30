@@ -117,7 +117,7 @@ typedef struct
 
 	INT16		sBlinkFreq;
 	UINT32		uiLastBlinkTime;
-	UINT32		uiEyesClosedTime;
+	UINT32		uiEyesClosedDuration; // Zero while the eyes are open.
 
 } CDRT_FACE;
 
@@ -1425,38 +1425,40 @@ void SelectCreditFaceMovementRegionCallBack(MOUSE_REGION * pRegion, INT32 iReaso
 
 void InitCreditEyeBlinking()
 {
-	UINT8 ubCnt;
-
-	for( ubCnt=0; ubCnt<NUM_PEOPLE_IN_CREDITS; ubCnt++ )
+	const UINT32 now = GetJA2Clock();
+	for( UINT8 ubCnt = 0; ubCnt < NUM_PEOPLE_IN_CREDITS; ++ubCnt )
 	{
-		gCreditFaces[ubCnt].uiLastBlinkTime = GetJA2Clock() + Random( gCreditFaces[ubCnt].sBlinkFreq * 2 );
+		CDRT_FACE& face = gCreditFaces[ubCnt];
+		face.uiLastBlinkTime = now + Random( face.sBlinkFreq * 2 );
+		face.uiEyesClosedDuration = 0;
 	}
 }
 
 void HandleCreditEyeBlinking()
 {
-	HVOBJECT hPixHandle;
-	UINT8 ubCnt;
-
-	GetVideoObject(&hPixHandle, guiCreditFaces );
-
-	for( ubCnt=0; ubCnt<NUM_PEOPLE_IN_CREDITS; ubCnt++ )
+	HVOBJECT hPixHandle = NULL;
+	for( UINT8 ubCnt = 0; ubCnt < NUM_PEOPLE_IN_CREDITS; ++ubCnt )
 	{
-		if( ( GetJA2Clock() - gCreditFaces[ubCnt].uiLastBlinkTime ) > (UINT32)gCreditFaces[ubCnt].sBlinkFreq )
+		CDRT_FACE& face = gCreditFaces[ubCnt];
+		const UINT32 now = GetJA2Clock();
+		const UINT32 elapsed = now - face.uiLastBlinkTime;
+		if( elapsed > (UINT32)face.sBlinkFreq )
 		{
-			BltVideoObject( FRAME_BUFFER, hPixHandle, (UINT8)(ubCnt*3), gCreditFaces[ubCnt].sEyeX + xResOffset, gCreditFaces[ubCnt].sEyeY + yResOffset, VO_BLT_SRCTRANSPARENCY, NULL);
+			if( !hPixHandle )
+				GetVideoObject( &hPixHandle, guiCreditFaces );
 
-			InvalidateRegion( gCreditFaces[ubCnt].sEyeX + xResOffset, gCreditFaces[ubCnt].sEyeY + yResOffset, gCreditFaces[ubCnt].sEyeX + CRDT_EYE_WIDTH + xResOffset, gCreditFaces[ubCnt].sEyeY + CRDT_EYE_HEIGHT + yResOffset );
+			const INT32 x = face.sEyeX + xResOffset;
+			const INT32 y = face.sEyeY + yResOffset;
+			BltVideoObject( FRAME_BUFFER, hPixHandle, (UINT8)(ubCnt*3), x, y, VO_BLT_SRCTRANSPARENCY, NULL );
+			InvalidateRegion( x, y, x + CRDT_EYE_WIDTH, y + CRDT_EYE_HEIGHT );
 
-			gCreditFaces[ubCnt].uiLastBlinkTime = GetJA2Clock();
-
-			gCreditFaces[ubCnt].uiEyesClosedTime = GetJA2Clock() + CRDT_EYES_CLOSED_TIME + Random( CRDT_EYES_CLOSED_TIME );
+			face.uiLastBlinkTime = now;
+			face.uiEyesClosedDuration = CRDT_EYES_CLOSED_TIME + Random( CRDT_EYES_CLOSED_TIME );
 		}
-		else if( GetJA2Clock() > gCreditFaces[ubCnt].uiEyesClosedTime )
+		else if( face.uiEyesClosedDuration && elapsed > face.uiEyesClosedDuration )
 		{
-			gCreditFaces[ubCnt].uiEyesClosedTime = 0;
-
-			RestoreExternBackgroundRect( gCreditFaces[ubCnt].sEyeX + xResOffset, gCreditFaces[ubCnt].sEyeY + yResOffset, CRDT_EYE_WIDTH, CRDT_EYE_HEIGHT );
+			RestoreExternBackgroundRect( face.sEyeX + xResOffset, face.sEyeY + yResOffset, CRDT_EYE_WIDTH, CRDT_EYE_HEIGHT );
+			face.uiEyesClosedDuration = 0;
 		}
 	}
 }
