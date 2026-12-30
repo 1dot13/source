@@ -7684,74 +7684,34 @@ void InitMapSecrets( void )
 
 
 
-BOOLEAN CanRedistributeMilitiaInSector( INT16 sClickedSectorX, INT16 sClickedSectorY, INT8 bClickedTownId )
+BOOLEAN CanRedistributeMilitiaInTown( INT8 bTownId )
 {
-	// if no world is loaded, we can't be in combat (PBI/Auto-resolve locks out normal mapscreen interface for this)
-	if( !gfWorldLoaded )
-	{
-		// ok to redistribute
-		return( TRUE );
-	}
-
-	// if tactically not in combat, hostile sector, or air-raid
-	if( !( gTacticalStatus.uiFlags & INCOMBAT ) && !( gTacticalStatus.fEnemyInSector ) && !InAirRaid( ) )
-	{
-		// ok to redistribute
-		return( TRUE );
-	}
-
-	// if the fight is underground
+	// A surface battle or air raid can also block redistribution in an adjacent town.
+	if ( !gfWorldLoaded )
+		return TRUE;
+	if ( !( gTacticalStatus.uiFlags & INCOMBAT ) && !gTacticalStatus.fEnemyInSector && !InAirRaid() )
+		return TRUE;
 	if ( gbWorldSectorZ != 0 )
+		return TRUE;
+
+	const INT16 base = sBaseSectorList[bTownId - 1];
+	for ( INT32 i = 0; i < MILITIA_BOXREGIONS; ++i )
 	{
-		// ok to redistribute
-		return( TRUE );
+		const INT16 sector = base + i % MILITIA_BOX_ROWS + i / MILITIA_BOX_ROWS * 16;
+		if ( sector > SEC_P16 )
+			continue;
+
+		const INT16 x = SECTORX( sector );
+		const INT16 y = SECTORY( sector );
+		if ( StrategicMap[CALCULATE_STRATEGIC_INDEX( x, y )].bNameId != bTownId )
+			continue;
+
+		// Keep the radio operator restriction for the four cardinal neighbors.
+		if ( abs( x - gWorldSectorX ) + abs( y - gWorldSectorY ) <= 1 )
+			return FALSE;
 	}
 
-	INT32 iCounter = 0;
-	INT16 sBaseSectorValue = 0, sCurrentSectorValue = 0;
-	INT16 sSectorX = 0, sSectorY = 0;
-	// currently loaded surface sector IS hostile - so we must check if it's also one of the sectors in this "militia map"
-
-	// get the sector value for the upper left corner
-	sBaseSectorValue = sBaseSectorList[ bClickedTownId - 1 ];
-
-	// render icons for map
-	for( iCounter = 0; iCounter < MILITIA_BOXREGIONS; ++iCounter )
-	{
-		// grab current sector value
-		sCurrentSectorValue = sBaseSectorValue + ( ( iCounter % MILITIA_BOX_ROWS ) + ( iCounter / MILITIA_BOX_ROWS ) * ( 16 ) );
-		
-		// skip sectors that's beyond sector P16
-		if( sCurrentSectorValue > SEC_P16 )
-		{
-			continue;
-		}
-
-		sSectorX = SECTORX( sCurrentSectorValue );
-		sSectorY = SECTORY( sCurrentSectorValue );
-
-		// not in the same town?
-		if( StrategicMap[ CALCULATE_STRATEGIC_INDEX( sSectorX, sSectorY ) ].bNameId != bClickedTownId )
-		{
-			continue;
-		}
-
-		// if this is the loaded sector that is currently hostile
-		if ( ( sSectorX == gWorldSectorX ) && ( sSectorY == gWorldSectorY ) )
-		{
-			// the fight is within this town!  Can't redistribute.
-			return( FALSE );
-		}
-		// to prevent radio operator exploits for hostile sectors adjacent to towns
-		else if ( ( sSectorX == gWorldSectorX  &&  sSectorY == gWorldSectorY + 1 ) || ( sSectorX == gWorldSectorX + 1 &&  sSectorY == gWorldSectorY ) ||
-				( sSectorX == gWorldSectorX - 1 &&  sSectorY == gWorldSectorY ) || ( sSectorX == gWorldSectorX  &&  sSectorY == gWorldSectorY - 1 ) )
-		{
-			return( FALSE );
-		}
-	}
-
-	// the fight is elsewhere - ok to redistribute
-	return( TRUE );
+	return TRUE;
 }
 
 // Callback for disbanding militia in the Militia Box
