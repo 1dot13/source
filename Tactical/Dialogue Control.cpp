@@ -2002,12 +2002,12 @@ BOOLEAN ExecuteCharacterDialogue( UINT8 ubCharacterNum, UINT16 usQuoteNum, INT32
 	UINT32	uiSoundID;
 	SOLDIERTYPE *pSoldier;
 
-	// Check if we are dead now or not....( if from a soldier... )
-
-	// Try to find soldier...
 	pSoldier = FindSoldierByProfileID( ubCharacterNum, TRUE );
 
-	if ( pSoldier != NULL )
+	// The A.I.M. answering machine plays a recording, even if the merc cannot speak.
+	const bool isRecording = !fFromSoldier && bUIHandlerID == DIALOGUE_CONTACTPAGE_UI &&
+		usQuoteNum == QUOTE_ANSWERING_MACHINE_MSG;
+	if ( pSoldier != NULL && !isRecording )
 	{
 		// Check vital stats
 		if (pSoldier->stats.bLife < CONSCIOUSNESS )
