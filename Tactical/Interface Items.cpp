@@ -4531,10 +4531,8 @@ void MAPINVRenderItem( UINT32 uiBuffer, SOLDIERTYPE * pSoldier, OBJECTTYPE  *pOb
 		// Get number of objects in this slot
 		swprintf( pStr, L"x%d", pObject->ubNumberOfObjects );
 
-		// Get length of string
-		uiStringLength=StringPixLength(pStr, ITEM_FONT );
-		// We draw close to the bottom-left corner of the slot.
-		// Locate starting X.
+		// Right-align the count in the same font that draws it.
+		uiStringLength = StringPixLength( pStr, FONT14ARIAL );
 		sNewX = (sX + sWidth - uiStringLength) - 10;
 		// Locate starting Y
 		sNewY = (sY + sHeight) - 13;
