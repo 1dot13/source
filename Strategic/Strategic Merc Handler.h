@@ -5,7 +5,7 @@
 class SOLDIERTYPE;
 struct SoldierID;
 
-void StrategicHandlePlayerTeamMercDeath( SOLDIERTYPE *pSoldier );
+void StrategicHandlePlayerTeamMercDeath( SOLDIERTYPE *pSoldier, BOOLEAN fPlaceCorpse = TRUE );
 void MercDailyUpdate();
 void MercsContractIsFinished( SoldierID ubID );
 void RPCWhineAboutNoPay( SoldierID ubID );

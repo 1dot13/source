@@ -61,7 +61,7 @@ extern BOOLEAN gfFirstMercSayingQuoteWillLeaveNoMatterWhat = FALSE;
 void BuildMercQuitList( SOLDIERTYPE *pMercList );
 
 
-void StrategicHandlePlayerTeamMercDeath( SOLDIERTYPE *pSoldier )
+void StrategicHandlePlayerTeamMercDeath( SOLDIERTYPE *pSoldier, BOOLEAN fPlaceCorpse )
 {
 	SOLDIERTYPE *pKiller = NULL;
 	INT16 sSectorX, sSectorY;
@@ -170,7 +170,7 @@ void StrategicHandlePlayerTeamMercDeath( SOLDIERTYPE *pSoldier )
 	}
 
 	// handle strategic level death
-	HandleStrategicDeath( pSoldier );
+	HandleStrategicDeath( pSoldier, fPlaceCorpse );
 }
 
 

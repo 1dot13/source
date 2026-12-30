@@ -63,6 +63,6 @@ BOOLEAN InitStrategicEngine( );
 
 void HandleSoldierDeadComments( SOLDIERTYPE *pSoldier );
 
-BOOLEAN HandleStrategicDeath( SOLDIERTYPE *pSoldier );
+BOOLEAN HandleStrategicDeath( SOLDIERTYPE *pSoldier, BOOLEAN fPlaceCorpse = TRUE );
 
 #endif

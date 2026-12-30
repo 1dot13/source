@@ -2518,7 +2518,8 @@ DebugMsg (TOPIC_JA2,DBG_LEVEL_3,"Autoresolve2");
 			{ //Record finishing information for our mercs
 				if( !gpMercs[ i ].pSoldier->stats.bLife )
 				{
-					StrategicHandlePlayerTeamMercDeath( gpMercs[ i ].pSoldier );
+					// Place the body and gear once below, using the battle map dimensions.
+					StrategicHandlePlayerTeamMercDeath( gpMercs[ i ].pSoldier, FALSE );
 
 					// now remove character from a squad
 					RemoveCharacterFromSquads( gpMercs[ i ].pSoldier );
