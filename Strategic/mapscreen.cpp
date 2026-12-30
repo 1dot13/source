@@ -523,7 +523,6 @@ extern BOOLEAN ValidSelectableCharForNextOrPrev(INT32 iNewCharSlot);
 UINT32	guiCHARLIST;
 UINT32	guiCHARINFO;
 UINT32	guiSleepIcon;
-UINT32	guiCROSS;
 UINT32	guiMAPINV;
 UINT32	guiMapInvSecondHandBlockout;
 UINT32	guiULICONS;
@@ -4662,10 +4661,6 @@ UINT32 MapScreenInit(void)
 	InitializeMilitiaPopup();
 
 	VObjectDesc.fCreateFlags = VOBJECT_CREATE_FROMFILE;
-	FilenameForBPP("INTERFACE\\group_confirm.sti", VObjectDesc.ImageFile);
-	CHECKF( AddVideoObject( &VObjectDesc, &guiUpdatePanel ) );
-
-	VObjectDesc.fCreateFlags = VOBJECT_CREATE_FROMFILE;
 	FilenameForBPP("INTERFACE\\group_confirm_tactical.sti", VObjectDesc.ImageFile);
 	CHECKF( AddVideoObject( &VObjectDesc, &guiUpdatePanelTactical ) );
 
@@ -4706,7 +4701,6 @@ UINT32 MapScreenShutdown(void)
 	// free memory for leave list arrays for dismissed mercs
 	ShutDownLeaveList( );
 
-	DeleteVideoObjectFromIndex(guiUpdatePanel );
 	DeleteVideoObjectFromIndex(guiUpdatePanelTactical);
 
 	return TRUE;
@@ -4975,10 +4969,6 @@ UINT32 MapScreenHandle(void)
 
 			CHECKF(AddVideoObject(&VObjectDesc, &guiCHARICONS));
 
-			VObjectDesc.fCreateFlags=VOBJECT_CREATE_FROMFILE;
-			FilenameForBPP("INTERFACE\\incross.sti", VObjectDesc.ImageFile);
-			CHECKF(AddVideoObject(&VObjectDesc, &guiCROSS));
-		
 			VObjectDesc.fCreateFlags = VOBJECT_CREATE_FROMFILE;
 			FilenameForBPP( "INTERFACE\\IntelMapSymbols.sti", VObjectDesc.ImageFile );
 			CHECKF( AddVideoObject( &VObjectDesc, &guiINTEL ) );
@@ -8820,7 +8810,6 @@ INT32 iCounter2 = 0;
 		DeleteVideoObjectFromIndex(guiCHARINFO);
 		DeleteVideoObjectFromIndex(guiCHARICONS);
 		DeleteVideoObjectFromIndex( guiINTEL );
-		DeleteVideoObjectFromIndex(guiCROSS);
 		DeleteVideoSurfaceFromIndex(guiBIGMAP);
 	//	DeleteVideoSurfaceFromIndex(guiPOPUPTEX);
 		DeleteVideoObjectFromIndex(guiSAMICON);
@@ -14219,7 +14208,6 @@ void HandleRemovalOfPreLoadedMapGraphics( void )
 		DeleteVideoObjectFromIndex(guiCHARINFO);
 		DeleteVideoObjectFromIndex(guiCHARICONS);
 		DeleteVideoObjectFromIndex( guiINTEL );
-		DeleteVideoObjectFromIndex(guiCROSS);
 		DeleteVideoSurfaceFromIndex(guiBIGMAP);
 		DeleteVideoObjectFromIndex(guiSubLevel1);
 		DeleteVideoObjectFromIndex(guiSubLevel2);
