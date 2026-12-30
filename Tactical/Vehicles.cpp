@@ -186,7 +186,7 @@ BOOLEAN LoadNewVehiclesFromSaveGame(CHAR8** ppBuffer)
 
 void InitAVehicle(int index, int x, int y)
 {
-	gubVehicleMovementGroups[ index ] = CreateNewVehicleGroupDepartingFromSector( x, y, index );
+	gubVehicleMovementGroups[ index ] = CreateNewVehicleGroupDepartingFromSector( x, y );
 
 	// Set persistent....
 	GROUP *pGroup = GetGroup( gubVehicleMovementGroups[ index ] );
@@ -1179,25 +1179,6 @@ BOOLEAN SetUpMvtGroupForVehicle( SOLDIERTYPE *pSoldier )
 		// clear soldier's path
 		pSoldier->pMercPath = ClearStrategicPathList( pSoldier->pMercPath, pSoldier->ubGroupID );
 	}
-
-	// if no group, create one for vehicle
-	//if( pVehicleList[ iId ].ubMovementGroup == 0 )
-	//{
-		// get the vehicle a mvt group
-		//pVehicleList[ iId ].ubMovementGroup = CreateNewVehicleGroupDepartingFromSector( ( UINT8 )( pVehicleList[ iId ].sSectorX ), ( UINT8 )( pVehicleList[ iId ].sSectorY ), iId );
-		//pVehicleList[ iId ].ubMovementGroup = CreateNewVehicleGroupDepartingFromSector( ( UINT8 )( pVehicleList[ iId ].sSectorX ), ( UINT8 )( pVehicleList[ iId ].sSectorY ), iId );
-
-
-		// add everyone in vehicle to this mvt group
-		//for( iCounter = 0; iCounter < gNewVehicle.iNewSeatingCapacities[ pVehicleList[ iId ].ubVehicleType ]; iCounter++ )
-		//{
-		//	if( pVehicleList[ iId ].pPassengers[ iCounter ] != NULL )
-		//	{
-		//			// add character
-		//		AddPlayerToGroup( pVehicleList[ iId ].ubMovementGroup, pVehicleList[ iId ].pPassengers[ iCounter ] );
-		//	}
-		//}
-	//}
 
 	CopyVehiclePathToSoldier( pSoldier );
 
@@ -2645,7 +2626,7 @@ BOOLEAN LoadVehicleMovementInfoFromSavedGame(CHAR8** ppBuffer)
 	for ( int cnt = 5; cnt < MAX_VEHICLES; cnt++ )
 	{
 		// create mvt groups
-		gubVehicleMovementGroups[cnt] = CreateNewVehicleGroupDepartingFromSector(1, 1, cnt);
+		gubVehicleMovementGroups[cnt] = CreateNewVehicleGroupDepartingFromSector( 1, 1 );
 
 		// Set persistent....
 		pGroup = GetGroup(gubVehicleMovementGroups[cnt]);

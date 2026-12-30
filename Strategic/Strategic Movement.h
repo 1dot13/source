@@ -183,7 +183,7 @@ BOOLEAN RemoveAllPlayersFromGroup( UINT8 ubGroupId );
 BOOLEAN RemoveAllPlayersFromPGroup( GROUP *pGroup );
 
 // create a vehicle group, it is by itself, 
-UINT8 CreateNewVehicleGroupDepartingFromSector( UINT8 ubSectorX, UINT8 ubSectorY , UINT32 uiVehicleId );
+UINT8 CreateNewVehicleGroupDepartingFromSector( UINT8 ubSectorX, UINT8 ubSectorY );
 
 
 //Appends a waypoint to the end of the list.	Waypoint MUST be on the
