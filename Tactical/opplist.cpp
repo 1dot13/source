@@ -800,9 +800,10 @@ void HandleSight(SOLDIERTYPE *pSoldier, UINT8 ubSightFlags)
 	SOLDIERTYPE *pThem;
 	INT8			bTempNewSituation;
 
-	if (!pSoldier->bActive || !pSoldier->bInSector || pSoldier->flags.uiStatusFlags & SOLDIER_DEAD )
+	// A helicopter passenger can still be in the loaded sector after leaving the map.
+	if (!pSoldier->bActive || !pSoldier->bInSector || (pSoldier->flags.uiStatusFlags & SOLDIER_DEAD) ||
+		TileIsOutOfBounds(pSoldier->sGridNo))
 	{
-		// I DON'T THINK SO!
 		return;
 	}
 
@@ -2047,6 +2048,16 @@ INT16 ManLooksForMan(SOLDIERTYPE *pSoldier, SOLDIERTYPE *pOpponent, UINT8 ubCall
 
 	pPersOL = &(pSoldier->aiData.bOppList[pOpponent->ubID]);
 	pbPublOL = &(gbPublicOpplist[pSoldier->bTeam][pOpponent->ubID]);
+
+	// Another soldier's sight update can still ask this observer to look.
+	if (TileIsOutOfBounds(pSoldier->sGridNo))
+	{
+		if (*pPersOL == SEEN_CURRENTLY)
+		{
+			HandleManNoLongerSeen( pSoldier, pOpponent, pPersOL, pbPublOL );
+		}
+		return FALSE;
+	}
 
 	// if soldier is known about (SEEN or HEARD within last few turns)
 	if (*pPersOL || *pbPublOL)
