@@ -680,6 +680,10 @@ INT32 SoundVolume( INT8 bInitialVolume, INT32 sGridNo )
 	INT16	sDifX, sAbsDifX;
 	INT16	sDifY, sAbsDifY;
 	
+	// Moving a quiet or muted source offscreen should never make it louder.
+	if ( bInitialVolume >= 0 && bInitialVolume <= LOWVOLUME )
+		return bInitialVolume;
+
 	if (TileIsOutOfBounds(sGridNo))
 	{
 		return( bInitialVolume );
