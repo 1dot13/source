@@ -48,8 +48,6 @@
 
 #define	AIM_HISTORY_SPACE_BETWEEN_PARAGRAPHS	8
 
-extern UINT32	guiBottomButton; // symbol already declared globally in AimPolicies.cpp (jonathanl)
-extern UINT32	guiBottomButton2; // symbol already declared globally in AimPolicies.cpp (jonathanl)
 extern UINT32	guiContentButton; // symbol already declared globally in AimPolicies.cpp (jonathanl)
 
 extern UINT8	gubCurPageNum; // symbol already declared globally in AimPolicies.cpp (jonathanl)
@@ -259,17 +257,7 @@ void RenderAimHistory()
 
 BOOLEAN InitAimHistoryMenuBar(void)
 {
-	VOBJECT_DESC	VObjectDesc;
 	UINT16					i, usPosX;
-
-	// load the Bottom Buttons graphic and add it
-	VObjectDesc.fCreateFlags=VOBJECT_CREATE_FROMFILE;
-	FilenameForBPP("LAPTOP\\BottomButton.sti", VObjectDesc.ImageFile);
-	CHECKF(AddVideoObject(&VObjectDesc, &guiBottomButton));
-
-	VObjectDesc.fCreateFlags=VOBJECT_CREATE_FROMFILE;
-	FilenameForBPP("LAPTOP\\BottomButton2.sti", VObjectDesc.ImageFile);
-	CHECKF(AddVideoObject(&VObjectDesc, &guiBottomButton2));
 
 	guiHistoryMenuButtonImage =	LoadButtonImage("LAPTOP\\BottomButtons2.sti", -1,0,-1,1,-1 );
 	usPosX = AIM_HISTORY_MENU_X;
