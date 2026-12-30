@@ -11000,7 +11000,13 @@ BOOLEAN SOLDIERTYPE::InternalDoMercBattleSound( UINT8 ubBattleSoundID, INT8 bSpe
 
 			// due to legacy reasons, we both have to check for versions with '1' and without a number here
 			if ( !SoundFileExists( zFilename, zFilename_Used ) )
+			{
 				sprintf( zFilename, "BATTLESNDS\\%03d_%s%d", usVoiceSet, gBattleSndsData[ubSoundID].zName, 1 );
+
+				// Some IMP voice sets use _die instead of _dying or _dying1.
+				if ( ubSoundID == BATTLE_SOUND_DIE1 && !SoundFileExists( zFilename, zFilename_Used ) )
+					sprintf( zFilename, "BATTLESNDS\\%03d_die", usVoiceSet );
+			}
 		}
 
 		if ( !SoundFileExists( zFilename, zFilename_Used ) )
