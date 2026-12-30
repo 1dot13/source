@@ -1202,6 +1202,7 @@ void PrintCounter( INT16 x, INT16 y, INT16 data, UINT16 &width, UINT8 ubForegoun
 	if ( !gGameExternalOptions.ubShowSuppressionScaleAsterisk )
 		num = 1;
 
+	SetFont( TINYFONT1 );
 	SetFontBackground( FONT_MCOLOR_BLACK );
 	SetFontForeground( ubForegound );
 	// scale = 0 - print numbers
