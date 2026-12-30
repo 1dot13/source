@@ -44,8 +44,6 @@ UINT32		guiItemInfoArmorIcon;
 UINT32		guiItemInfoSecondaryIcon;
 // HEADROCK HAM 4: This replaces "Misc" icons.
 UINT32		guiItemInfoAdvancedIcon;
-// Flugente: added icons for WH40K
-UINT32		guiItemInfoWH40KIcon;
 
 // HEADROCK HAM 4: New tooltip regions for UDB replace the old regions.
 #define NUM_UDB_FASTHELP_REGIONS 103
@@ -1333,11 +1331,6 @@ BOOLEAN InternalInitEnhancedDescBox()
 		VObjectDesc.fCreateFlags = VOBJECT_CREATE_FROMFILE;
 		strcpy( VObjectDesc.ImageFile, "INTERFACE\\ItemInfoAdvancedIcons.STI" );
 		CHECKF( AddVideoObject( &VObjectDesc, &guiItemInfoAdvancedIcon ) );
-
-		// Flugente: added icons for WH40K
-		VObjectDesc.fCreateFlags = VOBJECT_CREATE_FROMFILE;
-		strcpy( VObjectDesc.ImageFile, "INTERFACE\\ItemInfoWH40KIcons.STI" );
-		CHECKF( AddVideoObject( &VObjectDesc, &guiItemInfoWH40KIcon ) );
 	}
 
 	return (TRUE);
@@ -4270,7 +4263,6 @@ void DeleteEnhancedDescBox( UINT32 guiCurrentItemDescriptionScreen )
 		DeleteVideoObjectFromIndex(guiItemInfoAdvancedIcon);
 		guiItemInfoAdvancedIcon = 0;
 	}
-	DeleteVideoObjectFromIndex( guiItemInfoWH40KIcon );
 
 	if ( UsingEDBSystem() > 0 )
 	{
