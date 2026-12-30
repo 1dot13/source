@@ -8853,6 +8853,7 @@ INT32 iCounter2 = 0;
         //-------
 
 		DeleteVideoObjectFromIndex( guiBULLSEYE );
+		DeleteVideoObjectFromIndex( guiMapScreenAttachmentSlot );
 
 		// remove the militia pop up box
 		RemoveMilitiaPopUpBox( );
