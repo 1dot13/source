@@ -1123,6 +1123,18 @@ INT32 RandDestWithinRange(SOLDIERTYPE *pSoldier)
 	return(sRandDest); // defaults to NOWHERE
 }
 
+static bool IgnoreVehicleAsOpponent(const SOLDIERTYPE *pOpponent)
+{
+	if (pOpponent->ubWhatKindOfMercAmI != MERC_TYPE__VEHICLE)
+		return false;
+
+	// Enemy combat vehicles fight on their own, without anyone in the passenger list.
+	if (pOpponent->bTeam == ENEMY_TEAM && ARMED_VEHICLE(pOpponent))
+		return !pOpponent->bActive || !pOpponent->bInSector || !pOpponent->stats.bLife || !VehicleIdIsValid(pOpponent->bVehicleID);
+
+	return GetNumberInVehicle(pOpponent->bVehicleID) == 0;
+}
+
 INT32 ClosestReachableDisturbance(SOLDIERTYPE *pSoldier, BOOLEAN * pfChangeLevel )
 {
 	INT32		*psLastLoc, *pusNoiseGridNo;
@@ -1176,8 +1188,7 @@ INT32 ClosestReachableDisturbance(SOLDIERTYPE *pSoldier, BOOLEAN * pfChangeLevel
 			continue;			// next merc
 		}
 
-		// silversurfer: ignore empty vehicles
-		if ( pOpponent->ubWhatKindOfMercAmI == MERC_TYPE__VEHICLE && GetNumberInVehicle( pOpponent->bVehicleID ) == 0 )
+		if ( IgnoreVehicleAsOpponent(pOpponent) )
 		{
 			continue;
 		}
@@ -1424,8 +1435,7 @@ INT32 ClosestKnownOpponent(SOLDIERTYPE *pSoldier, INT32 * psGridNo, INT8 * pbLev
 			continue;			// next merc
 		}
 
-		// silversurfer: ignore empty vehicles
-		if ( pOpponent->ubWhatKindOfMercAmI == MERC_TYPE__VEHICLE && GetNumberInVehicle( pOpponent->bVehicleID ) == 0 )
+		if ( IgnoreVehicleAsOpponent(pOpponent) )
 			continue;
 
 		// Special stuff for Carmen the bounty hunter
@@ -1538,8 +1548,7 @@ INT32 ClosestSeenOpponent(SOLDIERTYPE *pSoldier, INT32 * psGridNo, INT8 * pbLeve
 			continue;			// next merc
 		}
 
-		// silversurfer: ignore empty vehicles
-		if ( pOpp->ubWhatKindOfMercAmI == MERC_TYPE__VEHICLE && GetNumberInVehicle( pOpp->bVehicleID ) == 0 )
+		if ( IgnoreVehicleAsOpponent(pOpp) )
 			continue;
 
 		// Special stuff for Carmen the bounty hunter
@@ -1634,8 +1643,7 @@ INT32 ClosestSeenOpponentWithRoof(SOLDIERTYPE *pSoldier, INT32 * psGridNo, INT8 
 			continue;			// next merc
 		}
 
-		// silversurfer: ignore empty vehicles
-		if ( pOpp->ubWhatKindOfMercAmI == MERC_TYPE__VEHICLE && GetNumberInVehicle( pOpp->bVehicleID ) == 0 )
+		if ( IgnoreVehicleAsOpponent(pOpp) )
 			continue;
 
 		// Special stuff for Carmen the bounty hunter
@@ -2050,8 +2058,7 @@ BOOLEAN GuySawEnemy( SOLDIERTYPE * pSoldier, UINT8 ubMax )
 					continue;
 				}
 
-				// sevenfm: ignore empty vehicles
-				if( pOpponent->ubWhatKindOfMercAmI == MERC_TYPE__VEHICLE && GetNumberInVehicle( pOpponent->bVehicleID ) == 0 )
+				if( IgnoreVehicleAsOpponent(pOpponent) )
 				{
 					continue;
 				}
@@ -4376,8 +4383,7 @@ BOOLEAN EnemySeenSoldierRecently( SOLDIERTYPE *pSoldier, UINT8 ubMax )
 			continue;			// next merc
 		}
 
-		// sevenfm: ignore empty vehicles
-		if ( pOpponent->ubWhatKindOfMercAmI == MERC_TYPE__VEHICLE && GetNumberInVehicle( pOpponent->bVehicleID ) == 0 )
+		if ( IgnoreVehicleAsOpponent(pOpponent) )
 		{
 			continue;
 		}
@@ -4799,7 +4805,7 @@ BOOLEAN ValidOpponent(SOLDIERTYPE* pSoldier, SOLDIERTYPE* pOpponent)
 		CONSIDERED_NEUTRAL(pSoldier, pOpponent) ||
 		pSoldier->bSide == pOpponent->bSide ||
 		pSoldier->aiData.bAttitude == ATTACKSLAYONLY && pOpponent->ubProfile != SLAY ||
-		(pOpponent->ubWhatKindOfMercAmI == MERC_TYPE__VEHICLE && GetNumberInVehicle(pOpponent->bVehicleID) == 0) ||
+		IgnoreVehicleAsOpponent(pOpponent) ||
 		gTacticalStatus.bBoxingState == BOXING && (pSoldier->flags.uiStatusFlags & SOLDIER_BOXER) && !(pOpponent->flags.uiStatusFlags & SOLDIER_BOXER) ||
 		pOpponent->ubBodyType == CROW)
 	{
