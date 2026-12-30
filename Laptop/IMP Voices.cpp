@@ -18,7 +18,7 @@
 	#include "LaptopSave.h"
 	#include "IMP Confirm.h"
 
-INT32 iCurrentVoice = 0;
+INT32 iCurrentVoice = -1;
 UINT32 iSelectedIMPVoiceSet = 0;
 
 UINT32 uiVocVoiceSound = 0;
@@ -33,8 +33,6 @@ BOOLEAN fReDrawVoicesScreenFlag = FALSE;
 MOUSE_REGION gVoicePortraitRegion;
 
 // function definitions
-void IncrementVoice( void );
-void DecrementVoice( void );
 void CreateIMPVoicesButtons( void );
 void DestroyIMPVoicesButtons( void );
 void CreateIMPVoiceMouseRegions( void );
@@ -48,21 +46,37 @@ void BtnIMPVoicesPreviousCallback(GUI_BUTTON *btn,INT32 reason);
 void BtnIMPVoicesDoneCallback(GUI_BUTTON *btn,INT32 reason);
 void IMPPortraitRegionButtonCallback(MOUSE_REGION * pRegion, INT32 iReason );
 
+static bool IsIMPVoiceAvailable( INT32 index )
+{
+	return index >= 0 && index < (INT32)gIMPVoice.size() && gIMPVoice[index].exists && gIMPVoice[index].bSex == !fCharacterIsMale;
+}
+
+static INT32 FindIMPVoice( INT32 index, INT32 step )
+{
+	const INT32 count = (INT32)gIMPVoice.size();
+	for ( INT32 checked = 0; checked < count; ++checked )
+	{
+		index = (index + step + count) % count;
+		if ( IsIMPVoiceAvailable( index ) )
+			return index;
+	}
+	return -1;
+}
+
 void EnterIMPVoices( void )
 {
-	// Set the initial voice
-	for ( int i = 0; i < gIMPVoice.size(); ++i )
-	{
-		// MALE is 0, FEMALE is 1, thus the negation
-		if ( gIMPVoice[i].exists && !fCharacterIsMale == gIMPVoice[i].bSex )
-		{
-			iCurrentVoice = i;
-			break;
-		}
-	}
-	
+	iCurrentVoice = FindIMPVoice( -1, 1 );
+
 	// create buttons
 	CreateIMPVoicesButtons( );
+	if ( iCurrentVoice < 0 )
+	{
+		for ( INT32 button : giIMPVoicesButton )
+		{
+			if ( button >= 0 )
+				DisableButton( button );
+		}
+	}
 
 	// create mouse regions
 	CreateIMPVoiceMouseRegions( );
@@ -113,54 +127,6 @@ void HandleIMPVoices( void )
 
 		// reset redraw flag
 		fReDrawVoicesScreenFlag = FALSE;
-	}
-}
-
-void IncrementVoice()
-{
-	++iCurrentVoice;
-	
-	for ( int i = iCurrentVoice; i < gIMPVoice.size( ); ++i )
-	{
-		if ( gIMPVoice[i].exists && !fCharacterIsMale == gIMPVoice[i].bSex )
-		{
-			iCurrentVoice = i;
-			return;
-		}
-	}
-
-	// still here? Start from the beginning then
-	for ( int i = 0; i < gIMPVoice.size( ); ++i )
-	{
-		if ( gIMPVoice[i].exists && !fCharacterIsMale == gIMPVoice[i].bSex )
-		{
-			iCurrentVoice = i;
-			return;
-		}
-	}
-}
-
-void DecrementVoice( void )
-{
-	--iCurrentVoice;
-
-	for ( int i = iCurrentVoice; i >= 0; --i )
-	{
-		if ( gIMPVoice[i].exists && !fCharacterIsMale == gIMPVoice[i].bSex )
-		{
-			iCurrentVoice = i;
-			return;
-		}
-	}
-
-	// still here? Start from the beginning then
-	for ( int i = gIMPVoice.size( ) - 1; i >= 0; --i )
-	{
-		if ( gIMPVoice[i].exists && !fCharacterIsMale == gIMPVoice[i].bSex )
-		{
-			iCurrentVoice = i;
-			return;
-		}
 	}
 }
 
@@ -248,7 +214,7 @@ void BtnIMPVoicesNextCallback( GUI_BUTTON *btn, INT32 reason )
 			btn->uiFlags &= ~(BUTTON_CLICKED_ON);
 
 			// next voice!!
-			IncrementVoice( );
+			iCurrentVoice = FindIMPVoice( iCurrentVoice, 1 );
 			// play voice
 			if ( !SoundIsPlaying( uiVocVoiceSound ) )
 			{
@@ -282,7 +248,7 @@ void BtnIMPVoicesPreviousCallback( GUI_BUTTON *btn, INT32 reason )
 			btn->uiFlags &= ~(BUTTON_CLICKED_ON);
 
 			// previous voice, please!!!
-			DecrementVoice( );
+			iCurrentVoice = FindIMPVoice( iCurrentVoice, -1 );
 			// play voice
 			if ( !SoundIsPlaying( uiVocVoiceSound ) )
 			{
@@ -301,8 +267,7 @@ void BtnIMPVoicesPreviousCallback( GUI_BUTTON *btn, INT32 reason )
 
 void BtnIMPVoicesDoneCallback( GUI_BUTTON *btn, INT32 reason )
 {
-	// btn callback for IMP attrbite begin button
-	if ( !(btn->uiFlags & BUTTON_ENABLED) )
+	if ( !(btn->uiFlags & BUTTON_ENABLED) || !IsIMPVoiceAvailable( iCurrentVoice ) )
 		return;
 
 	if ( reason & MSYS_CALLBACK_REASON_LBUTTON_DWN )
@@ -340,6 +305,9 @@ BOOLEAN CameBackToVoicePageButNotFinished( )
 
 UINT32 PlayVoice( void )
 {
+	if ( !IsIMPVoiceAvailable( iCurrentVoice ) )
+		return NO_SAMPLE;
+
 	CHAR8 zFileName[164];
 	CHAR8 zFileNameHelp[164];
 
@@ -386,6 +354,9 @@ void IMPPortraitRegionButtonCallback( MOUSE_REGION * pRegion, INT32 iReason )
 
 void RenderVoiceIndex( void )
 {
+	if ( !IsIMPVoiceAvailable( iCurrentVoice ) )
+		return;
+
 	CHAR16 sString[100];
 	INT16 sX, sY;
 

@@ -15,12 +15,7 @@
 
 #include "IMP Confirm.h"
 
-//current and last pages
-INT32 iCurrentPortrait = 0;
-INT32 iLastPicture = 7;
-
-INT32 iLastPictureF;
-INT32 iLastPictureM;
+INT32 iCurrentPortrait = -1;
 
 // buttons needed for the IMP portrait screen
 INT32 giIMPPortraitButton[ 3 ];
@@ -35,8 +30,6 @@ INT32 iPortraitNumber = 0;
 
 // function definitions
 
-void IncrementPictureIndex( void );
-void DecrementPicture( void );
 void CreateIMPPortraitButtons( void );
 void DestroyIMPPortraitButtons( void );
 BOOLEAN CameBackToPortraitsPageButNotFinished();
@@ -46,19 +39,41 @@ void BtnIMPPortraitNextCallback(GUI_BUTTON *btn,INT32 reason);
 void BtnIMPPortraitPreviousCallback(GUI_BUTTON *btn,INT32 reason);
 void BtnIMPPortraitDoneCallback(GUI_BUTTON *btn,INT32 reason);
 
+static bool IsIMPPortraitAvailable( INT32 index )
+{
+	if ( index < 0 || index >= MAX_NEW_IMP_PORTRAITS )
+		return false;
+
+	const IMP_VALUES& portrait = gIMPValues[index];
+	return portrait.Enabled && portrait.PortraitId != 0 && portrait.uiIndex == index && portrait.bSex == !fCharacterIsMale;
+}
+
+static INT32 FindIMPPortrait( INT32 index, INT32 step )
+{
+	const INT32 count = MAX_NEW_IMP_PORTRAITS;
+	for ( INT32 checked = 0; checked < count; ++checked )
+	{
+		index = (index + step + count) % count;
+		if ( IsIMPPortraitAvailable( index ) )
+			return index;
+	}
+	return -1;
+}
+
 void EnterIMPPortraits( void )
 {
-	iCurrentPortrait = 0;
-
-	// Flugente: for safety, make sure we have a pic of the fitting gender
-	// this will lead to a loop if there is no data for a gender - then again, this was always the case
-	if ( gIMPValues[iCurrentPortrait].bSex == fCharacterIsMale )
-	{
-		IncrementPictureIndex( );
-	}
+	iCurrentPortrait = FindIMPPortrait( -1, 1 );
 
 	// create buttons
 	CreateIMPPortraitButtons( );
+	if ( iCurrentPortrait < 0 )
+	{
+		for ( INT32 button : giIMPPortraitButton )
+		{
+			if ( button >= 0 )
+				DisableButton( button );
+		}
+	}
 
 	// render background
 	RenderIMPPortraits( );
@@ -102,21 +117,17 @@ void HandleIMPPortraits( void )
 
 BOOLEAN RenderPortrait( INT16 sX, INT16 sY )
 {
-	// render the portrait of the current picture
-	VOBJECT_DESC	VObjectDesc;
-	HVOBJECT hHandle;
-	UINT32 uiGraphicHandle;
-
-	// load it
-	VObjectDesc.fCreateFlags = VOBJECT_CREATE_FROMFILE;
-
-	if ( gIMPValues[iCurrentPortrait].Enabled == 1 )
+	if ( !IsIMPPortraitAvailable( iCurrentPortrait ) )
 	{
-		///sprintf( VObjectDesc.ImageFile, "Faces\\BigFaces\\%02d.sti", gIMPMaleValues[ iCurrentPortrait ].PortraitId );
-		sprintf( VObjectDesc.ImageFile, "IMPFaces\\BigFaces\\%02d.sti", gIMPValues[iCurrentPortrait].PortraitId );
+		RenderLargeSilhouette( sX, sY );
+		return FALSE;
 	}
 
-	//FilenameForBPP( pPlayerSelectedBigFaceFileNames[ iCurrentPortrait ] , VObjectDesc.ImageFile);
+	VOBJECT_DESC VObjectDesc;
+	HVOBJECT hHandle;
+	UINT32 uiGraphicHandle;
+	VObjectDesc.fCreateFlags = VOBJECT_CREATE_FROMFILE;
+	sprintf( VObjectDesc.ImageFile, "IMPFaces\\BigFaces\\%02d.sti", gIMPValues[iCurrentPortrait].PortraitId );
 	CHECKF( AddVideoObject( &VObjectDesc, &uiGraphicHandle ) );
 
 	// show it
@@ -127,52 +138,6 @@ BOOLEAN RenderPortrait( INT16 sX, INT16 sY )
 	DeleteVideoObjectFromIndex( uiGraphicHandle );
 
 	return ( TRUE );
-}
-
-void IncrementPictureIndex( void )
-{
-	++iCurrentPortrait;
-	
-	if ( gIMPValues[iCurrentPortrait].uiIndex == iCurrentPortrait && gIMPValues[iCurrentPortrait].PortraitId != 0 )
-	{
-		iCurrentPortrait = gIMPValues[iCurrentPortrait].uiIndex;
-	}
-	else
-	{
-		iCurrentPortrait = 0;
-	}
-
-	// if gender of face is wrong, repeat process
-	if ( gIMPValues[iCurrentPortrait].bSex == fCharacterIsMale )
-	{
-		IncrementPictureIndex( );
-	}
-}
-
-void DecrementPicture( void )
-{
-	--iCurrentPortrait;
-
-	if ( iCurrentPortrait < 0 )
-	{
-		for ( UINT32 cnt = 0; cnt < MAX_NEW_IMP_PORTRAITS; cnt++ )
-		{
-			if ( gIMPValues[cnt].uiIndex == cnt && gIMPValues[cnt].PortraitId != 0 )
-			{
-				iLastPictureM = gIMPValues[cnt].uiIndex;
-			}
-		}
-
-		iLastPicture = iLastPictureM;
-
-		iCurrentPortrait = iLastPicture;
-	}
-
-	// if gender of face is wrong, repeat process
-	if ( gIMPValues[iCurrentPortrait].bSex == fCharacterIsMale )
-	{
-		DecrementPicture();
-	}
 }
 
 void CreateIMPPortraitButtons( void )
@@ -259,7 +224,7 @@ void BtnIMPPortraitNextCallback(GUI_BUTTON *btn,INT32 reason)
 			btn->uiFlags&=~(BUTTON_CLICKED_ON);
 
 			// next picture!!
-			IncrementPictureIndex( );
+			iCurrentPortrait = FindIMPPortrait( iCurrentPortrait, 1 );
 
 			fReDrawPortraitScreenFlag = TRUE;
 		}
@@ -283,7 +248,7 @@ void BtnIMPPortraitPreviousCallback(GUI_BUTTON *btn,INT32 reason)
 			btn->uiFlags&=~(BUTTON_CLICKED_ON);
 
 			// previous picture, please!!!
-			DecrementPicture( );
+			iCurrentPortrait = FindIMPPortrait( iCurrentPortrait, -1 );
 
 			fReDrawPortraitScreenFlag = TRUE;
 		}
@@ -292,8 +257,7 @@ void BtnIMPPortraitPreviousCallback(GUI_BUTTON *btn,INT32 reason)
 
 void BtnIMPPortraitDoneCallback(GUI_BUTTON *btn,INT32 reason)
 {
-	// btn callback for IMP attrbite begin button
-	if (!(btn->uiFlags & BUTTON_ENABLED))
+	if ( !(btn->uiFlags & BUTTON_ENABLED) || !IsIMPPortraitAvailable( iCurrentPortrait ) )
 		return;
 
 	if(reason & MSYS_CALLBACK_REASON_LBUTTON_DWN )
