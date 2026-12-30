@@ -5740,6 +5740,9 @@ void UpDateStateOfStartButton( void )
 
 void DisplayAmountOnCurrentMerc( void )
 {
+	if (!fCurrentTeamMode)
+		return;
+
 	// will display the amount that the merc is carrying on him or herself
 	SOLDIERTYPE *pSoldier = NULL;
 	std::wstring sString{};
