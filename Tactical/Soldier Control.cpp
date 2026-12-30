@@ -8127,7 +8127,6 @@ void SOLDIERTYPE::TurnSoldier( void )
 {
 	INT16		sDirection;
 	BOOLEAN	fDoDirectionChange = TRUE;
-	INT32		cnt;
 
 	// If we are a vehicle... DON'T TURN!
 	// anv: YES PLIZ DO
@@ -8366,12 +8365,6 @@ void SOLDIERTYPE::TurnSoldier( void )
 	// Do something different for vehicles....
 	if ( this->flags.uiStatusFlags & SOLDIER_VEHICLE )
 	{
-		fDoDirectionChange = FALSE;
-
-		// Get new direction
-		/*
-		sDirection = this->ubHiResDirection + ExtQuickestDirection( this->ubHiResDirection, this->ubHiResDesiredDirection );
-		*/
 		sDirection = this->ubHiResDirection + this->bTurningIncrement;
 		if ( sDirection > 31 )
 		{
@@ -8386,18 +8379,11 @@ void SOLDIERTYPE::TurnSoldier( void )
 		}
 		this->ubHiResDirection = (UINT8)sDirection;
 
-		// Are we at a multiple of a 'cardnal' direction?
-		for ( cnt = 0; cnt < NUM_WORLD_DIRECTIONS; ++cnt )
-		{
-			if ( sDirection == ubExtDirection[cnt] )
-			{
-				fDoDirectionChange = TRUE;
-
-				sDirection = (INT16)cnt;
-
-				break;
-			}
-		}
+		// Each of the eight facings spans four high-resolution turn steps.
+		if ( sDirection % 4 == 0 )
+			sDirection /= 4;
+		else
+			fDoDirectionChange = FALSE;
 
 		if ( ARMED_VEHICLE( this ) )
 		{
