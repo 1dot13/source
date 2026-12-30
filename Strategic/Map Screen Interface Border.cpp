@@ -23,6 +23,7 @@
 	// HEADROCK HAM 5: Required for inventory filter popup
 	#include "popup_class.h"
 	#include "Queen Command.h"	// added by Flugente
+	#include "Strategic Movement.h"
 
 #include "connect.h"
 
@@ -650,6 +651,28 @@ void ToggleShowMinesMode( void )
 }
 
 
+static bool DoesPlayerHaveAnyMilitia()
+{
+	for ( const SECTORINFO& sector : SectorInfo )
+	{
+		const UINT16* stationed = sector.ubNumberOfCivsAtLevel;
+		if ( stationed[GREEN_MILITIA] || stationed[REGULAR_MILITIA] || stationed[ELITE_MILITIA] )
+			return true;
+	}
+
+	// 1.13 also has mobile militia. Check each group once, regardless of sector.
+	for ( const GROUP* group = gpGroupList; group; group = group->next )
+	{
+		if ( group->usGroupTeam != MILITIA_TEAM || group->fVehicle || !group->ubGroupSize )
+			continue;
+		if ( group->ubSectorX >= MINIMUM_VALID_X_COORDINATE && group->ubSectorX <= MAXIMUM_VALID_X_COORDINATE &&
+			 group->ubSectorY >= MINIMUM_VALID_Y_COORDINATE && group->ubSectorY <= MAXIMUM_VALID_Y_COORDINATE )
+			return true;
+	}
+
+	return false;
+}
+
 void ToggleShowMilitiaMode( void )
 {
 	if( fShowMilitia == TRUE )
@@ -677,7 +700,7 @@ void ToggleShowMilitiaMode( void )
 		}
 
 		// check if player has any militia
-		if ( DoesPlayerHaveAnyMilitia( ) == FALSE )
+		if ( !DoesPlayerHaveAnyMilitia() )
 		{
 			STR16 pwString = NULL;
 
@@ -1344,25 +1367,6 @@ void InitializeMapBorderButtonStates( void )
 		MapBorderButtonOn( MAP_BORDER_INTEL_BTN );
 		break;
 	}
-}
-
-BOOLEAN DoesPlayerHaveAnyMilitia( void )
-{
-	// run through list of towns that might have militia..if any return TRUE..else return FALSE
-	for ( INT16 sX = 1; sX < MAP_WORLD_X - 1; ++sX )
-	{
-		for ( INT16 sY = 1; sY < MAP_WORLD_Y - 1; ++sY )
-		{
-			if ( NumNonPlayerTeamMembersInSector( sX, sY, MILITIA_TEAM ) > 0 )
-			{
-				// found at least one
-				return( TRUE );
-			}
-		}
-	}
-
-	// no one found
-	return( FALSE );
 }
 
 void CommonBtnCallbackBtnDownChecks( void )

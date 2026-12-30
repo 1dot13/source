@@ -90,7 +90,6 @@ BOOLEAN CreateButtonsForMapBorder( void );
 
 // render the pop up for eta	in path plotting in map screen
 void RenderMapBorderEtaPopUp( void );
-BOOLEAN DoesPlayerHaveAnyMilitia( void );
 
 // create mouse regions for level markers
 void CreateMouseRegionsForLevelMarkers( void );
