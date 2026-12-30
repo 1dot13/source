@@ -5158,6 +5158,12 @@ static void DoActualRepair( SOLDIERTYPE * pSoldier, UINT16 usItem, INT16 * pbSta
 	}
 }
 
+static bool CanRestoreRepairThreshold( SOLDIERTYPE *pSoldier )
+{
+	return gSkillTraitValues.fTETraitsCanRestoreItemThreshold &&
+		NUM_SKILL_TRAITS( pSoldier, TECHNICIAN_NT ) >= gSkillTraitValues.ubTechLevelNeededForAdvancedRepair;
+}
+
 BOOLEAN RepairObject( SOLDIERTYPE * pSoldier, SOLDIERTYPE * pOwner, OBJECTTYPE * pObj, UINT8 * pubRepairPtsLeft )
 {
 	UINT8	ubLoop, ubItemsInPocket, lbeLoop, ubBeforeRepair; // added by SANDRO
@@ -5168,20 +5174,10 @@ BOOLEAN RepairObject( SOLDIERTYPE * pSoldier, SOLDIERTYPE * pOwner, OBJECTTYPE *
 	for ( ubLoop = 0; ubLoop < ubItemsInPocket; ++ubLoop )
 	{
 		// Flugente: if using the new advanced repair system, we can only repair up to the repair threshold
-		INT16 threshold = 100;
-		if ( gGameExternalOptions.fAdvRepairSystem && (Item[pObj->usItem].usItemClass & (IC_WEAPON|IC_ARMOUR)) )
-		{
-			if (gSkillTraitValues.fTETraitsCanRestoreItemThreshold && NUM_SKILL_TRAITS(pSoldier, TECHNICIAN_NT) >= gSkillTraitValues.ubTechLevelNeededForAdvancedRepair) // Greysa: added skill check for advanced repair. If we have a high enough technician level, we can repair items above the normal threshold (1 for technician, 2 for engineer)
-			{
-				threshold = 100;
-			}
-			else
-            {
-				threshold = (*pObj)[ubLoop]->data.sRepairThreshold;
-			}
-		}
+		const bool limited = gGameExternalOptions.fAdvRepairSystem && (Item[pObj->usItem].usItemClass & (IC_WEAPON | IC_ARMOUR));
+		const bool canRestore = limited && CanRestoreRepairThreshold( pSoldier );
+		const INT16 threshold = limited && !canRestore ? (*pObj)[ubLoop]->data.sRepairThreshold : 100;
 
-		// if it's repairable and NEEDS repairing
 		if ( IsItemRepairable( pSoldier, pObj->usItem, (*pObj)[ubLoop]->data.objectStatus, threshold ) )
 		{
 			///////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -5192,7 +5188,7 @@ BOOLEAN RepairObject( SOLDIERTYPE * pSoldier, SOLDIERTYPE * pOwner, OBJECTTYPE *
 			// repairable, try to repair it
 			DoActualRepair( pSoldier, pObj->usItem, &((*pObj)[ubLoop]->data.objectStatus), threshold, pubRepairPtsLeft );
 
-			if ( gGameExternalOptions.fAdvRepairSystem && gSkillTraitValues.fTETraitsCanRestoreItemThreshold && (HAS_SKILL_TRAIT( pSoldier, TECHNICIAN_NT )) && ((Item[pObj->usItem].usItemClass & (IC_WEAPON | IC_ARMOUR))) )
+			if ( canRestore )
 				(*pObj)[ubLoop]->data.sRepairThreshold = max((*pObj)[ubLoop]->data.sRepairThreshold, (*pObj)[ubLoop]->data.objectStatus);
 									
 			// if the item was repaired to full status and the repair wa at least 5%, add a point
@@ -5720,32 +5716,17 @@ void HandleRepairBySoldier( SOLDIERTYPE *pSoldier )
 
 BOOLEAN IsItemRepairable(SOLDIERTYPE* pSoldier, UINT16 usItem, INT16 bStatus, INT16 bThreshold )
 {
-	// check to see if item can/needs to be repaired
-	if ( ( bStatus < 100) && ItemIsRepairable(usItem) )
-	{
-		if ( gGameExternalOptions.fAdvRepairSystem )
-		{
-			if ( gGameExternalOptions.fOnlyRepairGunsArmour )
-			{
-				if ( ((Item[usItem].usItemClass & IC_WEAPON|IC_ARMOUR) != 0) && ( bStatus < bThreshold
-					|| (gSkillTraitValues.fTETraitsCanRestoreItemThreshold && HAS_SKILL_TRAIT( pSoldier, TECHNICIAN_NT ))) )
-					return ( TRUE );
-				else
-					return ( FALSE );
-			}
+	if ( bStatus >= 100 || !ItemIsRepairable(usItem) )
+		return FALSE;
 
-			if ( ((Item[usItem].usItemClass & IC_WEAPON|IC_ARMOUR) != 0) && bStatus >= bThreshold 
-				 && (!gSkillTraitValues.fTETraitsCanRestoreItemThreshold  || !HAS_SKILL_TRAIT( pSoldier, TECHNICIAN_NT )) )
-				// nay
-				return ( FALSE );
-		}
+	if ( !gGameExternalOptions.fAdvRepairSystem )
+		return TRUE;
 
-		// yep
-		return ( TRUE );
-	}
+	if ( !(Item[usItem].usItemClass & (IC_WEAPON | IC_ARMOUR)) )
+		return !gGameExternalOptions.fOnlyRepairGunsArmour;
 
-	// nope
-	return ( FALSE );
+	// Do not queue a repair that RepairObject cannot advance.
+	return bStatus < bThreshold || CanRestoreRepairThreshold( pSoldier );
 }
 
 BOOLEAN IsItemCleanable( SOLDIERTYPE* pSoldier, UINT16 usItem, INT16 bStatus, INT16 bThreshold )
