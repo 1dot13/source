@@ -11202,15 +11202,20 @@ static void PrisonerSurrenderMessageBoxCallBack( UINT8 ubExitValue )
     // we offered to surrender OURSELVES TO the enemy
     else if ( ubExitValue == 2 )
     {
-        DeductPoints( gusSelectedSoldier, APBPConstants[AP_TALK], 0, UNTRIGGERED_INTERRUPT );
-
         if ( !gGameExternalOptions.fPlayerCanAsktoSurrender || prisonerdialoguetargetID->bTeam == CREATURE_TEAM )
         {
+            DeductPoints( gusSelectedSoldier, APBPConstants[AP_TALK], 0, UNTRIGGERED_INTERRUPT );
             StartCivQuote( prisonerdialoguetargetID );
             return;
         }
 
-        SetCustomizableTimerCallbackAndDelay(500, AttemptToCapturePlayerSoldiers, FALSE);
+        // Replacing a pending capture runs it immediately, while it is still
+        // the timer callback. Scheduling the prisoner message then re-enters it.
+        if ( gpCustomizableTimerCallback != AttemptToCapturePlayerSoldiers )
+        {
+            DeductPoints( gusSelectedSoldier, APBPConstants[AP_TALK], 0, UNTRIGGERED_INTERRUPT );
+            SetCustomizableTimerCallbackAndDelay(500, AttemptToCapturePlayerSoldiers, FALSE);
+        }
     }
 	// we distract the enemy by essentially talking them to death
 	else if ( ubExitValue == 3 )
