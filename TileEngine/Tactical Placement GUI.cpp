@@ -542,6 +542,28 @@ static void EnableDisableTacticalPlacementScrollButtonsAndRegions( void )
 
 extern BOOLEAN		gfTacticalDoHeliRun;
 
+// Random and group deployment need an edge even when a merc still has a
+// tactical grid number. Do this only on entry to the placement screen.
+static UINT8 PlacementEdgeForGridNo( const SOLDIERTYPE* soldier )
+{
+	// A vehicle passenger can be absent from the strategic group's player list.
+	// Use a member of the same group in this sector, regardless of roster order.
+	if ( soldier->ubGroupID )
+	{
+		for ( SoldierID id = gTacticalStatus.Team[OUR_TEAM].bFirstID; id <= gTacticalStatus.Team[OUR_TEAM].bLastID; ++id )
+		{
+			const SOLDIERTYPE* member = id;
+			if ( member->bActive && !member->flags.fBetweenSectors && member->ubGroupID == soldier->ubGroupID &&
+				CurrentBattleSectorIs( member->sSectorX, member->sSectorY, member->bSectorZ ) &&
+				member->ubStrategicInsertionCode <= INSERTION_CODE_WEST )
+				return member->ubStrategicInsertionCode;
+		}
+	}
+
+	// CheckForValidMapEdge will redirect this if the map has no north entry.
+	return INSERTION_CODE_NORTH;
+}
+
 void InitTacticalPlacementGUI()
 {
 	islocked=0;//hayden
@@ -717,6 +739,9 @@ void InitTacticalPlacementGUI()
 			}
 			gMercPlacement[ giPlacements ].pSoldier = pSoldier;
 			gMercPlacement[ giPlacements ].fPlaced = FALSE;
+
+			if ( !is_networked && pSoldier->ubStrategicInsertionCode == INSERTION_CODE_GRIDNO )
+				pSoldier->ubStrategicInsertionCode = PlacementEdgeForGridNo( pSoldier );
 
 			// WANNE: We always want to have edgepoints
 			CheckForValidMapEdge( &pSoldier->ubStrategicInsertionCode );
