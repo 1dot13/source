@@ -15,6 +15,7 @@
 #include "Sys Globals.h"
 #include "EditorMercs.h"
 #include "Animation Data.h"
+#include "environment.h"
 #include "message.h"
 #include "Font Control.h"
 #include "Sound Control.h"
@@ -562,7 +563,7 @@ void SortSoldierInitList()
 }
 
 extern FLOAT gAmbushRadiusModifier;
-BOOLEAN AddPlacementToWorld( SOLDIERINITNODE *curr, GROUP *pGroup = NULL )
+static BOOLEAN AddPlacementToWorld( SOLDIERINITNODE *curr, GROUP *pGroup, UINT8 vehicleClass )
 {
 	UINT8 ubProfile;
 	SOLDIERCREATE_STRUCT tempDetailedPlacement;
@@ -573,7 +574,21 @@ BOOLEAN AddPlacementToWorld( SOLDIERINITNODE *curr, GROUP *pGroup = NULL )
 	// First check if this guy has a profile and if so check his location such that it matches!
 	// Get profile from placement info
 
-	if ( ARMED_VEHICLE( curr->pBasicPlacement ) )
+	// A converted slot can be reused later. Keep its original class and body
+	// so it does not become a map-defined vehicle on the next visit.
+	BASIC_SOLDIERCREATE_STRUCT *basic = curr->pBasicPlacement;
+	BASIC_SOLDIERCREATE_STRUCT vehicle;
+	const bool vehicleReplacement = vehicleClass != SOLDIER_CLASS_NONE && !ARMED_VEHICLE( basic ) &&
+		!gbWorldSectorZ && !gfBasement && !gfCaves && !( gTacticalStatus.uiFlags & LOADING_SAVED_GAME );
+	if ( vehicleClass != SOLDIER_CLASS_NONE )
+	{
+		vehicle = *basic;
+		vehicle.ubSoldierClass = vehicleClass;
+		vehicle.ubBodyType = vehicleClass == SOLDIER_CLASS_TANK ? TANK_NW : COMBAT_JEEP;
+		basic = &vehicle;
+	}
+
+	if ( ARMED_VEHICLE( basic ) && !vehicleReplacement )
 	{
 		while (1)
 		{
@@ -633,12 +648,12 @@ BOOLEAN AddPlacementToWorld( SOLDIERINITNODE *curr, GROUP *pGroup = NULL )
 			}
 		}
 		CreateDetailedPlacementGivenStaticDetailedPlacementAndBasicPlacementInfo(
-			&tempDetailedPlacement, curr->pDetailedPlacement, curr->pBasicPlacement, gWorldSectorX, gWorldSectorY );
+			&tempDetailedPlacement, curr->pDetailedPlacement, basic, gWorldSectorX, gWorldSectorY );
 	}
 	else
 	{
 		DebugMsg(TOPIC_JA2,DBG_LEVEL_3,String("AddPlacementToWorld: create detailed placement"));
-		CreateDetailedPlacementGivenBasicPlacementInfo( &tempDetailedPlacement, curr->pBasicPlacement, gWorldSectorX, gWorldSectorY );
+		CreateDetailedPlacementGivenBasicPlacementInfo( &tempDetailedPlacement, basic, gWorldSectorX, gWorldSectorY );
 	}
 
 	DebugMsg(TOPIC_JA2,DBG_LEVEL_3,String("AddPlacementToWorld: if not edit mode"));
@@ -793,6 +808,14 @@ BOOLEAN AddPlacementToWorld( SOLDIERINITNODE *curr, GROUP *pGroup = NULL )
 	if ( is_networked && (ARMED_VEHICLE( (&tempDetailedPlacement) ) || tempDetailedPlacement.fOnRoof) )
 		return TRUE;
 		
+	if ( vehicleReplacement )
+	{
+		tempDetailedPlacement.fOnRoof = FALSE;
+		// Ambush placement encodes a forced direction by adding 100.
+		if ( tempDetailedPlacement.ubDirection >= 100 )
+			tempDetailedPlacement.ubDirection -= 100;
+	}
+
 	pSoldier = TacticalCreateSoldier( &tempDetailedPlacement, &ubID );
 	
 	if( pSoldier )
@@ -805,7 +828,7 @@ BOOLEAN AddPlacementToWorld( SOLDIERINITNODE *curr, GROUP *pGroup = NULL )
 			pSoldier->pGroup = pGroup;
 		}
 
-		AddSoldierToSectorNoCalculateDirection( ubID );
+		AddSoldierToSectorNoCalculateDirection( ubID, vehicleReplacement );
 
 		if( pSoldier->bActive && pSoldier->bInSector && pSoldier->bTeam == ENEMY_TEAM && !pSoldier->inv[ HANDPOS ].usItem )
 		{
@@ -838,6 +861,11 @@ BOOLEAN AddPlacementToWorld( SOLDIERINITNODE *curr, GROUP *pGroup = NULL )
 	DebugMsg(TOPIC_JA2,DBG_LEVEL_3,String("AddPlacementToWorld: return false"));
 	if(is_server)	ScreenMsg( FONT_YELLOW, MSG_MPSYSTEM, L"report this MP error (AddPlacementToWorld-FAIL!)");
 	return FALSE;
+}
+
+BOOLEAN AddPlacementToWorld( SOLDIERINITNODE *curr, GROUP *pGroup = NULL )
+{
+	return AddPlacementToWorld( curr, pGroup, SOLDIER_CLASS_NONE );
 }
 
 void AddPlacementToWorldByProfileID( UINT8 ubProfile )
@@ -1349,7 +1377,7 @@ void AddSoldierInitListEnemyDefenceSoldiers( UINT16 ubTotalAdmin, UINT16 ubTotal
 	{
 		if( !curr->pSoldier && curr->pBasicPlacement->bTeam == ENEMY_TEAM )
 		{
-			//Choose which team to use.
+			UINT8 vehicleClass = SOLDIER_CLASS_NONE;
 			iRandom = Random( ubMaxNum );
 			if( iRandom < ubTotalElite )
 			{
@@ -1368,14 +1396,12 @@ void AddSoldierInitListEnemyDefenceSoldiers( UINT16 ubTotalAdmin, UINT16 ubTotal
 			}
 			else if( iRandom < ubTotalElite + ubTotalTroops + ubTotalAdmin + ubTotalTanks )
 			{
-				curr->pBasicPlacement->ubSoldierClass = SOLDIER_CLASS_TANK;
-				curr->pBasicPlacement->ubBodyType = TANK_NW;
+				vehicleClass = SOLDIER_CLASS_TANK;
 				ubTotalTanks--;
 			}
 			else if( iRandom < ubTotalElite + ubTotalTroops + ubTotalAdmin + ubTotalTanks + ubTotalJeeps )
 			{
-				curr->pBasicPlacement->ubSoldierClass = SOLDIER_CLASS_JEEP;
-				curr->pBasicPlacement->ubBodyType = COMBAT_JEEP;
+				vehicleClass = SOLDIER_CLASS_JEEP;
 				ubTotalJeeps--;
 			}
 			else if( iRandom < ubTotalElite + ubTotalTroops + ubTotalAdmin + ubTotalTanks + ubTotalJeeps + ubTotalRobots )
@@ -1386,7 +1412,7 @@ void AddSoldierInitListEnemyDefenceSoldiers( UINT16 ubTotalAdmin, UINT16 ubTotal
 			}
 			else
 				Assert(0);
-			if( AddPlacementToWorld( curr ) )
+			if( AddPlacementToWorld( curr, NULL, vehicleClass ) )
 			{
 				ubMaxNum--;
 			}
@@ -1474,10 +1500,8 @@ void AddSoldierInitListEnemyDefenceSoldiers( UINT16 ubTotalAdmin, UINT16 ubTotal
 		{
 			if ( ubTotalJeeps )
 			{
-				curr->pBasicPlacement->ubSoldierClass = SOLDIER_CLASS_JEEP;
-				curr->pBasicPlacement->ubBodyType = COMBAT_JEEP;
 				ubTotalJeeps--;
-				if( AddPlacementToWorld( curr ) )
+				if( AddPlacementToWorld( curr, NULL, SOLDIER_CLASS_JEEP ) )
 				{
 					ubMaxNum--;
 				}
@@ -1487,10 +1511,8 @@ void AddSoldierInitListEnemyDefenceSoldiers( UINT16 ubTotalAdmin, UINT16 ubTotal
 			}
 			else if ( ubTotalTanks )
 			{
-				curr->pBasicPlacement->ubSoldierClass = SOLDIER_CLASS_TANK;
-				curr->pBasicPlacement->ubBodyType = TANK_NW;
 				ubTotalTanks--;
-				if ( AddPlacementToWorld( curr ) )
+				if ( AddPlacementToWorld( curr, NULL, SOLDIER_CLASS_TANK ) )
 				{
 					ubMaxNum--;
 				}
@@ -1526,7 +1548,7 @@ void AddSoldierInitListEnemyDefenceSoldiers( UINT16 ubTotalAdmin, UINT16 ubTotal
 			//the number of enemies, the lower the chance of accepting the slot.
 			if( ubFreeSlots <= ubMaxNum || Random( ubFreeSlots ) < ubMaxNum )
 			{
-				//Choose which team to use.
+				UINT8 vehicleClass = SOLDIER_CLASS_NONE;
 				iRandom = Random( ubMaxNum );
 				if( iRandom < ubTotalElite )
 				{
@@ -1545,14 +1567,12 @@ void AddSoldierInitListEnemyDefenceSoldiers( UINT16 ubTotalAdmin, UINT16 ubTotal
 				}
 				else if( iRandom < ubTotalElite + ubTotalTroops + ubTotalAdmin + ubTotalTanks )
 				{
-					curr->pBasicPlacement->ubSoldierClass = SOLDIER_CLASS_TANK;
-					curr->pBasicPlacement->ubBodyType = TANK_NW;
+					vehicleClass = SOLDIER_CLASS_TANK;
 					ubTotalTanks--;
 				}
 				else if( iRandom < ubTotalElite + ubTotalTroops + ubTotalAdmin + ubTotalTanks + ubTotalJeeps )
 				{
-					curr->pBasicPlacement->ubSoldierClass = SOLDIER_CLASS_JEEP;
-					curr->pBasicPlacement->ubBodyType = COMBAT_JEEP;
+					vehicleClass = SOLDIER_CLASS_JEEP;
 					ubTotalJeeps--;
 				}
 				else if( iRandom < ubTotalElite + ubTotalTroops + ubTotalAdmin + ubTotalTanks + ubTotalJeeps + ubTotalRobots )
@@ -1571,7 +1591,7 @@ void AddSoldierInitListEnemyDefenceSoldiers( UINT16 ubTotalAdmin, UINT16 ubTotal
 					curr->pBasicPlacement->fDetailedPlacement = FALSE;
 				}
 				*/
-				if( AddPlacementToWorld( curr ) )
+				if( AddPlacementToWorld( curr, NULL, vehicleClass ) )
 				{
 					ubMaxNum--;
 				}

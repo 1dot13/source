@@ -32,7 +32,7 @@ INT32 FindRandomGridNoBetweenCircles( INT32 sCenterGridNo, UINT8 uInnerRadius, U
 // Finds a good placement based on data in the loaded sector and if they are enemy's or not, etc...
 BOOLEAN AddSoldierToSector( SoldierID ubID );
 
-BOOLEAN AddSoldierToSectorNoCalculateDirection( UINT16 ubID );
+BOOLEAN AddSoldierToSectorNoCalculateDirection( UINT16 ubID, bool vehicleReplacement = false );
 
 BOOLEAN AddSoldierToSectorNoCalculateDirectionUseAnimation( UINT16 ubID, UINT16 usAnimState, UINT16 usAnimCode );
 

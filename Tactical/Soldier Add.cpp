@@ -428,7 +428,28 @@ INT32 FindGridNoFromSweetSpotWithStructData( SOLDIERTYPE *pSoldier, UINT16 usAni
 }
 
 
-INT32 FindGridNoFromSweetSpotWithStructDataUsingGivenDirectionFirst( SOLDIERTYPE *pSoldier, UINT16 usAnimState, INT32 sSweetGridNo, INT8 ubRadius, UINT8 *pubDirection, BOOLEAN fClosestToMerc, INT8 bGivenDirection )
+// Only replacements for infantry slots need the outdoor restriction. Check
+// the whole footprint for the direction the vehicle will actually use.
+static bool VehicleFitsOutside( INT32 grid, const DB_STRUCTURE_REF *ref )
+{
+	if ( !ref->pDBStructure || !ref->ppTile )
+		return false;
+
+	for ( UINT8 i = 0; i < ref->pDBStructure->ubNumberOfTiles; ++i )
+	{
+		const DB_STRUCTURE_TILE *tile = ref->ppTile[i];
+		if ( !tile )
+			return false;
+		const INT32 x = grid % WORLD_COLS + tile->bXPosRelToBase;
+		const INT32 pos = AddPosRelToBase( grid, tile );
+		if ( x < 0 || x >= WORLD_COLS || TileIsOutOfBounds( pos ) ||
+			!GridNoOnVisibleWorldTile( pos ) || GridNoIndoors( pos ) || Water( pos, 0 ) )
+			return false;
+	}
+	return true;
+}
+
+INT32 FindGridNoFromSweetSpotWithStructDataUsingGivenDirectionFirst( SOLDIERTYPE *pSoldier, UINT16 usAnimState, INT32 sSweetGridNo, INT8 ubRadius, UINT8 *pubDirection, BOOLEAN fClosestToMerc, INT8 bGivenDirection, bool outdoorsOnly )
 {
 	INT32		sTop, sBottom;
 	INT32		sLeft, sRight;
@@ -442,6 +463,10 @@ INT32 FindGridNoFromSweetSpotWithStructDataUsingGivenDirectionFirst( SOLDIERTYPE
 	INT16 ubSaveNPCAPBudget;
 	UINT8 ubSaveNPCDistLimit;
 	UINT8	ubBestDirection=0;
+
+	// An indoor infantry slot can be behind a locked door. A new vehicle
+	// starts outside and never needs to drive from that room.
+	const bool indoorStart = outdoorsOnly && !TileIsOutOfBounds( sSweetGridNo ) && GridNoIndoors( sSweetGridNo );
 
 	//Save AI pathing vars.	changing the distlimit restricts how
 	//far away the pathing will consider.
@@ -500,9 +525,10 @@ INT32 FindGridNoFromSweetSpotWithStructDataUsingGivenDirectionFirst( SOLDIERTYPE
 		{
 			sGridNo = sSweetGridNo + ( WORLD_COLS * cnt1 ) + cnt2;
 			if( sGridNo >=0 && sGridNo < WORLD_MAX && sGridNo >= leftmost && sGridNo < ( leftmost + WORLD_COLS )
-				&& gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE )
+				&& ( indoorStart || ( gpWorldLevelData[ sGridNo ].uiFlags & MAPELEMENT_REACHABLE ) ) )
 			{
-				// Go on sweet stop
+				if ( outdoorsOnly && GridNoIndoors( sGridNo ) )
+					continue;
 				if ( NewOKDestination( pSoldier, sGridNo, TRUE, pSoldier->pathing.bLevel ) )
 				{
 					BOOLEAN fDirectionFound = FALSE;
@@ -536,8 +562,17 @@ INT32 FindGridNoFromSweetSpotWithStructDataUsingGivenDirectionFirst( SOLDIERTYPE
 						Assert( 0 );
 					}
 
-			// OK, check the perfered given direction first
-					if (OkayToAddStructureToWorld( sGridNo, pSoldier->pathing.bLevel, &(pStructureFileRef->pDBStructureRef[gOneCDirection[ bGivenDirection ]]), usOKToAddStructID ) )
+					auto canPlace = [&]( INT32 direction )
+					{
+						if ( direction < 0 || direction >= NUM_WORLD_DIRECTIONS )
+							return false;
+						DB_STRUCTURE_REF *ref = &pStructureFileRef->pDBStructureRef[gOneCDirection[direction]];
+						return ( !outdoorsOnly || VehicleFitsOutside( sGridNo, ref ) ) &&
+							OkayToAddStructureToWorld( sGridNo, pSoldier->pathing.bLevel, ref, usOKToAddStructID );
+					};
+
+					// Check the preferred direction first.
+					if ( canPlace( bGivenDirection ) )
 					{
 						fDirectionFound = TRUE;
 						cnt3 = bGivenDirection;
@@ -549,7 +584,7 @@ INT32 FindGridNoFromSweetSpotWithStructDataUsingGivenDirectionFirst( SOLDIERTYPE
 						{
 							if ( cnt3 != bGivenDirection )
 							{
-								 if (OkayToAddStructureToWorld( sGridNo, pSoldier->pathing.bLevel, &(pStructureFileRef->pDBStructureRef[gOneCDirection[ cnt3 ]]), usOKToAddStructID ) )
+								 if ( canPlace( cnt3 ) )
 								 {
 									 fDirectionFound = TRUE;
 									 break;
@@ -1131,7 +1166,7 @@ INT32 FindRandomGridNoBetweenCircles( INT32 sCenterGridNo, UINT8 uInnerRadius, U
 	return(sGridNo);
 }
 
-BOOLEAN InternalAddSoldierToSector(SoldierID ubID, BOOLEAN fCalculateDirection, BOOLEAN fUseAnimation, UINT16 usAnimState, UINT16 usAnimCode )
+static BOOLEAN InternalAddSoldierToSector(SoldierID ubID, BOOLEAN fCalculateDirection, BOOLEAN fUseAnimation, UINT16 usAnimState, UINT16 usAnimCode, bool vehicleReplacement )
 {
 	UINT8	ubDirection = 0;
 	UINT8	ubCalculatedDirection = 0;
@@ -1215,7 +1250,11 @@ BOOLEAN InternalAddSoldierToSector(SoldierID ubID, BOOLEAN fCalculateDirection, 
 			}
 			if( pSoldier->flags.uiStatusFlags & SOLDIER_VEHICLE )
 			{
-				sGridNo = FindGridNoFromSweetSpotWithStructDataUsingGivenDirectionFirst( pSoldier, STANDING, pSoldier->sInsertionGridNo, 12, &ubCalculatedDirection, FALSE, pSoldier->ubInsertionDirection );
+				sGridNo = FindGridNoFromSweetSpotWithStructDataUsingGivenDirectionFirst( pSoldier, STANDING, pSoldier->sInsertionGridNo, 12, &ubCalculatedDirection, FALSE, pSoldier->ubInsertionDirection, vehicleReplacement );
+				// The strategic layer already counts this vehicle as deployed.
+				// Keep the normal search as a last resort if nothing fits outside.
+				if ( vehicleReplacement && TileIsOutOfBounds( sGridNo ) )
+					sGridNo = FindGridNoFromSweetSpotWithStructDataUsingGivenDirectionFirst( pSoldier, STANDING, pSoldier->sInsertionGridNo, 12, &ubCalculatedDirection, FALSE, pSoldier->ubInsertionDirection, false );
 				// ATE: Override insertion direction				
 				if (TileIsOutOfBounds(sGridNo))
 				{
@@ -1225,6 +1264,9 @@ BOOLEAN InternalAddSoldierToSector(SoldierID ubID, BOOLEAN fCalculateDirection, 
 				else
 				{
 					pSoldier->ubInsertionDirection = ubCalculatedDirection;
+					// AddMercToHead uses the current direction before the facing update.
+					if ( vehicleReplacement )
+						pSoldier->ubDirection = ubCalculatedDirection;
 				}
 			}
 			else
@@ -1334,16 +1376,21 @@ BOOLEAN InternalAddSoldierToSector(SoldierID ubID, BOOLEAN fCalculateDirection, 
 	return( FALSE );
 }
 
+BOOLEAN InternalAddSoldierToSector(SoldierID ubID, BOOLEAN fCalculateDirection, BOOLEAN fUseAnimation, UINT16 usAnimState, UINT16 usAnimCode )
+{
+	return InternalAddSoldierToSector( ubID, fCalculateDirection, fUseAnimation, usAnimState, usAnimCode, false );
+}
+
 BOOLEAN AddSoldierToSector( SoldierID ubID )
 {
 	DebugMsg(TOPIC_JA2,DBG_LEVEL_3,String("AddSoldierToSector"));
 	return( InternalAddSoldierToSector( ubID, TRUE, FALSE, 0 , 0) );
 }
 
-BOOLEAN AddSoldierToSectorNoCalculateDirection( UINT16 ubID )
+BOOLEAN AddSoldierToSectorNoCalculateDirection( UINT16 ubID, bool vehicleReplacement )
 {
 	DebugMsg(TOPIC_JA2,DBG_LEVEL_3,String("AddSoldierToSectorNoCalculateDirection"));
-	return( InternalAddSoldierToSector( ubID, FALSE, FALSE, 0, 0 ) );
+	return( InternalAddSoldierToSector( ubID, FALSE, FALSE, 0, 0, vehicleReplacement ) );
 }
 
 BOOLEAN AddSoldierToSectorNoCalculateDirectionUseAnimation( UINT16 ubID, UINT16 usAnimState, UINT16 usAnimCode )
