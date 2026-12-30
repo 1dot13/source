@@ -2669,8 +2669,10 @@ UINT32 DisplayMercChargeAmount()
 		auto contractAmount{ FormatMoney(giContractAmount) };
 #ifndef JA2UB
 		if (gMercProfiles[gbCurrentSoldier].bMedicalDeposit)
+		{
 			contractAmount += L" ";
 			contractAmount += VideoConfercingText[AIM_MEMBER_WITH_MEDICAL];
+		}
 #endif
 
 		DrawTextToScreen(contractAmount.data(), AIM_CONTRACT_CHARGE_AMOUNNT_X + 1, AIM_CONTRACT_CHARGE_AMOUNNT_Y + 3, 0, AIM_M_VIDEO_CONTRACT_AMOUNT_FONT, AIM_M_VIDEO_CONTRACT_AMOUNT_COLOR, FONT_MCOLOR_BLACK, FALSE, LEFT_JUSTIFIED);
