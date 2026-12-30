@@ -2388,10 +2388,8 @@ void HandleAutoPlaceFail( SOLDIERTYPE *pSoldier, INT32 iItemIndex, INT32 sGridNo
 void SoldierGetItemFromWorld( SOLDIERTYPE *pSoldier, INT32 iItemIndex, INT32 sGridNo, INT8 bZLevel, BOOLEAN *pfSelectionList )
 {
 	ITEM_POOL		*		pItemPool;
-	ITEM_POOL		*		pItemPoolToDelete = NULL;
 	INT32						cnt = 0;
 	BOOLEAN					fPickup;
-	BOOLEAN					fFailedAutoPlace = FALSE;
 	INT32						iItemIndexToDelete;
 	BOOLEAN					fShouldSayCoolQuote = FALSE;
 	BOOLEAN					fDidSayCoolQuote = FALSE;
@@ -2406,6 +2404,8 @@ void SoldierGetItemFromWorld( SOLDIERTYPE *pSoldier, INT32 iItemIndex, INT32 sGr
 	// OK. CHECK IF WE ARE DOING ALL IN THIS POOL....
 	if ( iItemIndex == ITEM_PICKUP_ACTION_ALL || iItemIndex == ITEM_PICKUP_SELECTION )
 	{
+		const ITEM_POOL *pFailedPickup = NULL;
+
 		// DO all pickup!
 		// LOOP THROUGH LIST TO FIND NODE WE WANT
 		GetItemPool( sGridNo, &pItemPool, pSoldier->pathing.bLevel );
@@ -2503,9 +2503,8 @@ void SoldierGetItemFromWorld( SOLDIERTYPE *pSoldier, INT32 iItemIndex, INT32 sGr
 									gWorldItems[ pItemPool->iItemIndex ].object = gTempObject;
 								}
 
-								pItemPoolToDelete = pItemPool;
+								pFailedPickup = pItemPool;
 								pItemPool = pItemPool->pNext;
-								fFailedAutoPlace = TRUE;
 								// continue, to try and place ay others...
 								continue;
 							}
@@ -2532,7 +2531,6 @@ void SoldierGetItemFromWorld( SOLDIERTYPE *pSoldier, INT32 iItemIndex, INT32 sGr
 							}
 							*/
 
-							//pItemPoolToDelete = pItemPool;
 							iItemIndexToDelete = pItemPool->iItemIndex;
 							pItemPool = pItemPool->pNext;
 							RemoveItemFromPool( sGridNo, iItemIndexToDelete, pSoldier->pathing.bLevel );
@@ -2556,12 +2554,11 @@ void SoldierGetItemFromWorld( SOLDIERTYPE *pSoldier, INT32 iItemIndex, INT32 sGr
 		}
 
 		// ATE; If here, and we failed to add any more stuff, put failed one in our cursor...
-		if ( pItemPoolToDelete != NULL && fFailedAutoPlace )
+		if ( pFailedPickup != NULL )
 		{
 			gfDontChargeAPsToPickup = TRUE;
-			HandleAutoPlaceFail( pSoldier, pItemPoolToDelete->iItemIndex, sGridNo );
-			RemoveItemFromPool( sGridNo, pItemPoolToDelete->iItemIndex, pSoldier->pathing.bLevel );
-			pItemPoolToDelete = NULL;
+			HandleAutoPlaceFail( pSoldier, pFailedPickup->iItemIndex, sGridNo );
+			RemoveItemFromPool( sGridNo, pFailedPickup->iItemIndex, pSoldier->pathing.bLevel );
 		}
 	}
 	else
