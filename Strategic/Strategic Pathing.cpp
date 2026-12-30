@@ -1701,7 +1701,8 @@ void RebuildWayPointsForGroupPath( PathStPtr pHeadOfPath, INT16 sMvtGroup )
 	}
 
 
-	UINT32 uiCurrentSectorId = CALCULATE_STRATEGIC_INDEX(pGroup->ubSectorX, pGroup->ubSectorY);
+	const UINT32 uiOriginalSectorId = CALCULATE_STRATEGIC_INDEX(pGroup->ubSectorX, pGroup->ubSectorY);
+	UINT32 uiCurrentSectorId = uiOriginalSectorId;
 	UINT32 uiPrevNodeSectorId = INVALID_STRATEGIC_INDEX;  // relates to path node, not to the group we work with
 
 	// build a brand new list of waypoints, one for initial direction, and another for every "direction change" thereafter
@@ -1729,11 +1730,12 @@ void RebuildWayPointsForGroupPath( PathStPtr pHeadOfPath, INT16 sMvtGroup )
 	AssertMsg( pNode->uiSectorId == ( UINT32 ) CALCULATE_STRATEGIC_INDEX( wp->x, wp->y ), "Last waypoint differs from final path sector!	AM-0" );
 
 
-	// see if we've already reached the first sector in the path (we never actually left the sector and reversed back to it)
 	if( pGroup->uiArrivalTime == GetWorldTotalMin() )
 	{
-		// never really left.	Must set check for battle TRUE in order for HandleNonCombatGroupArrival() to run!
-		GroupArrivedAtSector( pGroup->ubGroupID, TRUE, TRUE );
+		// A flight due this minute can still be waiting for its arrival event.
+		// Only a reversal swaps the group's current and next sectors while rebuilding.
+		const bool reversed = uiOriginalSectorId != CALCULATE_STRATEGIC_INDEX( pGroup->ubSectorX, pGroup->ubSectorY );
+		GroupArrivedAtSector( pGroup->ubGroupID, TRUE, !IsGroupTheHelicopterGroup( pGroup ) || reversed );
 	}
 }
 
