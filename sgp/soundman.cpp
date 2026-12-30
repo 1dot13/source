@@ -987,7 +987,7 @@ UINT32 uiCount;
 			if( (pSoundList[uiCount].hStream!=NULL) && (pSoundList[uiCount].uiSample==-1) )
 			{
 				// If a sound has a handle, but isn't playing, stop it and free up the handle
-				if(!SoundIsPlaying(pSoundList[uiCount].uiSoundID))
+				if(!SoundIndexIsPlaying(uiCount))
 				{
 					SoundStopIndex(uiCount);
 				}
@@ -1537,7 +1537,7 @@ UINT32 uiCount;
 
 	for(uiCount=0; uiCount < SOUND_MAX_CHANNELS; uiCount++)
 	{
-		if(!SoundIsPlaying(pSoundList[uiCount].uiSoundID))
+		if(!SoundIndexIsPlaying(uiCount))
 		{
 			SoundStopIndex(uiCount);
 		}
