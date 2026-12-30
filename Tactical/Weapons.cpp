@@ -5271,7 +5271,7 @@ BOOLEAN UseLauncher( SOLDIERTYPE *pSoldier, INT32 sTargetGridNo )
 	}
 	/////////////////////////////////////////////////////////////////////////////////////
 
-	CalculateLaunchItemParamsForThrow( pSoldier, sTargetGridNo, pSoldier->bTargetLevel, 0, &Launchable, uiHitChance, THROW_ARM_ITEM, 0, usItemNum );
+	CalculateLaunchItemParamsForThrow( pSoldier, sTargetGridNo, pSoldier->bTargetLevel, (INT16)(pSoldier->bTargetLevel * HEIGHT_UNITS), &Launchable, uiHitChance, THROW_ARM_ITEM, 0, usItemNum );
 
 	// Flugente: depending on fire mode, delay explosion
 	if ( pSoldier->usGLDelayMode )
