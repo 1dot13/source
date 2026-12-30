@@ -6494,84 +6494,53 @@ void RenderShadingForUnControlledSectors( void )
 	return;
 }
 
+static void DrawMilitiaRankOnMap( HVOBJECT icons, INT16 x, INT16 y, UINT8& position, UINT16 count, UINT16 tensIcon, UINT16 singleIcon )
+{
+	const UINT8 tens = count / 10;
+	const UINT8 singles = count % 10;
+	for ( UINT8 i = 0; i < tens; ++i )
+		DrawMapBoxIcon( icons, tensIcon, x, y, position++ );
+	for ( UINT8 i = 0; i < singles; ++i )
+		DrawMapBoxIcon( icons, singleIcon, x, y, position++ );
+}
+
 void DrawTownMilitiaForcesOnMap( void )
 {
-	INT32 iCounterB = 0, iTotalNumberOfTroops = 0;
-	UINT16 usIconValue = 0;
-	INT32 iNumberOfGreens = 0, iNumberOfRegulars = 0,  iNumberOfElites = 0;
-	HVOBJECT hVObject;
-	INT16 sSectorX = 0, sSectorY = 0;
-	UINT8 ubGreen, ubRegular, ubElite, ub10xGreen, ub10xRegular, ub10xElite;
-	UINT8 i, ubIconPosition;
+	HVOBJECT icons;
+	GetVideoObject( &icons, guiMilitia );
+	ClipBlitsToMapViewRegion();
 
-	// get militia video object
-	GetVideoObject( &hVObject, guiMilitia );
-
-	// clip blits to mapscreen region
-	ClipBlitsToMapViewRegion( );
-
-	// now handle militia for all sectors
-	for( sSectorX = MINIMUM_VALID_X_COORDINATE; sSectorX <= MAXIMUM_VALID_X_COORDINATE ; ++sSectorX )
+	// Tally the mobile ranks once for this redraw, including groups between sectors.
+	UINT16 mobile[SEC_P16 + 1][MAX_MILITIA_LEVELS] = {};
+	for ( const GROUP* group = gpGroupList; group; group = group->next )
 	{
-		for( sSectorY = MINIMUM_VALID_Y_COORDINATE; sSectorY <= MAXIMUM_VALID_Y_COORDINATE ; ++sSectorY )
+		if ( group->usGroupTeam != MILITIA_TEAM || !group->pEnemyGroup )
+			continue;
+		if ( group->ubSectorX < MINIMUM_VALID_X_COORDINATE || group->ubSectorX > MAXIMUM_VALID_X_COORDINATE ||
+			 group->ubSectorY < MINIMUM_VALID_Y_COORDINATE || group->ubSectorY > MAXIMUM_VALID_Y_COORDINATE )
+			continue;
+
+		UINT16* counts = mobile[ SECTOR( group->ubSectorX, group->ubSectorY ) ];
+		counts[GREEN_MILITIA] += group->pEnemyGroup->ubNumAdmins;
+		counts[REGULAR_MILITIA] += group->pEnemyGroup->ubNumTroops;
+		counts[ELITE_MILITIA] += group->pEnemyGroup->ubNumElites;
+	}
+
+	for ( INT16 x = MINIMUM_VALID_X_COORDINATE; x <= MAXIMUM_VALID_X_COORDINATE; ++x )
+	{
+		for ( INT16 y = MINIMUM_VALID_Y_COORDINATE; y <= MAXIMUM_VALID_Y_COORDINATE; ++y )
 		{
-			ubIconPosition = 0;
-
-			// get number of each
-			iNumberOfGreens = MilitiaInSectorOfRank( sSectorX, sSectorY, GREEN_MILITIA );
-			iNumberOfRegulars = MilitiaInSectorOfRank( sSectorX, sSectorY, REGULAR_MILITIA );
-			iNumberOfElites = MilitiaInSectorOfRank( sSectorX, sSectorY, ELITE_MILITIA );
-
-			// get number of icons of each
-			ub10xGreen = iNumberOfGreens / 10;
-			ubGreen = iNumberOfGreens % 10;
-			ub10xRegular = iNumberOfRegulars / 10;
-			ubRegular = iNumberOfRegulars % 10;
-			ub10xElite = iNumberOfElites / 10;
-			ubElite = iNumberOfElites % 10;
-
-			// first draw elites as they are more important
-			for ( i = 0; i < ub10xElite; ++i )
-			{
-				DrawMapBoxIcon( hVObject, SMALL_BLUE_10X_BOX, sSectorX, sSectorY, ubIconPosition );
-				++ubIconPosition;
-			}
-
-			for ( i = 0; i < ubElite; ++i )
-			{
-				DrawMapBoxIcon( hVObject, SMALL_BLUE_BOX, sSectorX, sSectorY, ubIconPosition );
-				++ubIconPosition;
-			}
-
-			// then draw regulars
-			for ( i = 0; i < ub10xRegular; ++i )
-			{
-				DrawMapBoxIcon( hVObject, SMALL_CYAN_10X_BOX, sSectorX, sSectorY, ubIconPosition );
-				++ubIconPosition;
-			}
-
-			for ( i = 0; i < ubRegular; ++i )
-			{
-				DrawMapBoxIcon( hVObject, SMALL_CYAN_BOX, sSectorX, sSectorY, ubIconPosition );
-				++ubIconPosition;
-			}
-
-			// last draw greens
-			for ( i = 0; i < ub10xGreen; ++i )
-			{
-				DrawMapBoxIcon( hVObject, SMALL_GREEN_10X_BOX, sSectorX, sSectorY, ubIconPosition );
-				++ubIconPosition;
-			}
-
-			for ( i = 0; i < ubGreen; ++i )
-			{
-				DrawMapBoxIcon( hVObject, SMALL_GREEN_BOX, sSectorX, sSectorY, ubIconPosition );
-				++ubIconPosition;
-			}
+			const UINT8 sector = SECTOR( x, y );
+			const UINT16* stationed = SectorInfo[sector].ubNumberOfCivsAtLevel;
+			const UINT16* moving = mobile[sector];
+			UINT8 position = 0;
+			// Give elites the first positions when only part of the roster fits.
+			DrawMilitiaRankOnMap( icons, x, y, position, stationed[ELITE_MILITIA] + moving[ELITE_MILITIA], SMALL_BLUE_10X_BOX, SMALL_BLUE_BOX );
+			DrawMilitiaRankOnMap( icons, x, y, position, stationed[REGULAR_MILITIA] + moving[REGULAR_MILITIA], SMALL_CYAN_10X_BOX, SMALL_CYAN_BOX );
+			DrawMilitiaRankOnMap( icons, x, y, position, stationed[GREEN_MILITIA] + moving[GREEN_MILITIA], SMALL_GREEN_10X_BOX, SMALL_GREEN_BOX );
 		}
 	}
-	// restore clip blits
-	RestoreClipRegionToFullScreen( );
+	RestoreClipRegionToFullScreen();
 }
 
 
