@@ -244,9 +244,9 @@ template<>	void	DropDownTemplate<DROPDOWNNR_PMC_LOCATION>::SetRefresh( )	{
 	fPMCContractRedraw = TRUE;
 }
 
-INT32 gPMCButtonImage[4];
-INT32 gPMCButton[4] = {-1, -1, -1, -1};
-BOOLEAN gPMCButtonCreated[4] = {FALSE, FALSE, FALSE, FALSE};
+static UINT32 gPMCExampleImages[NUMSOLDIERBODYTYPES] = {};
+static INT32 gPMCButtonImage[2] = { BUTTON_NO_IMAGE, BUTTON_NO_IMAGE };
+static INT32 gPMCButton[4] = { BUTTON_NO_SLOT, BUTTON_NO_SLOT, BUTTON_NO_SLOT, BUTTON_NO_SLOT };
 
 INT32 gPMCHireButton = -1;
 BOOLEAN gPMCHireButtonCreated = FALSE;
@@ -372,17 +372,34 @@ BOOLEAN EnterPMCContract( )
 	return(TRUE);
 }
 
+static void RemovePMCQuantityButtons()
+{
+	for (INT32& button : gPMCButton)
+	{
+		if (button != BUTTON_NO_SLOT)
+		{
+			RemoveButton( button );
+			button = BUTTON_NO_SLOT;
+		}
+	}
+}
+
 void ExitPMCContract( )
 {
-	for ( int i = 0; i < 4; ++i )
+	RemovePMCQuantityButtons();
+	if (gPMCButtonImage[0] != BUTTON_NO_IMAGE)
 	{
-		if ( gPMCButtonCreated[i] )
-		{
-			// delete militia panel bottom
-			RemoveButton( gPMCButton[i] );
-			UnloadButtonImage( gPMCButtonImage[i] );
+		UnloadButtonImage( gPMCButtonImage[1] );
+		UnloadButtonImage( gPMCButtonImage[0] );
+		gPMCButtonImage[0] = gPMCButtonImage[1] = BUTTON_NO_IMAGE;
+	}
 
-			gPMCButtonCreated[i] = FALSE;
+	for (UINT32& image : gPMCExampleImages)
+	{
+		if (image)
+		{
+			DeleteVideoObjectFromIndex( image );
+			image = 0;
 		}
 	}
 
@@ -407,90 +424,42 @@ void HandlePMCContract( )
 }
 
 
-BOOLEAN RenderMilitiaExamples( )
+static BOOLEAN RenderMilitiaExamples()
 {
-	VOBJECT_DESC	VObjectDesc;
-	HVOBJECT hHandle;
-	UINT32 uiGraphicHandle;
-
-	// regular militia
-	UINT16 usPosX = LAPTOP_SCREEN_UL_X;
-	UINT16 usPosY = MCA_START_CONTENT_Y + 20;
-
-	// load it
-	VObjectDesc.fCreateFlags = VOBJECT_CREATE_FROMFILE;
-
-	// Pick images based on body type
-	switch ( pmcdata[0].usBodyType )
+	for (INT32 i = 0; i < 2; ++i)
 	{
-	case REGMALE:		FilenameForBPP( "Laptop\\IMPSmallMercImages.sti", VObjectDesc.ImageFile );	break;
-	case BIGMALE:		FilenameForBPP( "Laptop\\IMPBigMercImages.sti", VObjectDesc.ImageFile );	break;
-	case STOCKYMALE:	FilenameForBPP( "Laptop\\IMPBigMercImages.sti", VObjectDesc.ImageFile );	break;
-	case REGFEMALE:		FilenameForBPP( "Laptop\\IMPFemaleMercImages.sti", VObjectDesc.ImageFile ); break;
-	default:
-		return FALSE;
-		break;
+		const PMCPersonnelData& person = pmcdata[i];
+		const UINT8 type = person.usBodyType == STOCKYMALE ? BIGMALE : person.usBodyType;
+		if (type >= NUMSOLDIERBODYTYPES)
+			return FALSE;
+
+		UINT32& image = gPMCExampleImages[type];
+		if (!image)
+		{
+			VOBJECT_DESC desc;
+			desc.fCreateFlags = VOBJECT_CREATE_FROMFILE;
+			switch (type)
+			{
+			case REGMALE:   FilenameForBPP( "Laptop\\IMPSmallMercImages.sti", desc.ImageFile );  break;
+			case BIGMALE:   FilenameForBPP( "Laptop\\IMPBigMercImages.sti", desc.ImageFile );    break;
+			case REGFEMALE: FilenameForBPP( "Laptop\\IMPFemaleMercImages.sti", desc.ImageFile ); break;
+			default: return FALSE;
+			}
+			CHECKF( AddVideoObject( &desc, &image ) );
+		}
+
+		HVOBJECT handle;
+		CHECKF( GetVideoObject( &handle, image ) );
+		const INT16 x = LAPTOP_SCREEN_UL_X + i * 250;
+		const INT16 y = MCA_START_CONTENT_Y + 20;
+		BltVideoObject( FRAME_BUFFER, handle, 0,                 x, y, VO_BLT_SRCTRANSPARENCY, NULL );
+		BltVideoObject( FRAME_BUFFER, handle, person.usSkin + 1, x, y, VO_BLT_SRCTRANSPARENCY, NULL );
+		BltVideoObject( FRAME_BUFFER, handle, person.usHair + 5, x, y, VO_BLT_SRCTRANSPARENCY, NULL );
+		BltVideoObject( FRAME_BUFFER, handle, person.usVest + 10, x, y, VO_BLT_SRCTRANSPARENCY, NULL );
+		BltVideoObject( FRAME_BUFFER, handle, person.usPants + 21, x, y, VO_BLT_SRCTRANSPARENCY, NULL );
 	}
 
-	// safety check if loaded
-	CHECKF( AddVideoObject( &VObjectDesc, &uiGraphicHandle ) );
-
-	// Get it
-	GetVideoObject( &hHandle, uiGraphicHandle );
-
-	// show background first
-	BltVideoObject( FRAME_BUFFER, hHandle, 0, usPosX, usPosY, VO_BLT_SRCTRANSPARENCY, NULL );
-
-	// show skin (1 - 4)
-	BltVideoObject( FRAME_BUFFER, hHandle, (pmcdata[0].usSkin + 1), usPosX, usPosY, VO_BLT_SRCTRANSPARENCY, NULL );
-	// show head (5 - 9)
-	BltVideoObject( FRAME_BUFFER, hHandle, (pmcdata[0].usHair + 5), usPosX, usPosY, VO_BLT_SRCTRANSPARENCY, NULL );
-	// show vest (10 - 20)
-	BltVideoObject( FRAME_BUFFER, hHandle, (pmcdata[0].usVest + 10), usPosX, usPosY, VO_BLT_SRCTRANSPARENCY, NULL );
-	// show pants (21 - 26)
-	BltVideoObject( FRAME_BUFFER, hHandle, (pmcdata[0].usPants + 21), usPosX, usPosY, VO_BLT_SRCTRANSPARENCY, NULL );
-
-	DeleteVideoObjectFromIndex( uiGraphicHandle );
-
-	// veteran militia
-	usPosX = LAPTOP_SCREEN_UL_X + 250;
-
-	// load it
-	VObjectDesc.fCreateFlags = VOBJECT_CREATE_FROMFILE;
-
-	// Pick images based on body type
-	switch ( pmcdata[1].usBodyType )
-	{
-	case REGMALE:		FilenameForBPP( "Laptop\\IMPSmallMercImages.sti", VObjectDesc.ImageFile );	break;
-	case BIGMALE:		FilenameForBPP( "Laptop\\IMPBigMercImages.sti", VObjectDesc.ImageFile );	break;
-	case STOCKYMALE:	FilenameForBPP( "Laptop\\IMPBigMercImages.sti", VObjectDesc.ImageFile );	break;
-	case REGFEMALE:		FilenameForBPP( "Laptop\\IMPFemaleMercImages.sti", VObjectDesc.ImageFile ); break;
-	default:
-		return FALSE;
-		break;
-	}
-
-	// safety check if loaded
-	CHECKF( AddVideoObject( &VObjectDesc, &uiGraphicHandle ) );
-
-	// Get it
-	GetVideoObject( &hHandle, uiGraphicHandle );
-
-	// show background first
-	BltVideoObject( FRAME_BUFFER, hHandle, 0, usPosX, usPosY, VO_BLT_SRCTRANSPARENCY, NULL );
-
-	// show skin (1 - 4)
-	BltVideoObject( FRAME_BUFFER, hHandle, (pmcdata[1].usSkin + 1), usPosX, usPosY, VO_BLT_SRCTRANSPARENCY, NULL );
-	// show head (5 - 9)
-	BltVideoObject( FRAME_BUFFER, hHandle, (pmcdata[1].usHair + 5), usPosX, usPosY, VO_BLT_SRCTRANSPARENCY, NULL );
-	// show vest (10 - 20)
-	BltVideoObject( FRAME_BUFFER, hHandle, (pmcdata[1].usVest + 10), usPosX, usPosY, VO_BLT_SRCTRANSPARENCY, NULL );
-	// show pants (21 - 26)
-	BltVideoObject( FRAME_BUFFER, hHandle, (pmcdata[1].usPants + 21), usPosX, usPosY, VO_BLT_SRCTRANSPARENCY, NULL );
-
-	DeleteVideoObjectFromIndex( uiGraphicHandle );
-
-	return (TRUE);
+	return TRUE;
 }
 
 void PMCButtonCallback( GUI_BUTTON *btn, INT32 reason )
@@ -587,6 +556,40 @@ void PMCTeamHireCallback( GUI_BUTTON *btn, INT32 reason )
 	}
 }
 
+static void LoadPMCQuantityImages()
+{
+	if (gPMCButtonImage[0] != BUTTON_NO_IMAGE)
+		return;
+
+	gPMCButtonImage[0] = LoadButtonImage( "INTERFACE\\plusminusbuttons.sti", -1, 0, -1, 0, -1 );
+	if (gPMCButtonImage[0] == BUTTON_NO_IMAGE)
+		return;
+
+	gPMCButtonImage[1] = UseLoadedButtonImage( gPMCButtonImage[0], -1, 1, -1, 1, -1 );
+	if (gPMCButtonImage[1] == BUTTON_NO_IMAGE)
+	{
+		UnloadButtonImage( gPMCButtonImage[0] );
+		gPMCButtonImage[0] = BUTTON_NO_IMAGE;
+	}
+}
+
+static void CreatePMCQuantityButtons(UINT32 first, UINT16 x, UINT16 y)
+{
+	if (gPMCButtonImage[0] == BUTTON_NO_IMAGE)
+		return;
+
+	for (UINT32 i = 0; i < 2; ++i)
+	{
+		gPMCButton[first + i] = QuickCreateButton( gPMCButtonImage[i], x + i * 20, y, BUTTON_TOGGLE,
+			MSYS_PRIORITY_HIGHEST - 1, BtnGenericMouseMoveButtonCallback, PMCButtonCallback );
+		if (gPMCButton[first + i] == BUTTON_NO_SLOT)
+		{
+			RemovePMCQuantityButtons();
+			return;
+		}
+	}
+}
+
 void RenderPMCContract( )
 {
 	CHAR16		sText[800];
@@ -606,22 +609,9 @@ void RenderPMCContract( )
 	// show example pics of militia
 	RenderMilitiaExamples( );
 
-	for ( int i = 0; i < 4; ++i )
-	{
-		if ( gPMCButtonCreated[i] )
-		{
-			// delete militia panel bottom
-			RemoveButton( gPMCButton[i] );
-			UnloadButtonImage( gPMCButtonImage[i] );
-
-			gPMCButtonCreated[i] = FALSE;
-		}
-	}
-
-	gPMCButtonImage[0] = LoadButtonImage( "INTERFACE\\plusminusbuttons.sti", -1, 0, -1, 0, -1 );
-	gPMCButtonImage[1] = LoadButtonImage( "INTERFACE\\plusminusbuttons.sti", -1, 1, -1, 1, -1 );
-	gPMCButtonImage[2] = LoadButtonImage( "INTERFACE\\plusminusbuttons.sti", -1, 0, -1, 0, -1 );
-	gPMCButtonImage[3] = LoadButtonImage( "INTERFACE\\plusminusbuttons.sti", -1, 1, -1, 1, -1 );
+	// The button positions depend on the wrapped text. Keep the artwork across redraws.
+	RemovePMCQuantityButtons();
+	LoadPMCQuantityImages();
 
 	// regulars
 	usPosX = LAPTOP_SCREEN_UL_X + 120;
@@ -635,10 +625,7 @@ void RenderPMCContract( )
 	swprintf( sText, szPMCWebSite[TEXT_PMC_DETAIL], gPMCData.usRegularsAvailable, GetMilitiaCostPMC( REGULAR_MILITIA ) );
 	usPosY += DisplayWrappedString( usPosX, usPosY, LAPTOP_SCREEN_LR_X - LAPTOP_SCREEN_UL_X, 2, CAMPHIS_FONT_MED, MERCOMP_FONT_COLOR, sText, FONT_MCOLOR_BLACK, FALSE, 0 );
 
-	gPMCButton[0] = QuickCreateButton( gPMCButtonImage[0], usPosX, usPosY, BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1, BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)PMCButtonCallback );
-	gPMCButtonCreated[0] = TRUE;
-	gPMCButton[1] = QuickCreateButton( gPMCButtonImage[1], usPosX + 20, usPosY, BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1, BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)PMCButtonCallback );
-	gPMCButtonCreated[1] = TRUE;
+	CreatePMCQuantityButtons( 0, usPosX, usPosY );
 
 	usPosY += 20;
 
@@ -660,10 +647,7 @@ void RenderPMCContract( )
 	swprintf( sText, szPMCWebSite[TEXT_PMC_DETAIL], gPMCData.usVeteransAvailable, GetMilitiaCostPMC( ELITE_MILITIA ) );
 	usPosY += DisplayWrappedString( usPosX, usPosY, LAPTOP_SCREEN_LR_X - LAPTOP_SCREEN_UL_X, 2, CAMPHIS_FONT_MED, MERCOMP_FONT_COLOR, sText, FONT_MCOLOR_BLACK, FALSE, 0 );
 
-	gPMCButton[2] = QuickCreateButton( gPMCButtonImage[2], usPosX, usPosY, BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1, BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)PMCButtonCallback );
-	gPMCButtonCreated[2] = TRUE;
-	gPMCButton[3] = QuickCreateButton( gPMCButtonImage[3], usPosX + 20, usPosY, BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1, BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)PMCButtonCallback );
-	gPMCButtonCreated[3] = TRUE;
+	CreatePMCQuantityButtons( 2, usPosX, usPosY );
 
 	usPosY += 20;
 
@@ -697,7 +681,7 @@ void RenderPMCContract( )
 	{
 		gPMCHireButton = CreateTextButton( szPMCWebSite[TEXT_PMC_CONTRACTBUTTON], CAMPHIS_FONT_MED, FONT_YELLOW, FONT_BLACK, BUTTON_USE_DEFAULT,
 														usPosX, usPosY, 100, 20, BUTTON_TOGGLE, MSYS_PRIORITY_HIGH, DEFAULT_MOVE_CALLBACK, PMCTeamHireCallback );
-		gPMCHireButtonCreated = TRUE;
+		gPMCHireButtonCreated = gPMCHireButton != BUTTON_NO_SLOT;
 	}
 	else
 	{
