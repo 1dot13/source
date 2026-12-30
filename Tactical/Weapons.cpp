@@ -2420,6 +2420,19 @@ void PlayWeaponSound(SOLDIERTYPE *pSoldier, OBJECTTYPE *pObjHand, OBJECTTYPE *pO
 	}
 }
 
+// Keep NCTH's fractional gain and the integer division used by OCTH and blade attacks.
+template <typename T>
+static T ModifyExpGainByTarget( T gain, const SOLDIERTYPE *pTarget )
+{
+	if ( pTarget->ubBodyType == COW || pTarget->ubBodyType == CROW )
+		return gain / 2;
+
+	if ( pTarget->flags.uiStatusFlags & SOLDIER_VEHICLE || AM_A_ROBOT( pTarget ) || TANK( pTarget ) )
+		return 0;
+
+	return gain;
+}
+
 // HEADROCK HAM 4: The CTH formula has been radically altered, and the value it returns is used very differently.
 // This function now no longer rolls any random variables - that is relegated to other functions. However, this
 // function is now responsible for altering the "center point" for the attack, given target movement and previous
@@ -2815,15 +2828,7 @@ BOOLEAN UseGunNCTH( SOLDIERTYPE *pSoldier , INT32 sTargetGridNo )
 				dExpGain = (dExpGain * 2) / 3;
 			}
 
-			if ( pSoldier->ubTargetID->ubBodyType == COW || pSoldier->ubTargetID->ubBodyType == CROW )
-			{
-				dExpGain /= 2;
-			}
-			else if ( pSoldier->ubTargetID->flags.uiStatusFlags & SOLDIER_VEHICLE || AM_A_ROBOT( pSoldier->ubTargetID ) || TANK( pSoldier->ubTargetID ) )
-			{
-				// no exp from shooting a vehicle that you can't damage and can't move!
-				dExpGain = 0;
-			}
+			dExpGain = ModifyExpGainByTarget( dExpGain, pSoldier->ubTargetID );
 
 			UINT16 usDextGain = (UINT16)(dExpGain / 2);
 			UINT16 usAgilGain = (UINT16)(dExpGain / 2);
@@ -2853,15 +2858,7 @@ BOOLEAN UseGunNCTH( SOLDIERTYPE *pSoldier , INT32 sTargetGridNo )
 			// add base pts for taking a shot, whether it hits or misses
 			dExpGain = 5.0f;
 
-			if ( pSoldier->ubTargetID->ubBodyType == COW || pSoldier->ubTargetID->ubBodyType == CROW )
-			{
-				dExpGain /= 2;
-			}
-			else if ( pSoldier->ubTargetID->flags.uiStatusFlags & SOLDIER_VEHICLE || AM_A_ROBOT( pSoldier->ubTargetID ) || TANK( pSoldier->ubTargetID ) )
-			{
-				// no exp from shooting a vehicle that you can't damage and can't move!
-				dExpGain = 0;
-			}
+			dExpGain = ModifyExpGainByTarget( dExpGain, pSoldier->ubTargetID );
 
 			UINT16 usDextGain = (UINT16)(dExpGain / 2);
 			UINT16 usAgilGain = (UINT16)(dExpGain / 2);
@@ -3559,15 +3556,7 @@ BOOLEAN UseGun( SOLDIERTYPE *pSoldier , INT32 sTargetGridNo )
 				usExpGain = (usExpGain * 2) / 3;
 			}
 
-			if ( pSoldier->ubTargetID->ubBodyType == COW || pSoldier->ubTargetID->ubBodyType == CROW )
-			{
-				usExpGain /= 2;
-			}
-			else if ( pSoldier->ubTargetID->flags.uiStatusFlags & SOLDIER_VEHICLE || AM_A_ROBOT( pSoldier->ubTargetID ) || TANK( pSoldier->ubTargetID ) )
-			{
-				// no exp from shooting a vehicle that you can't damage and can't move!
-				usExpGain = 0;
-			}
+			usExpGain = ModifyExpGainByTarget( usExpGain, pSoldier->ubTargetID );
 
 			// MARKSMANSHIP GAIN: gun attack
 			StatChange( pSoldier, MARKAMT, usExpGain, ( UINT8 )( fGonnaHit ? FALSE : FROM_FAILURE ) );
@@ -3629,15 +3618,7 @@ BOOLEAN UseGun( SOLDIERTYPE *pSoldier , INT32 sTargetGridNo )
 			// add base pts for taking a shot, whether it hits or misses
 			usExpGain += 10;
 
-			if ( pSoldier->ubTargetID->ubBodyType == COW || pSoldier->ubTargetID->ubBodyType == CROW )
-			{
-				usExpGain /= 2;
-			}
-			else if ( pSoldier->ubTargetID->flags.uiStatusFlags & SOLDIER_VEHICLE || AM_A_ROBOT( pSoldier->ubTargetID ) || TANK( pSoldier->ubTargetID ) )
-			{
-				// no exp from shooting a vehicle that you can't damage and can't move!
-				usExpGain = 0;
-			}
+			usExpGain = ModifyExpGainByTarget( usExpGain, pSoldier->ubTargetID );
 
 			// MARKSMANSHIP/DEXTERITY GAIN: throwing knife attack
 			StatChange( pSoldier, MARKAMT, ( UINT16 )( usExpGain / 2 ), ( UINT8 )( fGonnaHit ? FALSE : FROM_FAILURE ) );
@@ -4131,15 +4112,7 @@ BOOLEAN UseBlade( SOLDIERTYPE *pSoldier , INT32 sTargetGridNo )
 			// add base pts for taking a shot, whether it hits or misses
 			usExpGain += 10;
 
-			if ( pSoldier->ubTargetID->ubBodyType == COW || pSoldier->ubTargetID->ubBodyType == CROW )
-			{
-				usExpGain /= 2;
-			}
-			else if ( pSoldier->ubTargetID->flags.uiStatusFlags & SOLDIER_VEHICLE || AM_A_ROBOT( pSoldier->ubTargetID ) || TANK( pSoldier->ubTargetID ) )
-			{
-				// no exp from shooting a vehicle that you can't damage and can't move!
-				usExpGain = 0;
-			}
+			usExpGain = ModifyExpGainByTarget( usExpGain, pSoldier->ubTargetID );
 
 			// DEXTERITY GAIN:  Made a knife attack, successful or not
 			StatChange( pSoldier, DEXTAMT, usExpGain, ( UINT8 )( fGonnaHit ? FALSE : FROM_FAILURE ) );
