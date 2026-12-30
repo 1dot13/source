@@ -357,6 +357,7 @@ INT8			gbNumHeliSeatsOccupied = 0;
 BOOLEAN		gfFirstGuyDown = FALSE;
 
 UINT32		uiSoundSample;
+static INT32 giHeliSoundVolume;
 INT32			gsGridNoSweetSpot;
 INT16			gsHeliXPos;
 INT16			gsHeliYPos;
@@ -462,9 +463,11 @@ void StartHelicopterRun()
 	gubHeliState				= HELI_APPROACH;
 	guiHeliLastUpdate			= GetJA2Clock( );
 
-	// Start sound
+	// Start each fade from silence, even after skipping the previous drop.
+	giHeliSoundVolume = 0;
 	uiSoundSample = PlayJA2Sample( HELI_1, RATE_11025, 0, 10000, MIDDLEPAN );
-	fFadingHeliIn				= TRUE;
+	fFadingHeliIn = TRUE;
+	fFadingHeliOut = FALSE;
 
 	gfHandleHeli				= TRUE;
 	gfFirstGuyDown				= TRUE;
@@ -473,11 +476,22 @@ void StartHelicopterRun()
 }
 
 
+static BOOLEAN FadeHeliSound( INT32 iTargetVolume )
+{
+	// Keep the fade timing independent of the sound effects slider.
+	if ( giHeliSoundVolume < iTargetVolume )
+		giHeliSoundVolume = __min( iTargetVolume, giHeliSoundVolume + 5 );
+	else
+		giHeliSoundVolume = __max( iTargetVolume, giHeliSoundVolume - 5 );
+
+	SoundSetVolume( uiSoundSample, CalculateSoundEffectsVolume( giHeliSoundVolume ) );
+	return giHeliSoundVolume == iTargetVolume;
+}
+
 void HandleHeliDrop( BOOLEAN fPlayer )
 {
 	UINT8 ubScriptCode;
 	UINT32	uiClock;
-	static INT32 iVol = 0;
 	INT32 cnt;
 	ANITILE_PARAMS	AniParams;
 
@@ -614,12 +628,7 @@ void HandleHeliDrop( BOOLEAN fPlayer )
 			{
 				if( uiSoundSample!=NO_SAMPLE )
 				{
-					iVol = __min(HIGHVOLUME, iVol + 5);
-					if ( GetSoundEffectsVolume() != 0)
-					{
-						SoundSetVolume(uiSoundSample, iVol);
-					}
-					if (iVol == HIGHVOLUME)
+					if ( FadeHeliSound( HIGHVOLUME ) )
 					{
 						fFadingHeliIn=FALSE;
 					}
@@ -633,12 +642,7 @@ void HandleHeliDrop( BOOLEAN fPlayer )
 			{
 				if( uiSoundSample!=NO_SAMPLE )
 				{
-					iVol=__max( 0, iVol-5);
-					if (GetSoundEffectsVolume() != 0)
-					{
-						SoundSetVolume(uiSoundSample, iVol);
-					}
-					if(iVol==0)
+					if ( FadeHeliSound( 0 ) )
 					{
 						// Stop sound
 						SoundStop( uiSoundSample );
@@ -1090,7 +1094,6 @@ void HandleEnemyAirdrop( )
 {
 	UINT8 ubScriptCode;
 	UINT32	uiClock;
-	INT32 iVol;
 	ANITILE_PARAMS	AniParams;
 
 	if ( gfHandleHeli )
@@ -1112,10 +1115,7 @@ void HandleEnemyAirdrop( )
 			{
 				if ( uiSoundSample != NO_SAMPLE )
 				{
-					iVol = SoundGetVolume( uiSoundSample );
-					iVol = __min( HIGHVOLUME, iVol + 5 );
-					SoundSetVolume( uiSoundSample, iVol );
-					if ( iVol == HIGHVOLUME )
+					if ( FadeHeliSound( HIGHVOLUME ) )
 						fFadingHeliIn = FALSE;
 				}
 				else
@@ -1127,12 +1127,7 @@ void HandleEnemyAirdrop( )
 			{
 				if ( uiSoundSample != NO_SAMPLE )
 				{
-					iVol = SoundGetVolume( uiSoundSample );
-
-					iVol = __max( 0, iVol - 5 );
-
-					SoundSetVolume( uiSoundSample, iVol );
-					if ( iVol == 0 )
+					if ( FadeHeliSound( 0 ) )
 					{
 						// Stop sound
 						SoundStop( uiSoundSample );
