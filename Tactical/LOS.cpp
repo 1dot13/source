@@ -4746,6 +4746,35 @@ ddOrigHorizAngle = atan2( dDeltaY, dDeltaX );
 }
 */
 
+// Only someone who actually sees a disguised merc fire can identify the shooter.
+static void CheckForGunfireWitnesses( SOLDIERTYPE *pFirer, UINT16 usHandItem )
+{
+	if ( pFirer->bTeam != gbPlayerNum || !(pFirer->usSoldierFlagMask & (SOLDIER_COVERT_CIV | SOLDIER_COVERT_SOLDIER)) )
+		return;
+
+	if ( Item[usHandItem].usItemClass != IC_GUN || ItemIsRocketLauncher(usHandItem) || ItemIsSingleShotRocketLauncher(usHandItem) ||
+		ItemIsGrenadeLauncher(usHandItem) || ItemIsMortar(usHandItem) || ItemIsCannon(usHandItem) )
+		return;
+
+	for ( UINT32 i = 0; i < guiNumMercSlots; ++i )
+	{
+		SOLDIERTYPE *pObserver = MercSlots[i];
+		if ( !pObserver || !pObserver->bActive || !pObserver->bInSector || pObserver->stats.bLife < OKLIFE ||
+			pObserver->flags.fMercAsleep || pObserver->bCollapsed || pObserver->bBreathCollapsed || pObserver->bBlindedCounter ||
+			(pObserver->usSoldierFlagMask & (SOLDIER_POW | SOLDIER_POW_PRISON)) ||
+			pObserver->aiData.bNeutral || pObserver->bSide == pFirer->bSide ||
+			pObserver->aiData.bOppList[pFirer->ubID] != SEEN_CURRENTLY )
+			continue;
+
+		if ( SoldierToSoldierLineOfSightTest( pObserver, pFirer, TRUE, CALC_FROM_WANTED_DIR ) )
+		{
+			pObserver->RecognizeAsCombatant( pFirer->ubID, TRUE );
+			if ( !(pFirer->usSoldierFlagMask & (SOLDIER_COVERT_CIV | SOLDIER_COVERT_SOLDIER)) )
+				break;
+		}
+	}
+}
+
 // HEADROCK HAM 4: This formula no longer causes the bullet to deviate. That is handled by AdjustCenterPoint(). This
 // formula is now only responsible for setting the bullet to go where it's told to, and create spread patterns around
 // the bullet.
@@ -5217,6 +5246,9 @@ INT8 FireBulletGivenTargetNCTH( SOLDIERTYPE * pFirer, FLOAT dEndX, FLOAT dEndY, 
 			//			}
 			//hayden
 			if(is_client)send_bullet( pBullet, usHandItem );
+			if ( ubLoop == 0 )
+				CheckForGunfireWitnesses( pFirer, usHandItem );
+
 			FireBullet( pFirer->ubID, pBullet, FALSE );
 		}
 	}
@@ -5732,6 +5764,9 @@ INT8 FireBulletGivenTarget( SOLDIERTYPE * pFirer, FLOAT dEndX, FLOAT dEndY, FLOA
 			//hayden
 			if(is_client)
 				send_bullet( pBullet, usHandItem );
+
+			if ( ubLoop == 0 )
+				CheckForGunfireWitnesses( pFirer, usHandItem );
 
 			FireBullet( pFirer->ubID, pBullet, FALSE );
 		}

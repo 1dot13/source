@@ -1862,10 +1862,10 @@ public:
 	BOOLEAN		EquipmentTooGood( BOOLEAN fCloselook );
 	
 	// does soldier ubObserverID recognize us as his enemy?
-	BOOLEAN		SeemsLegit( SoldierID ubObserverID );
+	BOOLEAN		SeemsLegit( SoldierID ubObserverID, BOOLEAN fWitnessedGunfire = FALSE );
 
 	// do we recognize someone else as a combatant?
-	BOOLEAN		RecognizeAsCombatant(SoldierID ubTargetID);
+	BOOLEAN		RecognizeAsCombatant(SoldierID ubTargetID, BOOLEAN fWitnessedGunfire = FALSE);
 
 	// loose covert property
 	void		LooseDisguise( void );	
