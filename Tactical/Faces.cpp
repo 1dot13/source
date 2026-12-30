@@ -1266,7 +1266,7 @@ void HandleTalkingAutoFace( INT32 iFaceIndex )
 				{
 					if( subsequentsounds.ubMaxSndCounter != 0 && subsequentsounds.ubSndCounter < subsequentsounds.ubMaxSndCounter )
 					{	
-						
+						AudioGapListDone( &(pFace->GapList) );
 						pFace->uiSoundID = PlayJA2GapSample( subsequentsounds.zSoundFiles[subsequentsounds.ubSndCounter], RATE_11025, HIGHVOLUME, 1, MIDDLEPAN, &(pFace->GapList ) );
 						subsequentsounds.ubSndCounter++;
 					}
