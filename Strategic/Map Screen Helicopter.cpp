@@ -859,6 +859,7 @@ static RefuelRoute NearestRefuelRoute( BOOLEAN fNotifyPlayerIfNoSafeLZ, UINT8 ub
 static RefuelRoute FindClosestRefuelSite( BOOLEAN fMustBeAvailable, INT16 sX, INT16 sY )
 {
 	RefuelRoute closest = { -1, 9999 };
+	INT32 firstUnreachable = -1;
 	const INT16 start = (INT16)CALCULATE_STRATEGIC_INDEX( sX, sY );
 
 	// find shortest distance to refuel site
@@ -869,6 +870,13 @@ static RefuelRoute FindClosestRefuelSite( BOOLEAN fMustBeAvailable, INT16 sX, IN
 		{
 			const INT16 dest = (INT16)CALCULATE_STRATEGIC_INDEX( sRefuelSectorX[iCounter], sRefuelSectorY[iCounter] );
 			const INT32 distance = FindStratPath( start, dest, pVehicleList[iHelicopterVehicleId].ubMovementGroup, FALSE );
+			// A zero-length route to a different sector means the path search failed.
+			if ( distance == 0 && start != dest )
+			{
+				if ( firstUnreachable == -1 )
+					firstUnreachable = iCounter;
+				continue;
+			}
 			if ( distance < closest.distance )
 			{
 				closest.site = iCounter;
@@ -876,6 +884,10 @@ static RefuelRoute FindClosestRefuelSite( BOOLEAN fMustBeAvailable, INT16 sX, IN
 			}
 		}
 	}
+
+	// Keep the existing fallback if none of the eligible sites can be reached.
+	if ( closest.site == -1 && firstUnreachable != -1 )
+		return { firstUnreachable, 0 };
 
 	return closest;
 }
