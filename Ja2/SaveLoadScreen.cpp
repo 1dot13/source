@@ -249,7 +249,7 @@ void		ExitSaveLoadScreen();
 void		HandleSaveLoadScreen();
 void		GetSaveLoadScreenUserInput();
 void		SaveLoadGameNumber( INT32 bSaveGameID );
-BOOLEAN		LoadSavedGameHeader( INT32 bEntry, SAVED_GAME_HEADER *pSaveGameHeader );
+BOOLEAN		LoadSavedGameHeader( INT32 bEntry, SAVED_GAME_HEADER *pSaveGameHeader, bool requireFile = false );
 BOOLEAN		DisplaySaveGameEntry( INT32 bEntryID );//, UINT16 usPosY );
 BOOLEAN		DisplaySaveGameList();
 void		InitSaveLoadScreenTextInputBoxes();
@@ -521,7 +521,7 @@ static void CheckLoadGameUponEntry()
 	const int slot = gGameSettings.bLastSavedGameSlot;
 	SAVED_GAME_HEADER header{};
 	if (slot < VAL_SLOT_START || slot >= NUM_SAVE_GAMES || slot >= VAL_SLOT_START + NUM_SLOT ||
-		!gbSaveGameArray[slot] || !LoadSavedGameHeader(slot - VAL_SLOT_START, &header))
+		!gbSaveGameArray[slot] || !LoadSavedGameHeader(slot - VAL_SLOT_START, &header, true))
 	{
 		gfLoadGameUponEntry = FALSE;
 		return;
@@ -1290,9 +1290,10 @@ void SaveLoadGameNumber( INT32 bSaveGameID )
 	else
 	{
 		SAVED_GAME_HEADER header{};
-		if (!LoadSavedGameHeader(bSaveGameID, &header))
+		if (!LoadSavedGameHeader(bSaveGameID, &header, true))
 		{
 			// Loading has not started, so the current game is still intact.
+			DisableSelectedSlot();
 			DoSaveLoadMessageBox(MSG_BOX_BASIC_STYLE, zSaveLoadText[SLG_LOAD_GAME_ERROR], SAVE_LOAD_SCREEN,
 				MSG_BOX_FLAG_OK, RedrawSaveLoadScreenAfterMessageBox);
 			return;
@@ -1792,7 +1793,7 @@ BOOLEAN DisplaySaveGameEntry( INT32 bEntryID )
 	return( TRUE );
 }
 
-BOOLEAN LoadSavedGameHeader( INT32 bEntry, SAVED_GAME_HEADER *pSaveGameHeader )
+BOOLEAN LoadSavedGameHeader( INT32 bEntry, SAVED_GAME_HEADER *pSaveGameHeader, bool requireFile )
 {
 	HWFILE hFile;
 	CHAR8		zSavedGameName[512];
@@ -1859,6 +1860,9 @@ BOOLEAN LoadSavedGameHeader( INT32 bEntry, SAVED_GAME_HEADER *pSaveGameHeader )
 #ifdef JA2BETAVERSION
 		wcscpy( pSaveGameHeader->sSavedGameDesc, L"ERROR loading saved game header, file doesn't exist!!" );
 #endif
+		// Empty slots are valid for display, but cannot be loaded.
+		if (requireFile)
+			return FALSE;
 	}
 
 	return( TRUE );
@@ -2785,7 +2789,7 @@ BOOLEAN DoQuickLoad()
 {
 	InitSaveGameArray();
 	SAVED_GAME_HEADER header{};
-	if (!gbSaveGameArray[0] || !LoadSavedGameHeader(0, &header))
+	if (!gbSaveGameArray[0] || !LoadSavedGameHeader(0, &header, true))
 		return FALSE;
 
 	const auto confirm = guiCurrentScreen == GAME_SCREEN ? ConfirmTacticalQuickLoad : ConfirmMapQuickLoad;
