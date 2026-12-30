@@ -925,8 +925,6 @@ void ExecuteOverhead( )
 
     UINT32                          cnt;
     SOLDIERTYPE*                    pSoldier;
-    INT16                           sAPCost;
-    INT16                           sBPCost;
     FLOAT                           dXPos , dYPos;
     FLOAT                           dAngle;
     BOOLEAN                         fKeepMoving;
@@ -1379,9 +1377,7 @@ void ExecuteOverhead( )
                                         }
                                         else
                                         {
-                                            CalcInteractiveObjectAPs( pSoldier, sGridNo, pStructure, &sAPCost, &sBPCost ); // SANDRO - added argument
-
-                                            if ( EnoughPoints( pSoldier, sAPCost, sBPCost , TRUE ) )
+                                            if ( EnoughPoints( pSoldier, GetAPsToOpenDoor( pSoldier ), APBPConstants[BP_OPEN_DOOR], TRUE ) )
                                             {
                                                 InteractWithInteractiveObject( pSoldier, pStructure, pSoldier->aiData.bPendingActionData3 );
                                             }
