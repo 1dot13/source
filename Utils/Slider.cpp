@@ -1,4 +1,6 @@
 	#include	"types.h"
+	#include	"GameSettings.h"
+	#include	"input.h"
 	#include	"WordWrap.h"
 	#include	"Render Dirty.h"
 	#include	"Utilities.h"
@@ -6,6 +8,7 @@
 	#include	"Slider.h"
 	#include	"sysutil.h"
 	#include	"line.h"
+	#include <algorithm>
 
 
 
@@ -257,6 +260,37 @@ INT32	AddSlider( UINT8 ubStyle, UINT16 usCursor, UINT16 usPosX, UINT16 usPosY, U
 }
 
 
+static void SetSliderIncrement( SLIDER *pSlider, UINT16 increment )
+{
+	if( increment == pSlider->usCurrentIncrement )
+		return;
+
+	pSlider->usCurrentIncrement = increment;
+	CalculateNewSliderBoxPosition( pSlider );
+	pSlider->SliderChangeCallback( ( pSlider->uiFlags & SLIDER_VERTICAL ) ?
+		pSlider->usNumberOfIncrements - increment : increment );
+}
+
+static void HandleSliderWheel( SLIDER *pSlider )
+{
+	MOUSE_REGION &region = pSlider->ScrollAreaMouseRegion;
+	const INT32 wheel = region.WheelState;
+	if( !wheel )
+		return;
+
+	ResetWheelState( &region );
+	_WheelValue = 0;
+	if( gfLeftButtonState )
+		return;
+
+	// Use about 32 wheel steps over the full range, as in Stracciatella.
+	const INT32 maximum = pSlider->usNumberOfIncrements;
+	const INT32 step = ( maximum + 31 ) / 32;
+	const INT32 delta = wheel * ( gGameSettings.fOptions[TOPTION_INVERT_WHEEL] ? step : -step );
+	const INT32 next = std::clamp<INT32>( pSlider->usCurrentIncrement + delta, 0, maximum );
+	SetSliderIncrement( pSlider, static_cast<UINT16>( next ) );
+}
+
 void RenderAllSliderBars()
 {
 	SLIDER *pTemp = NULL;
@@ -285,6 +319,7 @@ void RenderAllSliderBars()
 
 	while( pTemp )
 	{
+		HandleSliderWheel( pTemp );
 		RenderSelectedSliderBar( pTemp );
 
 		pTemp = pTemp->pNext;
@@ -619,15 +654,12 @@ void CalculateNewSliderIncrement( UINT32 uiSliderID, UINT16 usPos )
 {
 	FLOAT		dNewIncrement=0.0;
 	SLIDER *pSlider;
-	UINT16	usOldIncrement;
 	BOOLEAN	fLastSpot=FALSE;
 	BOOLEAN	fFirstSpot=FALSE;
 
 	pSlider = GetSliderFromID( uiSliderID );
 	if( pSlider == NULL )
 		return;
-
-	usOldIncrement = pSlider->usCurrentIncrement;
 
 	if( pSlider->uiFlags & SLIDER_VERTICAL )
 	{
@@ -651,27 +683,7 @@ void CalculateNewSliderIncrement( UINT32 uiSliderID, UINT16 usPos )
 		dNewIncrement = ( usPos / (FLOAT)pSlider->usWidth ) * pSlider->usNumberOfIncrements;
 	}
 
-
-	pSlider->usCurrentIncrement = (UINT16)( dNewIncrement + .5 );
-
-	CalculateNewSliderBoxPosition( pSlider );
-
-
-	//if the the new value is different
-	if( usOldIncrement != pSlider->usCurrentIncrement )
-	{
-		if( pSlider->uiFlags & SLIDER_VERTICAL )
-		{
-			//Call the call back for the slider
-			(*(pSlider->SliderChangeCallback) )( pSlider->usNumberOfIncrements - pSlider->usCurrentIncrement );
-		}
-		else
-		{
-			//Call the call back for the slider
-			(*(pSlider->SliderChangeCallback) )( pSlider->usCurrentIncrement );
-		}
-	}
-
+	SetSliderIncrement( pSlider, static_cast<UINT16>( dNewIncrement + .5 ) );
 }
 
 
