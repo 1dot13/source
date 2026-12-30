@@ -13073,12 +13073,18 @@ void SquadMenuBtnCallback( MOUSE_REGION * pRegion, INT32 iReason )
 				else
 				{
 
-					if( pSoldier->bOldAssignment == VEHICLE )
+					bool leftHelicopter = false;
+					if ( pSoldier->bOldAssignment == VEHICLE )
 					{
-						TakeSoldierOutOfVehicle( pSoldier );
+						const bool inHelicopter = pSoldier->iVehicleId == iHelicopterVehicleId;
+						leftHelicopter = TakeSoldierOutOfVehicle( pSoldier ) && inHelicopter;
 					}
 
+					// Forming a new squad can replace the landing code with a normal sector entry.
+					const UINT8 landingCode = pSoldier->ubStrategicInsertionCode;
 					AddCharacterToSquad( pSoldier, ( INT8 )iValue );
+					if ( leftHelicopter && !pSoldier->bInSector )
+						pSoldier->ubStrategicInsertionCode = landingCode;
 
 					// Flugente: if we manually set a concealed merc to no longer be concealed, we have to check on whether they enter combat
 					if ( SPY_LOCATION( pSoldier->bOldAssignment ) )
@@ -13086,11 +13092,6 @@ void SquadMenuBtnCallback( MOUSE_REGION * pRegion, INT32 iReason )
 						UpdateMercsInSector( pSoldier->sSectorX, pSoldier->sSectorY, pSoldier->bSectorZ );
 
 						GroupArrivedAtSector( pSoldier->ubGroupID, TRUE, TRUE );
-					}
-
-					if( pSoldier->bOldAssignment == VEHICLE )
-					{
-						SetSoldierExitVehicleInsertionData( pSoldier, pSoldier->iVehicleId, pSoldier->ubGroupID );
 					}
 
 					//Clear any desired squad assignments -- seeing the player has physically changed it!

@@ -697,12 +697,13 @@ BOOLEAN AddSoldierToVehicle( SOLDIERTYPE *pSoldier, INT32 iId, UINT8 ubSeatIndex
 }
 
 
-void SetSoldierExitVehicleInsertionData( SOLDIERTYPE *pSoldier, INT32 iId, UINT8 iOldGroupID )
+static void SetHelicopterExitInsertionData( SOLDIERTYPE *pSoldier, UINT8 iOldGroupID )
 {
 	GROUP *pGroup;
 
-	if ( iId == iHelicopterVehicleId && !pSoldier->bInSector )
-	{
+	if ( pSoldier->bInSector )
+		return;
+
 	if( pSoldier->sSectorX	!= AIRPORT_X || pSoldier->sSectorY != AIRPORT_Y || pSoldier->bSectorZ != 0 )
 	{
 		if( NumHostilesInSector( pSoldier->sSectorX, pSoldier->sSectorY, pSoldier->bSectorZ ) > 0 && iOldGroupID != 0 && gGameExternalOptions.ubSkyriderHotLZ == HOT_LZ_MAP_EDGE )
@@ -741,7 +742,6 @@ void SetSoldierExitVehicleInsertionData( SOLDIERTYPE *pSoldier, INT32 iId, UINT8
 		// This is drassen, make insertion gridno specific...
 		pSoldier->ubStrategicInsertionCode = INSERTION_CODE_GRIDNO;
 		pSoldier->usStrategicInsertionData = gModSettings.iHeliSquadDropOff; //10125
-	}
 	}
 }
 
@@ -901,9 +901,10 @@ BOOLEAN RemoveSoldierFromVehicle( SOLDIERTYPE *pSoldier, INT32 iId )
 			SetSectorFlag( pSoldier->sSectorX, pSoldier->sSectorY, pSoldier->bSectorZ, SF_ALREADY_VISITED );
 		}
 
-	SetSoldierExitVehicleInsertionData( pSoldier, iId, iOldGroupID );
+		// Use the approach of the helicopter, even when joining an existing squad.
+		SetHelicopterExitInsertionData( pSoldier, iOldGroupID );
 
-	// Update in sector if this is the current sector.....
+		// Update in sector if this is the current sector.....
 		if ( pSoldier->sSectorX == gWorldSectorX && pSoldier->sSectorY == gWorldSectorY && pSoldier->bSectorZ == gbWorldSectorZ )
 		{
 			UpdateMercInSector( pSoldier, gWorldSectorX, gWorldSectorY, gbWorldSectorZ );
