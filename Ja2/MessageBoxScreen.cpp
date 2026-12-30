@@ -1591,7 +1591,11 @@ UINT32	MessageBoxScreenHandle( )
 	// Check for esc
 	while (DequeueSpecificEvent(&InputEvent, KEY_DOWN|KEY_UP|KEY_REPEAT))
 	{
-		if( !HandleTextInput( &InputEvent ) && InputEvent.usEvent == KEY_DOWN )
+		// Do not forward confirmation keys to the save description behind the box.
+		const bool savePrompt = gMsgBox.uiExitScreen == SAVE_LOAD_SCREEN &&
+			( gMsgBox.usFlags & ( MSG_BOX_FLAG_YESNO | MSG_BOX_FLAG_OK ) ) &&
+			!( gMsgBox.usFlags & MSG_BOX_FLAG_INPUTBOX );
+		if( ( savePrompt || !HandleTextInput( &InputEvent ) ) && InputEvent.usEvent == KEY_DOWN )
 		{
 			if( ( InputEvent.usParam == ESC ) || ( InputEvent.usParam == 'n') )
 			{

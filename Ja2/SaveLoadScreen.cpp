@@ -440,6 +440,26 @@ void SetSaveLoadExitScreen( UINT32 uiScreen )
 	DestroySaveLoadTextInputBoxes();
 }
 
+static void FormatSaveSlotLabel( STR16 zString, INT32 i )
+{
+	if ( PAGE_SLOT == 0 && i == 0 )
+	{
+		swprintf( zString, pMessageStrings[MSG_SAVE_QUICKSAVE_SLOT] );
+	}
+	else if (  PAGE_SLOT == 0 && i >= SAVE__TIMED_AUTOSAVE_SLOT1 && i <= SAVE__TIMED_AUTOSAVE_SLOT5 )
+	{
+		swprintf( zString, pMessageStrings[MSG_SAVE_AUTOSAVE_SLOT], VAL_SLOT_START + i );
+	}
+	else if (  PAGE_SLOT == 0 && i >= SAVE__END_TURN_NUM_1 && i <= SAVE__END_TURN_NUM_2 )
+	{
+		swprintf( zString, pMessageStrings[MSG_SAVE_AUTOSAVE_ENDTURN_SLOT], VAL_SLOT_START - SAVE__TIMED_AUTOSAVE_SLOT5 - 1 + i );
+	}
+	else
+	{
+		swprintf( zString, pMessageStrings[MSG_SAVE_NORMAL_SLOT], VAL_SLOT_START + i - SAVE__END_TURN_NUM_2 );
+	}
+}
+
 void InitMSysButtons(BOOLEAN delRegion)
 {
 	UINT16	usPosX = SLG_FIRST_SAVED_SPOT_X;
@@ -465,22 +485,7 @@ void InitMSysButtons(BOOLEAN delRegion)
 								CURSOR_NORMAL, SelectedSaveRegionMovementCallBack, SelectedSaveRegionCallBack );
 		MSYS_SetRegionUserData( &gSelectedSaveRegion[ i ], 0, i);
 		
-		if ( PAGE_SLOT == 0 && i == 0 )
-		{			
-			swprintf( zString, pMessageStrings[MSG_SAVE_QUICKSAVE_SLOT] );
-		}
-		else if (  PAGE_SLOT == 0 && i >= SAVE__TIMED_AUTOSAVE_SLOT1 && i <= SAVE__TIMED_AUTOSAVE_SLOT5 )
-		{
-			swprintf( zString, pMessageStrings[MSG_SAVE_AUTOSAVE_SLOT], VAL_SLOT_START + i );
-		}
-		else if (  PAGE_SLOT == 0 && i >= SAVE__END_TURN_NUM_1 && i <= SAVE__END_TURN_NUM_2 )
-		{
-			swprintf( zString, pMessageStrings[MSG_SAVE_AUTOSAVE_ENDTURN_SLOT], VAL_SLOT_START - SAVE__TIMED_AUTOSAVE_SLOT5 - 1 + i );
-		}
-		else
-		{
-			swprintf( zString, pMessageStrings[MSG_SAVE_NORMAL_SLOT], VAL_SLOT_START + i - SAVE__END_TURN_NUM_2 );
-		}
+		FormatSaveSlotLabel( zString, i );
 		
 		// anv: add modification date
 		if( gbSaveGameArray[ VAL_SLOT_START + i ] )
@@ -1100,6 +1105,22 @@ void GetSaveLoadScreenUserInput()
 
 	while (DequeueSpecificEvent(&Event, KEY_DOWN|KEY_UP|KEY_REPEAT))
 	{
+		// Message boxes consume the key press. Only act on a release if
+		// Save/Load itself received the matching press.
+		if ( Event.usParam == ENTER || Event.usParam == ESC )
+		{
+			static bool enterDown = false, escapeDown = false;
+			bool& down = Event.usParam == ENTER ? enterDown : escapeDown;
+			if ( Event.usEvent == KEY_DOWN )
+				down = true;
+			else if ( Event.usEvent == KEY_UP )
+			{
+				if ( !down )
+					continue;
+				down = false;
+			}
+		}
+
 		if( !HandleTextInput( &Event ) && Event.usEvent == KEY_DOWN )
 		{
 			switch( Event.usParam )
@@ -2006,9 +2027,6 @@ static void ConfirmDeleteSaveGame( UINT8 bExitValue )
 	giPendingDeleteSlot = -1;
 	gfRedrawSaveLoadScreen = TRUE;
 
-	if( gfUserInTextInputMode )
-		SetActiveField( 1 );
-
 	if( bExitValue != MSG_BOX_RETURN_YES || slot < VAL_SLOT_START || slot >= VAL_SLOT_START + NUM_SLOT ||
 		slot >= NUM_SAVE_GAMES || !gbSaveGameArray[slot] )
 		return;
@@ -2227,13 +2245,13 @@ void SelectedSaveRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason )
 			if( gMsgBox.BackRegion.uiFlags & MSYS_REGION_EXISTS )
 				return;
 
-			DoSaveLoadMessageBox( MSG_BOX_BASIC_STYLE, zSaveLoadText[SLG_CONFIRM_DELETE_SAVE], SAVE_LOAD_SCREEN, MSG_BOX_FLAG_YESNO, ConfirmDeleteSaveGame );
+			CHAR16 label[512];
+			CHAR16 prompt[1024];
+			FormatSaveSlotLabel( label, row );
+			swprintf( prompt, L"%s\n%s", label, zSaveLoadText[SLG_CONFIRM_DELETE_SAVE] );
+			DoSaveLoadMessageBox( MSG_BOX_BASIC_STYLE, prompt, SAVE_LOAD_SCREEN, MSG_BOX_FLAG_YESNO, ConfirmDeleteSaveGame );
 			if( gMsgBox.BackRegion.uiFlags & MSYS_REGION_EXISTS )
-			{
 				giPendingDeleteSlot = slot;
-				if( gfUserInTextInputMode )
-					SetActiveField( 0 );
-			}
 			return;
 		}
 		DisableSelectedSlot();
