@@ -110,8 +110,6 @@ ScrollStringStPtr GetNextString(ScrollStringStPtr pStringSt);
 ScrollStringStPtr GetPrevString(ScrollStringStPtr pStringSt);
 void AlignString(ScrollStringStPtr pPermStringSt);
 
-INT32 GetMessageQueueSize( void );
-
 ScrollStringStPtr AddString(STR16 string, UINT16 usColor, UINT32 uiFont, BOOLEAN fStartOfNewString, UINT8 ubPriority );
 void SetString(ScrollStringStPtr pStringSt, STR16 String);
 
@@ -365,9 +363,6 @@ void ScrollString( )
 	UINT32 suiTimer=0;
 	UINT32 cnt;
 	INT32 iNumberOfNewStrings = 0; // the count of new strings, so we can update position by WIDTH_BETWEEN_NEW_STRINGS pixels in the y
-	INT32 iNumberOfMessagesOnQueue = 0;
-	INT32 iMaxAge = 0;
-	BOOLEAN fDitchLastMessage = FALSE;
 
 	INT16 iMsgYStart = ((UsingNewInventorySystem() == false)) ? SCREEN_HEIGHT - 150 : SCREEN_HEIGHT - 210;
 
@@ -398,27 +393,13 @@ void ScrollString( )
 		return;
 	}
 
-	iNumberOfMessagesOnQueue = GetMessageQueueSize( );
-	iMaxAge =	MAX_AGE;
-
-	if( ( iNumberOfMessagesOnQueue > 0 )&&( gpDisplayList[ ubLines - 1 ] != NULL) )
+	const BOOLEAN fDitchLastMessage = pStringS != NULL && gpDisplayList[ ubLines - 1 ] != NULL;
+	// Each queued line shortens the display time by one second, down to zero.
+	const UINT32 agePerLine = 1000;
+	UINT32 messageLifetime = MAX_AGE;
+	for (const ScrollStringSt* line = pStringS; line && messageLifetime >= agePerLine; line = line->pNext)
 	{
-		fDitchLastMessage = TRUE;
-	}
-	else
-	{
-		fDitchLastMessage = FALSE;
-
-	}
-
-
-	if( ( iNumberOfMessagesOnQueue * 1000 ) >= iMaxAge )
-	{
-		iNumberOfMessagesOnQueue = ( iMaxAge / 1000 );
-	}
-	else if( iNumberOfMessagesOnQueue < 0 )
-	{
-		iNumberOfMessagesOnQueue = 0;
+		messageLifetime -= agePerLine;
 	}
 
 	//AGE
@@ -428,10 +409,10 @@ void ScrollString( )
 		{
 			if( ( fDitchLastMessage ) && ( cnt == ubLines - 1 ) )
 			{
-				gpDisplayList[ cnt ]->uiTimeOfLastUpdate = iMaxAge;
+				gpDisplayList[ cnt ]->uiTimeOfLastUpdate = MAX_AGE;
 			}
-				// CHECK IF WE HAVE AGED
-			if ( ( suiTimer - gpDisplayList[ cnt ]->uiTimeOfLastUpdate ) > ( UINT32 )( iMaxAge - ( 1000 * iNumberOfMessagesOnQueue ) ) )
+			// CHECK IF WE HAVE AGED
+			if ( ( suiTimer - gpDisplayList[ cnt ]->uiTimeOfLastUpdate ) > messageLifetime )
 			{
 				// Remove our sorry ass
 				RemoveStringVideoOverlay( gpDisplayList[ cnt ] );
@@ -893,7 +874,6 @@ void MapScreenMessage( UINT16 usColor, UINT8 ubPriority, STR16 pStringA, ... )
 {
 	// this function sets up the string into several single line structures
 
-	ScrollStringStPtr pStringSt;
 	UINT32 uiFont = MAP_SCREEN_MESSAGE_FONT;
 	//STR16pString;
 	va_list argptr;
@@ -1004,11 +984,6 @@ void MapScreenMessage( UINT16 usColor, UINT8 ubPriority, STR16 pStringA, ... )
 		memset( gpDisplayList, 0, sizeof( gpDisplayList ) );
 		fFirstTimeInMessageSystem = FALSE;
 	}
-
-
-	pStringSt=pStringS;
-	while(GetNextString(pStringSt))
-		 pStringSt=GetNextString(pStringSt);
 
 	va_start(argptr, pStringA);			// Set up variable argument pointer
 	vswprintf(DestString, pStringA, argptr);	// process gprintf string (get output str)
@@ -1449,43 +1424,6 @@ void HandleLastQuotePopUpTimer( void )
 
 	}
 }
-
-
-ScrollStringStPtr MoveToBeginningOfMessageQueue( void )
-{
-	ScrollStringStPtr pStringSt = pStringS;
-
-	if( pStringSt == NULL )
-	{
-		return( NULL );
-	}
-
-	while( pStringSt->pPrev )
-	{
-		pStringSt = pStringSt->pPrev;
-	}
-
-	return( pStringSt );
-}
-
-
-
-INT32 GetMessageQueueSize( void )
-{
-	ScrollStringStPtr pStringSt = pStringS;
-	INT32 iCounter = 0;
-
-	pStringSt = MoveToBeginningOfMessageQueue( );
-
-	while( pStringSt )
-	{
-		iCounter++;
-		pStringSt = pStringSt->pNext;
-	}
-
-	return( iCounter );
-}
-
 
 
 void ClearTacticalMessageQueue( void )
