@@ -115,12 +115,6 @@ void IncrementTownLoyalty( INT8 bTownId, UINT32 uiLoyaltyIncrease );
 // decrement the town loyalty rating (hundredths!)
 void DecrementTownLoyalty( INT8 bTownId, UINT32 uiLoyaltyDecrease );
 
-// update the loyalty based on current % control of the town
-void UpdateLoyaltyBasedOnControl( INT8 bTownId );
-
-// strategic handler, goes through and handles all strategic events for town loyalty updates...player controlled, monsters
-void HandleTownLoyalty( void );
-
 // init town loyalty lists
 void InitTownLoyalty( void );
 
@@ -129,9 +123,6 @@ void HandleMurderOfCivilian( SOLDIERTYPE *pSoldier, BOOLEAN fIntentional );
 
 // handle town loyalty adjustment for recruitment
 void HandleTownLoyaltyForNPCRecruitment( SOLDIERTYPE *pSoldier );
-
-// handle loyalty adjustment for theft
-BOOLEAN HandleLoyaltyAdjustmentForRobbery( SOLDIERTYPE *pSoldier );
 
 // handle loyalty adjustments for dmg/destruction of buildings
 void HandleLoyaltyForDemolitionOfBuilding( SOLDIERTYPE *pSoldier, INT16 sPointsDmg );

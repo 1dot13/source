@@ -2513,24 +2513,6 @@ void SoldierGetItemFromWorld( SOLDIERTYPE *pSoldier, INT32 iItemIndex, INT32 sGr
 							{
 								fItemTaken = TRUE;
 							}
-							/*
-							// handle theft.. will return true if theft has failed ( if soldier was caught )
-							if( pSoldier->bTeam == OUR_TEAM )
-							{
-							// check to see if object was owned by another
-							if( gTempObject.fFlags & OBJECT_OWNED_BY_CIVILIAN )
-							{
-							// owned by a civilian
-							if( HandleLoyaltyAdjustmentForRobbery( pSoldier ) == TRUE )
-							{
-							// implememnt actual tactical reaction for theft..shoot robber, yell out, etc
-							}
-
-							// reset who owns object
-							gTempObject.fFlags &= ~( OBJECT_OWNED_BY_CIVILIAN );
-							}
-							}
-							*/
 
 							//pItemPoolToDelete = pItemPool;
 							iItemIndexToDelete = pItemPool->iItemIndex;
@@ -2602,25 +2584,6 @@ void SoldierGetItemFromWorld( SOLDIERTYPE *pSoldier, INT32 iItemIndex, INT32 sGr
 						gWorldItems[iItemIndex].object[0]->data.objectStatus = __max(0,gWorldItems[iItemIndex].object[0]->data.objectStatus);
 						gWorldItems[iItemIndex].object[0]->data.objectStatus = __min(100,gWorldItems[iItemIndex].object[0]->data.objectStatus);
 					}
-
-					/*
-					// handle theft.. will return true if theft has failed ( if soldier was caught )
-					if( pSoldier->bTeam == OUR_TEAM )
-					{
-					// check to see if object was owned by another
-					if( gTempObject.fFlags & OBJECT_OWNED_BY_CIVILIAN )
-					{
-					// owned by a civilian
-					if( HandleLoyaltyAdjustmentForRobbery( pSoldier ) == TRUE )
-					{
-					// implememnt actual tactical reaction for theft..shoot robber, yell out, etc
-					}
-
-					// reset who owns object
-					gTempObject.fFlags &= ~( OBJECT_OWNED_BY_CIVILIAN );
-					}
-					}
-					*/
 
 					// Flugente: if we allow militia to use sector equipment, then mark gear they pick up, so that they drop it too.
 					if ( pSoldier->bTeam == MILITIA_TEAM && gGameExternalOptions.fMilitiaUseSectorInventory )

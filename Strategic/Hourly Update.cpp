@@ -90,9 +90,6 @@ CHAR16	zString[128];
 		SetGameTimeCompressionLevel( TIME_COMPRESS_X0);
 	}	
 
-	// hourly update of town loyalty
-	HandleTownLoyalty();
-
 	// Flugente: food update
 	if ( UsingFoodSystem() )
 		HourlyFoodUpdate();

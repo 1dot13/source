@@ -43,9 +43,6 @@ extern WorldItems gAllWorldItems;
 // loyalty Omerta drops to and maxes out at if the player betrays the rebels
 #define HOSTILE_OMERTA_LOYALTY_RATING		10
 
-// the loyalty threshold below which theft of unsupervised items in a town sector can occur
-#define THRESHOLD_FOR_TOWN_THEFT 50
-
 #define LOYALTY_EVENT_DISTANCE_THRESHOLD		3			// in sectors
 
 
@@ -73,31 +70,6 @@ extern WorldItems gAllWorldItems;
 // divisor for dmg to a building by allied rebel
 #define DIVISOR_FOR_REBEL_BUILDING_DMG									2
 
-
-/*
-// max number of soldiers counted towards town loyalty gain
-#define MAX_SOLDIER_COUNT_FOR_IN_TOWN_LOYALTY_GAIN 6
-// max levels of town militia civs counted towards town loyalty gain
-#define MAX_MILITIA_VALUE_FOR_IN_TOWN_LOYALTY_GAIN	18
-// max # occupying enemy ranks that count for loyalty penalty
-#define MAX_ENEMY_SOLDIER_RANKS_FOR_IN_TOWN_LOYALTY_DROP 15
-// number of ranks counted per regular
-#define NUMBER_OF_RANKS_PER_REGULAR 2
-// number of ranks counted per elite
-#define NUMBER_OF_RANKS_PER_ELITE 4
-
-// THESE VALUES ARE ALL AFFECTED BY CHANGES to "GAIN_PTS_PER_LOYALTY_PT", SO BEWARE IF THAT SHOULD CHANGE
-//
-// max. rate of loyalty gain for local RPC being stationed in his home town
-#define HOURLY_GAIN_FOR_LOCAL_NPC_IN_TOWN 20	// roughly 1.00% / day max.
-// number of gain pts per merc in town
-#define HOURLY_GAIN_PER_MERC_IN_TOWN 5				// roughly 0.25% / day
-// number of gain pts per friendly in town
-#define HOURLY_GAIN_PER_MILITIA_IN_TOWN 1			// roughly 0.05% / day
-// loyalty loss for enemies in town
-#define HOURLY_DROP_PER_ENEMY_RANK_IN_TOWN 2	// roughly 0.10% / day
-*/
-//
 // THESE VALUES ARE ALL AFFECTED BY CHANGES to "GAIN_PTS_PER_LOYALTY_PT", SO BEWARE IF THAT SHOULD CHANGE
 
 
@@ -187,24 +159,6 @@ extern CHAR16 (*pTownNames)[MAX_TOWN_NAME_LENGHT];
 
 // update the loyalty rating of the passed town id
 void UpdateTownLoyaltyRating( INT8 bTownId );
-
-
-
-
-
-// update town loyalty based on number of friendlies in this town
-void UpdateTownLoyaltyBasedOnFriendliesInTown( INT8 bTownId );
-
-// update town loyalty based on number of bad guys in this town
-void UpdateTownLoyaltyBasedOnBadGuysInTown( INT8 bTownId );
-
-/* ARM: Civilian theft of items was removed
-// handle theft by civi in a town sector
-void HandleTheftByCiviliansInSector( INT16 sX, INT16 sY, INT32 iLoyalty );
-
-// handle theft in all towns
-void HandleTownTheft( void );
-*/
 
 extern void MapScreenDefaultOkBoxCallback( UINT8 bExitValue );
 
@@ -433,240 +387,6 @@ void UpdateTownLoyaltyRating( INT8 bTownId )
 		fMapPanelDirty = TRUE;
 	}
 }
-
-
-// strategic handler, goes through and handles all strategic events for town loyalty updates...player controlled, monsters
-void HandleTownLoyalty( void )
-{
-
-/* ARM: removed to experiment with keeping loyalty from drifing without any direct causes from the player
-	for( bTownId = FIRST_TOWN; bTownId < NUM_TOWNS; bTownId++ )
-	{
-		// update loyalty of controlled/uncontrolled towns
-		UpdateLoyaltyBasedOnControl( bTownId );
-
-		// update based on number of good guys in sector
-		UpdateTownLoyaltyBasedOnFriendliesInTown( bTownId );
-
-		// update bad on number of badies in sector
-		UpdateTownLoyaltyBasedOnBadGuysInTown( bTownId );
-
-		// finally update town loyalty
-		UpdateTownLoyaltyRating( bTownId );
-	}
-*/
-
-	// now all loyalty is done, handle other stuff
-
-/* ARM: Civilian theft of items was removed
-	// only check for theft every 12 hours, otherwise it's way too slow
-	if ( (GetWorldHour() % 12) == 0)
-	{
-		HandleTownTheft( );
-	}
-*/
-
-	return;
-}
-
-
-
-/*
-// update of town loyalty based on if the player controls the town's sectors
-void UpdateLoyaltyBasedOnControl( INT8 bTownId )
-{
-	// compare current loyalty to percent of sectors controlled, adjust in that direction
-	INT32 iUnderControl = 0;
-
-	Assert( ( bTownId >= FIRST_TOWN ) && ( bTownId < NUM_TOWNS ) );
-
-	// find how much of town is under control
-	iUnderControl = GetTownSectorsUnderControl( bTownId );
-	iUnderControl *= 100;
-	iUnderControl /= GetTownSectorSize( bTownId );
-
-	// the gain value will be the difference in iUnderControl and the current Loyalty rating / hours_per_day
-	if( gTownLoyalty[ bTownId ].ubRating < ( UINT8 ) iUnderControl )
-	{
-		// we control more of the town, start moving to more loyal
-		IncrementTownLoyalty( bTownId, ( iUnderControl - gTownLoyalty[ bTownId ].ubRating) );
-	}
-	else
-	{
-		// mere lack of sector control never reduces loyalty below the town's current rebel sentiment
-		if (gTownLoyalty[ bTownId ].ubRating > gubTownRebelSentiment[ bTownId ])
-		{
-			// we control less of the town, decrement gain
-			DecrementTownLoyalty( bTownId, gTownLoyalty[ bTownId ].ubRating - iUnderControl );
-		}
-	}
-
-	return;
-}
-
-
-// updates the loyalty of the town in a sector based on number of friendly troops in that sector ...to a point, after max number to
-void UpdateTownLoyaltyBasedOnFriendliesInTown( INT8 bTownId )
-{
-	// check if valid town
-	INT32 iUnderControl = 0;
-	SOLDIERTYPE *pSoldier;
-	INT32 iCounter = 0;
-	INT32 iSoldierCount = 0;
-	INT32 iLocalNPCBonus = 0;
-	INT32 iMilitiaValue = 0;
-	UINT8 ubMilitiaLevel = 0;
-
-
-	Assert( ( bTownId >= FIRST_TOWN ) && ( bTownId < NUM_TOWNS ) );
-
-	// find how much of town is under control
-	iUnderControl = GetTownSectorsUnderControl( bTownId );
-	iUnderControl *= 100;
-	iUnderControl /= GetTownSectorSize( bTownId );
-
-
-	// count how many of player's mercs are active in this town, then factor by number of sectors under control
-
-	// run through list of grunts on team
-	for (iCounter = gTacticalStatus.Team[ OUR_TEAM ].bFirstID; iCounter <= gTacticalStatus.Team[ OUR_TEAM ].bLastID; iCounter++ )
-	{
-		pSoldier = MercPtrs[ iCounter ];
-
-		if ( pSoldier->stats.bLife >= OKLIFE && pSoldier->bActive )
-		{
-			// if soldier is in this sector
-			if( SectorIsPartOfTown( bTownId, pSoldier->sSectorX, pSoldier->sSectorY ) == TRUE )
-			{
-				// if onduty or in a vehicle
-				if( ( pSoldier->bAssignment < ON_DUTY ) || pSoldier->bAssignment == VEHICLE ) )
-				{
-					// increment soldier count
-					iSoldierCount++;
-				}
-
-				// local influence: if the town is the character's home town
-				if( bTownId == gMercProfiles[ pSoldier->ubProfile ].bTown )
-				{
-					// he needn't be soldiering to have an impact...	presence is enough
-					if( pSoldier->bAssignment < ASSIGNMENT_DEAD )
-					{
-						iLocalNPCBonus = HOURLY_GAIN_FOR_LOCAL_NPC_IN_TOWN;
-						iLocalNPCBonus *= gMercProfiles[ pSoldier->ubProfile ].bTownAttachment;
-						iLocalNPCBonus /= 100;
-
-						// adjust for % town control
-						iLocalNPCBonus *= iUnderControl;
-						iLocalNPCBonus /= 100;
-
-						// do we actually gain from this?
-						if( iLocalNPCBonus > 0 )
-						{
-							// debug message
-							ScreenMsg( MSG_FONT_RED, MSG_DEBUG, L"%s influences loyalty in home town of %s, worth %d", pSoldier->name, pTownNames[ bTownId ], iLocalNPCBonus);
-
-							// increment town loyalty
-							IncrementTownLoyalty( bTownId, iLocalNPCBonus );
-						}
-					}
-				}
-			}
-		}
-	}
-
-
-	// soldier count is limited by a max number
-	if( iSoldierCount > MAX_SOLDIER_COUNT_FOR_IN_TOWN_LOYALTY_GAIN )
-	{
-		iSoldierCount = MAX_SOLDIER_COUNT_FOR_IN_TOWN_LOYALTY_GAIN;
-	}
-
-	// adjust for % town control
-	iSoldierCount *= iUnderControl;
-	iSoldierCount /= 100;
-
-	// add loyalty gain due to mercs
-	IncrementTownLoyalty( bTownId, iSoldierCount * HOURLY_GAIN_PER_MERC_IN_TOWN );
-
-
-	// find out if there are any militia anywhere in this town
-	iMilitiaValue = 0;
-	for( ubMilitiaLevel = 0; ubMilitiaLevel < MAX_MILITIA_LEVELS; ubMilitiaLevel++ )
-	{
-		// regulars/elites are worth double/triple normal
-		iMilitiaValue += ((ubMilitiaLevel + 1) * GetMilitiaCountAtLevelAnywhereInTown( bTownId, ubMilitiaLevel ));
-	}
-
-	// militia count is limited by a max number
-	if( iMilitiaValue > MAX_MILITIA_VALUE_FOR_IN_TOWN_LOYALTY_GAIN )
-	{
-		iMilitiaValue = MAX_MILITIA_VALUE_FOR_IN_TOWN_LOYALTY_GAIN;
-	}
-
-	// adjust for % town control
-	iMilitiaValue *= iUnderControl;
-	iMilitiaValue /= 100;
-
-	// add loyalty gain due to militia
-	IncrementTownLoyalty( bTownId, iMilitiaValue * HOURLY_GAIN_PER_MILITIA_IN_TOWN );
-
-	return;
-}
-
-
-void UpdateTownLoyaltyBasedOnBadGuysInTown( INT8 bTownId )
-{
-	// will update a town's loyalty based on number and type of bad guys in it
-	INT32 iTotalEnemies = 0;
-	INT16 sSectorX =0, sSectorY = 0;
-	UINT8 ubAdmins, ubRegs, ubElites;
-	INT32 iUnderControl;
-
-	// find which sectors are this town and look at bad guys in those sectors
-	// adjust for number of sectors bad guys control...like the player
-	for( sSectorX = 0; sSectorX < MAP_WORLD_X; sSectorX++ )
-	{
-		for( sSectorY = 0; sSectorY < MAP_WORLD_Y; sSectorY++ )
-		{
-			// check if sector belongs to this town and is controlled by bad guys
-			if ( ( SectorIsPartOfTown( bTownId, sSectorX, sSectorY ) == TRUE ) && ( StrategicMap[ sSectorX + sSectorY * MAP_WORLD_X ].fEnemyControlled == TRUE ) )
-			{
-				// controlled by bad guys..adjust numbers for type
-				GetNumberOfEnemiesInSector( sSectorX, sSectorY, &ubAdmins, &ubRegs, &ubElites );
-
-				// administrators
-				iTotalEnemies += ( INT32 ) ubAdmins;
-				// regulars
-				iTotalEnemies += ( INT32 ) ubRegs * NUMBER_OF_RANKS_PER_REGULAR;
-				// elites
-			iTotalEnemies += ( INT32 ) ubElites * NUMBER_OF_RANKS_PER_ELITE;
-			}
-		}
-	}
-
-
-	// check vs. maximum influence possible
-	if( iTotalEnemies > MAX_ENEMY_SOLDIER_RANKS_FOR_IN_TOWN_LOYALTY_DROP )
-	{
-		// we have, adjust
-		iTotalEnemies = MAX_ENEMY_SOLDIER_RANKS_FOR_IN_TOWN_LOYALTY_DROP;
-	}
-
-
-	// find how much of town is under enemy control
-	iUnderControl = GetTownSectorSize( bTownId ) - GetTownSectorsUnderControl( bTownId );
-	iUnderControl *= 100;
-	iUnderControl /= GetTownSectorSize( bTownId );
-
-	// adjust number of enemies for town control
-	iTotalEnemies *= iUnderControl;
-	iTotalEnemies /= 100;
-
-	// adjust loyalty downward for enemies
-	DecrementTownLoyalty( bTownId, iTotalEnemies * HOURLY_DROP_PER_ENEMY_RANK_IN_TOWN );
-}
-*/
-
 
 
 void HandleMurderOfCivilian( SOLDIERTYPE *pSoldier, BOOLEAN fIntentional )
@@ -1010,31 +730,6 @@ void HandleTownLoyaltyForNPCRecruitment( SOLDIERTYPE *pSoldier )
 }
 
 
-BOOLEAN HandleLoyaltyAdjustmentForRobbery( SOLDIERTYPE *pSoldier )
-{
-	// not to be implemented at this time
-	return( FALSE );
-
-/*
-	// this function will handle robbery by the passed soldiertype of an object from a town he/she is in
-	// it will check LOS code for all civilians around the stealing soldier if any of them have LOS to the soldier
-	// then roll against thief's dexterity, if fail then you were caught( adjust loyalty base on theft and value of the object and if the object is owned by one of the people with LOS) and return a TRUE
-	// otherwise return false.
-
-	INT8 bTownId = 0;
-
-	// get town id
-	bTownId = GetTownIdForSector( pSoldier->sSectorX, pSoldier->sSectorY );
-
-
-	// debug message
-	ScreenMsg( MSG_FONT_RED, MSG_DEBUG, L"Theft not yet implemented.");
-
-	return ( FALSE );
-*/
-}
-
-
 // handle loyalty adjustment for dmg inflicted on a building
 void HandleLoyaltyForDemolitionOfBuilding( SOLDIERTYPE *pSoldier, INT16 sPointsDmg )
 {
@@ -1198,58 +893,6 @@ void RemoveRandomItemsInSector( INT16 sSectorX, INT16 sSectorY, INT16 sSectorZ, 
 		}
 	}
 }
-
-/* ARM: Civilian theft of items was removed
-void HandleTheftByCiviliansInSector( INT16 sX, INT16 sY, INT32 iLoyalty )
-{
-	UINT8 ubChance = 0;
-
-	// any loyalty under the theft threshhold is chance that thefts will occur
-	if( iLoyalty < THRESHOLD_FOR_TOWN_THEFT )
-	{
-		// sectors with mercs are immune
-		if( fSectorsWithSoldiers[ sX + ( MAP_WORLD_X * sY ) ][ 0 ] == FALSE )
-		{
-			// sectors not yet visited by player are also immune (other sectors in town could have been visited)
-			if ( GetSectorFlagStatus( sX, sY, 0, SF_ALREADY_VISITED ) == TRUE )
-			{
-				ubChance = 5 + ( THRESHOLD_FOR_TOWN_THEFT - iLoyalty ) / 2;
-
-				// remove items from sector
-				RemoveRandomItemsInSector( sX, sY, 0, ubChance);
-			}
-		}
-	}
-
-	return;
-}
-
-void HandleTownTheft( void )
-{
-	INT32 iCounter = 0;
-	UINT8 ubTown;
-
-	// init sectors with soldiers list
-	InitSectorsWithSoldiersList( );
-
-	// build list
-	BuildSectorsWithSoldiersList(	);
-
-	while( pTownNamesList[ iCounter ] != 0 )
-	{
-		ubTown = StrategicMap[ pTownLocationsList[ iCounter ] ].bNameId;
-
-		// if this town tracks loyalty, and tracking has started
-		if ( ( ubTown != BLANK_SECTOR ) && gfTownUsesLoyalty[ ubTown ] && gTownLoyalty[ ubTown ].fStarted )
-		{
-			// handle theft in this town sector
-			HandleTheftByCiviliansInSector( ( INT16 )( pTownLocationsList[ iCounter ] % MAP_WORLD_X ), ( INT16 )( pTownLocationsList[ iCounter ] / MAP_WORLD_X ), gTownLoyalty[ ubTown ].ubRating );
-		}
-
-		++iCounter;
-	}
-}
-*/
 
 void BuildListOfTownSectors( void )
 {
