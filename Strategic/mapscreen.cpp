@@ -17509,7 +17509,8 @@ static void FinishMilitiaGroup( UINT8 slot )
 	const auto& ranks = *group->pEnemyGroup;
 	group->ubGroupSize = ranks.ubNumAdmins + ranks.ubNumTroops + ranks.ubNumElites;
 
-	const bool hasDestination = (group->ubNextX || group->ubNextY) &&
+	// A cancelled path can leave the next sector set without an arrival event.
+	const bool hasDestination = group->pWaypoints && (group->ubNextX || group->ubNextY) &&
 		(group->ubNextX != group->ubSectorX || group->ubNextY != group->ubSectorY);
 	if ( group->ubGroupSize && hasDestination )
 		return;
