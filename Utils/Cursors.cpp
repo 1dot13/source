@@ -1653,33 +1653,28 @@ void DrawMouseText( )
 	static BOOLEAN fShow = FALSE;
 	static BOOLEAN fHoldInvalid = TRUE;
 
+	const bool useNewCTH = UsingNewCTHSystem();
+	const bool showBulletCount = !useNewCTH && gfUIAutofireBulletCount;
+	// When aiming with NCTH the indicator already shows the AP cost.
+	const bool showActionPoints = gfUIDisplayActionPoints && (!useNewCTH || !gfUICtHBar);
+	const bool showLabels = gfUIBodyHitLocation || showBulletCount || gfUIIntTileLocation || gfUIIntTileLocation2;
+	if (!showLabels && !showActionPoints)
+		return;
+
+	SetFontDestBuffer( MOUSE_BUFFER, 0, 0, 64, 64, FALSE );
+	SetFont( TINYFONT1 );
+	if (showLabels)
+		SetFontBackground( FONT_MCOLOR_BLACK );
+
 	if ( gfUIBodyHitLocation )
 	{
-		// Set dest for gprintf to be different
-		SetFontDestBuffer( MOUSE_BUFFER , 0, 0, 64, 64, FALSE );
-
 		FindFontCenterCoordinates( 0, 0, gsCurMouseWidth, gsCurMouseHeight, gzLocation, TINYFONT1, &sX, &sY );
-		SetFont( TINYFONT1 );
-
-		SetFontBackground( FONT_MCOLOR_BLACK );
 		SetFontForeground( FONT_MCOLOR_WHITE );
-
 		mprintf( sX, sY + 12, gzLocation );
-		// reset
-		SetFontDestBuffer( FRAME_BUFFER, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, FALSE );
-
 	}
 
-	if ( UsingNewCTHSystem() == false && gfUIAutofireBulletCount )
+	if ( showBulletCount )
 	{
-		// Set dest for gprintf to be different
-		SetFontDestBuffer( MOUSE_BUFFER , 0, 0, 64, 64, FALSE );
-		
-
-		SetFont( TINYFONT1 );
-
-		SetFontBackground( FONT_MCOLOR_BLACK );
-
 		if(gTintBulletCounts)
 			SetFontForeground( FONT_ORANGE );
 		else
@@ -1705,52 +1700,25 @@ void DrawMouseText( )
 			FindFontCenterCoordinates( 0, 0, gsCurMouseWidth, gsCurMouseHeight, pStr, TINYFONT1, &sX, &sY );
 			mprintf( sX, sY + 7 + GetFontHeight(TINYFONT1), pStr );
 		}
-
-		// reset
-		SetFontDestBuffer( FRAME_BUFFER, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, FALSE );
-
 	}
 
 	if ( gfUIIntTileLocation )
 	{
-		// Set dest for gprintf to be different
-		SetFontDestBuffer( MOUSE_BUFFER , 0, 0, 64, 64, FALSE );
-
 		FindFontCenterCoordinates( 0, 0, gsCurMouseWidth, gsCurMouseHeight, gzIntTileLocation, TINYFONT1, &sX, &sY );
-		SetFont( TINYFONT1 );
-
-		SetFontBackground( FONT_MCOLOR_BLACK );
 		SetFontForeground( FONT_MCOLOR_WHITE );
-
 		mprintf( sX, sY + 6, gzIntTileLocation );
-		// reset
-		SetFontDestBuffer( FRAME_BUFFER, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, FALSE );
-
 	}
 
 	if ( gfUIIntTileLocation2 )
 	{
-		// Set dest for gprintf to be different
-		SetFontDestBuffer( MOUSE_BUFFER , 0, 0, 64, 64, FALSE );
-
 		FindFontCenterCoordinates( 0, 0, gsCurMouseWidth, gsCurMouseHeight, gzIntTileLocation2, TINYFONT1, &sX, &sY );
-		SetFont( TINYFONT1 );
-
-		SetFontBackground( FONT_MCOLOR_BLACK );
 		SetFontForeground( FONT_MCOLOR_WHITE );
-
 		mprintf( sX, sY - 2, gzIntTileLocation2 );
-		// reset
-		SetFontDestBuffer( FRAME_BUFFER, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, FALSE );
 	}
-	
 
 	//if ( ( ( gTacticalStatus.uiFlags & TURNBASED ) && ( gTacticalStatus.uiFlags & INCOMBAT ) ) )
 	{
-		// HEADROCK HAM 4: Added condition - the AP cost will no longer be displayed in the center when
-		// aiming a weapon. It will instead by displayed on the new NCTH Indicator.
-		if ( (UsingNewCTHSystem() == false && gfUIDisplayActionPoints) ||
-			(UsingNewCTHSystem() == true && gfUIDisplayActionPoints && !gfUICtHBar) )
+		if ( showActionPoints )
 		{
 			if ( gfUIDisplayActionPointsInvalid )
 			{
@@ -1784,9 +1752,6 @@ void DrawMouseText( )
 				fHoldInvalid = FALSE;
 			}
 
-				// Set dest for gprintf to be different
-			SetFontDestBuffer( MOUSE_BUFFER , 0, 0, 64, 64, FALSE );
-
 			swprintf( pStr, L"%d", gsCurrentActionPoints );
 
 			if ( gfUIDisplayActionPointsCenter )
@@ -1797,8 +1762,6 @@ void DrawMouseText( )
 			{
 				FindFontCenterCoordinates( gUIDisplayActionPointsOffX, gUIDisplayActionPointsOffY, 1, 1, pStr, TINYFONT1, &sX, &sY );
 			}
-
-			SetFont( TINYFONT1 );
 
 			if ( fShow )
 			{
@@ -1849,13 +1812,10 @@ void DrawMouseText( )
 			//mprintf( sX, sY, L"%d %d", sX, sY );
 
 			SetFontShadow( DEFAULT_SHADOW );
-
-			// reset
-			SetFontDestBuffer( FRAME_BUFFER, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, FALSE );
 		}
 	}
 
-	//if ( gpItemPointer != NULL )
+	SetFontDestBuffer( FRAME_BUFFER, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, FALSE );
 }
 
 void UpdateAnimatedCursorFrames( UINT32 uiCursorIndex )
