@@ -479,9 +479,11 @@ void AddSmokeEffectToTile( INT32 iSmokeEffectID, INT8 bType, INT32 sGridNo, INT8
 
 	if ( ( pSmoke->ubDuration - pSmoke->bAge ) < 2 )
 	{
-	fDissipating = TRUE;
-	// Remove old one...
-	RemoveSmokeEffectFromTile( sGridNo, bLevel );
+		fDissipating = TRUE;
+		// A replay after a nearby expiry only fills holes. Replacing a
+		// shared tile here would erase gas from another surviving cloud.
+		if ( pSmoke->bFlags & SMOKE_EFFECT_MARK_FOR_UPDATE )
+			RemoveSmokeEffectFromTile( sGridNo, bLevel );
 	}
 
 
