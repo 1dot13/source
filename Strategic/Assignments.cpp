@@ -838,6 +838,15 @@ BOOLEAN CanSoldierAssignment( SOLDIERTYPE *pSoldier, INT8 bAssignment )
 
 
 
+static bool IsInHelicopterOverHostileSector( const SOLDIERTYPE* pSoldier )
+{
+	return pSoldier->bAssignment == VEHICLE &&
+		iHelicopterVehicleId != -1 &&
+		pSoldier->iVehicleId == iHelicopterVehicleId &&
+		NumNonPlayerTeamMembersInSector( pSoldier->sSectorX, pSoldier->sSectorY, ENEMY_TEAM ) > 0;
+}
+
+
 BOOLEAN CanCharacterDoctorButDoesntHaveMedKit( SOLDIERTYPE *pSoldier )
 {
 	AssertNotNIL(pSoldier);
@@ -878,18 +887,8 @@ BOOLEAN CanCharacterDoctorButDoesntHaveMedKit( SOLDIERTYPE *pSoldier )
 		return( FALSE );
 	}
 
-	// check in helicopter in hostile sector
-	if( pSoldier->bAssignment == VEHICLE )
-	{
-		if( ( iHelicopterVehicleId != -1 ) && ( pSoldier->iVehicleId == iHelicopterVehicleId ) )
-		{
-			// enemies in sector
-			if ( NumNonPlayerTeamMembersInSector( pSoldier->sSectorX, pSoldier->sSectorY, ENEMY_TEAM ) > 0 )
-			{
-				return( FALSE );
-			}
-		}
-	}
+	if ( IsInHelicopterOverHostileSector( pSoldier ) )
+		return FALSE;
 
 	return( TRUE );
 }
@@ -1391,18 +1390,8 @@ static BOOLEAN BasicCanCharacterRepair( SOLDIERTYPE * pSoldier )
 		return( FALSE );
 	}
 
-	// check in helicopter in hostile sector
-	if( pSoldier->bAssignment == VEHICLE )
-	{
-		if( ( iHelicopterVehicleId != -1 ) && ( pSoldier->iVehicleId == iHelicopterVehicleId ) )
-		{
-			// enemies in sector
-			if ( NumNonPlayerTeamMembersInSector( pSoldier->sSectorX, pSoldier->sSectorY, ENEMY_TEAM ) > 0 )
-			{
-				return( FALSE );
-			}
-		}
-	}
+	if ( IsInHelicopterOverHostileSector( pSoldier ) )
+		return FALSE;
 
 	return( TRUE );
 }
@@ -1522,18 +1511,8 @@ BOOLEAN CanCharacterPatient( SOLDIERTYPE *pSoldier )
 		return( FALSE );
 	}
 
-	// check in helicopter in hostile sector
-	if( pSoldier->bAssignment == VEHICLE )
-	{
-		if( ( iHelicopterVehicleId != -1 ) && ( pSoldier->iVehicleId == iHelicopterVehicleId ) )
-		{
-			// enemies in sector
-			if ( NumNonPlayerTeamMembersInSector( pSoldier->sSectorX, pSoldier->sSectorY, ENEMY_TEAM ) > 0 )
-			{
-				return( FALSE );
-			}
-		}
-	}
+	if ( IsInHelicopterOverHostileSector( pSoldier ) )
+		return FALSE;
 
 	// SANDRO - added check if having damaged stat
 	for ( UINT8 i = 0; i < NUM_DAMAGABLE_STATS; ++i)
@@ -1614,18 +1593,8 @@ BOOLEAN BasicCanCharacterTrainMilitia( SOLDIERTYPE *pSoldier )
 		return( FALSE );
 	}
 
-	// check in helicopter in hostile sector
-	if( pSoldier->bAssignment == VEHICLE )
-	{
-		if( ( iHelicopterVehicleId != -1 ) && ( pSoldier->iVehicleId == iHelicopterVehicleId ) )
-		{
-			// enemies in sector
-			if ( NumNonPlayerTeamMembersInSector( pSoldier->sSectorX, pSoldier->sSectorY, ENEMY_TEAM ) > 0 )
-			{
-				return( FALSE );
-			}
-		}
-	}
+	if ( IsInHelicopterOverHostileSector( pSoldier ) )
+		return FALSE;
 
 	////////////////////////////////////////////////////////////////////////
 	// Tests to see whether this sector allows training militia for ANYBODY.
@@ -2125,18 +2094,8 @@ BOOLEAN CanCharacterTrainStat( SOLDIERTYPE *pSoldier, INT8 bStat, BOOLEAN fTrain
 		return( FALSE );
 	}
 
-	// check in helicopter in hostile sector
-	if( pSoldier->bAssignment == VEHICLE )
-	{
-		if( ( iHelicopterVehicleId != -1 ) && ( pSoldier->iVehicleId == iHelicopterVehicleId ) )
-		{
-			// enemies in sector
-			if ( NumNonPlayerTeamMembersInSector( pSoldier->sSectorX, pSoldier->sSectorY, ENEMY_TEAM ) > 0 )
-			{
-				return( FALSE );
-			}
-		}
-	}
+	if ( IsInHelicopterOverHostileSector( pSoldier ) )
+		return FALSE;
 
 	if( pSoldier->ubWhatKindOfMercAmI == MERC_TYPE__EPC )
 	{
@@ -2305,22 +2264,10 @@ BOOLEAN CanCharacterOnDuty( SOLDIERTYPE *pSoldier )
 		return( FALSE );
 	}
 
-	// check in helicopter in hostile sector
-	if( pSoldier->bAssignment == VEHICLE )
-	{
-		if( ( iHelicopterVehicleId != -1 ) && ( pSoldier->iVehicleId == iHelicopterVehicleId ) )
-		{
-			// enemies in sector
-			if ( NumNonPlayerTeamMembersInSector( pSoldier->sSectorX, pSoldier->sSectorY, ENEMY_TEAM ) > 0 )
-			{
-				if( gGameExternalOptions.ubSkyriderHotLZ == HOT_LZ_NOT_ALLOWED )
-					return( FALSE );
-				else
-					return( TRUE );
-			}
-		}
-	}
-		// in transit?
+	if ( IsInHelicopterOverHostileSector( pSoldier ) )
+		return gGameExternalOptions.ubSkyriderHotLZ != HOT_LZ_NOT_ALLOWED;
+
+	// in transit?
 	if( IsCharacterInTransit( pSoldier ) == TRUE )
 	{
 		return ( FALSE );
@@ -2389,18 +2336,8 @@ BOOLEAN CanCharacterPractise( SOLDIERTYPE *pSoldier )
 		return( FALSE );
 	}
 
-	// check in helicopter in hostile sector
-	if( pSoldier->bAssignment == VEHICLE )
-	{
-		if( ( iHelicopterVehicleId != -1 ) && ( pSoldier->iVehicleId == iHelicopterVehicleId ) )
-		{
-			// enemies in sector
-			if ( NumNonPlayerTeamMembersInSector( pSoldier->sSectorX, pSoldier->sSectorY, ENEMY_TEAM ) > 0 )
-			{
-				return( FALSE );
-			}
-		}
-	}
+	if ( IsInHelicopterOverHostileSector( pSoldier ) )
+		return FALSE;
 
 	if( pSoldier->ubWhatKindOfMercAmI == MERC_TYPE__EPC )
 	{
@@ -2649,18 +2586,8 @@ BOOLEAN CanCharacterVehicle( SOLDIERTYPE *pSoldier )
 		return( FALSE );
 	}
 
-	// check in helicopter in hostile sector
-	if( pSoldier->bAssignment == VEHICLE )
-	{
-		if( ( iHelicopterVehicleId != -1 ) && ( pSoldier->iVehicleId == iHelicopterVehicleId ) )
-		{
-			// enemies in sector
-			if ( NumNonPlayerTeamMembersInSector( pSoldier->sSectorX, pSoldier->sSectorY, ENEMY_TEAM ) > 0 )
-			{
-				return( FALSE );
-			}
-		}
-	}
+	if ( IsInHelicopterOverHostileSector( pSoldier ) )
+		return FALSE;
 
 	// any accessible vehicles in soldier's sector (excludes those between sectors, etc.)
 	if( AnyAccessibleVehiclesInSoldiersSector( pSoldier ) == FALSE )
@@ -2786,18 +2713,8 @@ BOOLEAN CanCharacterSnitch( SOLDIERTYPE *pSoldier )
 		return(FALSE);
 	}
 
-	// check in helicopter in hostile sector
-	if (pSoldier->bAssignment == VEHICLE)
-	{
-		if ((iHelicopterVehicleId != -1) && (pSoldier->iVehicleId == iHelicopterVehicleId))
-		{
-			// enemies in sector
-			if (NumNonPlayerTeamMembersInSector(pSoldier->sSectorX, pSoldier->sSectorY, ENEMY_TEAM) > 0)
-			{
-				return(FALSE);
-			}
-		}
-	}
+	if ( IsInHelicopterOverHostileSector( pSoldier ) )
+		return FALSE;
 
 	if (pSoldier->ubWhatKindOfMercAmI == MERC_TYPE__EPC)
 	{
@@ -20287,18 +20204,8 @@ BOOLEAN BasicCanCharacterFacility( SOLDIERTYPE *pSoldier )
 		return( FALSE );
 	}
 
-	// IS character inside a helicopter over a hostile sector?
-	if( pSoldier->bAssignment == VEHICLE )
-	{
-		if( ( iHelicopterVehicleId != -1 ) && ( pSoldier->iVehicleId == iHelicopterVehicleId ) )
-		{
-			// enemies in sector
-			if ( NumNonPlayerTeamMembersInSector( pSoldier->sSectorX, pSoldier->sSectorY, ENEMY_TEAM ) > 0 )
-			{
-				return( FALSE );
-			}
-		}
-	}
+	if ( IsInHelicopterOverHostileSector( pSoldier ) )
+		return FALSE;
 
 	////////////////////////////////////////////////////////////////////////
 	// Tests to see whether this sector contains any facilities that could be used at all.
