@@ -1171,12 +1171,10 @@ BOOLEAN ExitShopKeeperInterface()
 		gJa25SaveStruct.uiJa25GeneralFlags |= JA_GF__PLAYER_SAID_LAPTOP_FIXED_QUOTE;
 	}
 
-	if ( !gfExitSKIDueToMessageBox )
-	{
-		const UINT8 ubProfile = (gusIDOfCivTrader == NOBODY && gbSelectedArmsDealerID >= 0)
-			? armsDealerInfo[gbSelectedArmsDealerID].ubShopKeeperID : NO_PROFILE;
-		CheckForValidQuotesWhenLeavingDealer( ubProfile );
-	}
+	// This is the final exit even if a message box was shown during trade.
+	const UINT8 ubProfile = (gusIDOfCivTrader == NOBODY && gbSelectedArmsDealerID >= 0)
+		? armsDealerInfo[gbSelectedArmsDealerID].ubShopKeeperID : NO_PROFILE;
+	CheckForValidQuotesWhenLeavingDealer( ubProfile );
 #endif
 	return( TRUE );
 }
@@ -4798,8 +4796,8 @@ void HandleShopKeeperDialog( UINT8 ubInit )
 	//if the player has requested to leave
 	else if( gfUserHasRequestedToLeave && ( giShopKeepDialogueEventinProgress == -1 ) )
 	{
-		// to see if the player has finished talking
-		if( !gFacesData[ giShopKeeperFaceIndex ].fTalking )
+		// Do not queue a second exit after HandleDialogue consumed the first one.
+		if( !gfSKIScreenExit && !gFacesData[ giShopKeeperFaceIndex ].fTalking )
 		{
 			SpecialCharacterDialogueEvent( DIALOGUE_SPECIAL_EVENT_SHOPKEEPER, 5, 0, 0, giShopKeeperFaceIndex, DIALOGUE_SHOPKEEPER_UI );
 		}
