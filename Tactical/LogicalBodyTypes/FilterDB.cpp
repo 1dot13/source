@@ -182,12 +182,10 @@ namespace LogicalBodyTypes {
 
 	void FilterDB::AddCriterion(ParseData* data) {
 		std::string& value = data->criterionText;
+		constexpr char whitespace[] = " \t\r\n";
+		value.erase(0, value.find_first_not_of(whitespace));
 		if (!value.empty()) {
-			constexpr char whitespace[] = " \t\r\n";
-			value.erase(0, value.find_first_not_of(whitespace));
-			if (!value.empty()) {
-				value.erase(value.find_last_not_of(whitespace) + 1);
-			}
+			value.erase(value.find_last_not_of(whitespace) + 1);
 			char* text = value.data();
 			if (data->criterionType & Filter::_TYPE_STRING) {
 				STR16 wStr = NULL;
