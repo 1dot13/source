@@ -2562,14 +2562,17 @@ BOOLEAN DrawCTHIndicator()
 
 	/////////////////////////////////////////////
 	// Factor in Weapon "Effective Range".
-	UINT16 sEffRange = Weapon[Item[pSoldier->inv[pSoldier->ubAttackingHand].usItem].ubClassIndex].usRange + GetRangeBonus(&(pSoldier->inv[ pSoldier->ubAttackingHand ]));
-	FLOAT iRangeRatio = __max(1.0f, (FLOAT)(d2DDistance / sEffRange));
+	UINT16 sEffRange = (Weapon[Item[pWeapon->usItem].ubClassIndex].usRange * GetPercentRangeBonus(pWeapon)) / 10000;
+	sEffRange += GetRangeBonus(pWeapon);
+	FLOAT iRangeRatio = 1.0f;
+	if ( sEffRange > 0 )
+		iRangeRatio = __max(1.0f, (FLOAT)(d2DDistance / sEffRange));
 	FLOAT iDistanceRatio = (FLOAT)(d2DDistance / gGameCTHConstants.NORMAL_SHOOTING_DISTANCE);
 	
 	/////////////////////////////////////////////
 	// Factor in Gun Accuracy.
 	
-	INT16 sAccuracy = GetGunAccuracy( &(pSoldier->inv[ pSoldier->ubAttackingHand ]) );
+	INT16 sAccuracy = GetGunAccuracy( pWeapon );
 
 	sAccuracy = __max(0, sAccuracy);
 	sAccuracy = __min(100, sAccuracy);
