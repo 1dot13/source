@@ -2365,8 +2365,9 @@ void SelectPlayersOfferSlotsRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason
 				}
 				else
 				{
-					// this splits complex items for repairs.  Also puts things into the first free POA slot
-					OfferObjectToDealer( &gMoveingItem.ItemObject, gMoveingItem.ubIdOfMercWhoOwnsTheItem, gMoveingItem.bSlotIdInOtherLocation );
+					// Keep the item on the cursor if there isn't room for the entire offer.
+					if ( !OfferObjectToDealer( &gMoveingItem.ItemObject, gMoveingItem.ubIdOfMercWhoOwnsTheItem, gMoveingItem.bSlotIdInOtherLocation ) )
+						return;
 				}
 
 				//Reset the cursor
@@ -6205,8 +6206,9 @@ BOOLEAN OfferObjectToDealer( OBJECTTYPE *pComplexObject, UINT8 ubOwnerProfileId,
 	}
 	else	// dealing with a repairman
 	{
-		// split the object into its components
-		SplitComplexObjectIntoSubObjects( pComplexObject );
+		// Splitting consumes the stack. Keep the original intact until we know all parts fit.
+		OBJECTTYPE repairOffer( *pComplexObject );
+		SplitComplexObjectIntoSubObjects( &repairOffer );
 
 		// determine how many subobjects of each category this complex object will have to be broken up into
 		CountSubObjectsInObject( pComplexObject, &ubRepairableSubObjects, &ubNonRepairableSubObjects );
@@ -6257,6 +6259,7 @@ BOOLEAN OfferObjectToDealer( OBJECTTYPE *pComplexObject, UINT8 ubOwnerProfileId,
 		}
 
 		// we have room, so move them all to the appropriate slots
+		pComplexObject->initialize();
 		for ( size_t ubSubObject = 0; ubSubObject < subObjects.size(); ++ubSubObject )
 		{
 			// if it's the main item itself (always in the very first subobject), and it has no other subobjects
