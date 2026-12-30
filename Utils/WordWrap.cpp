@@ -22,7 +22,7 @@ void UseSingleCharWordsForWordWrap( BOOLEAN fUseSingleCharWords )
 WRAPPED_STRING *LineWrapForSingleCharWords(INT32 iFont, UINT16 usLineWidthPixels, UINT16 *pusLineWidthIfWordIsWiderThenWidth, STR16 pString, ...)
 {
 	WRAPPED_STRING FirstWrappedString;
-	WRAPPED_STRING *pWrappedString = NULL;
+	WRAPPED_STRING *pTail = &FirstWrappedString;
 	CHAR16					TempString[1024];
 //	CHAR16		 pNullString[2];
 	INT16						usCurIndex, usEndIndex, usDestIndex;
@@ -74,19 +74,15 @@ WRAPPED_STRING *LineWrapForSingleCharWords(INT32 iFont, UINT16 usLineWidthPixels
 		//If we are at the end of the string
 		if(TempString[ usCurIndex	] == 0)
 		{
-			//get to next WrappedString structure
-			pWrappedString = &FirstWrappedString;
-			while(pWrappedString->pNextWrappedString != NULL)
-				pWrappedString = pWrappedString->pNextWrappedString;
-
 			//allocate memory for the string
-			pWrappedString->pNextWrappedString = (WRAPPED_STRING *) MemAlloc( sizeof(WRAPPED_STRING) );
-			pWrappedString->pNextWrappedString->sString = (STR16) MemAlloc( (wcslen(DestString) +2 )* sizeof(CHAR16) );
-			if( pWrappedString->pNextWrappedString->sString == NULL)
+			pTail->pNextWrappedString = (WRAPPED_STRING *) MemAlloc( sizeof(WRAPPED_STRING) );
+			pTail = pTail->pNextWrappedString;
+			pTail->sString = (STR16) MemAlloc( (wcslen(DestString) +2 )* sizeof(CHAR16) );
+			if( pTail->sString == NULL)
 				return (NULL);
 
-			wcscpy(pWrappedString->pNextWrappedString->sString, DestString);
-			pWrappedString->pNextWrappedString->pNextWrappedString = NULL;
+			wcscpy(pTail->sString, DestString);
+			pTail->pNextWrappedString = NULL;
 
 			return(FirstWrappedString.pNextWrappedString);
 		}
@@ -103,18 +99,14 @@ WRAPPED_STRING *LineWrapForSingleCharWords(INT32 iFont, UINT16 usLineWidthPixels
 			//End the current line
 			DestString[ usDestIndex + 1 ] = '\0';
 
-			//get to next WrappedString structure
-			pWrappedString = &FirstWrappedString;
-			while(pWrappedString->pNextWrappedString != NULL)
-				pWrappedString = pWrappedString->pNextWrappedString;
-
 			//allocate memory for the string
-			pWrappedString->pNextWrappedString = (WRAPPED_STRING *) MemAlloc(sizeof(WRAPPED_STRING));
-			pWrappedString->pNextWrappedString->sString = (STR16) MemAlloc((wcslen(DestString) +2 )* sizeof(CHAR16) );
+			pTail->pNextWrappedString = (WRAPPED_STRING *) MemAlloc(sizeof(WRAPPED_STRING));
+			pTail = pTail->pNextWrappedString;
+			pTail->sString = (STR16) MemAlloc((wcslen(DestString) +2 )* sizeof(CHAR16) );
 
 			//Copy the string into the new struct
-			wcscpy(pWrappedString->pNextWrappedString->sString, DestString);
-			pWrappedString->pNextWrappedString->pNextWrappedString = NULL;
+			wcscpy(pTail->sString, DestString);
+			pTail->pNextWrappedString = NULL;
 
 			fNewLine = FALSE;
 
@@ -139,7 +131,7 @@ WRAPPED_STRING *LineWrapForSingleCharWords(INT32 iFont, UINT16 usLineWidthPixels
 WRAPPED_STRING *LineWrap(INT32 iFont, UINT16 usLineWidthPixels, UINT16 *pusLineWidthIfWordIsWiderThenWidth, STR16 pString, ...)
 {
 	WRAPPED_STRING FirstWrappedString;
-	WRAPPED_STRING *pWrappedString = NULL;
+	WRAPPED_STRING *pTail = &FirstWrappedString;
 	CHAR16					TempString[1024];
 	CHAR16		 pNullString[2];
 	INT16					usCurIndex, usEndIndex, usDestIndex, usLastMaxWidthIndex;
@@ -204,22 +196,18 @@ WRAPPED_STRING *LineWrap(INT32 iFont, UINT16 usLineWidthPixels, UINT16 *pusLineW
 		//      NEWLINE_CHAR "±" is only used to handle Chinese ITMES.XML file.
 		if (TempString[ usCurIndex ] == 0 && !fNewLine) 
 		{
-			//get to next WrappedString structure
-			pWrappedString = &FirstWrappedString;
-			while(pWrappedString->pNextWrappedString != NULL)
-				pWrappedString = pWrappedString->pNextWrappedString;
-
 			//allocate memory for the string
-			pWrappedString->pNextWrappedString = (WRAPPED_STRING *) MemAlloc( sizeof(WRAPPED_STRING) );
-			pWrappedString->pNextWrappedString->sString = (STR16) MemAlloc( (wcslen(DestString) +2 )* sizeof(CHAR16) );
-			if( pWrappedString->pNextWrappedString->sString == NULL)
+			pTail->pNextWrappedString = (WRAPPED_STRING *) MemAlloc( sizeof(WRAPPED_STRING) );
+			pTail = pTail->pNextWrappedString;
+			pTail->sString = (STR16) MemAlloc( (wcslen(DestString) +2 )* sizeof(CHAR16) );
+			if( pTail->sString == NULL)
 			{
 				DebugMsg (TOPIC_JA2,DBG_LEVEL_3,String("LineWrap: done"));
 
 				return (NULL);
 			}
-			wcscpy(pWrappedString->pNextWrappedString->sString, DestString);
-			pWrappedString->pNextWrappedString->pNextWrappedString = NULL;
+			wcscpy(pTail->sString, DestString);
+			pTail->pNextWrappedString = NULL;
 
 			DebugMsg (TOPIC_JA2,DBG_LEVEL_3,String("LineWrap: done"));
 
@@ -308,24 +296,20 @@ WRAPPED_STRING *LineWrap(INT32 iFont, UINT16 usLineWidthPixels, UINT16 *pusLineW
 				DestString[usEndIndex] = 0;
 			} //Juqi: endif
 
-			//get to next WrappedString structure
-			pWrappedString = &FirstWrappedString;
-			while(pWrappedString->pNextWrappedString != NULL)
-				pWrappedString = pWrappedString->pNextWrappedString;
-
 			if( wcslen(DestString) != 0 )
 			{
 				//allocate memory for the string
-				pWrappedString->pNextWrappedString = (WRAPPED_STRING *) MemAlloc( sizeof(WRAPPED_STRING) );
-				pWrappedString->pNextWrappedString->sString = (STR16) MemAlloc( (wcslen(DestString) +2 )* sizeof(CHAR16) );
-				if( pWrappedString->pNextWrappedString->sString == NULL)
+				pTail->pNextWrappedString = (WRAPPED_STRING *) MemAlloc( sizeof(WRAPPED_STRING) );
+				pTail = pTail->pNextWrappedString;
+				pTail->sString = (STR16) MemAlloc( (wcslen(DestString) +2 )* sizeof(CHAR16) );
+				if( pTail->sString == NULL)
 				{
 					DebugMsg (TOPIC_JA2,DBG_LEVEL_3,String("LineWrap: done"));
 
 					return (NULL);
 				}
-				wcscpy(pWrappedString->pNextWrappedString->sString, DestString);
-				pWrappedString->pNextWrappedString->pNextWrappedString = NULL;
+				wcscpy(pTail->sString, DestString);
+				pTail->pNextWrappedString = NULL;
 
 				usCurrentWidthPixels =0;
 				usDestIndex = 0;
@@ -351,30 +335,23 @@ WRAPPED_STRING *LineWrap(INT32 iFont, UINT16 usLineWidthPixels, UINT16 *pusLineW
 						iCounter++;
 					}
 
-					//get to next WrappedString structure
-					pWrappedString = &FirstWrappedString;
-					while(pWrappedString->pNextWrappedString != NULL)
-						pWrappedString = pWrappedString->pNextWrappedString;
-
 					//allocate memory for the string
-					pWrappedString->pNextWrappedString = (WRAPPED_STRING *) MemAlloc( sizeof(WRAPPED_STRING) );
-					pWrappedString->pNextWrappedString->sString = (STR16) MemAlloc( (wcslen(DestString) + 2) * sizeof(CHAR16) );
-					if( pWrappedString->pNextWrappedString->sString == NULL)
+					pTail->pNextWrappedString = (WRAPPED_STRING *) MemAlloc( sizeof(WRAPPED_STRING) );
+					pTail = pTail->pNextWrappedString;
+					pTail->sString = (STR16) MemAlloc( (wcslen(DestString) + 2) * sizeof(CHAR16) );
+					if( pTail->sString == NULL)
 						return (NULL);
 
-					wcscpy(pWrappedString->pNextWrappedString->sString, DestString);
-					pWrappedString->pNextWrappedString->pNextWrappedString = NULL;
+					wcscpy(pTail->sString, DestString);
+					pTail->pNextWrappedString = NULL;
 					if(fNewLine)
 					{
-					pWrappedString = &FirstWrappedString;
-					while(pWrappedString->pNextWrappedString != NULL)
-						pWrappedString = pWrappedString->pNextWrappedString;
-
-					//allocate memory for the string
-					pWrappedString->pNextWrappedString = (WRAPPED_STRING *) MemAlloc(sizeof(WRAPPED_STRING));
-					pWrappedString->pNextWrappedString->sString = (STR16) MemAlloc((wcslen(pNullString) +2 )* sizeof(CHAR16) );
-					wcscpy(pWrappedString->pNextWrappedString->sString, pNullString);
-					pWrappedString->pNextWrappedString->pNextWrappedString = NULL;
+						//allocate memory for the string
+						pTail->pNextWrappedString = (WRAPPED_STRING *) MemAlloc(sizeof(WRAPPED_STRING));
+						pTail = pTail->pNextWrappedString;
+						pTail->sString = (STR16) MemAlloc((wcslen(pNullString) +2 )* sizeof(CHAR16) );
+						wcscpy(pTail->sString, pNullString);
+						pTail->pNextWrappedString = NULL;
 					}
 
 					fDone = TRUE;
