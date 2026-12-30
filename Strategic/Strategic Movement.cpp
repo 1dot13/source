@@ -670,21 +670,6 @@ BOOLEAN AddWaypointToPGroup( GROUP* pGroup, UINT8 ubSectorX, UINT8 ubSectorY ) /
 	return TRUE;
 }
 
-BOOLEAN AddWaypointToGroup( UINT8 ubGroupID, UINT8 ubSectorX, UINT8 ubSectorY )
-{
-	GROUP *pGroup;
-	pGroup = GetGroup( ubGroupID );
-	return AddWaypointToPGroup( pGroup, ubSectorX, ubSectorY );
-}
-
-// NOTE: This does NOT expect a strategic sector ID
-BOOLEAN AddWaypointIDToGroup( UINT8 ubGroupID, UINT8 ubSectorID )
-{
-	GROUP *pGroup;
-	pGroup = GetGroup( ubGroupID );
-	return AddWaypointIDToPGroup( pGroup, ubSectorID );
-}
-
 // NOTE: This does NOT expect a strategic sector ID
 BOOLEAN AddWaypointIDToPGroup( GROUP *pGroup, UINT8 ubSectorID )
 {
@@ -692,13 +677,6 @@ BOOLEAN AddWaypointIDToPGroup( GROUP *pGroup, UINT8 ubSectorID )
 	ubSectorX = SECTORX( ubSectorID );
 	ubSectorY = SECTORY( ubSectorID );
 	return AddWaypointToPGroup( pGroup, ubSectorX, ubSectorY );
-}
-
-BOOLEAN AddWaypointStrategicIDToGroup( UINT8 ubGroupID, UINT32 uiSectorID )
-{
-	GROUP *pGroup;
-	pGroup = GetGroup( ubGroupID );
-	return AddWaypointStrategicIDToPGroup( pGroup, uiSectorID );
 }
 
 BOOLEAN AddWaypointStrategicIDToPGroup( GROUP *pGroup, UINT32 uiSectorID )
