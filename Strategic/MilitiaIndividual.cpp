@@ -937,7 +937,7 @@ FLOAT PromoteIndividualMilitiaInSector( UINT8 aSector, FLOAT aPointsToAdd )
 }
 
 // handle possible militia promotion and individual militia update
-void HandlePossibleMilitiaPromotion( SOLDIERTYPE* pSoldier, BOOLEAN aAutoResolve )
+void HandlePossibleMilitiaPromotion( SOLDIERTYPE* pSoldier, MilitiaPromotionContext context )
 {
 	// we not only handle promotions here, but basically update this guy
 	MILITIA militia;
@@ -991,15 +991,15 @@ void HandlePossibleMilitiaPromotion( SOLDIERTYPE* pSoldier, BOOLEAN aAutoResolve
 		}
 
 		// add a battle report if there was a battle (if there was a battle there will have been participants
-		if ( aAutoResolve || (gCurrentIncident.usParticipants[CAMPAIGNHISTORY_SD_MILITIA_GREEN] +
+		if ( context != MilitiaPromotionContext::Tactical || (gCurrentIncident.usParticipants[CAMPAIGNHISTORY_SD_MILITIA_GREEN] +
 			 gCurrentIncident.usParticipants[CAMPAIGNHISTORY_SD_MILITIA_REGULAR] +
 			 gCurrentIncident.usParticipants[CAMPAIGNHISTORY_SD_MILITIA_ELITE]) )
 		{
 			MILITIA_BATTLEREPORT report;
 			report.id = GetIdOfCurrentlyOngoingIncident( );
 
-			// if we are in autoresolve, then the report has already been created at this point
-			if ( aAutoResolve )
+			// Ordinary autoresolve closes the incident before teardown. A retreat updates militia earlier.
+			if ( context == MilitiaPromotionContext::AutoResolve )
 				report.id = max( 0, report.id - 1 );
 
 			if ( pSoldier->stats.bLife < OKLIFE )

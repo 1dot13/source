@@ -177,8 +177,14 @@ BOOLEAN GetIdOfIndividualMilitiaWithClassSector( UINT8 aSoldierClass, UINT8 aSec
 
 FLOAT PromoteIndividualMilitiaInSector( UINT8 aSector, FLOAT aPointsToAdd );
 
-// handle possible militia promotion and individual militia update
-void HandlePossibleMilitiaPromotion( SOLDIERTYPE* pSoldier, BOOLEAN aAutoResolve );
+enum class MilitiaPromotionContext
+{
+	Tactical,
+	AutoResolve,
+	AutoResolveRetreat
+};
+
+void HandlePossibleMilitiaPromotion( SOLDIERTYPE* pSoldier, MilitiaPromotionContext context );
 
 void MoveIndividualMilitiaProfiles( UINT8 aSourceSector, UINT8 aTargetSector, UINT16 usGreens, UINT16 usRegulars, UINT16 usElites );
 

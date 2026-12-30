@@ -186,6 +186,7 @@ typedef struct AUTORESOLVE_STRUCT
 	BOOLEAN fShowInterface;
 	BOOLEAN fEnteringAutoResolve;
 	BOOLEAN fMoraleEventsHandled;
+	BOOLEAN fMilitiaProcessedBeforeRetreat;
 	BOOLEAN fCaptureNotPermittedDueToEPCs;
 
 	MOUSE_REGION AutoResolveRegion;
@@ -2464,10 +2465,56 @@ void CreateAutoResolveInterface()
 	ButtonList[ gpAR->iButton[ PLAY_BUTTON ] ]->uiFlags |= BUTTON_CLICKED_ON;
 }
 
+static void ResetMilitiaPromotionCounts()
+{
+	gbGreenToElitePromotions = 0;
+	gbGreenToRegPromotions = 0;
+	gbRegToElitePromotions = 0;
+	gbMilitiaPromotions = 0;
+}
+
+static void ApplyMilitiaBattleResult( SOLDIERTYPE *soldier, INT32 gridno, bool dead, MilitiaPromotionContext context )
+{
+	soldier->DropSectorEquipment( gridno );
+	if ( !dead )
+	{
+		HandlePossibleMilitiaPromotion( soldier, context );
+		return;
+	}
+
+	MILITIA militia;
+	if ( GetMilitia( soldier->usIndividualMilitiaID, &militia ) && !(militia.flagmask & MILITIAFLAG_DEAD) )
+	{
+		MILITIA_BATTLEREPORT report;
+		report.id = GetIdOfCurrentlyOngoingIncident();
+		report.flagmask |= MILITIA_BATTLEREPORT_FLAG_DIED;
+		if ( soldier->ubMilitiaKills )
+			report.flagmask |= MILITIA_BATTLEREPORT_FLAG_KILLEDENEMY;
+
+		militia.history.push_back( report );
+		militia.healthratio = 0.0f;
+		militia.flagmask |= MILITIAFLAG_DEAD;
+		UpdateMilitia( militia );
+	}
+
+	UINT8 rank = GREEN_MILITIA;
+	switch ( soldier->ubSoldierClass )
+	{
+		case SOLDIER_CLASS_GREEN_MILITIA: break;
+		case SOLDIER_CLASS_REG_MILITIA:   rank = REGULAR_MILITIA; break;
+		case SOLDIER_CLASS_ELITE_MILITIA: rank = ELITE_MILITIA; break;
+		default:
+#ifdef JA2BETAVERSION
+			ScreenMsg( FONT_RED, MSG_ERROR, L"Removing autoresolve militia with invalid ubSoldierClass %d.", soldier->ubSoldierClass );
+#endif
+			break;
+	}
+	StrategicRemoveMilitiaFromSector( soldier->sSectorX, soldier->sSectorY, rank, 1 );
+}
+
 void RemoveAutoResolveInterface( BOOLEAN fDeleteForGood )
 {
 	INT32 i;
-	UINT8 ubCurrentRank;
 	UINT8 ubCurrentGroupID = 0;
 	BOOLEAN fFirstGroup = TRUE;
 
@@ -2606,70 +2653,30 @@ DebugMsg (TOPIC_JA2,DBG_LEVEL_3,"Autoresolve2");
 			gpMercs[ i ].pRegion = NULL;
 		}
 	}
-	//Delete all militia
-	gbGreenToElitePromotions = 0;
-	gbGreenToRegPromotions = 0;
-	gbRegToElitePromotions = 0;
-	gbMilitiaPromotions = 0;
-	for( i = 0; i < MAX_AR_TEAM_SIZE; ++i )
+	// A retreat settles the roster before moving it. Bodies and loyalty still belong to this sector.
+	if ( !gpAR->fMilitiaProcessedBeforeRetreat )
+		ResetMilitiaPromotionCounts();
+
+	for ( i = 0; i < MAX_AR_TEAM_SIZE; ++i )
 	{
-		if( gpCivs[ i ].pSoldier )
+		SOLDIERTYPE *soldier = gpCivs[i].pSoldier;
+		if ( !soldier )
+			continue;
+
+		const auto gridno = RandomGridNoUnloadedSector( worldRows, worldCols );
+		const bool dead = fDeleteForGood && soldier->stats.bLife < OKLIFE / 2;
+		if ( !gpAR->fMilitiaProcessedBeforeRetreat )
+			ApplyMilitiaBattleResult( soldier, gridno, dead, MilitiaPromotionContext::AutoResolve );
+
+		if ( dead )
 		{
-			ubCurrentRank = GREEN_MILITIA;
-			switch( gpCivs[ i ].pSoldier->ubSoldierClass )
-			{
-				case SOLDIER_CLASS_GREEN_MILITIA:		ubCurrentRank = GREEN_MILITIA;		break;
-				case SOLDIER_CLASS_REG_MILITIA:			ubCurrentRank = REGULAR_MILITIA;	break;
-				case SOLDIER_CLASS_ELITE_MILITIA:		ubCurrentRank = ELITE_MILITIA;		break;
-				default:
-					#ifdef JA2BETAVERSION
-						ScreenMsg( FONT_RED, MSG_ERROR, L"Removing autoresolve militia with invalid ubSoldierClass %d.",gpCivs[ i ].pSoldier->ubSoldierClass );
-					#endif
-					break;
-			}
-
-			// Flugente: drop sector equipment
-			const auto gridno = RandomGridNoUnloadedSector(worldRows, worldCols);
-			gpCivs[ i ].pSoldier->DropSectorEquipment(gridno);
-
-			if( fDeleteForGood && gpCivs[ i ].pSoldier->stats.bLife < OKLIFE/2 )
-			{
-				// Flugente: individual militia
-				// we not only handle promotions here, but basically update this guy (if not already counted as dead)
-				MILITIA militia;
-				if ( GetMilitia( gpCivs[i].pSoldier->usIndividualMilitiaID, &militia ) && !(militia.flagmask & MILITIAFLAG_DEAD) )
-				{
-					MILITIA_BATTLEREPORT report;
-					report.id = GetIdOfCurrentlyOngoingIncident( );
-
-					report.flagmask |= MILITIA_BATTLEREPORT_FLAG_DIED;
-
-					if ( gpCivs[i].pSoldier->ubMilitiaKills )
-						report.flagmask |= MILITIA_BATTLEREPORT_FLAG_KILLEDENEMY;
-
-					militia.history.push_back( report );
-
-					militia.healthratio = 0.0f;
-					militia.flagmask |= MILITIAFLAG_DEAD;
-
-					UpdateMilitia( militia );
-				}
-
-				AddDeadSoldierToUnLoadedSector( gpAR->ubSectorX, gpAR->ubSectorY, 0, gpCivs[ i ].pSoldier, gridno, ADD_DEAD_SOLDIER_TO_SWEETSPOT );
-				StrategicRemoveMilitiaFromSector( gpCivs[ i ].pSoldier->sSectorX, gpCivs[ i ].pSoldier->sSectorY, ubCurrentRank, 1 );
-
-				if( ProcessLoyalty() )
-					HandleGlobalLoyaltyEvent( GLOBAL_LOYALTY_NATIVE_KILLED, gpAR->ubSectorX, gpAR->ubSectorY, 0 );
-			}
-			else
-			{
-				// Flugente: take care of promotions and individual militia update
-				HandlePossibleMilitiaPromotion( gpCivs[i].pSoldier, TRUE );
-			}
-
-			TacticalRemoveSoldierPointer( gpCivs[ i ].pSoldier, FALSE );
-			memset( &gpCivs[ i ], 0, sizeof( SOLDIERCELL ) );
+			AddDeadSoldierToUnLoadedSector( gpAR->ubSectorX, gpAR->ubSectorY, 0, soldier, gridno, ADD_DEAD_SOLDIER_TO_SWEETSPOT );
+			if ( ProcessLoyalty() )
+				HandleGlobalLoyaltyEvent( GLOBAL_LOYALTY_NATIVE_KILLED, gpAR->ubSectorX, gpAR->ubSectorY, 0 );
 		}
+
+		TacticalRemoveSoldierPointer( soldier, FALSE );
+		memset( &gpCivs[i], 0, sizeof( SOLDIERCELL ) );
 	}
 
 	// Flugente: after we fought, move any militia in groups into the sector garrison - the player will likely want to rethink orders for the survivors
@@ -3151,6 +3158,7 @@ void ResetAutoResolveInterface()
 	guiPreRandomIndex = gpAR->uiPreRandomIndex;
 
 	RemoveAutoResolveInterface( FALSE );
+	gpAR->fMilitiaProcessedBeforeRetreat = FALSE;
 
 	gpAR->ubBattleStatus = BATTLE_IN_PROGRESS;
 
@@ -5989,69 +5997,20 @@ void CheckForSoldiersWhoRetreatedIntoMilitiaHeldSectors()
 	}
 }
 
-// Flugente: have all militia in autoresolve drop their gear and be promoted in necessary
+// Process casualties and promotions before the retreat moves the militia out of this sector.
 void AutoResolveMilitiaDropAndPromote()
 {
-	gbGreenToElitePromotions = 0;
-	gbGreenToRegPromotions = 0;
-	gbRegToElitePromotions = 0;
-	gbMilitiaPromotions = 0;
+	if ( gpAR->fMilitiaProcessedBeforeRetreat )
+		return;
+
+	ResetMilitiaPromotionCounts();
 	for ( INT32 i = 0; i < MAX_AR_TEAM_SIZE; ++i )
 	{
-		if ( gpCivs[i].pSoldier )
-		{
-			UINT8 ubCurrentRank = GREEN_MILITIA;
-			switch ( gpCivs[i].pSoldier->ubSoldierClass )
-			{
-			case SOLDIER_CLASS_GREEN_MILITIA:		ubCurrentRank = GREEN_MILITIA;		break;
-			case SOLDIER_CLASS_REG_MILITIA:			ubCurrentRank = REGULAR_MILITIA;	break;
-			case SOLDIER_CLASS_ELITE_MILITIA:		ubCurrentRank = ELITE_MILITIA;		break;
-			default:
-#ifdef JA2BETAVERSION
-				ScreenMsg( FONT_RED, MSG_ERROR, L"Removing autoresolve militia with invalid ubSoldierClass %d.", gpCivs[i].pSoldier->ubSoldierClass );
-#endif
-				break;
-			}
-
-			// Flugente: drop sector equipment
-			gpCivs[i].pSoldier->DropSectorEquipment( NOWHERE );
-						
-			if ( gpCivs[i].pSoldier->stats.bLife < OKLIFE / 2 )
-			{
-				// Flugente: individual militia
-				// we not only handle promotions here, but basically update this guy
-				MILITIA militia;
-				if ( GetMilitia( gpCivs[i].pSoldier->usIndividualMilitiaID, &militia ) && !(militia.flagmask & MILITIAFLAG_DEAD) )
-				{
-					MILITIA_BATTLEREPORT report;
-					report.id = GetIdOfCurrentlyOngoingIncident( );
-					
-					report.flagmask |= MILITIA_BATTLEREPORT_FLAG_DIED;
-					
-					if ( gpCivs[i].pSoldier->ubMilitiaKills )
-						report.flagmask |= MILITIA_BATTLEREPORT_FLAG_KILLEDENEMY;
-					
-					militia.history.push_back( report );
-
-					militia.healthratio = 0.0f;
-					militia.flagmask |= MILITIAFLAG_DEAD;
-
-					UpdateMilitia( militia );
-				}
-
-				StrategicRemoveMilitiaFromSector( gpCivs[i].pSoldier->sSectorX, gpCivs[i].pSoldier->sSectorY, ubCurrentRank, 1 );
-			}
-			else if ( gpCivs[i].pSoldier->stats.bLife >= OKLIFE / 2 )
-			{
-				// Flugente: take care of promotions and individual militia update
-				HandlePossibleMilitiaPromotion( gpCivs[i].pSoldier, TRUE );
-			}
-
-			// DO NOT DELETE HERE!!!!
-			//TacticalRemoveSoldierPointer( gpCivs[i].pSoldier, FALSE );
-			//memset( &gpCivs[i], 0, sizeof(SOLDIERCELL) );
-		}
+		SOLDIERTYPE *soldier = gpCivs[i].pSoldier;
+		if ( soldier )
+			ApplyMilitiaBattleResult( soldier, NOWHERE, soldier->stats.bLife < OKLIFE / 2, MilitiaPromotionContext::AutoResolveRetreat );
 	}
+	gpAR->fMilitiaProcessedBeforeRetreat = TRUE;
 }
 
 BOOLEAN IndividualMilitiaInUse_AutoResolve( UINT32 aMilitiaId )
