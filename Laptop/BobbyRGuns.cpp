@@ -3476,6 +3476,7 @@ void CalcFirstIndexForPage( STORE_INVENTORY *pInv, UINT32	uiItemClass )
 {
 	UINT16	i;
 	UINT16	usNumItems=0;
+	const UINT16 firstItem = gubCurPage * BOBBYR_NUM_WEAPONS_ON_PAGE;
 	BOOLEAN bCntItem = FALSE;
 	UINT32 usItemIndex = 0;
 
@@ -3487,6 +3488,9 @@ void CalcFirstIndexForPage( STORE_INVENTORY *pInv, UINT32	uiItemClass )
 		//Get to the first index on the page
 		for(i=gusFirstItemIndex; i<=gusLastItemIndex; i++)
 		{
+			if ( !pInv[ i ].ubQtyOnHand )
+				continue;
+
 			bCntItem = FALSE;
 
 			if (guiCurrentUsedFilterMode == -1)
@@ -3541,22 +3545,11 @@ void CalcFirstIndexForPage( STORE_INVENTORY *pInv, UINT32	uiItemClass )
 				}
 			}
 
-			//If we have some of the inventory on hand
-			if( pInv[ i ].ubQtyOnHand != 0 )
+			if ( bCntItem )
 			{
-				if (bCntItem == TRUE)
-				{
-					if( gubCurPage == 0 )
-					{
-						gusCurWeaponIndex = i;
-						break;
-					}
-
-					if( usNumItems <= ( gubCurPage * 4 ) )
-						gusCurWeaponIndex = i;
-
-					usNumItems++;
-				}
+				gusCurWeaponIndex = i;
+				if ( usNumItems++ == firstItem )
+					break;
 			}
 		}
 	}
@@ -3565,6 +3558,9 @@ void CalcFirstIndexForPage( STORE_INVENTORY *pInv, UINT32	uiItemClass )
 		//Get to the first index on the page
 		for(i=gusFirstItemIndex; i<=gusLastItemIndex; i++)
 		{
+			if ( !pInv[ i ].ubQtyOnHand )
+				continue;
+
 			bCntItem = FALSE;
 
 			if( Item[ pInv[ i ].usItemIndex ].usItemClass & uiItemClass )
@@ -3644,22 +3640,11 @@ void CalcFirstIndexForPage( STORE_INVENTORY *pInv, UINT32	uiItemClass )
 					}
 				}
 
-				//If we have some of the inventory on hand
-				if( pInv[ i ].ubQtyOnHand != 0 )
+				if ( bCntItem )
 				{
-					if (bCntItem == TRUE)
-					{
-						if( gubCurPage == 0 )
-						{
-							gusCurWeaponIndex = i;
-							break;
-						}
-
-						if( usNumItems <= ( gubCurPage * 4 ) )
-							gusCurWeaponIndex = i;
-
-						usNumItems++;
-					}
+					gusCurWeaponIndex = i;
+					if ( usNumItems++ == firstItem )
+						break;
 				}
 			}
 		}
