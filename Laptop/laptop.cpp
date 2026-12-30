@@ -208,8 +208,6 @@ enum{
 #define FILES_ICON_OFFSET_X									3
 #define FINANCIAL_ICON_OFFSET_X								0
 #define LAPTOP_ICON_WIDTH									80
-#define MAX_BUTTON_COUNT									1
-#define ON_BUTTON											0
 #define GLOW_DELAY											70
 #define WWW_COUNT											6
 #define ICON_INTERVAL										150
@@ -428,8 +426,6 @@ UINT32 guiDESKTOP;
 UINT32 guiUNREAD;
 UINT32 guiNEWMAIL;
 
-//laptop button
-UINT32 guiLAPTOPBUTTON;
 // the sidepanel handle
 UINT32	guiLAPTOPSIDEPANEL;
 
@@ -452,13 +448,8 @@ BOOLEAN fTabHandled = FALSE;
 BOOLEAN fForward = TRUE;
 
 // BUTTON IMAGES
-INT32 giLapTopButton[MAX_BUTTON_COUNT];
-INT32 giLapTopButtonImage[MAX_BUTTON_COUNT];
 INT32 giErrorButton[1];
 INT32 giErrorButtonImage[1];
-
-INT32 gLaptopButton[ 7 ];
-INT32 gLaptopButtonImage[ 7 ];
 
 // minimize button
 INT32 gLaptopMinButton[ 1 ];
@@ -536,8 +527,8 @@ UINT32 ExitLaptopMode(UINT32 uiMode);
 
 UINT32 DrawLapTopText();
 void	BtnOnCallback(GUI_BUTTON *btn,INT32 reason);
-UINT32 CreateLaptopButtons();
-void DeleteLapTopButtons();
+static void CreateLaptopButtons();
+static void DeleteLapTopButtons();
 BOOLEAN DeleteLapTopMouseRegions();
 BOOLEAN CreateLapTopMouseRegions();
 BOOLEAN fReDrawScreenFlag=FALSE;
@@ -646,7 +637,6 @@ void HandleWebBookMarkNotifyTimer( void );
 void CreateBookMarkHelpText( MOUSE_REGION *pRegion, UINT32 uiBookMarkID );
 
 void CreateFileAndNewEmailIconFastHelpText( UINT32 uiHelpTextID, BOOLEAN fClearHelpText );
-void CreateLaptopButtonHelpText( INT32 iButtonIndex, UINT32 uiButtonHelpTextID );
 //ppp
 
 extern void ClearHistoryList( void );
@@ -2919,134 +2909,77 @@ UINT32 ExitLaptopMode(UINT32 uiMode)
 }
 
 
-UINT32
-CreateLaptopButtons()
+// The frame pairs follow the sheet order, which differs from both text tables.
+static struct
 {
- memset( giLapTopButton, -1, sizeof( giLapTopButton ) );
+	INT16 y;
+	GUI_CALLBACK click;
+	INT8 textX;
+	UINT8 icon;
+	UINT32 help;
+	INT32 image = BUTTON_NO_IMAGE;
+	INT32 id = BUTTON_NO_SLOT;
+} gLaptopButtons[] =
+{
+	{  66, EmailRegionButtonCallback,     30, 0, LAPTOP_BN_HLP_TXT_VIEW_EMAIL },
+	{  98, WWWRegionButtonCallback,       30, 1, LAPTOP_BN_HLP_TXT_BROWSE_VARIOUS_WEB_SITES },
+	{ 130, FilesRegionButtonCallback,     30, 5, LAPTOP_BN_HLP_TXT_VIEW_FILES_AND_EMAIL_ATTACHMENTS },
+	{ 194, PersonnelRegionButtonCallback, 30, 3, LAPTOP_BN_HLP_TXT_VIEW_TEAM_INFO },
+	{ 162, HistoryRegionButtonCallback,   30, 4, LAPTOP_BN_HLP_TXT_READ_LOG_OF_EVENTS },
+	{ 241, FinancialRegionButtonCallback, 30, 2, LAPTOP_BN_HLP_TXT_VIEW_FINANCIAL_SUMMARY_AND_HISTORY },
+	{ 378, BtnOnCallback,                 25, 6, LAPTOP_BN_HLP_TXT_CLOSE_LAPTOP }
+};
 
- // the program buttons
+static UINT32 gLaptopButtonCount = 0;
 
+static void CreateLaptopButtons()
+{
+	if (gLaptopButtonCount)
+		return;
 
- gLaptopButtonImage[0]=	LoadButtonImage( "LAPTOP\\buttonsforlaptop.sti" ,-1,0,-1,8,-1 );
- gLaptopButton[0] = QuickCreateButton( gLaptopButtonImage[0], iScreenWidthOffset + 29,
-										iScreenHeightOffset + 66,
-										BUTTON_TOGGLE, MSYS_PRIORITY_HIGH,
-										(GUI_CALLBACK)BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)EmailRegionButtonCallback);
-	CreateLaptopButtonHelpText( gLaptopButton[0], LAPTOP_BN_HLP_TXT_VIEW_EMAIL );
+	for (auto& button : gLaptopButtons)
+	{
+		const INT32 frame = gLaptopButtonCount;
+		button.image = frame == 0
+			? LoadButtonImage( "LAPTOP\\buttonsforlaptop.sti", -1, 0, -1, 8, -1 )
+			: UseLoadedButtonImage( gLaptopButtons[0].image, -1, frame, -1, frame + 8, -1 );
+		if (button.image == BUTTON_NO_IMAGE)
+		{
+			DeleteLapTopButtons();
+			return;
+		}
 
- SpecifyButtonText(	gLaptopButton[0], pLaptopIcons[ 0 ] );
- SpecifyButtonFont( gLaptopButton[0], FONT10ARIAL );
- SpecifyButtonTextOffsets( gLaptopButton[0], 30, 11, TRUE );
- SpecifyButtonDownTextColors( gLaptopButton[0], 2, 0 );
- SpecifyButtonUpTextColors( gLaptopButton[0], 2, 0 );
+		button.id = QuickCreateButton( button.image, iScreenWidthOffset + 29, iScreenHeightOffset + button.y,
+			BUTTON_TOGGLE, MSYS_PRIORITY_HIGH, BtnGenericMouseMoveButtonCallback, button.click );
+		if (button.id == BUTTON_NO_SLOT)
+		{
+			UnloadButtonImage( button.image );
+			DeleteLapTopButtons();
+			return;
+		}
+		++gLaptopButtonCount;
 
- gLaptopButtonImage[1]=	LoadButtonImage( "LAPTOP\\buttonsforlaptop.sti" ,-1,1,-1,9,-1 );
- gLaptopButton[1] = QuickCreateButton( gLaptopButtonImage[1], iScreenWidthOffset + 29,
-										iScreenHeightOffset + 98,
-										BUTTON_TOGGLE, MSYS_PRIORITY_HIGH,
-										(GUI_CALLBACK)BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)WWWRegionButtonCallback);
-	CreateLaptopButtonHelpText( gLaptopButton[1], LAPTOP_BN_HLP_TXT_BROWSE_VARIOUS_WEB_SITES );
-
- SpecifyButtonText(	gLaptopButton[1], pLaptopIcons[1 ] );
- SpecifyButtonFont( gLaptopButton[1], FONT10ARIAL );
- SpecifyButtonTextOffsets( gLaptopButton[1], 30, 11, TRUE );
- SpecifyButtonUpTextColors( gLaptopButton[1], 2, 0 );
- SpecifyButtonDownTextColors( gLaptopButton[1], 2, 0 );
-
- gLaptopButtonImage[2]=	LoadButtonImage( "LAPTOP\\buttonsforlaptop.sti" ,-1,2,-1,10,-1 );
- gLaptopButton[2] = QuickCreateButton( gLaptopButtonImage[2], iScreenWidthOffset + 29,
-										iScreenHeightOffset + 130,
-										BUTTON_TOGGLE, MSYS_PRIORITY_HIGH,
-										(GUI_CALLBACK)BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)FilesRegionButtonCallback);
-	CreateLaptopButtonHelpText( gLaptopButton[2], LAPTOP_BN_HLP_TXT_VIEW_FILES_AND_EMAIL_ATTACHMENTS );
-
- SpecifyButtonText(	gLaptopButton[2], pLaptopIcons[ 5 ] );
- SpecifyButtonFont( gLaptopButton[2], FONT10ARIAL );
- SpecifyButtonTextOffsets( gLaptopButton[2], 30, 11, TRUE );
- SpecifyButtonUpTextColors( gLaptopButton[2], 2, 0 );
- SpecifyButtonDownTextColors( gLaptopButton[2], 2, 0 );
-
-
- gLaptopButtonImage[3]=	LoadButtonImage( "LAPTOP\\buttonsforlaptop.sti" ,-1,3,-1,11,-1 );
- gLaptopButton[3] = QuickCreateButton( gLaptopButtonImage[3], iScreenWidthOffset + 29,
-										iScreenHeightOffset + 194,
-										BUTTON_TOGGLE, MSYS_PRIORITY_HIGH,
-										(GUI_CALLBACK)BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)PersonnelRegionButtonCallback);
-	CreateLaptopButtonHelpText( gLaptopButton[3], LAPTOP_BN_HLP_TXT_VIEW_TEAM_INFO );
-
- SpecifyButtonText(	gLaptopButton[3], pLaptopIcons[ 3] );
- SpecifyButtonFont( gLaptopButton[3], FONT10ARIAL );
- SpecifyButtonTextOffsets( gLaptopButton[3], 30, 11, TRUE );
- SpecifyButtonUpTextColors( gLaptopButton[3], 2, 0 );
- SpecifyButtonDownTextColors( gLaptopButton[3], 2, 0 );
-
-
- gLaptopButtonImage[4]=	LoadButtonImage( "LAPTOP\\buttonsforlaptop.sti" ,-1,4,-1,12,-1 );
- gLaptopButton[4] = QuickCreateButton( gLaptopButtonImage[4], iScreenWidthOffset + 29,
-										iScreenHeightOffset + 162,
-										BUTTON_TOGGLE, MSYS_PRIORITY_HIGH,
-										(GUI_CALLBACK)BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)HistoryRegionButtonCallback);
-	CreateLaptopButtonHelpText( gLaptopButton[4], LAPTOP_BN_HLP_TXT_READ_LOG_OF_EVENTS );
-
- SpecifyButtonText(	gLaptopButton[4], pLaptopIcons[ 4 ] );
- SpecifyButtonFont( gLaptopButton[4], FONT10ARIAL );
- SpecifyButtonTextOffsets( gLaptopButton[4], 30, 11, TRUE );
- SpecifyButtonUpTextColors( gLaptopButton[4], 2, 0 );
- SpecifyButtonDownTextColors( gLaptopButton[4], 2, 0 );
-
-
- gLaptopButtonImage[5]=	LoadButtonImage( "LAPTOP\\buttonsforlaptop.sti" ,-1,5,-1,13,-1 );
- gLaptopButton[5] = QuickCreateButton( gLaptopButtonImage[5], iScreenWidthOffset + 29,
-										iScreenHeightOffset + 241,
-										BUTTON_TOGGLE, MSYS_PRIORITY_HIGH,
-										(GUI_CALLBACK)BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)FinancialRegionButtonCallback);
-	CreateLaptopButtonHelpText( gLaptopButton[5], LAPTOP_BN_HLP_TXT_VIEW_FINANCIAL_SUMMARY_AND_HISTORY );
-
- SpecifyButtonText(	gLaptopButton[5], pLaptopIcons[ 2 ] );
- SpecifyButtonFont( gLaptopButton[5], FONT10ARIAL );
- SpecifyButtonTextOffsets( gLaptopButton[5], 30, 11, TRUE );
- SpecifyButtonUpTextColors( gLaptopButton[5], 2, 0 );
- SpecifyButtonDownTextColors( gLaptopButton[5], 2, 0 );
-
-
- gLaptopButtonImage[6]=	LoadButtonImage( "LAPTOP\\buttonsforlaptop.sti" ,-1,6,-1,14,-1 );
- gLaptopButton[6] = QuickCreateButton( gLaptopButtonImage[6], iScreenWidthOffset + 29,
-										iScreenHeightOffset + 378,
-										BUTTON_TOGGLE, MSYS_PRIORITY_HIGH,
-										(GUI_CALLBACK)BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnOnCallback);
-	CreateLaptopButtonHelpText( gLaptopButton[6], LAPTOP_BN_HLP_TXT_CLOSE_LAPTOP );
-
- SpecifyButtonText(	gLaptopButton[6], pLaptopIcons[ 6 ] );
- SpecifyButtonFont( gLaptopButton[6], FONT10ARIAL );
- SpecifyButtonTextOffsets( gLaptopButton[6], 25, 11, TRUE );
- SpecifyButtonUpTextColors( gLaptopButton[6], 2, 0 );
- SpecifyButtonDownTextColors( gLaptopButton[6], 2, 0 );
-
-
- // define the cursor
-	SetButtonCursor(gLaptopButton[0], CURSOR_LAPTOP_SCREEN);
-	SetButtonCursor(gLaptopButton[1], CURSOR_LAPTOP_SCREEN);
-	SetButtonCursor(gLaptopButton[2], CURSOR_LAPTOP_SCREEN);
-	SetButtonCursor(gLaptopButton[3], CURSOR_LAPTOP_SCREEN);
-	SetButtonCursor(gLaptopButton[4], CURSOR_LAPTOP_SCREEN);
-	SetButtonCursor(gLaptopButton[5], CURSOR_LAPTOP_SCREEN);
-	SetButtonCursor(gLaptopButton[6], CURSOR_LAPTOP_SCREEN);
-
-
-
- return (TRUE);
+		SetButtonFastHelpText( button.id, gzLaptopHelpText[button.help] );
+		SpecifyFullButtonTextAttributes( button.id, pLaptopIcons[button.icon], FONT10ARIAL, 2, 0, 2, 0, BUTTON_TEXT_CENTER );
+		SpecifyButtonTextOffsets( button.id, button.textX, 11, TRUE );
+		SetButtonCursor( button.id, CURSOR_LAPTOP_SCREEN );
+	}
 }
 
-void
-DeleteLapTopButtons()
+static void DeleteLapTopButtons()
 {
-	UINT32 cnt;
-
-	for( cnt = 0; cnt < 7; cnt++ )
+	// Release the shared sheet after all its other frame mappings.
+	while (gLaptopButtonCount)
 	{
-		RemoveButton( gLaptopButton[ cnt ] );
-		UnloadButtonImage( gLaptopButtonImage[ cnt ] );
+		const auto& button = gLaptopButtons[--gLaptopButtonCount];
+		RemoveButton( button.id );
+		UnloadButtonImage( button.image );
 	}
+}
+
+static bool IsLaptopButtonPressed(UINT32 index)
+{
+	return index < gLaptopButtonCount && (ButtonList[gLaptopButtons[index].id]->uiFlags & BUTTON_CLICKED_ON);
 }
 
 
@@ -5092,7 +5025,7 @@ void DisplayPlayersBalanceToDate( void )
 
 //	gprintfdirty( sX , LAPTOP_ICON_TEXT_FINANCIAL_Y + 10, sString );
 	// printf it!
-	if( ButtonList[ gLaptopButton[ 5 ] ]->uiFlags & BUTTON_CLICKED_ON )
+	if (IsLaptopButtonPressed(5))
 	{
 		mprintf( sX + 5, LAPTOP_ICON_TEXT_FINANCIAL_Y + 10 + 5, sString.data());
 	}
@@ -6201,7 +6134,7 @@ void PrintBalance( void )
 
 	std::wstring pString{ FormatMoney(LaptopSaveInfo.iCurrentBalance) };
 
-	if( ButtonList[ gLaptopButton[ 5 ] ]->uiFlags & BUTTON_CLICKED_ON )
+	if (IsLaptopButtonPressed(5))
 	{
 		mprintf(iScreenWidthOffset + 48, iScreenHeightOffset + 273,pString.data());
 	}
@@ -6248,7 +6181,7 @@ void PrintNumberOnTeam( void )
 	usFontHeight = GetFontHeight( FONT10ARIAL );
 	usStrLength = StringPixLength( pString, FONT10ARIAL );
 
-	if( ButtonList[ gLaptopButton[ 3 ] ]->uiFlags & BUTTON_CLICKED_ON )
+	if (IsLaptopButtonPressed(3))
 	{
 		usPosX = iScreenWidthOffset + 48;
 		usPosY = iScreenHeightOffset + 225;
@@ -7304,11 +7237,6 @@ void CreateFileAndNewEmailIconFastHelpText( UINT32 uiHelpTextID, BOOLEAN fClearH
 	//fNewFilesInFileViewer
 }
 
-
-void CreateLaptopButtonHelpText( INT32 iButtonIndex, UINT32 uiButtonHelpTextID )
-{
-	SetButtonFastHelpText( iButtonIndex, gzLaptopHelpText[ uiButtonHelpTextID ] );
-}
 #ifdef JA2UB
 //ja25 ub
 void ShouldImpReminderEmailBeSentWhenLaptopBackOnline()
