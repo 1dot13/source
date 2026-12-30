@@ -879,37 +879,18 @@ void RenderMainMenu()
 
 void RestoreButtonBackGrounds()
 {
-	UINT8	cnt;
-
 #ifndef TESTFOREIGNFONTS
+	for (INT32 id : iMenuButtons)
+	{
+		const GUI_BUTTON* button = GetButtonPtr(id);
+		if (!button)
+			continue;
 
-	MAINMENU_X = SCREEN_WIDTH * gMainMenulayout[0].MAINMENU_X / 640;
-	MAINMENU_Y = SCREEN_HEIGHT * gMainMenulayout[0].MAINMENU_Y / 480;
-	MAINMENU_Y_SPACE = gMainMenulayout[0].MAINMENU_Y_SPACE;
-
-	//if (iResolution >= _640x480 && iResolution < _800x600)
-	//{
-	//	MAINMENU_Y =  gMainMenulayout[0].MAINMENU_Y;
-	//	MAINMENU_X =  gMainMenulayout[0].MAINMENU_X;
-	//	MAINMENU_Y_SPACE = gMainMenulayout[0].MAINMENU_Y_SPACE;
-	//}
-	//else if (iResolution < _1024x768)
-	//{
-	//	MAINMENU_Y =  gMainMenulayout[0].MAINMENU_800x600Y;
-	//	MAINMENU_X =  gMainMenulayout[0].MAINMENU_800x600X;
-	//	MAINMENU_Y_SPACE = gMainMenulayout[0].MAINMENU_Y_SPACE;
-	//}
-	//else
-	//{
-	//	MAINMENU_Y =  gMainMenulayout[0].MAINMENU_1024x768Y;
-	//	MAINMENU_X =  gMainMenulayout[0].MAINMENU_1024x768X;
-	//	MAINMENU_Y_SPACE = gMainMenulayout[0].MAINMENU_Y_SPACE;
-	//}
-			
-	for ( cnt = 0; cnt < NUM_MENU_ITEMS; cnt++ )
-	{		
-		RestoreExternBackgroundRect( (UINT16)(MAINMENU_X - gusMainMenuButtonWidths[cnt]/2), (INT16)( MAINMENU_Y + ( cnt * MAINMENU_Y_SPACE )-1), (UINT16)(gusMainMenuButtonWidths[cnt]+1), 23 );
+		// The button area includes all frames and their offsets. Keep the top padding.
+		const MOUSE_REGION& area = button->Area;
+		const INT16 width = area.RegionBottomRightX - area.RegionTopLeftX + 1;
+		const INT16 height = area.RegionBottomRightY - area.RegionTopLeftY + 1;
+		RestoreExternBackgroundRect(area.RegionTopLeftX, area.RegionTopLeftY - 1, width, height);
 	}
-
 #endif
 }
