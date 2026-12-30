@@ -2354,9 +2354,8 @@ void RetreatAllInvolvedMilitiaGroups()
 		return;
 	}
 
-	// as we move the militia to another sector, anything that modifies them has to be done now - RemoveAutoResolveInterface is too late
-	// as we don't want to make the location of that dependend on some state, we use a trick:
-	// we drop their gear here, and promote them right now. They can then be properly deleted later on.
+	// Apply losses and promotions before the retreat changes sectors.
+	// Autoresolve records this pass so teardown can skip it.
 	AutoResolveMilitiaDropAndPromote();
 	
 	// dissolve all militia groups here
