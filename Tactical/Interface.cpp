@@ -6504,11 +6504,16 @@ void NCTHDrawScopeModeIcon( SOLDIERTYPE* pSoldier, INT16 sNewX, INT16 sNewY )
 	{
 		if ( gGameExternalOptions.fScopeModes && Item[pSoldier->inv[HANDPOS].usItem].usItemClass == IC_GUN )
 		{
-			UINT32 uiItemInfoAdvancedIcon = 0;
-			VOBJECT_DESC    VObjectDesc;
-			VObjectDesc.fCreateFlags = VOBJECT_CREATE_FROMFILE;
-			strcpy( VObjectDesc.ImageFile, "INTERFACE\\ItemInfoAdvancedIcons.STI" );
-			AddVideoObject( &VObjectDesc, &uiItemInfoAdvancedIcon);
+			// Keep the cursor's copy with the video object manager, like guiCTHImage.
+			static UINT32 uiItemInfoAdvancedIcon = 0;
+			if ( uiItemInfoAdvancedIcon == 0 )
+			{
+				VOBJECT_DESC VObjectDesc;
+				VObjectDesc.fCreateFlags = VOBJECT_CREATE_FROMFILE;
+				strcpy( VObjectDesc.ImageFile, "INTERFACE\\ItemInfoAdvancedIcons.STI" );
+				if ( !AddVideoObject( &VObjectDesc, &uiItemInfoAdvancedIcon ) )
+					return;
+			}
 
 			std::map<INT8, OBJECTTYPE*> ObjList;
 			GetScopeLists(pSoldier, &pSoldier->inv[HANDPOS], ObjList);
