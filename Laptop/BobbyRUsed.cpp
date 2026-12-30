@@ -52,9 +52,8 @@ void ExitBobbyRUsed()
 {
 	DeleteVideoObjectFromIndex(guiUsedBackground);
 	DeleteVideoObjectFromIndex(guiUsedGrid);
-	DeleteBobbyMenuBar();
-
 	DeleteBobbyRUsedFilter();
+	DeleteBobbyMenuBar();
 
 	DeleteBobbyBrTitle();
 	DeleteMouseRegionForBigImage();

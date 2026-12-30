@@ -54,9 +54,8 @@ void ExitBobbyRAmmo()
 {
 	DeleteVideoObjectFromIndex(guiAmmoBackground);
 	DeleteVideoObjectFromIndex(guiAmmoGrid);
-	DeleteBobbyMenuBar();
-
 	DeleteBobbyRAmmoFilter();
+	DeleteBobbyMenuBar();
 
 	DeleteBobbyBrTitle();
 	DeleteMouseRegionForBigImage();

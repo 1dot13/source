@@ -59,9 +59,8 @@ void ExitBobbyRMisc()
 	DeleteVideoObjectFromIndex(guiMiscGrid);
 	DeleteBobbyBrTitle();
 
-	DeleteBobbyMenuBar();
-
 	DeleteBobbyRMiscFilter();
+	DeleteBobbyMenuBar();
 
 	DeleteMouseRegionForBigImage();
 

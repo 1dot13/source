@@ -179,8 +179,6 @@ UINT32	guiBobbyRFilterArmour[ NUMBER_ARMOUR_FILTER_BUTTONS ];
 UINT32	guiBobbyRFilterMisc[ NUMBER_MISC_FILTER_BUTTONS ];
 UINT32	guiBobbyRFilterUsed[ NUMBER_USED_FILTER_BUTTONS ];
 
-INT32		guiBobbyRFilterImage;
-
 void BtnBobbyRFilterGunsCallback(GUI_BUTTON *btn,INT32 reason);
 void BtnBobbyRFilterAmmoCallback(GUI_BUTTON *btn,INT32 reason);
 void BtnBobbyRFilterUsedCallback(GUI_BUTTON *btn,INT32 reason);
@@ -272,7 +270,7 @@ UINT16		gusOldItemNumOnTopOfPage=65535;
 //The menu bar at the bottom that changes to different pages
 void BtnBobbyRPageMenuCallback(GUI_BUTTON *btn,INT32 reason);
 UINT32	guiBobbyRPageMenu[ NUM_CATALOGUE_BUTTONS ];
-INT32		guiBobbyRPageMenuImage;
+INT32		guiBobbyRPageMenuImage; // Shared by the catalogue tabs and the current page's filters.
 
 //The next and previous buttons
 void		BtnBobbyRNextPreviousPageCallback(GUI_BUTTON *btn,INT32 reason);
@@ -450,9 +448,8 @@ void ExitBobbyRGuns()
 	DeleteVideoObjectFromIndex(guiGunBackground);
 	DeleteVideoObjectFromIndex(guiGunsGrid);
 	DeleteBobbyBrTitle();
-	DeleteBobbyMenuBar();
-
 	DeleteBobbyRGunsFilter();
+	DeleteBobbyMenuBar();
 
 	DeleteMouseRegionForBigImage();
 
@@ -569,8 +566,6 @@ BOOLEAN InitBobbyRGunsFilterBar()
 	bCurMode = 0;
 	usPosX = FILTER_BUTTONS_GUN_START_X;
 
-	guiBobbyRFilterImage =	LoadButtonImage("LAPTOP\\CatalogueButton1.sti", -1,0,-1,1,-1 );
-
 	// Loop through the filter buttons
 	for(i=0; i<NUMBER_GUNS_FILTER_BUTTONS; i++)
 	{
@@ -582,7 +577,7 @@ BOOLEAN InitBobbyRGunsFilterBar()
 		}
 
 		// Filter buttons
-		guiBobbyRFilterGuns[i] = CreateIconAndTextButton( guiBobbyRFilterImage, BobbyRFilter[BOBBYR_FILTER_GUNS_PISTOL+i], BOBBYR_GUNS_BUTTON_FONT,
+		guiBobbyRFilterGuns[i] = CreateIconAndTextButton( guiBobbyRPageMenuImage, BobbyRFilter[BOBBYR_FILTER_GUNS_PISTOL+i], BOBBYR_GUNS_BUTTON_FONT,
 													BOBBYR_GUNS_TEXT_COLOR_ON, BOBBYR_GUNS_SHADOW_COLOR,
 													BOBBYR_GUNS_TEXT_COLOR_OFF, BOBBYR_GUNS_SHADOW_COLOR,
 													TEXT_CJUSTIFIED,
@@ -612,8 +607,6 @@ BOOLEAN InitBobbyRAmmoFilterBar()
 	bCurMode = 0;
 	usPosX = FILTER_BUTTONS_AMMO_START_X;
 
-	guiBobbyRFilterImage =	LoadButtonImage("LAPTOP\\CatalogueButton1.sti", -1,0,-1,1,-1 );
-
 	// Loop through the filter buttons
 	for(i=0; i<NUMBER_AMMO_FILTER_BUTTONS; i++)
 	{
@@ -625,7 +618,7 @@ BOOLEAN InitBobbyRAmmoFilterBar()
 		}
 
 		// Filter buttons
-		guiBobbyRFilterAmmo[i] = CreateIconAndTextButton( guiBobbyRFilterImage, BobbyRFilter[BOBBYR_FILTER_AMMO_PISTOL+i], BOBBYR_GUNS_BUTTON_FONT,
+		guiBobbyRFilterAmmo[i] = CreateIconAndTextButton( guiBobbyRPageMenuImage, BobbyRFilter[BOBBYR_FILTER_AMMO_PISTOL+i], BOBBYR_GUNS_BUTTON_FONT,
 													BOBBYR_GUNS_TEXT_COLOR_ON, BOBBYR_GUNS_SHADOW_COLOR,
 													BOBBYR_GUNS_TEXT_COLOR_OFF, BOBBYR_GUNS_SHADOW_COLOR,
 													TEXT_CJUSTIFIED,
@@ -654,8 +647,6 @@ BOOLEAN InitBobbyRArmourFilterBar()
 	bCurMode = 0;
 	usPosX = FILTER_BUTTONS_GUN_START_X;
 
-	guiBobbyRFilterImage =	LoadButtonImage("LAPTOP\\CatalogueButton1.sti", -1,0,-1,1,-1 );
-
 	// Loop through the filter buttons
 	for(i=0; i<NUMBER_ARMOUR_FILTER_BUTTONS; i++)
 	{
@@ -667,7 +658,7 @@ BOOLEAN InitBobbyRArmourFilterBar()
 		}
 
 		// Filter buttons
-		guiBobbyRFilterArmour[i] = CreateIconAndTextButton( guiBobbyRFilterImage, BobbyRFilter[BOBBYR_FILTER_ARMOUR_HELM+i], BOBBYR_GUNS_BUTTON_FONT,
+		guiBobbyRFilterArmour[i] = CreateIconAndTextButton( guiBobbyRPageMenuImage, BobbyRFilter[BOBBYR_FILTER_ARMOUR_HELM+i], BOBBYR_GUNS_BUTTON_FONT,
 													BOBBYR_GUNS_TEXT_COLOR_ON, BOBBYR_GUNS_SHADOW_COLOR,
 													BOBBYR_GUNS_TEXT_COLOR_OFF, BOBBYR_GUNS_SHADOW_COLOR,
 													TEXT_CJUSTIFIED,
@@ -694,19 +685,18 @@ BOOLEAN InitBobbyRUsedFilterBar()
 
 	usPosX = FILTER_BUTTONS_USED_START_X;
 
-	guiBobbyRFilterImage =	LoadButtonImage("LAPTOP\\CatalogueButton1.sti", -1,0,-1,1,-1 );
-
 	// Loop through the filter buttons
 	for(i=0; i<NUMBER_USED_FILTER_BUTTONS; i++)
 	{
 		//CHRISL: Don't display the LBEGEAR button if we're using the old inventory system
 		if((UsingNewInventorySystem() == false) && ubFilterUsedButtonValues[i] == BOBBYR_FILTER_USED_LBEGEAR)
 		{
+			guiBobbyRFilterUsed[i] = 0;
 			continue;
 		}
 
 		// Filter buttons
-		guiBobbyRFilterUsed[i] = CreateIconAndTextButton( guiBobbyRFilterImage, BobbyRFilter[BOBBYR_FILTER_USED_GUNS+i], BOBBYR_GUNS_BUTTON_FONT,
+		guiBobbyRFilterUsed[i] = CreateIconAndTextButton( guiBobbyRPageMenuImage, BobbyRFilter[BOBBYR_FILTER_USED_GUNS+i], BOBBYR_GUNS_BUTTON_FONT,
 													BOBBYR_GUNS_TEXT_COLOR_ON, BOBBYR_GUNS_SHADOW_COLOR,
 													BOBBYR_GUNS_TEXT_COLOR_OFF, BOBBYR_GUNS_SHADOW_COLOR,
 													TEXT_CJUSTIFIED,
@@ -735,14 +725,13 @@ BOOLEAN InitBobbyRMiscFilterBar()
 	bCurMode = 0;
 	usPosX = FILTER_BUTTONS_MISC_START_X;
 
-	guiBobbyRFilterImage =	LoadButtonImage("LAPTOP\\CatalogueButton1.sti", -1,0,-1,1,-1 );
-
 	// Loop through the filter buttons
 	for(i=0; i<NUMBER_MISC_FILTER_BUTTONS; i++)
 	{
 		//CHRISL: Don't display the LBEGEAR button if we're using the old inventory system
 		if((UsingNewInventorySystem() == false) && ubFilterMiscButtonValues[i] == BOBBYR_FILTER_MISC_LBEGEAR)
 		{
+			guiBobbyRFilterMisc[i] = 0;
 			continue;
 		}
 
@@ -751,7 +740,7 @@ BOOLEAN InitBobbyRMiscFilterBar()
 		usPosY = FILTER_BUTTONS_Y + ( (bCurMode / sItemWidth) * usYOffset);
 
 		// Filter buttons
-		guiBobbyRFilterMisc[i] = CreateIconAndTextButton( guiBobbyRFilterImage, BobbyRFilter[BOBBYR_FILTER_MISC_BLADE+i], BOBBYR_GUNS_BUTTON_FONT, 
+		guiBobbyRFilterMisc[i] = CreateIconAndTextButton( guiBobbyRPageMenuImage, BobbyRFilter[BOBBYR_FILTER_MISC_BLADE+i], BOBBYR_GUNS_BUTTON_FONT,
 													BOBBYR_GUNS_TEXT_COLOR_ON, BOBBYR_GUNS_SHADOW_COLOR, 
 													BOBBYR_GUNS_TEXT_COLOR_OFF, BOBBYR_GUNS_SHADOW_COLOR, 
 													TEXT_CJUSTIFIED, 
@@ -852,8 +841,6 @@ BOOLEAN DeleteBobbyRGunsFilter()
 {
 	UINT8	i;
 
-	UnloadButtonImage( guiBobbyRFilterImage );
-
 	for (i=0; i<NUMBER_GUNS_FILTER_BUTTONS; i++)
 	{
 		if(guiBobbyRFilterGuns[i])
@@ -866,8 +853,6 @@ BOOLEAN DeleteBobbyRGunsFilter()
 BOOLEAN DeleteBobbyRAmmoFilter()
 {
 	UINT8	i;
-
-	UnloadButtonImage( guiBobbyRFilterImage );
 
 	for (i=0; i<NUMBER_AMMO_FILTER_BUTTONS; i++)
 	{
@@ -882,8 +867,6 @@ BOOLEAN DeleteBobbyRUsedFilter()
 {
 	UINT8	i;
 
-	UnloadButtonImage( guiBobbyRFilterImage );
-
 	for (i=0; i<NUMBER_USED_FILTER_BUTTONS; i++)
 	{
 		if(guiBobbyRFilterUsed[i])
@@ -897,8 +880,6 @@ BOOLEAN DeleteBobbyRArmourFilter()
 {
 	UINT8	i;
 
-	UnloadButtonImage( guiBobbyRFilterImage );
-
 	for (i=0; i<NUMBER_ARMOUR_FILTER_BUTTONS; i++)
 	{
 		if(guiBobbyRFilterArmour[i])
@@ -911,8 +892,6 @@ BOOLEAN DeleteBobbyRArmourFilter()
 BOOLEAN DeleteBobbyRMiscFilter()
 {
 	UINT8	i;
-
-	UnloadButtonImage( guiBobbyRFilterImage );
 
 	for (i=0; i<NUMBER_MISC_FILTER_BUTTONS; i++)
 	{
@@ -928,12 +907,6 @@ BOOLEAN DeleteBobbyMenuBar()
 {
 	UINT8	i;
 
-	UnloadButtonImage( guiBobbyRNextPageImage );
-	UnloadButtonImage( guiBobbyRPreviousPageImage );
-	UnloadButtonImage( guiBobbyRPageMenuImage );
-	UnloadButtonImage( guiBobbyROrderFormImage );
-	UnloadButtonImage( guiBobbyRHomeImage );
-
 	RemoveButton( guiBobbyRNextPage );
 	RemoveButton( guiBobbyRPreviousPage );
 	RemoveButton( guiBobbyROrderForm );
@@ -944,6 +917,12 @@ BOOLEAN DeleteBobbyMenuBar()
 		if(guiBobbyRPageMenu[i])
 			RemoveButton( guiBobbyRPageMenu[i] );
 	}
+
+	UnloadButtonImage( guiBobbyRNextPageImage );
+	UnloadButtonImage( guiBobbyRPreviousPageImage );
+	UnloadButtonImage( guiBobbyRPageMenuImage );
+	UnloadButtonImage( guiBobbyROrderFormImage );
+	UnloadButtonImage( guiBobbyRHomeImage );
 
 	return(TRUE);
 }
