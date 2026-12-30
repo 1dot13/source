@@ -11,7 +11,8 @@ Placement
 	
 	ALTERNATEMAP		- sector using alternate map when creature quest is initiated.
 	SharedInventory	- set to 1 if both maps share all loot. Clearing either map leaves both empty.
-					Omit or set to 0 if the other map should supply its own items on first entry.
+					Omit or set to 0 to allow each map to supply its own items on first entry if no inventory is stored.
+					With either setting, stored items and deliveries replace the map items.
 	
 	WARPTOSECTOR	- warp destination on tactical screen exit after creature quest completion.
 					Works only when in habitat/queen sector and SectorZ >= 2.

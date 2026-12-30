@@ -1,5 +1,6 @@
 	#include "expat.h"
 	#include "string.h"
+	#include <stdlib.h>
 	#include "Campaign Types.h"
 	#include "FileMan.h"
 	#include "MemMan.h"
@@ -506,7 +507,9 @@ creatureplacementEndElementHandle(void *userData, const XML_Char *name)
 		else if(strcmp(name, "SharedInventory") == 0 && pData->curElement == CREATURE_ELEMENT_ALTERNATEMAP_SHAREDINVENTORY)
 		{
 			pData->curElement = CREATURE_ELEMENT_ALTERNATEMAP;
-			pData->curPlacementInfo.fSharedInventory = (strcmp(pData->szCharData, "1") == 0);
+			char *end;
+			const long shared = strtol(pData->szCharData, &end, 10);
+			pData->curPlacementInfo.fSharedInventory = (shared == 1 && end[strspn(end, " \t\r\n")] == '\0');
 		}
 		else if(strcmp(name, "WARPTOSECTOR") == 0 && pData->curElement == CREATURE_ELEMENT_WARPTO)
 		{

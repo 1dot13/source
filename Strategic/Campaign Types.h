@@ -103,6 +103,7 @@ enum //strategic values for each sector
 #define SF_ASSIGN_PERMAINFO_ENEMIES_HERE			0x00008000		// Flugente: permanent flag, info from buying info: enemies were found
 #define SF_ASSIGN_PERMAINFO_ENEMIES_KNOW_NUMBER		0x00010000		// Flugente: permanent flag, info from buying info: enemies were found, and we know their number
 
+// Remember regular visits to each map variant even after an empty inventory is pruned.
 #define SF_BASE_MAP_ITEMS_LOADED					0x00020000
 #define SF_ALTERNATE_MAP_ITEMS_LOADED				0x00040000
 
