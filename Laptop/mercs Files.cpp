@@ -531,6 +531,7 @@ void ExitMercsFiles()
 	{
 		RemoveButton( guiMercWeaponBoxSelectionButton[i] );
 	}
+	UnloadButtonImage( guiMercWeaponKitButtonImage );
 	for (i = 0; i<MERC_WEAPONBOX_TOTAL_ITEMS;i++)
 	{
 		MSYS_RemoveRegion( &gMercWeaponboxFasthelpRegion[i] );
