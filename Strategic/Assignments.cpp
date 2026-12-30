@@ -4931,15 +4931,16 @@ static void CollectRepairableItems(SOLDIERTYPE* pRepairSoldier, SOLDIERTYPE* pSo
 	bool foundItem = false;
 	// Iterate over all pocket slots and add items in need of repair
 	for (UINT8 pocketIndex = HELMETPOS; pocketIndex < NUM_INV_SLOTS; ++pocketIndex) {
-		const OBJECTTYPE* pObj = &(const_cast<SOLDIERTYPE *>(pSoldier)->inv[pocketIndex]);
+		OBJECTTYPE* pObj = &pSoldier->inv[pocketIndex];
 		if(pObj == NULL || pObj->ubNumberOfObjects == NOTHING || pObj->usItem == NOTHING)
 			continue;
 
 		// Check if item needs repairing
 		foundItem = false;
 		for (UINT8 stackIndex = 0; stackIndex < pObj->ubNumberOfObjects; ++stackIndex) {
-			// Check the stack item itself
-			if (IsItemRepairable(pRepairSoldier, pObj->usItem, (*pObj)[stackIndex]->data.objectStatus, (*pObj)[stackIndex]->data.sRepairThreshold)) {
+			// RepairObject also repairs packed gear. Queue the whole stack once.
+			if (IsItemRepairable(pRepairSoldier, pObj->usItem, (*pObj)[stackIndex]->data.objectStatus, (*pObj)[stackIndex]->data.sRepairThreshold) ||
+				(Item[pObj->usItem].usItemClass == IC_LBEGEAR && FindRepairableItemInLBENODE(pRepairSoldier, pObj, stackIndex))) {
 				RepairItem item(pObj, pSoldier, (INVENTORY_SLOT) pocketIndex);
 				itemsToFix.push(item);
 				break;
@@ -5536,9 +5537,12 @@ void HandleRepairBySoldier( SOLDIERTYPE *pSoldier )
 					// The item has been repaired completely
 					if (GetMinimumStackDurability(object.item) == 100) 
 					{
-						// No items left in queue: All items have been repaired
 						if (itemsToFix.empty())
-							ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, sRepairsDoneString[ 3 ], pSoldier->GetName() );
+						{
+							// The bag can be at 100% even when its contents still need work.
+							if (ubRepairPtsLeft || !DoesCharacterHaveAnyItemsToRepair(pSoldier, FINAL_REPAIR_PASS))
+								ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, sRepairsDoneString[ 3 ], pSoldier->GetName() );
+						}
 						else {
 							// The current item was a weapon/armor
 							if ( (IsWeapon(object.item->usItem) || Item[object.item->usItem].usItemClass == IC_ARMOUR) &&
