@@ -4805,13 +4805,7 @@ INT8 FireBulletGivenTargetNCTH( SOLDIERTYPE * pFirer, FLOAT dEndX, FLOAT dEndY, 
 	dDeltaY = dEndY - dStartY;
 	dDeltaZ = dEndZ - dStartZ;
 	d2DDistance = Distance2D( dDeltaX, dDeltaY );
-	iDistance = (INT32) d2DDistance;
-
-	if ( d2DDistance != iDistance )
-	{
-		iDistance += 1;
-		d2DDistance = (FLOAT) ( iDistance);
-	}
+	iDistance = (INT32)ceil( d2DDistance );
 
 	ddOrigHorizAngle = atan2( dDeltaY, dDeltaX );
 	ddOrigVerticAngle = atan2( dDeltaZ, (d2DDistance * HEIGHTUNITS_PER_CELL) );//dnl ch60 010913
@@ -5299,13 +5293,7 @@ INT8 FireBulletGivenTarget( SOLDIERTYPE * pFirer, FLOAT dEndX, FLOAT dEndY, FLOA
 	/* see previous commit for historically interesting comment on the reason Distance2D instead 
 	of Distance3D is used here */
 	d2DDistance = Distance2D( dDeltaX, dDeltaY );
-	iDistance = (INT32) d2DDistance;
-
-	if ( d2DDistance != iDistance )
-	{
-		iDistance += 1;
-		d2DDistance = (FLOAT) ( iDistance);
-	}
+	iDistance = (INT32)ceil( d2DDistance );
 
 	ddOrigHorizAngle = atan2( dDeltaY, dDeltaX );
 	ddOrigVerticAngle = atan2( dDeltaZ, (d2DDistance * HEIGHTUNITS_PER_CELL) );//dnl ch60 010913
@@ -5488,7 +5476,8 @@ INT8 FireBulletGivenTarget( SOLDIERTYPE * pFirer, FLOAT dEndX, FLOAT dEndY, FLOA
 			}
 			else
 			{
-				CalculateFiringIncrements( ddHorizAngle, ddVerticAngle, d2DDistance, pBullet, &ddAdjustedHorizAngle, &ddAdjustedVerticAngle );
+				// Miss size still uses the whole step count. Elevation uses the unrounded distance.
+				CalculateFiringIncrements( ddHorizAngle, ddVerticAngle, iDistance, pBullet, &ddAdjustedHorizAngle, &ddAdjustedVerticAngle );
 			}
 		}
 		else if( ubShots > 1 )
@@ -5497,7 +5486,7 @@ INT8 FireBulletGivenTarget( SOLDIERTYPE * pFirer, FLOAT dEndX, FLOAT dEndY, FLOA
 			//The bullet is only used temporarily.  It gets reset later.
 			//Should this use d3DDistance?
 			if( ubLoop<1 ){
-				CalculateFiringIncrements( ddOrigHorizAngle, ddOrigVerticAngle, d2DDistance, pBullet, &ddAdjustedHorizAngle, &ddAdjustedVerticAngle );
+				CalculateFiringIncrements( ddOrigHorizAngle, ddOrigVerticAngle, iDistance, pBullet, &ddAdjustedHorizAngle, &ddAdjustedVerticAngle );
 			}
 
 			// temporarily set bullet's sHitBy value to 0 to get unadjusted angles
@@ -5971,13 +5960,7 @@ INT8 FireBulletGivenTargetTrapOnly( SOLDIERTYPE* pThrower, OBJECTTYPE* pObj, INT
 	dDeltaY = dEndY - dStartY;
 	dDeltaZ = dEndZ - dStartZ;
 	d2DDistance = Distance2D( dDeltaX, dDeltaY );
-	iDistance = (INT32) d2DDistance;
-
-	if ( d2DDistance != iDistance )
-	{
-		iDistance += 1;
-		d2DDistance = (FLOAT) ( iDistance);
-	}
+	iDistance = (INT32)ceil( d2DDistance );
 
 	ddOrigHorizAngle = atan2( dDeltaY, dDeltaX );
 	ddOrigVerticAngle = atan2( dDeltaZ, (d2DDistance * HEIGHTUNITS_PER_CELL) );//dnl ch60 010913
@@ -6558,13 +6541,7 @@ INT8 FireBulletGivenTarget_NoObjectNoSoldier( UINT16 usItem, UINT8 ammotype, UIN
 	dDeltaZ = dEndZ - dStartZ;
 
 	d2DDistance = Distance2D( dDeltaX, dDeltaY );
-	iDistance = (INT32)d2DDistance;
-
-	if ( d2DDistance != iDistance )
-	{
-		iDistance += 1;
-		d2DDistance = (FLOAT)( iDistance );
-	}
+	iDistance = (INT32)ceil( d2DDistance );
 
 	ddOrigHorizAngle = atan2( dDeltaY, dDeltaX );
 	ddOrigVerticAngle = atan2( dDeltaZ, ( d2DDistance * HEIGHTUNITS_PER_CELL ) );//dnl ch60 010913
