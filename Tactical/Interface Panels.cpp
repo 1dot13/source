@@ -3073,7 +3073,7 @@ void RenderSMPanel( BOOLEAN *pfDirty )
 				// Match the team panel for a known target. A new raise estimate would
 				// clear a pending exemption from the weapon-ready cost.
 				const BOOLEAN fIncludeTurning = !TileIsOutOfBounds( gpSMCurrentMerc->sLastTarget ) && !gpSMCurrentMerc->flags.fDontChargeReadyAPs;
-				if ( !EnoughPoints( gpSMCurrentMerc, MinAPsToAttack( gpSMCurrentMerc, gpSMCurrentMerc->sLastTarget, fIncludeTurning, 0 ), 0, FALSE ) || GetUIApsToDisplay( gpSMCurrentMerc ) < 0 )
+				if ( !EnoughPoints( gpSMCurrentMerc, MinAPsToAttackForDisplay( gpSMCurrentMerc, fIncludeTurning ), 0, FALSE ) || GetUIApsToDisplay( gpSMCurrentMerc ) < 0 )
 				{
 					SetFontBackground( FONT_MCOLOR_BLACK );
 					SetFontForeground( FONT_MCOLOR_DKRED );
@@ -5643,8 +5643,7 @@ void RenderTEAMPanel( BOOLEAN fDirty )
 						// Render APs
 						SetFont( TINYFONT1 );
 
-						//if ( pSoldier->sLastTarget != NOWHERE && !EnoughPoints( pSoldier, MinAPsToAttack( pSoldier, pSoldier->sLastTarget, TRUE ), 0, FALSE ) || GetUIApsToDisplay( pSoldier ) < 0 )
-						if ( !EnoughPoints( pSoldier, MinAPsToAttack( pSoldier, pSoldier->sLastTarget, TRUE, 0 ), 0, FALSE ) || GetUIApsToDisplay( pSoldier ) < 0 )
+						if ( !EnoughPoints( pSoldier, MinAPsToAttackForDisplay( pSoldier, TRUE ), 0, FALSE ) || GetUIApsToDisplay( pSoldier ) < 0 )
 						{
 							SetFontBackground( FONT_MCOLOR_BLACK );
 							SetFontForeground( FONT_MCOLOR_DKRED );
