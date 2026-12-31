@@ -34,6 +34,7 @@
 #include "GameSettings.h"
 #include "connect.h"
 #include "BufferMan.h"
+#include <deque>
 
 #ifdef JA2UB
 #include "ub_config.h"
@@ -48,9 +49,7 @@ void HandleSoldierLeavingWithLowMorale( SOLDIERTYPE *pSoldier );
 void HandleBuddiesReactionToFiringMerc(SOLDIERTYPE *pFiredSoldier, INT8 bMoraleEvent );
 void HandleSoldierLeavingForAnotherContract( SOLDIERTYPE *pSoldier );
 //BOOLEAN SoldierWantsToDelayRenewalOfContract( SOLDIERTYPE *pSoldier );
-void HandleNotifyPlayerCantAffordInsurance( void );
-void HandleNotifyPlayerCanAffordInsurance( SOLDIERTYPE *pSoldier, UINT8 ubLength, INT32 iCost );
-void ExtendMercInsuranceContractCallBack( UINT8 bExitValue );
+static void ShowNextInsuranceOffer();
 void HandleUniqueEventWhenPlayerLeavesTeam( SOLDIERTYPE *pSoldier );
 
 
@@ -71,8 +70,15 @@ extern CHAR16		gzUserDefinedButton2[ 128 ];
 
 SOLDIERTYPE *pContractReHireSoldier = NULL;
 
-UINT8		gubContractLength = 0;		//used when extending a mercs insurance contract
-SOLDIERTYPE *gpInsuranceSoldier=NULL;
+UINT8		gubContractLength = 0;		// AIM hiring screen selection
+
+struct InsuranceOffer
+{
+	UINT8 ubProfile;
+	UINT8 ubLength;
+};
+
+static std::deque<InsuranceOffer> pendingInsuranceOffers;
 
 // WDS - make number of mercenaries, etc. be configurable
 // The values need to be saved!
@@ -115,6 +121,7 @@ BOOLEAN SaveContractRenewalDataToSaveGameFile( HWFILE hFile )
 
 BOOLEAN LoadContractRenewalDataFromSaveGame(CHAR8** ppBuffer)
 {
+	pendingInsuranceOffers.clear();
 	for ( int idx = 0; idx < giMAXIMUM_NUMBER_OF_PLAYER_SLOTS; idx++ ) {
 		if ( !LoadDataFromBuffer(&ContractRenewalList[idx], *ppBuffer, sizeof(CONTRACT_NEWAL_LIST_NODE), "Contract Renewal Node") )
 		{
@@ -182,6 +189,13 @@ void BeginContractRenewalSequence( )
 
 void HandleContractRenewalSequence( )
 {
+	// Wait for all selected salaries to post and the previous message box to close.
+	if ( !pendingInsuranceOffers.empty() )
+	{
+		ShowNextInsuranceOffer();
+		return;
+	}
+
 	SOLDIERTYPE *pSoldier;
 
 	if ( gfContractRenewalSquenceOn )
@@ -315,7 +329,6 @@ BOOLEAN	MercContractHandling( SOLDIERTYPE	*pSoldier, UINT8 ubDesiredAction )
 	INT32	iContractLength=0;
 	UINT8	ubHistoryContractType=0;
 	UINT8	ubFinancesContractType=0;
-	INT32 iCostOfInsurance = 0;
 
 
 	//determins what kind of merc the contract is being extended for (only aim mercs can extend contract)
@@ -394,43 +407,15 @@ BOOLEAN	MercContractHandling( SOLDIERTYPE	*pSoldier, UINT8 ubDesiredAction )
 	//determine the end of the contract
 	pSoldier->iEndofContractTime += ( iContractLength * 1440 );
 
-	if( ( pSoldier->usLifeInsurance ) && ( pSoldier->bAssignment != ASSIGNMENT_POW ) )	//	DEF:	Removed cause they can extend a 1 day contract && ( iContractLength > 1 )
+	HandleImportantMercQuote( pSoldier, QUOTE_ACCEPT_CONTRACT_RENEWAL );
+
+	if ( pSoldier->usLifeInsurance && pSoldier->bAssignment != ASSIGNMENT_POW )
 	{
-		// check if player can afford insurance, if not, tell them
-		iCostOfInsurance = CalculateInsuranceContractCost( iContractLength, pSoldier->ubProfile );
-
-		HandleImportantMercQuote( pSoldier, QUOTE_ACCEPT_CONTRACT_RENEWAL );
-
-		// The renewal charge is posted after this prompt.
-		if( iCostOfInsurance > LaptopSaveInfo.iCurrentBalance - iContractCharge )
-		{
-			// no can afford
-			HandleNotifyPlayerCantAffordInsurance( );
-
-			// OK, handle ending of renew session
-			if ( gfInContractMenuFromRenewSequence )
-			{
-				EndCurrentContractRenewal( );
-			}
-
-		}
-		else
-		{
-			// can afford ask if they want it
-			HandleNotifyPlayerCanAffordInsurance( pSoldier, ( UINT8 )( iContractLength ), iCostOfInsurance );
-		}
+		pendingInsuranceOffers.push_back( { pSoldier->ubProfile, (UINT8)iContractLength } );
 	}
-	else
+	else if ( gfInContractMenuFromRenewSequence && pendingInsuranceOffers.empty() )
 	{
-		// no need to query for life insurance
-		HandleImportantMercQuote( pSoldier, QUOTE_ACCEPT_CONTRACT_RENEWAL );
-
-		// OK, handle ending of renew session
-		if ( gfInContractMenuFromRenewSequence )
-		{
-			EndCurrentContractRenewal( );
-		}
-
+		EndCurrentContractRenewal();
 	}
 
 	SpecialCharacterDialogueEvent( DIALOGUE_SPECIAL_EVENT_LOCK_INTERFACE,0 ,MAP_SCREEN ,0 ,0 ,0 );
@@ -1511,55 +1496,69 @@ void FindOutIfAnyMercAboutToLeaveIsGonnaRenew( void )
 	}
 }
 
-void HandleNotifyPlayerCantAffordInsurance( void )
+static SOLDIERTYPE *GetInsuranceOfferSoldier( const InsuranceOffer &offer )
 {
-	DoScreenIndependantMessageBox( zMarksMapScreenText[ 9 ], MSG_BOX_FLAG_OK, NULL );
+	SOLDIERTYPE *pSoldier = FindSoldierByProfileID( offer.ubProfile, TRUE );
+	if ( !pSoldier || !pSoldier->bActive || pSoldier->stats.bLife <= 0 ||
+		!pSoldier->usLifeInsurance || pSoldier->bAssignment == ASSIGNMENT_POW )
+		return NULL;
+
+	return pSoldier;
 }
 
-
-void HandleNotifyPlayerCanAffordInsurance( SOLDIERTYPE *pSoldier, UINT8 ubLength, INT32 iCost )
+static void FinishInsuranceOffer()
 {
-	// Group renewals can offer insurance while the previous prompt is still open.
-	// DoMessageBox rejects a second dialog. Keep the visible offer's callback data.
-	if( gMsgBox.BackRegion.uiFlags & MSYS_REGION_EXISTS )
+	pendingInsuranceOffers.pop_front();
+	if ( pendingInsuranceOffers.empty() && gfInContractMenuFromRenewSequence )
+		EndCurrentContractRenewal();
+}
+
+static void ExtendMercInsuranceContractCallBack( UINT8 bExitValue )
+{
+	if ( pendingInsuranceOffers.empty() )
 		return;
 
-	CHAR16 sString[ 128 ];
+	const InsuranceOffer &offer = pendingInsuranceOffers.front();
+	SOLDIERTYPE *pSoldier = GetInsuranceOfferSoldier( offer );
+	if ( bExitValue == MSG_BOX_RETURN_YES && pSoldier )
+	{
+		const INT32 iCost = CalculateInsuranceContractCost( offer.ubLength, offer.ubProfile );
+		if ( iCost > LaptopSaveInfo.iCurrentBalance )
+			MapScreenMessage( FONT_MCOLOR_LTRED, MSG_INTERFACE, L"%s: %s", pSoldier->GetName(), zMarksMapScreenText[ 9 ] );
+		else if ( iCost > 0 )
+			PurchaseOrExtendInsuranceForSoldier( pSoldier, offer.ubLength );
+	}
 
-	swprintf( sString, zMarksMapScreenText[ 10 ], pSoldier->GetName(), FormatMoney(iCost).data(), ubLength );
-
-	//Set the length to the global variable ( so we know how long the contract is in the callback )
-	gubContractLength = ubLength;
-	gpInsuranceSoldier = pSoldier;
-
-	//Remember the soldier aswell
-	pContractReHireSoldier = pSoldier;
-
-	// now pop up the message box
-	DoScreenIndependantMessageBox( sString, MSG_BOX_FLAG_YESNO, ExtendMercInsuranceContractCallBack );
-
-	return;
+	// ExitMsgBox still owns the region. The next map frame can open another box.
+	FinishInsuranceOffer();
 }
 
-void ExtendMercInsuranceContractCallBack( UINT8 bExitValue )
+static void ShowNextInsuranceOffer()
 {
-	if( bExitValue == MSG_BOX_RETURN_YES )
+	if ( gMsgBox.BackRegion.uiFlags & MSYS_REGION_EXISTS )
+		return;
+
+	const InsuranceOffer &offer = pendingInsuranceOffers.front();
+	SOLDIERTYPE *pSoldier = GetInsuranceOfferSoldier( offer );
+	const INT32 iCost = pSoldier ? CalculateInsuranceContractCost( offer.ubLength, offer.ubProfile ) : 0;
+	if ( iCost <= 0 )
 	{
-		// Group renewals can spend more money before this answer arrives.
-		// The current message box is still closing, so report a shortfall in the map log.
-		if( CalculateInsuranceContractCost( gubContractLength, gpInsuranceSoldier->ubProfile ) > LaptopSaveInfo.iCurrentBalance )
-			MapScreenMessage( FONT_MCOLOR_LTRED, MSG_INTERFACE, zMarksMapScreenText[ 9 ] );
-		else
-			PurchaseOrExtendInsuranceForSoldier( gpInsuranceSoldier, gubContractLength );
+		FinishInsuranceOffer();
+		return;
 	}
 
-	// OK, handle ending of renew session
-	if ( gfInContractMenuFromRenewSequence )
+	CHAR16 sString[ 512 ];
+	if ( iCost > LaptopSaveInfo.iCurrentBalance )
 	{
-		EndCurrentContractRenewal( );
+		swprintf( sString, L"%s: %s", pSoldier->GetName(), zMarksMapScreenText[ 9 ] );
+		DoScreenIndependantMessageBox( sString, MSG_BOX_FLAG_OK, ExtendMercInsuranceContractCallBack );
 	}
-
-	gpInsuranceSoldier = NULL;
+	else
+	{
+		swprintf( sString, zMarksMapScreenText[ 10 ], pSoldier->GetName(), FormatMoney(iCost).data(), offer.ubLength );
+		pContractReHireSoldier = pSoldier;
+		DoScreenIndependantMessageBox( sString, MSG_BOX_FLAG_YESNO, ExtendMercInsuranceContractCallBack );
+	}
 }
 
 void HandleUniqueEventWhenPlayerLeavesTeam( SOLDIERTYPE *pSoldier )
