@@ -129,6 +129,8 @@ BOOLEAN LoadContractRenewalDataFromSaveGame(CHAR8** ppBuffer)
 	return(TRUE);
 }
 
+constexpr UINT32 CONTRACT_RENEWAL_PAUSE_REASON = 7;
+
 void BeginContractRenewalSequence( )
 {
 	INT32 cnt;
@@ -169,7 +171,7 @@ void BeginContractRenewalSequence( )
 			ubCurrentContractRenewalInProgress = 0;
 
 			PauseGame( );
-			LockPauseState( 7 );
+			LockPauseState( CONTRACT_RENEWAL_PAUSE_REASON );
 			InterruptTime( );
 
 			// Go into mapscreen if not already...
@@ -191,6 +193,13 @@ void HandleContractRenewalSequence( )
 			// Stop and clear any on list...
 			ubNumContractRenewals = 0;
 			gfContractRenewalSquenceOn = FALSE;
+
+			// Another event may have taken over the pause lock.
+			if ( PauseStateLocked() && guiLockPauseStateLastReasonId == CONTRACT_RENEWAL_PAUSE_REASON )
+			{
+				UnLockPauseState();
+			}
+			return;
 		}
 
 		// Get soldier - if there is none, adavance to next
