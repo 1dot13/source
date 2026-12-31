@@ -137,9 +137,10 @@
     <progress_gt>0</progress_gt>
     <progress_lt>0</progress_lt>
 
-    <!-- fact: taunt will be used only if specified fact is set -->
-    <fact_true>0</fact_true>
-    <fact_false>0</fact_false>
+    <!-- fact_true requires a set fact and fact_false requires an unset fact.
+         Omit unused conditions or set them to -1. Zero is a valid fact ID. -->
+    <fact_true>-1</fact_true>
+    <fact_false>-1</fact_false>
 
     <!-- target type: only used if taunt target is of specified type -->
     <!--
