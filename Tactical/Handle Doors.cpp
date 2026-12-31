@@ -37,6 +37,8 @@
 #include "Ja25 Strategic Ai.h"
 #endif
 
+// An unseen door can change state without changing the state shown to the player.
+
 BOOLEAN HandleDoorsOpenClose( SOLDIERTYPE *pSoldier, INT32 sGridNo, STRUCTURE * pStructure, BOOLEAN fNoAnimations );
 
 #ifdef JA2UB
