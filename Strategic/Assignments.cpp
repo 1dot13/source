@@ -398,13 +398,13 @@ UINT16 CleaningKitPoints(SOLDIERTYPE *pSoldier);
 UINT16 TotalMedicalKitPoints(SOLDIERTYPE *pSoldier);
 
 // handle doctor in this sector
-void HandleDoctorsInSector( INT16 sX, INT16 sY, INT8 bZ );
+void HandleDoctorsInSector( INT16 sX, INT16 sY, INT8 bZ, const BOOLEAN workedBeforeRest[] );
 
 // handle doctoring militia
 void HandleDoctorMilitia();
 
 // handle any repair man in sector
-void HandleRepairmenInSector( INT16 sX, INT16 sY, INT8 bZ );
+void HandleRepairmenInSector( INT16 sX, INT16 sY, INT8 bZ, const BOOLEAN workedBeforeRest[] );
 
 // heal characters in this sector with this doctor
 void HealCharacters( SOLDIERTYPE *pDoctor,	INT16 sX, INT16 sY, INT8 bZ );
@@ -2964,6 +2964,17 @@ void UpdateAssignments()
 	// clear out the update list
 	ClearSectorListForCompletedTrainingOfMilitia( );
 	
+	// Credit a completed work interval even if the rest update puts the merc to sleep.
+	// Facility work must still use the same sleep state as facility costs and risks.
+	BOOLEAN workedBeforeRest[CODE_MAXIMUM_NUMBER_OF_PLAYER_SLOTS] = {};
+	for ( INT32 i = 0; i <= gTacticalStatus.Team[OUR_TEAM].bLastID; ++i )
+	{
+		SOLDIERTYPE *soldier = MercPtrs[i];
+		workedBeforeRest[i] = soldier->bActive && !soldier->flags.fMercAsleep &&
+			( soldier->bAssignment == DOCTOR || soldier->bAssignment == REPAIR ) &&
+			EnoughTimeOnAssignment( soldier );
+	}
+
 	// rest resting mercs, fatigue active mercs,
 	// check for mercs tired enough go to sleep, and wake up well-rested mercs
 	HandleRestFatigueAndSleepStatus( );
@@ -2993,10 +3004,10 @@ void UpdateAssignments()
 				if( fSectorsWithSoldiers[CALCULATE_STRATEGIC_INDEX(sX, sY) ][ bZ ]	== TRUE )
 				{
 					// handle any doctors
-					HandleDoctorsInSector( sX, sY, bZ );
+					HandleDoctorsInSector( sX, sY, bZ, workedBeforeRest );
 
 					// handle any repairmen
-					HandleRepairmenInSector( sX, sY, bZ );
+					HandleRepairmenInSector( sX, sY, bZ, workedBeforeRest );
 
 					// handle any training
 					HandleTrainingInSector( sX, sY, bZ );
@@ -4080,7 +4091,7 @@ UINT16 TotalMedicalKitPoints(SOLDIERTYPE *pSoldier)
 	return( usKitpts );
 }
 
-void HandleDoctorsInSector( INT16 sX, INT16 sY, INT8 bZ )
+void HandleDoctorsInSector( INT16 sX, INT16 sY, INT8 bZ, const BOOLEAN workedBeforeRest[] )
 {
 	SOLDIERTYPE *pSoldier, *pTeamSoldier;
 	INT32 cnt=0;
@@ -4097,7 +4108,8 @@ void HandleDoctorsInSector( INT16 sX, INT16 sY, INT8 bZ )
 		{
 			if( ( pTeamSoldier->sSectorX == sX ) && ( pTeamSoldier->sSectorY == sY ) && ( pTeamSoldier->bSectorZ == bZ ) )
 			{
-				if ( IS_DOCTOR(pTeamSoldier->bAssignment) && ( pTeamSoldier->flags.fMercAsleep == FALSE ) )
+				if ( IS_DOCTOR(pTeamSoldier->bAssignment) &&
+					( !pTeamSoldier->flags.fMercAsleep || workedBeforeRest[cnt] ) )
 				{
 					MakeSureMedKitIsInHand( pTeamSoldier );
 					// character is in sector, check if can doctor, if so...heal people
@@ -4751,7 +4763,7 @@ void CheckForAndHandleHospitalPatients( void )
 	}
 }
 
-void HandleRepairmenInSector( INT16 sX, INT16 sY, INT8 bZ )
+void HandleRepairmenInSector( INT16 sX, INT16 sY, INT8 bZ, const BOOLEAN workedBeforeRest[] )
 {
 	SOLDIERTYPE *pSoldier, *pTeamSoldier;
 	INT32 cnt=0;
@@ -4768,7 +4780,8 @@ void HandleRepairmenInSector( INT16 sX, INT16 sY, INT8 bZ )
 		{
 			if( ( pTeamSoldier->sSectorX == sX ) && ( pTeamSoldier->sSectorY == sY ) && ( pTeamSoldier->bSectorZ == bZ) )
 			{
-				if ( IS_REPAIR(pTeamSoldier->bAssignment) && ( pTeamSoldier->flags.fMercAsleep == FALSE ) )
+				if ( IS_REPAIR(pTeamSoldier->bAssignment) &&
+					( !pTeamSoldier->flags.fMercAsleep || workedBeforeRest[cnt] ) )
 				{
 					if ( MakeSureToolKitIsInHand( pTeamSoldier ) || pTeamSoldier->GetObjectWithFlag( CLEANING_KIT ) != NULL )
 					{
@@ -9297,7 +9310,11 @@ void AssignmentAborted( SOLDIERTYPE *pSoldier, UINT8 ubReason )
 
 void AssignmentDone( SOLDIERTYPE *pSoldier, BOOLEAN fSayQuote, BOOLEAN fMeToo )
 {
-	if ( ( pSoldier->bInSector ) && ( gfWorldLoaded ) )
+	// Finishing the previous hour's work must not interrupt automatic sleep.
+	const bool sleepingWorker = pSoldier->flags.fMercAsleep &&
+		( pSoldier->bAssignment == DOCTOR || pSoldier->bAssignment == REPAIR );
+
+	if ( !sleepingWorker && pSoldier->bInSector && gfWorldLoaded )
 	{
 		if ( IS_DOCTOR(pSoldier->bAssignment) )
 		{
@@ -9356,7 +9373,7 @@ void AssignmentDone( SOLDIERTYPE *pSoldier, BOOLEAN fSayQuote, BOOLEAN fMeToo )
 	{
 		pSoldier->usQuoteSaidExtFlags |= SOLDIER_QUOTE_SAID_DONE_ASSIGNMENT;
 
-		if ( fSayQuote )
+		if ( fSayQuote && !sleepingWorker )
 		{
 			if (IS_DOCTOR( pSoldier->bAssignment ) || IS_REPAIR( pSoldier->bAssignment ) ||
 				 IS_PATIENT( pSoldier->bAssignment ) || pSoldier->bAssignment == ASSIGNMENT_HOSPITAL || pSoldier->bAssignment == FORTIFICATION || pSoldier->bAssignment == EXPLORATION )
