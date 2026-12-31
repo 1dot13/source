@@ -186,7 +186,7 @@ void CheckForUnreadFiles( void );
 
 // file string structure manipulations
 void ClearFileStringList( void );
-void AddStringToFilesList( STR16 pString );
+static FileString** AppendFileString( FileString** tail, const CHAR16* text );
 BOOLEAN HandleSpecialFiles( UINT8 ubFormat );
 BOOLEAN HandleSpecialTerroristFile( INT32 iFileNumber, STR sPictureName );
 
@@ -269,11 +269,12 @@ static AdditionalFiles_Descriptor* AdditionalFiles_LoadTextFile( FilesUnitPtr fi
 			HWFILE hFile = FileOpen( fileName, FILE_ACCESS_READ, FALSE );
 			if ( hFile )
 			{
+				FileString** tail = &pFileStringList;
 				std::string utf8Line;
 				while ( FileReadLine( hFile, &utf8Line ) )
 				{
 					std::wstring wcharLine = utf8_to_wstring( utf8Line );
-					AddStringToFilesList( (STR16) wcharLine.c_str() );
+					tail = AppendFileString( tail, wcharLine.c_str() );
 				}
 				FileClose( hFile );
 			}
@@ -1327,6 +1328,7 @@ BOOLEAN HandleMissionBriefingFiles( UINT8 ubFormat )
 
 
 	ClearFileStringList( );
+	FileString** tail = &pFileStringList;
 
 	switch( ubFormat )
 	{
@@ -1339,7 +1341,7 @@ BOOLEAN HandleMissionBriefingFiles( UINT8 ubFormat )
 			{			
 				LoadEncryptedDataFromFile( "binarydata\\MissionBriefing.EDT", sString, FILE_STRING_SIZE * ( iCounter ) * 2, FILE_STRING_SIZE * 2 );
 				
-				AddStringToFilesList( sString );
+				tail = AppendFileString( tail, sString );
 				iCounter++;
 			}
 
@@ -1577,6 +1579,7 @@ BOOLEAN HandleSpecialFiles( UINT8 ubFormat )
 
 
 	ClearFileStringList( );
+	FileString** tail = &pFileStringList;
 
 	switch( ubFormat )
 	{
@@ -1599,7 +1602,7 @@ BOOLEAN HandleSpecialFiles( UINT8 ubFormat )
 #else
 			LoadEncryptedDataFromFile( "BINARYDATA\\RIS.EDT", sString, FILE_STRING_SIZE * ( iCounter ) * 2, FILE_STRING_SIZE * 2 );
 #endif
-				AddStringToFilesList( sString );
+				tail = AppendFileString( tail, sString );
 				iCounter++;
 			}
 
@@ -1817,39 +1820,16 @@ BOOLEAN HandleSpecialFiles( UINT8 ubFormat )
 }
 
 
-void AddStringToFilesList( STR16 pString )
+static FileString** AppendFileString( FileString** tail, const CHAR16* text )
 {
+	FileString* record = (FileString*)MemAlloc( sizeof( FileString ) );
+	const size_t bytes = (wcslen( text ) + 1) * sizeof( CHAR16 );
+	record->pString = (STR16)MemAlloc( bytes );
+	memcpy( record->pString, text, bytes );
+	record->Next = NULL;
 
-	FileStringPtr pFileString;
-	FileStringPtr pTempString = pFileStringList;
-
-	// create string structure
-	pFileString = (FileStringPtr) MemAlloc( sizeof( FileString ) );
-
-
-	// alloc string and copy
-	pFileString->pString = (STR16) MemAlloc( ( wcslen( pString ) * sizeof(CHAR16) ) + 2 );
-	wcscpy( pFileString->pString, pString );
-	pFileString->pString[ wcslen( pString ) ] = 0;
-
-	// set Next to NULL
-
-	pFileString->Next = NULL;
-	if( pFileStringList == NULL )
-	{
-		pFileStringList = pFileString;
-	}
-	else
-	{
-		while( pTempString->Next )
-		{
-			pTempString = pTempString->Next;
-		}
-		pTempString->Next = pFileString;
-	}
-
-
-	return;
+	*tail = record;
+	return &record->Next;
 }
 
 
@@ -2217,6 +2197,11 @@ void CheckForUnreadFiles( void )
 BOOLEAN HandleSpecialTerroristFile( INT32 iFileNumber, STR sPictureName )
 {
 
+	// This loader can append to an existing list. Locate its end only once.
+	FileString** tail = &pFileStringList;
+	while ( *tail )
+		tail = &(*tail)->Next;
+
 	INT32 iCounter = 0;
 	CHAR16 sString[2048];
 	FileStringPtr pTempString = NULL ;
@@ -2243,7 +2228,7 @@ BOOLEAN HandleSpecialTerroristFile( INT32 iFileNumber, STR sPictureName )
 	while( iCounter < ubFileRecordsLength[ iFileNumber ] )
 	{
 		LoadEncryptedDataFromFile( "BINARYDATA\\files.EDT", sString, FILE_STRING_SIZE * ( iOffset + iCounter ) * 2, FILE_STRING_SIZE * 2 );
-		AddStringToFilesList( sString );
+		tail = AppendFileString( tail, sString );
 		iCounter++;
 	}
 
