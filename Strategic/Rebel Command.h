@@ -226,6 +226,7 @@ void Init();
 void ShowWebsiteAvailableMessage();
 BOOLEAN Load(CHAR8** ppBuffer);
 BOOLEAN Save(HWFILE file);
+void Reset();
 
 }
 

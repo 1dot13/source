@@ -4092,6 +4092,7 @@ BOOLEAN Load(CHAR8** ppBuffer)
 	}
 	else
 	{
+		Reset();
 		Init();
 	}
 
@@ -4136,6 +4137,13 @@ BOOLEAN Save(HWFILE file)
 		return FALSE;
 	
 	return TRUE;
+}
+
+// forget the previous game, whether the feature is on or off
+void Reset()
+{
+	rebelCommandSaveInfo = SaveInfo();
+	missionMap.clear();
 }
 
 void SetupInfo()
