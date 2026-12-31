@@ -10284,7 +10284,8 @@ void RepairMenuBtnCallback( MOUSE_REGION * pRegion, INT32 iReason )
 
 			pSoldier->bOldAssignment = pSoldier->bAssignment;
 
-			if( ( pSoldier->bAssignment != REPAIR )|| ( pSoldier->flags.fFixingRobot ) || ( pSoldier->flags.fFixingSAMSite ) )
+			if ( pSoldier->bAssignment != REPAIR || pSoldier->flags.fFixingRobot || pSoldier->flags.fFixingSAMSite ||
+				pSoldier->bVehicleUnderRepairID != iRepairWhat )
 			{
 				SetTimeOfAssignmentChangeForMerc( pSoldier );
 			}
@@ -17113,7 +17114,9 @@ void SetSoldierAssignment( SOLDIERTYPE *pSoldier, INT8 bAssignment, INT32 iParam
 					TakeSoldierOutOfVehicle( pSoldier );
 				}
 
-				if ((pSoldier->bAssignment != bAssignment) || (pSoldier->flags.fFixingSAMSite != (UINT8)iParam1) || (pSoldier->flags.fFixingRobot != (UINT8)iParam2) || (pSoldier->bVehicleUnderRepairID != (UINT8)iParam3))
+				// Keep the signed -1 used for repairs without a vehicle.
+				if ( pSoldier->bAssignment != bAssignment || pSoldier->flags.fFixingSAMSite != (UINT8)iParam1 ||
+					pSoldier->flags.fFixingRobot != (UINT8)iParam2 || pSoldier->bVehicleUnderRepairID != (INT8)iParam3 )
 				{
 					SetTimeOfAssignmentChangeForMerc( pSoldier );
 				}
