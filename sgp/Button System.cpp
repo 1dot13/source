@@ -999,7 +999,7 @@ void ShutdownButtonImageManager(void)
 	for(x=0;x<MAX_BUTTON_ICONS;x++)
 	{
 		if(GenericButtonIcons[x]!=NULL)
-			GenericButtonIcons[x]=NULL;
+			UnloadGenericButtonIcon( (INT16)x );
 	}
 }
 
