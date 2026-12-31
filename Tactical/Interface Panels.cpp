@@ -7245,7 +7245,7 @@ void BeginKeyPanelFromKeyShortcut( )
 		return;
 	}
 
-	if ( gfInKeyRingPopup )
+	if ( gfInKeyRingPopup || InItemStackPopup( ) )
 	{
 		return;
 	}
