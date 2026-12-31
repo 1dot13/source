@@ -1739,8 +1739,13 @@ INT16 CalcTotalAPsToAttack( SOLDIERTYPE *pSoldier, INT32 sGridNo, UINT8 ubAddTur
 
 	if ( uiItemClass == IC_PUNCH || uiItemClass == IC_BLADE || uiItemClass == IC_TENTACLES )//dnl ch73 031013, silversurfer: tentacles are melee too
 	{
-		// IF we are at this gridno, calc min APs but if not, calc cost to goto this location
-		if ( pSoldier->sGridNo != sGridNo )
+		// An estimate on our own tile has no approach or turn.
+		if ( pSoldier->sGridNo == sGridNo )
+		{
+			sActionGridNo = sGridNo;
+			sAdjustedGridNo = sGridNo;
+		}
+		else
 		{
 			sAdjustedGridNo = NOWHERE;
 
@@ -1804,7 +1809,10 @@ INT16 CalcTotalAPsToAttack( SOLDIERTYPE *pSoldier, INT32 sGridNo, UINT8 ubAddTur
 		sAPCost += MinAPsToPunch(pSoldier, sAdjustedGridNo);
 
 		// Add points to turn around if needed
-		sAPCost += CalculateActionTurningCost(pSoldier, sActionGridNo, sAdjustedGridNo, pSoldier->sWalkToAttackEndDirection);
+		if ( pSoldier->sGridNo != sGridNo )
+		{
+			sAPCost += CalculateActionTurningCost(pSoldier, sActionGridNo, sAdjustedGridNo, pSoldier->sWalkToAttackEndDirection);
+		}
 		
 		// Add aim time...
 		sAPCost += (bAimTime*APBPConstants[AP_CLICK_AIM]);
