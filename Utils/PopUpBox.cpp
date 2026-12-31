@@ -1473,8 +1473,6 @@ BOOLEAN DrawBoxText( UINT32 uiCounter )
 {
 	UINT32 uiCount = 0;
 	INT16 uX, uY;
-	CHAR16 sString[100];
-
 
 	if ( (uiCounter < 0) || (uiCounter >= MAX_POPUP_BOX_COUNT) )
 		return(FALSE);
@@ -1527,22 +1525,18 @@ BOOLEAN DrawBoxText( UINT32 uiCounter )
 				// set background
 				SetFontBackground( entry->ubBackgroundColor );
 
-				// copy string
-				wcsncpy( sString, entry->pString, wcslen( entry->pString ) + 1 );
-
-				// centering?
+				const UINT16 usFontHeight = GetFontHeight( entry->uiFont );
+				const INT16 sTop = box->Position.iY + uiCount * usFontHeight + box->uiTopMargin + uiCount * box->uiLineSpace;
 				if ( box->uiFlags & POPUP_BOX_FLAG_CENTER_TEXT )
 				{
-					INT16 sLeft = box->Position.iX + box->uiLeftMargin;
-					INT16 sTop = box->Position.iY + uiCount * GetFontHeight( entry->uiFont ) + box->uiTopMargin + uiCount * box->uiLineSpace;
-					INT16 sWidth = box->Dimensions.iRight - (box->uiRightMargin + box->uiLeftMargin + 2);
-					INT16 sHeight = GetFontHeight( entry->uiFont );
-					FindFontCenterCoordinates( sLeft, sTop, sWidth, sHeight, (sString), ((INT32)entry->uiFont), &uX, &uY );
+					const INT16 sLeft = box->Position.iX + box->uiLeftMargin;
+					const INT16 sWidth = box->Dimensions.iRight - (box->uiRightMargin + box->uiLeftMargin + 2);
+					FindFontCenterCoordinates( sLeft, sTop, sWidth, usFontHeight, entry->pString, (INT32)entry->uiFont, &uX, &uY );
 				}
 				else
 				{
 					uX = box->Position.iX + box->uiLeftMargin + box->uiSecondColumnCurrentOffset * i;
-					uY = ((INT16)(box->Position.iY + uiCount * GetFontHeight( entry->uiFont ) + box->uiTopMargin + uiCount * box->uiLineSpace));
+					uY = sTop;
 				}
 
 				// print
