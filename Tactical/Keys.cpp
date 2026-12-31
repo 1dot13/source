@@ -603,22 +603,21 @@ BOOLEAN HasDoorTrapGoneOff( SOLDIERTYPE * pSoldier, DOOR * pDoor )
 }
 
 
+STR16 GetDoorTrapName( const DOOR& door )
+{
+	switch ( door.ubTrapID )
+	{
+		case BROTHEL_SIREN:  return pDoorTrapStrings[ SIREN ];
+		case SUPER_ELECTRIC: return pDoorTrapStrings[ ELECTRIC ];
+		default:             return pDoorTrapStrings[ door.ubTrapID ];
+	}
+}
+
 void HandleDoorTrap( SOLDIERTYPE * pSoldier, DOOR * pDoor )
 {
 	if ( !( DoorTrapTable[ pDoor->ubTrapID ].fFlags & DOOR_TRAP_SILENT )	)
 	{
-		switch( pDoor->ubTrapID )
-		{
-			case BROTHEL_SIREN:
-				ScreenMsg( MSG_FONT_YELLOW, MSG_INTERFACE, TacticalStr[ LOCK_TRAP_HAS_GONE_OFF_STR ], pDoorTrapStrings[ SIREN ] );
-				break;
-			case SUPER_ELECTRIC:
-				ScreenMsg( MSG_FONT_YELLOW, MSG_INTERFACE, TacticalStr[ LOCK_TRAP_HAS_GONE_OFF_STR ], pDoorTrapStrings[ ELECTRIC ] );
-				break;
-			default:
-				ScreenMsg( MSG_FONT_YELLOW, MSG_INTERFACE, TacticalStr[ LOCK_TRAP_HAS_GONE_OFF_STR ], pDoorTrapStrings[ pDoor->ubTrapID ] );
-				break;
-		}
+		ScreenMsg( MSG_FONT_YELLOW, MSG_INTERFACE, TacticalStr[ LOCK_TRAP_HAS_GONE_OFF_STR ], GetDoorTrapName( *pDoor ) );
 	}
 
 	// set trap off
