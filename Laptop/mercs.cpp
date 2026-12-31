@@ -1890,28 +1890,30 @@ void DisplayTextForSpeckVideoPopUp(STR16 pString)
 	if( gfMercVideoIsBeingDisplayed && gfMercSiteScreenIsReDrawn )
 		DrawMercVideoBackGround();
 
-	UINT16 width = 0;
-	UINT16 height = 0;
-	const INT32 box = PrepareMercPopupBox( oldBox, BASIC_MERC_POPUP_BACKGROUND, BASIC_MERC_POPUP_BORDER,
-		gsSpeckDialogueTextPopUp, 300, 0, 0, 0, &width, &height );
-	if( box < 0 || !width || !height )
+	UINT16 gusSpeckDialogueActualWidth = 0;
+	UINT16 usActualHeight = 0;
+	iMercPopUpBox = PrepareMercPopupBox( iMercPopUpBox, BASIC_MERC_POPUP_BACKGROUND, BASIC_MERC_POPUP_BORDER, gsSpeckDialogueTextPopUp, 300, 0, 0, 0, &gusSpeckDialogueActualWidth, &usActualHeight);
+	//SET_USE_WINFONTS( FALSE );
+
+	// Older popup code can return slot zero without setting the dimensions.
+	if( iMercPopUpBox < 0 || !gusSpeckDialogueActualWidth || !usActualHeight )
 	{
+		iMercPopUpBox = oldBox;
 		RemoveSpeckPopupTextBox();
 		gfDisplaySpeckTextBox = FALSE;
 		return;
 	}
 
-	iMercPopUpBox = box;
 	gfDisplaySpeckTextBox = TRUE;
-	gusSpeckDialogueX = LAPTOP_SCREEN_UL_X + (LAPTOP_SCREEN_WIDTH - width) / 2;
-	RenderMercPopUpBoxFromIndex( box, gusSpeckDialogueX, MERC_TEXT_BOX_POS_Y, FRAME_BUFFER );
+	gusSpeckDialogueX = LAPTOP_SCREEN_UL_X + (LAPTOP_SCREEN_WIDTH - gusSpeckDialogueActualWidth) / 2;
+	RenderMercPopUpBoxFromIndex( iMercPopUpBox, gusSpeckDialogueX, MERC_TEXT_BOX_POS_Y, FRAME_BUFFER );
 
 	// Queued lines can change both the width and height of the subtitle.
 	if( gMercSiteSubTitleMouseRegion.uiFlags & MSYS_REGION_EXISTS )
 		MSYS_RemoveRegion( &gMercSiteSubTitleMouseRegion );
 
 	MSYS_DefineRegion( &gMercSiteSubTitleMouseRegion, gusSpeckDialogueX, MERC_TEXT_BOX_POS_Y,
-		gusSpeckDialogueX + width - 1, MERC_TEXT_BOX_POS_Y + height - 1, MSYS_PRIORITY_HIGH,
+		gusSpeckDialogueX + gusSpeckDialogueActualWidth - 1, MERC_TEXT_BOX_POS_Y + usActualHeight - 1, MSYS_PRIORITY_HIGH,
 		CURSOR_LAPTOP_SCREEN, MSYS_NO_CALLBACK, MercSiteSubTitleRegionCallBack );
 }
 
