@@ -8,6 +8,7 @@ void HandleAIMMembers();
 BOOLEAN RenderAIMMembers();
 
 
+BOOLEAN DrawAgencyPortrait( UINT8 ubMercID, INT16 x, INT16 y, BOOLEAN dead );
 BOOLEAN DrawNumeralsToScreen(INT32 iNumber, INT8 bWidth, UINT16 usLocX, UINT16 usLocY, UINT32 ulFont, UINT8 ubColor);
 
 void DisplayTextForMercFaceVideoPopUp(STR16 pString);
