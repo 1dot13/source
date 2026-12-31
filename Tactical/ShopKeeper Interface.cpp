@@ -58,6 +58,7 @@
 #endif
 
 #include <algorithm>
+#include <limits>
 
 ////////////////////////////////////////////
 //
@@ -301,8 +302,8 @@ BOOLEAN gfDoEvaluationAfterOpening = FALSE;
 
 typedef struct
 {
-	UINT8		ubCurrentPage;
-	UINT8		ubNumberOfPages;
+	UINT16		ubCurrentPage;
+	UINT16		ubNumberOfPages;
 
 	UINT16		ubFirstItemIndexOnPage;
 
@@ -1996,6 +1997,12 @@ void DestroySkiInventorySlotMouseRegions( )
 }
 
 //Mouse Call back for the Arms traders inventory slot
+// Dealer stock indices have 16 bits. Reserve the all-ones value for an empty slot.
+static size_t DealerStockSize()
+{
+	return (std::min)( gpTempDealersInventory.size(), static_cast<size_t>( (std::numeric_limits<UINT16>::max)() ) );
+}
+
 void SelectDealersInventoryRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason )
 {
 	if (iReason & MSYS_CALLBACK_REASON_INIT)
@@ -2003,7 +2010,7 @@ void SelectDealersInventoryRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason 
 	}
 	else if(iReason & MSYS_CALLBACK_REASON_LBUTTON_UP)
 	{
-		UINT16	ubSelectedInvSlot = MSYS_GetRegionUserData( pRegion, 0 );
+		size_t ubSelectedInvSlot = MSYS_GetRegionUserData( pRegion, 0 );
 		INT16	ubLocation;
 
 		if( gpTempDealersInventory.empty() == true )
@@ -2012,7 +2019,7 @@ void SelectDealersInventoryRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason 
 		ubSelectedInvSlot += gSelectArmsDealerInfo.ubFirstItemIndexOnPage;
 
 		//if the selected slot is above any inventory we have, return
-		if( ubSelectedInvSlot >= gpTempDealersInventory.size() )
+		if( ubSelectedInvSlot >= DealerStockSize() )
 			return;
 
 		//if there are any items still there
@@ -2077,7 +2084,7 @@ void SelectDealersInventoryRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason 
 	}
 	else if (iReason & MSYS_CALLBACK_REASON_RBUTTON_UP)
 	{
-		UINT16	ubSelectedInvSlot = MSYS_GetRegionUserData( pRegion, 0 );
+		size_t ubSelectedInvSlot = MSYS_GetRegionUserData( pRegion, 0 );
 
 		if( gpTempDealersInventory.empty() == true )
 			return;
@@ -2085,7 +2092,7 @@ void SelectDealersInventoryRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason 
 		ubSelectedInvSlot += gSelectArmsDealerInfo.ubFirstItemIndexOnPage;
 
 		//if the selected slot is above any inventory we have, return
-		if( ubSelectedInvSlot >= gpTempDealersInventory.size() )
+		if( ubSelectedInvSlot >= DealerStockSize() )
 			return;
 
 		if(gpTempDealersInventory[ ubSelectedInvSlot ].ItemObject.exists() == false)
@@ -2129,13 +2136,13 @@ void SelectDealersInventoryRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason 
 
 void SelectDealersInventoryMovementRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason )
 {
-	UINT16	ubSelectedInvSlot = MSYS_GetRegionUserData( pRegion, 0 );
+	size_t ubSelectedInvSlot = MSYS_GetRegionUserData( pRegion, 0 );
 	ubSelectedInvSlot += gSelectArmsDealerInfo.ubFirstItemIndexOnPage;
 
 	if( gpTempDealersInventory.empty() == true )
 		return;
 
-	if( ubSelectedInvSlot >= gpTempDealersInventory.size() )
+	if( ubSelectedInvSlot >= DealerStockSize() )
 		return;
 
 	if (iReason & MSYS_CALLBACK_REASON_INIT)
@@ -2314,7 +2321,7 @@ void SelectDealersOfferSlotsRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason
 				else	// multiple items there, SHIFT isn't being pressed
 				{
 					// remove only one at a time
-					gpTempDealersInventory[ ArmsDealerOfferArea[ ubSelectedInvSlot ].bSlotIdInOtherLocation ].ItemObject.ForceAddObjectsToStack(ArmsDealerOfferArea[ ubSelectedInvSlot ].ItemObject, 1);
+					gpTempDealersInventory[ static_cast<UINT16>( ArmsDealerOfferArea[ ubSelectedInvSlot ].bSlotIdInOtherLocation ) ].ItemObject.ForceAddObjectsToStack(ArmsDealerOfferArea[ ubSelectedInvSlot ].ItemObject, 1);
 				}
 
 				gubSkiDirtyLevel = SKI_DIRTY_LEVEL2;
@@ -2516,9 +2523,8 @@ void InitializeShopKeeper( BOOLEAN fResetPage )
 	//Create the shopkeeper's temp inventory
 	DetermineArmsDealersSellingInventory( );
 
-	gSelectArmsDealerInfo.ubNumberOfPages = (UINT8)(gpTempDealersInventory.size( ) / (SKI_TRADER_INVENTORY_BOXES_PER_ROW * SKI_TRADER_INVENTORY_BOXES_PER_COL));
-	if( gpTempDealersInventory.size() % 15 != 0 )
-		gSelectArmsDealerInfo.ubNumberOfPages += 1;
+	const size_t slotsPerPage = SKI_TRADER_INVENTORY_BOXES_PER_ROW * SKI_TRADER_INVENTORY_BOXES_PER_COL;
+	gSelectArmsDealerInfo.ubNumberOfPages = static_cast<UINT16>( (DealerStockSize() + slotsPerPage - 1) / slotsPerPage );
 	
 	//Should we reset the current inventory page being displayed
 	if( gpTempDealersInventory.empty() == true )
@@ -2600,7 +2606,7 @@ void DisplayArmsDealerCurrentInventoryPage( )
 		}
 
 		//Display all the items for the current page
-		for ( usCnt = gSelectArmsDealerInfo.ubFirstItemIndexOnPage; ((usCnt<gpTempDealersInventory.size( )) && (sItemCount < gDealersInventoryActiveRegions)); ++usCnt )
+		for ( usCnt = gSelectArmsDealerInfo.ubFirstItemIndexOnPage; ((usCnt<DealerStockSize()) && (sItemCount < gDealersInventoryActiveRegions)); ++usCnt )
 		{
 			//if the item is still in the inventory
 			if( gpTempDealersInventory[ usCnt ].sItemIndex != 0 )
@@ -3538,13 +3544,15 @@ BOOLEAN RemoveItemFromArmsDealerOfferArea( INT16	bSlotId, BOOLEAN fKeepItem )
 	//if this is the requested slot
 	if( ArmsDealerOfferArea[bSlotId].fActive )
 	{
+		// Treat dealer inventory indices as unsigned, just as on purchase.
+		const UINT16 stockIndex = static_cast<UINT16>( ArmsDealerOfferArea[bSlotId].bSlotIdInOtherLocation );
 		if( fKeepItem )
 		{
-			gpTempDealersInventory[ ArmsDealerOfferArea[bSlotId].bSlotIdInOtherLocation ].ItemObject.ForceAddObjectsToStack(ArmsDealerOfferArea[ bSlotId ].ItemObject);
+			gpTempDealersInventory[ stockIndex ].ItemObject.ForceAddObjectsToStack(ArmsDealerOfferArea[ bSlotId ].ItemObject);
 		}
 
 		//Clear the flag that hatches out the item
-		gpTempDealersInventory[ ArmsDealerOfferArea[bSlotId].bSlotIdInOtherLocation ].uiFlags &= ~ARMS_INV_ITEM_SELECTED;
+		gpTempDealersInventory[ stockIndex ].uiFlags &= ~ARMS_INV_ITEM_SELECTED;
 
 		ClearArmsDealerOfferSlot( bSlotId );
 
