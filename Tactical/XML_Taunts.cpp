@@ -839,6 +839,11 @@ tauntEndElementHandle(void *userData, const XML_Char *name)
 				const int field = strcmp(name, "fact_true") == 0 ? TAUNT_FACT_TRUE : TAUNT_FACT_FALSE;
 				pData->curTaunt.value[field] = (INT16)fact;
 			}
+			else
+			{
+				DebugMsg(TOPIC_JA2, DBG_LEVEL_3, String("EnemyTaunts.xml entry %u ignored invalid %s value '%.48s'",
+					(unsigned)pData->curTaunt.uiIndex, name, pData->szCharData));
+			}
 		}
 		else if(strcmp(name, "veteran_profile") == 0)
 		{
