@@ -7257,50 +7257,36 @@ BOOLEAN ValidQuickExchangePosition( )
 }
 
 
-// This function contains the logic for allowing the player
-// to jump over people.
+// Jump checks run from the middle tile toward the takeoff or landing tile.
+static bool IsJumpEdgeBlocked( SOLDIERTYPE *pSoldier, INT32 sMiddle, INT32 sEnd )
+{
+	const UINT8 ubDirection = GetDirectionToGridNoFromGridNo( sMiddle, sEnd );
+	UINT8 ubCost = gubWorldMovementCosts[sEnd][ubDirection][pSoldier->pathing.bLevel];
+	if ( IS_TRAVELCOST_DOOR( ubCost ) )
+		ubCost = DoorTravelCost( pSoldier, sEnd, ubCost, (BOOLEAN)(pSoldier->bTeam == gbPlayerNum), NULL );
+
+	return ubCost >= TRAVELCOST_BLOCKED;
+}
+
+// These structures can block a jump even when the height check passes.
+static bool HasJumpObstacle( INT32 sGridNo, INT8 bLevel )
+{
+	const UINT32 flags = STRUCTURE_TREE | STRUCTURE_FENCE | STRUCTURE_WIREFENCE | STRUCTURE_VEHICLE | STRUCTURE_CAVEWALL;
+	return FindStructure( sGridNo, flags ) != NULL && !IsLocationSittableExcludingPeople( sGridNo, bLevel );
+}
+
 BOOLEAN IsValidJumpLocation( SOLDIERTYPE *pSoldier, INT32 sGridNo, BOOLEAN fCheckForPath )
 {
-	// SANDRO: been here, did mess
-	INT32 sFourGrids[4], sDistance=0, sSpot, sInBetween, sInBetween2, iDoorGridNo;
+	INT32 sSpot, sInBetween, sInBetween2;
 	static const UINT8 sDirs[4] = { NORTH, EAST, SOUTH, WEST };
-	//INT32 cnt;
 	SoldierID	ubGuyThere;
-	UINT8 ubMovementCost, ubDirection;
+	UINT8 ubDirection;
 	INT8 bTileHeight = 0;
 
-	// SANDRO: commented out to allow jumping even in cases we could get to the destination normally
-	// First check that action point cost is zero so far
-	// ie: NO PATH!
-	/*if ( gsCurrentActionPoints != 0 && fCheckForPath )
-	{
-		return( FALSE );
-	}*/
-	
-	// Loop through positions...
 	for (INT8 cnt = 0; cnt < 4; ++cnt)
 	{
-		// MOVE OUT TWO DIRECTIONS
 		sInBetween = NewGridNo( sGridNo, DirectionInc( sDirs[ cnt ] ) );
-
-		// SANDRO: moved this someplace else and made it more fluid
-		// ATE: Check our movement costs for going through walls!
-		/*ubMovementCost = gubWorldMovementCosts[ sIntSpot ][ sDirs[ cnt ] ][ pSoldier->pathing.bLevel ];
-		if ( IS_TRAVELCOST_DOOR( ubMovementCost ) )
-		{
-			ubMovementCost = DoorTravelCost( pSoldier, sIntSpot, ubMovementCost, (BOOLEAN) (pSoldier->bTeam == gbPlayerNum), &iDoorGridNo );
-		}*/
-
-		// If we have hit an obstacle, STOP HERE
-		//if ( ubMovementCost >= TRAVELCOST_BLOCKED )
-		//{
-		//	// no good, continue
-		//	continue;
-		//}
-
-
-		// TWICE AS FAR!
-		sFourGrids[cnt] = sSpot = NewGridNo( sInBetween, DirectionInc( sDirs[ cnt ] ) );
+		sSpot = NewGridNo( sInBetween, DirectionInc( sDirs[ cnt ] ) );
 
 		// Is the soldier we're looking at here?
 		ubGuyThere = WhoIsThere2( sSpot, pSoldier->pathing.bLevel );
@@ -7314,22 +7300,7 @@ BOOLEAN IsValidJumpLocation( SOLDIERTYPE *pSoldier, INT32 sGridNo, BOOLEAN fChec
 				// If the soldier in the middle of doing stuff?
 				if ( !pSoldier->flags.fTurningUntilDone )
 				{
-					// OK, NOW check if there is a guy in between us
-					//
-					// SANDRO: made this a bit different - if we hold down the shift key, and pointing at a spot 2 tiles away, we check if jumping 
-					// there is possible for all cases, and if it is, then we juuuuumpppp!
-					// So we don't care if there is a guy on the ground there, and the cursor wont appear atutomatically anymore
-					//
-					//ubGuyThere = WhoIsThere2( sIntSpot, pSoldier->pathing.bLevel );
-					// Is there a guy and is he prone?
-					//if ( ubGuyThere != NOBODY && ubGuyThere != pSoldier->ubID && gAnimControl[ MercPtrs[ ubGuyThere ]->usAnimState ].ubHeight == ANIM_PRONE )
-					//{
-					//	// It's a GO!
-					//	return( TRUE );
-					//}
-					//else
-
-					// Can't jump from a water tile (but we can jumpt TO a water tile)
+					// A jump may land in water, but cannot start there.
 					if ( pSoldier->MercInWater() )
 					{
 						return( FALSE );
@@ -7341,29 +7312,10 @@ BOOLEAN IsValidJumpLocation( SOLDIERTYPE *pSoldier, INT32 sGridNo, BOOLEAN fChec
 						return( FALSE );
 					}
 
-					// Now check for walls between the tiles
-					// Between our tile and the middle tile...
-					ubDirection = GetDirectionToGridNoFromGridNo( sInBetween, pSoldier->sGridNo );
-					ubMovementCost = gubWorldMovementCosts[pSoldier->sGridNo][ubDirection][pSoldier->pathing.bLevel];
-					if ( IS_TRAVELCOST_DOOR( ubMovementCost ) )
+					if ( IsJumpEdgeBlocked( pSoldier, sInBetween, pSoldier->sGridNo ) ||
+						IsJumpEdgeBlocked( pSoldier, sInBetween, sGridNo ) )
 					{
-						ubMovementCost = DoorTravelCost( pSoldier, pSoldier->sGridNo, ubMovementCost, (BOOLEAN)(pSoldier->bTeam == gbPlayerNum), &iDoorGridNo );
-					}
-					if ( ubMovementCost >= TRAVELCOST_BLOCKED )
-					{
-						return(FALSE);
-					}
-
-					// Between destination tile and the middle tile...
-					ubDirection = GetDirectionToGridNoFromGridNo( sInBetween, sGridNo );
-					ubMovementCost = gubWorldMovementCosts[sGridNo][ubDirection][pSoldier->pathing.bLevel];
-					if ( IS_TRAVELCOST_DOOR( ubMovementCost ) )
-					{
-						ubMovementCost = DoorTravelCost( pSoldier, sGridNo, ubMovementCost, (BOOLEAN)(pSoldier->bTeam == gbPlayerNum), &iDoorGridNo );
-					}
-					if ( ubMovementCost >= TRAVELCOST_BLOCKED )
-					{
-						return(FALSE);
+						return( FALSE );
 					}
 
 					// If there's a guy here, and he's not prone, we can't jump over him (maybe the way we hop over fence when he's crouched? lol)
@@ -7387,11 +7339,8 @@ BOOLEAN IsValidJumpLocation( SOLDIERTYPE *pSoldier, INT32 sGridNo, BOOLEAN fChec
 						return( FALSE );
 					}
 
-					// Check again for these structures as they may have odd height preset
-					if (( FindStructure( sInBetween, STRUCTURE_TREE ) != NULL || FindStructure( sInBetween, STRUCTURE_FENCE ) != NULL ||
-						 FindStructure( sInBetween, STRUCTURE_WIREFENCE ) != NULL || FindStructure( sInBetween, STRUCTURE_VEHICLE ) != NULL ||
-						 FindStructure( sInBetween, STRUCTURE_CAVEWALL ) != NULL ) && !IsLocationSittableExcludingPeople( sInBetween, pSoldier->pathing.bLevel ))
-					{	
+					if ( HasJumpObstacle( sInBetween, pSoldier->pathing.bLevel ) )
+					{
 						return( FALSE );
 					}
 					
@@ -7466,43 +7415,18 @@ BOOLEAN IsValidJumpLocation( SOLDIERTYPE *pSoldier, INT32 sGridNo, BOOLEAN fChec
 							return( FALSE );
 						}
 
-						// Check again for these structures as they may have odd height preset
-						if (( FindStructure( sInBetween, STRUCTURE_TREE ) != NULL || FindStructure( sInBetween, STRUCTURE_FENCE ) != NULL ||
-							 FindStructure( sInBetween, STRUCTURE_WIREFENCE ) != NULL || FindStructure( sInBetween, STRUCTURE_VEHICLE ) != NULL ||
-							 FindStructure( sInBetween, STRUCTURE_CAVEWALL ) != NULL ) && !IsLocationSittableExcludingPeople( sInBetween, pSoldier->pathing.bLevel ))
-						{	
-							return( FALSE );
-						}
-						if (( FindStructure( sInBetween2, STRUCTURE_TREE ) != NULL || FindStructure( sInBetween2, STRUCTURE_FENCE ) != NULL ||
-							 FindStructure( sInBetween2, STRUCTURE_WIREFENCE ) != NULL || FindStructure( sInBetween2, STRUCTURE_VEHICLE ) != NULL ||
-							 FindStructure( sInBetween2, STRUCTURE_CAVEWALL ) != NULL ) && !IsLocationSittableExcludingPeople( sInBetween2, pSoldier->pathing.bLevel ))
-						{	
+						if ( HasJumpObstacle( sInBetween, pSoldier->pathing.bLevel ) ||
+							HasJumpObstacle( sInBetween2, pSoldier->pathing.bLevel ) )
+						{
 							return( FALSE );
 						}
 
-						// Now check for walls between the tiles
-						// Between our tile and the middle tile next to us...
-						ubDirection = GetDirectionToGridNoFromGridNo( sInBetween2, pSoldier->sGridNo );
-						ubMovementCost = gubWorldMovementCosts[ pSoldier->sGridNo ][ ubDirection ][ pSoldier->pathing.bLevel ];
-						if ( IS_TRAVELCOST_DOOR( ubMovementCost ) )
-						{
-							ubMovementCost = DoorTravelCost( pSoldier, pSoldier->sGridNo, ubMovementCost, (BOOLEAN) (pSoldier->bTeam == gbPlayerNum), &iDoorGridNo );
-						}
-						if ( ubMovementCost >= TRAVELCOST_BLOCKED )
+						if ( IsJumpEdgeBlocked( pSoldier, sInBetween2, pSoldier->sGridNo ) ||
+							IsJumpEdgeBlocked( pSoldier, sInBetween, sGridNo ) )
 						{
 							return( FALSE );
 						}
-						// Between destination tile and the middle tile next to it...
-						ubDirection = GetDirectionToGridNoFromGridNo( sInBetween, sGridNo );
-						ubMovementCost = gubWorldMovementCosts[ sGridNo ][ ubDirection ][ pSoldier->pathing.bLevel ];
-						if ( IS_TRAVELCOST_DOOR( ubMovementCost ) )
-						{
-							ubMovementCost = DoorTravelCost( pSoldier, sGridNo, ubMovementCost, (BOOLEAN) (pSoldier->bTeam == gbPlayerNum), &iDoorGridNo );
-						}
-						if ( ubMovementCost >= TRAVELCOST_BLOCKED )
-						{
-							return( FALSE );
-						}
+
 						// Now we need to check if there is not a wall between the two middle tiles
 						ubDirection = GetDirectionToGridNoFromGridNo( sInBetween2, sInBetween );
 						switch (ubDirection)
