@@ -2229,8 +2229,10 @@ UINT32 UIHandleCMoveMerc( UI_EVENT *pUIEvent )
 			}
 			gfGetNewPathThroughPeople = FALSE;
 
-			// RESET MOVE FAST FLAG
-			SetConfirmMovementModeCursor( pSoldier, TRUE );
+			if ( GetSoldier( &pSoldier, gusSelectedSoldier ) )
+			{
+				SetConfirmMovementModeCursor( pSoldier, TRUE );
+			}
 
 			gfUIAllMoveOn = 0;
 		}
