@@ -3070,10 +3070,7 @@ void RenderSMPanel( BOOLEAN *pfDirty )
 			if ( gTacticalStatus.uiFlags & TURNBASED && (gTacticalStatus.uiFlags & INCOMBAT ) && gpSMCurrentMerc->stats.bLife >= OKLIFE )
 			{
 				SetFont( TINYFONT1 );
-				// Match the team panel for a known target. A new raise estimate would
-				// clear a pending exemption from the weapon-ready cost.
-				const BOOLEAN fIncludeTurning = !TileIsOutOfBounds( gpSMCurrentMerc->sLastTarget ) && !gpSMCurrentMerc->flags.fDontChargeReadyAPs;
-				if ( !EnoughPoints( gpSMCurrentMerc, MinAPsToAttackForDisplay( gpSMCurrentMerc, fIncludeTurning ), 0, FALSE ) || GetUIApsToDisplay( gpSMCurrentMerc ) < 0 )
+				if ( !EnoughPoints( gpSMCurrentMerc, MinAPsToAttackForDisplay( gpSMCurrentMerc, TRUE ), 0, FALSE ) || GetUIApsToDisplay( gpSMCurrentMerc ) < 0 )
 				{
 					SetFontBackground( FONT_MCOLOR_BLACK );
 					SetFontForeground( FONT_MCOLOR_DKRED );

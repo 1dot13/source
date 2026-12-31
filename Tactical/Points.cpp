@@ -1852,7 +1852,12 @@ INT16 MinAPsToAttack(SOLDIERTYPE *pSoldier, INT32 sGridno, UINT8 ubAddTurningCos
 
 INT16 MinAPsToAttackForDisplay( SOLDIERTYPE *pSoldier, UINT8 ubAddTurningCost )
 {
-	const INT16 sCost = MinAPsToAttack( pSoldier, pSoldier->sLastTarget, ubAddTurningCost, 0 );
+	// With no target, neither panel can predict a turn. Drawing the warning
+	// must also preserve any ready-cost exemption cleared by CalculateRaiseGunCost.
+	const BOOLEAN fDontChargeReadyAPs = pSoldier->flags.fDontChargeReadyAPs;
+	const BOOLEAN fIncludeTurning = ubAddTurningCost && !TileIsOutOfBounds( pSoldier->sLastTarget ) && !fDontChargeReadyAPs;
+	const INT16 sCost = MinAPsToAttack( pSoldier, pSoldier->sLastTarget, fIncludeTurning, 0 );
+	pSoldier->flags.fDontChargeReadyAPs = fDontChargeReadyAPs;
 	if ( sCost != 0 || !(gTacticalStatus.uiFlags & INCOMBAT) || (gTacticalStatus.uiFlags & REALTIME) ||
 		!OK_CONTROL_MERC( pSoldier ) || TileIsOutOfBounds( pSoldier->sGridNo ) ||
 		!IS_MERC_BODY_TYPE( pSoldier ) || AM_AN_EPC( pSoldier ) ||
