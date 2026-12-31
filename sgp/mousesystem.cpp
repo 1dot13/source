@@ -1358,23 +1358,37 @@ UINT16 GetScaledFontHeight()
 		: GetFontHeight(FONT10ARIAL);
 }
 
-// this function returns the number of lines the input string has
-// that can be renderered within the screen height
-INT16 GetNumberOfLinesInHeight(const STR16 inputString) {
-	INT32 fontHeight = GetScaledFontHeight();
+struct FastHelpLayout
+{
+	INT32 lines;
+	INT32 length;
+	bool truncated;
+};
 
-	INT32 count = 1;
-	INT32 stringLength = (INT32)wcslen(inputString);
-	for (int i = 0; i < stringLength && count * (fontHeight + 1) < (SCREEN_HEIGHT - 10); i++) {
-		if (inputString[i] == '\n' && i + 1 < stringLength) {
-			count++;
-		}
+static FastHelpLayout GetFastHelpLayout( const STR16 text, INT32 fontHeight )
+{
+	// Retain the usual margin and leave room for scaled vertical padding.
+	const INT32 padding = (INT32)(8 * fTooltipScaleFactor) + 1;
+	const INT32 available = SCREEN_HEIGHT - (padding > 10 ? padding : 10);
+	const INT32 limit = available > 0 ? available / (fontHeight + 1) : 0;
+	INT32 lines = 1;
+	INT32 lineStart = 0;
+	INT32 i = 0;
+	for ( ; text[i]; ++i )
+	{
+		if ( text[i] != '\n' || !text[i + 1] )
+			continue;
+		if ( lines >= limit )
+			return { lines, lineStart, true }; // Reserve the last row for an ellipsis.
+		++lines;
+		lineStart = i + 1;
 	}
-
-	return(count);
+	return { lines, i, false };
 }
 
-
+INT16 GetNumberOfLinesInHeight(const STR16 inputString) {
+	return (INT16)GetFastHelpLayout( inputString, GetScaledFontHeight() ).lines;
+}
 
 #ifdef _JA2_RENDER_DIRTY
 //=============================================================================
@@ -1449,22 +1463,14 @@ INT16 GetWidthOfString(const STR16 inputString)
 
 	INT16 lineWidth = 0;
 
-	INT32 lineCounter = 0;
-	INT32 stringLength = (INT32)wcslen(inputString);
+	const FastHelpLayout layout = GetFastHelpLayout( inputString, iFontHeight );
+	if ( layout.truncated )
+		width = isTooltipScalingEnabled() ? WinFontStringPixLength(L"...", TOOLTIP_IFONT) : StringPixLength(L"...", FONT10ARIAL);
+
+	const INT32 stringLength = layout.length;
 	for (int i = 0; i < stringLength; i++) {
 		if (inputString[i] == '\n') {
-			// if the lines don't fit the screen the last line is ...
-			if ((lineCounter + 2) * (iFontHeight + 1) > (SCREEN_HEIGHT - 10)) {
-				lineWidth = isTooltipScalingEnabled()
-					? WinFontStringPixLength(L"...", TOOLTIP_IFONT)
-					: StringPixLength(L"...", FONT10ARIAL);
-				if (width < lineWidth) {
-					width = lineWidth;
-				}
-				break;
-			}
 			lineWidth = 0;
-			lineCounter++;
 		}
 		else if (inputString[i] == '|') {
 			isBold = true;
@@ -1517,21 +1523,11 @@ void DisplayHelpTokenizedString(const STR16 inputString, INT16 sX, INT16 sY)
 
 	INT16 xDelta = 0;
 
+	const FastHelpLayout layout = GetFastHelpLayout( inputString, fontHeight );
 	INT32 lineCounter = 0;
-	INT32 stringLength = (INT32)wcslen(inputString);
+	const INT32 stringLength = layout.length;
 	for (int i = 0; i < stringLength; i++) {
 		if (inputString[i] == '\n') {
-			// if the lines don't fit the screen the last line is ...
-			if ((lineCounter + 2) * (fontHeight + 1) > (SCREEN_HEIGHT - 10)) {
-				if (isTooltipScalingEnabled()) {
-					PrintWinFont(FontDestBuffer, TOOLTIP_IFONT, sX, sY + lineCounter * (fontHeight + 1), L"...");
-				}
-				else {
-					SetFont(FONT10ARIAL);
-					mprintf(sX, sY + lineCounter * (fontHeight + 1), L"...");
-				}
-				break;
-			}
 			xDelta = 0;
 			lineCounter++;
 		}
@@ -1566,6 +1562,19 @@ void DisplayHelpTokenizedString(const STR16 inputString, INT16 sX, INT16 sY)
 				bufferIndex = 0;
 				isBold = false;
 			}
+		}
+	}
+
+	if ( layout.truncated )
+	{
+		const INT16 y = sY + (layout.lines - 1) * (fontHeight + 1);
+		if ( isTooltipScalingEnabled() )
+			PrintWinFont(FontDestBuffer, TOOLTIP_IFONT, sX, y, L"...");
+		else
+		{
+			SetFont(FONT10ARIAL);
+			SetFontForeground(FONT_BEIGE);
+			mprintf(sX, y, L"...");
 		}
 	}
 
