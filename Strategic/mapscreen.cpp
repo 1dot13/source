@@ -13186,7 +13186,6 @@ BOOLEAN CheckIfClickOnLastSectorInPath( INT16 sX, INT16 sY )
 {
 	PathStPtr *ppMovePath = NULL;
 	BOOLEAN fLastSectorInPath = FALSE;
-	INT32 iVehicleId = -1;
 	PathStPtr pPreviousMercPath = NULL;
 	
 	// see if we have clicked on the last sector in the characters path
@@ -13197,19 +13196,10 @@ BOOLEAN CheckIfClickOnLastSectorInPath( INT16 sX, INT16 sY )
 		// helicopter route confirmed
 		if ( CALCULATE_STRATEGIC_INDEX( sX, sY ) == GetLastSectorOfHelicoptersPath( ) )
 		{
-			// WANNE: This check was added in revision 4724, to prevent the loophole for helicopter hovering forever
-			// But is seems, it also causes the bug, that skyrider is stuck in the sector forever (bugzilla #562)
-			// So hopefully, skyrider does not stuck anymore ...
-
-			// if confirm moving to another sector
-			//if( ( CheckForClickOverHelicopterIcon( sX, sY ) == FALSE ) )
-			{
-				// take off
-				TakeOffHelicopter( );
-			}
-			// rebuild waypoints - helicopter
-			ppMovePath = &( pVehicleList[ iHelicopterVehicleId ].pMercPath );
-			RebuildWayPointsForGroupPath( *ppMovePath, pVehicleList[ iHelicopterVehicleId ].ubMovementGroup );
+			TakeOffHelicopter();
+			VEHICLETYPE& helicopter = pVehicleList[ iHelicopterVehicleId ];
+			ppMovePath = &helicopter.pMercPath;
+			RebuildWayPointsForGroupPath( *ppMovePath, helicopter.ubMovementGroup );
 
 			// pointer to previous helicopter path
 			pPreviousMercPath = gpHelicopterPreviousMercPath;
@@ -13244,47 +13234,26 @@ BOOLEAN CheckIfClickOnLastSectorInPath( INT16 sX, INT16 sY )
 	}
 	else	// not doing helicopter movement
 	{
-		// if not doing a soldier either, we shouldn't be here!
-		if( GetSelectedDestChar() == -1 )
-		{
-			return( FALSE );
-		}
+		const INT16 selected = GetSelectedDestChar();
+		if ( selected == -1 )
+			return FALSE;
 
-		// invalid soldier?	we shouldn't be here!
-		if( gCharactersList[GetSelectedDestChar()].fValid == FALSE )
+		if ( !gCharactersList[selected].fValid )
 		{
 			SetSelectedDestChar( -1 );
-			return( FALSE );
+			return FALSE;
 		}
 
-		SOLDIERTYPE* pSoldier = gCharactersList[GetSelectedDestChar()].usSolID;
-
+		SOLDIERTYPE* pSoldier = gCharactersList[selected].usSolID;
 		if ( CALCULATE_STRATEGIC_INDEX( sX, sY ) == GetLastSectorIdInCharactersPath( pSoldier ) )
 		{
-			// clicked on last sector, reset plotting mode
-
-			// if he's IN a vehicle or IS a vehicle
-			if( ( pSoldier->bAssignment == VEHICLE ) || ( pSoldier->flags.uiStatusFlags & SOLDIER_VEHICLE ) )
-			{
-				if( pSoldier->bAssignment == VEHICLE )
-				{
-					// IN a vehicle
-					iVehicleId = pSoldier->iVehicleId;
-				}
-				else
-				{
-					// IS a vehicle
-					iVehicleId = pSoldier->bVehicleID;
-				}
-
-				// rebuild waypoints - vehicles
-				ppMovePath = &( pVehicleList[ iVehicleId ].pMercPath );
-			}
+			// Keep the path slot so we see the result after rebuilding the waypoints.
+			if ( pSoldier->bAssignment == VEHICLE )
+				ppMovePath = &pVehicleList[ pSoldier->iVehicleId ].pMercPath;
+			else if ( pSoldier->flags.uiStatusFlags & SOLDIER_VEHICLE )
+				ppMovePath = &pVehicleList[ pSoldier->bVehicleID ].pMercPath;
 			else
-			{
-				// rebuild waypoints - mercs on foot
-				ppMovePath = &( pSoldier->pMercPath );
-			}
+				ppMovePath = &pSoldier->pMercPath;
 
 			RebuildWayPointsForAllSelectedCharsGroups( );
 
@@ -13302,7 +13271,7 @@ BOOLEAN CheckIfClickOnLastSectorInPath( INT16 sX, INT16 sY )
 		EndConfirmMapMoveMode( );
 
 		// if we really did plot a path (this will skip message if left click on current sector with no path)
-		if ( GetLengthOfPath( *ppMovePath ) > 0 )
+		if ( *ppMovePath )
 		{
 			// then verbally confirm this destination!
 			HandleNewDestConfirmation( sX, sY );
