@@ -7766,7 +7766,7 @@ UINT32 AICalcChanceToHitGun(SOLDIERTYPE *pSoldier, INT32 sGridNo, INT16 ubAimTim
 				iDivisor = 1.5f;
 			}
 			else if (pSoldier->ubDirection == gTwoCDirection[pTarget->ubDirection] ||
-				pSoldier->ubDirection == gTwoCCDirection[gOppositeDirection[pTarget->ubDirection]])
+				pSoldier->ubDirection == gTwoCCDirection[pTarget->ubDirection])
 			{
 				iDivisor = 2.0f;
 			}
