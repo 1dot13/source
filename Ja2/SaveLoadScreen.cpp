@@ -1012,7 +1012,7 @@ void HandleSaveLoadScreen()
 	if( gfDeleteSaveFailed )
 	{
 		gfDeleteSaveFailed = FALSE;
-		DoSaveLoadMessageBox( MSG_BOX_BASIC_STYLE, zSaveLoadText[SLG_DELETE_SAVE_ERROR], SAVE_LOAD_SCREEN, MSG_BOX_FLAG_OK, RedrawSaveLoadScreenAfterMessageBox );
+		DoSaveLoadMessageBox( MSG_BOX_BASIC_STYLE, pMessageStrings[MSG_SAVE_DELETE_ERROR], SAVE_LOAD_SCREEN, MSG_BOX_FLAG_OK, RedrawSaveLoadScreenAfterMessageBox );
 	}
 
 	//If the game failed when in a message box, pop up a message box stating this
@@ -1393,7 +1393,7 @@ BOOLEAN InitSaveGameArray()
 
 		if( FileExists( zSaveGameName ) )
 		{
-			//Get the header for the saved game
+			// LoadSavedGameHeader adds the page offset to the row.
 			if( !LoadSavedGameHeader( cnt, &SaveGameHeader ) )
 				gbSaveGameArray[VAL_SLOT_START + cnt] = FALSE;
 			else
@@ -1871,7 +1871,7 @@ BOOLEAN LoadSavedGameHeader( INT32 bEntry, SAVED_GAME_HEADER *pSaveGameHeader )
 		if( strlen( pSaveGameHeader->zGameVersionNumber ) >= GAME_VERSION_LENGTH )
 		{
 			memset( pSaveGameHeader, 0, sizeof( SAVED_GAME_HEADER ) );
-			gbSaveGameArray[ VAL_SLOT_START + bEntry ] = FALSE;
+			gbSaveGameArray[ newSlot ] = FALSE;
 			return(FALSE);
 		}
 	}
@@ -2251,7 +2251,7 @@ void SelectedSaveRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason )
 			CHAR16 label[512];
 			CHAR16 prompt[1024];
 			FormatSaveSlotLabel( label, row );
-			swprintf( prompt, L"%s\n%s", label, zSaveLoadText[SLG_CONFIRM_DELETE_SAVE] );
+			swprintf( prompt, L"%s\n%s", label, pMessageStrings[MSG_SAVE_CONFIRM_DELETE] );
 			DoSaveLoadMessageBox( MSG_BOX_BASIC_STYLE, prompt, SAVE_LOAD_SCREEN, MSG_BOX_FLAG_YESNO, ConfirmDeleteSaveGame );
 			if( gMsgBox.BackRegion.uiFlags & MSYS_REGION_EXISTS )
 				giPendingDeleteSlot = slot;

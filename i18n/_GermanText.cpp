@@ -6323,8 +6323,6 @@ STR16 zSaveLoadText[] =
 
 	L"Die gespeicherte Truppengröße im Spielstand wird nicht unterstützt bei der aktullen Bildschirmauflösung. Wählen Sie eine höhere Bildschirmauflösung und versuchen Sie es erneut.",
 	L"Bobby Ray Auswahl",
-	L"Diesen Spielstand löschen?",
-	L"Dieser Spielstand konnte nicht gelöscht werden.",
 };
 
 //MapScreen
@@ -7034,6 +7032,8 @@ STR16 pMessageStrings[] =
 	L"%s hat %s geraucht.",
 	L"Cheats aktivieren?",
 	L"Cheats deaktivieren?",
+	L"Diesen Spielstand löschen?",
+	L"Dieser Spielstand konnte nicht gelöscht werden.",
 };
 
 CHAR16 ItemPickupHelpPopup[][40] =
