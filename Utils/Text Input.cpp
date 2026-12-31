@@ -150,6 +150,11 @@ UINT8 gubParkingPos = 0; // start of the visible string we render in the textbox
 //allow the user to cut, copy, and paste just like windows.
 CHAR16 gszClipboardString[256];
 
+static BOOLEAN HasSelectedText()
+{
+	return gfHiliteMode && gubStartHilite != gubEndHilite;
+}
+
 //Simply initiates that you wish to begin inputting text.	This should only apply to screen
 //initializations that contain fields that edit text.	It also verifies and clears any existing
 //fields.	Your input loop must contain the function HandleTextInput and processed if the gfTextInputMode
@@ -714,11 +719,6 @@ void SetBevelColors( UINT16 usBrighterColor, UINT16 usDarkerColor )
 void SetCursorColor( UINT16 usCursorColor )
 {
 	pColors->usCursorColor = usCursorColor;
-}
-
-static BOOLEAN HasSelectedText()
-{
-	return gfHiliteMode && gubStartHilite != gubEndHilite;
 }
 
 //All CTRL and ALT keys combinations, F1-F12 keys, ENTER and ESC are ignored allowing
