@@ -698,7 +698,9 @@ static void DropUnsupportedItems( INT32 sGridNo )
 	const UINT32 supports = STRUCTURE_GENERIC | STRUCTURE_OPENABLE;
 	for ( STRUCTURE *p = FindStructure( sGridNo, supports ); p; p = FindNextStructure( p, supports ) )
 	{
-		if ( p->sCubeOffset == STRUCTURE_ON_GROUND && !(p->fFlags & (STRUCTURE_PERSON | STRUCTURE_CORPSE)) )
+		// Placement only considers movement blockers. An openable door is not a shelf.
+		if ( (p->fFlags & STRUCTURE_BLOCKSMOVES) && p->sCubeOffset == STRUCTURE_ON_GROUND &&
+			!(p->fFlags & (STRUCTURE_PERSON | STRUCTURE_CORPSE)) )
 			return;
 	}
 
@@ -1342,14 +1344,14 @@ INT8 ExplosiveDamageStructureAtGridNo( STRUCTURE * pCurrent, STRUCTURE **ppNextC
 					RecompileLocalMovementCostsForWall( pBase->sGridNo, pBase->ubWallOrientation );
 				}
 
-				const bool dropItems = docontinue == 1 && ubReason == STRUCTURE_DAMAGE_EXPLOSION && HasGroundItemsOnTop( pBase );
+				const bool supportedItems = ubReason == STRUCTURE_DAMAGE_EXPLOSION && HasGroundItemsOnTop( pBase );
 				// Remove!
 				//Set a flag indicating that the following changes are to go the the maps, temp file
 				ApplyMapChangesToMapTempFile( TRUE );
 				const BOOLEAN removed = RemoveStructFromLevelNode( sBaseGridNo, pNode );
 				ApplyMapChangesToMapTempFile( FALSE );
 
-				if ( removed && dropItems )
+				if ( removed && supportedItems && docontinue == 1 )
 					DropUnsupportedItems( sBaseGridNo );
 
 				// OK, if we are to swap structures, do it now...
@@ -1361,9 +1363,18 @@ INT8 ExplosiveDamageStructureAtGridNo( STRUCTURE * pCurrent, STRUCTURE **ppNextC
 
 					ApplyMapChangesToMapTempFile( TRUE );
 
-					AddStructToHead( sBaseGridNo, usTileIndex );
+					const BOOLEAN added = AddStructToHead( sBaseGridNo, usTileIndex );
 
 					ApplyMapChangesToMapTempFile( FALSE );
+
+					// Keep the marker on damaged furniture for a later blast.
+					if ( removed && supportedItems && added )
+					{
+						STRUCTURE *replacement = gpWorldLevelData[ sBaseGridNo ].pStructHead->pStructureData;
+						if ( replacement && replacement->sCubeOffset == STRUCTURE_ON_GROUND &&
+							(replacement->fFlags & STRUCTURE_GENERIC) && !(replacement->fFlags & STRUCTURE_OPENABLE) )
+							replacement->fFlags |= STRUCTURE_HASITEMONTOP;
+					}
 				}
 
 				// Rerender world!
