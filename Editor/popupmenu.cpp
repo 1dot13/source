@@ -300,11 +300,11 @@ void RenderPopupMenu()
 //mouse is out of the menu region.
 UINT8 GetPopupIndexFromMousePosition()
 {
-	UINT8 ubNumEntriesDown;
+	UINT16 usNumEntriesDown;
 	UINT16 usRelX;
 	UINT8 ubCount;
 	if( gusMouseXPos >= gPopupData.usLeft
-		&& gusMouseXPos <= gPopupData.usRight
+		&& gusMouseXPos < gPopupData.usRight
 		&& gusMouseYPos > gPopupData.usTop						//one pixel gap on top ignored
 		&& gusMouseYPos < gPopupData.usBottom - 2 )		//two pixel gap on bottom ignored
 	{
@@ -312,18 +312,17 @@ UINT8 GetPopupIndexFromMousePosition()
 		//as an extra pixel at the top of the region which is ignored in menu selection,
 		//divide this number by the height of a menu entry, then add one.  This will
 		//return the menu index from 1 (at the top) to n (at the bottom).
-		ubNumEntriesDown = (gusMouseYPos - gPopupData.usTop - 1) / gusEntryHeight + 1;
+		usNumEntriesDown = (gusMouseYPos - gPopupData.usTop - 1) / gusEntryHeight + 1;
 		usRelX = gusMouseXPos - gPopupData.usLeft;
 		ubCount=0;
 		while( usRelX > gPopupData.ubColumnWidth[ ubCount ] )
 		{
 			usRelX -= gPopupData.ubColumnWidth[ ubCount ];
 			ubCount++;
-			ubNumEntriesDown += gPopupData.ubMaxEntriesPerColumn;
+			usNumEntriesDown += gPopupData.ubMaxEntriesPerColumn;
 		}
-		if( ubNumEntriesDown >= gPopupData.ubNumEntries )
-			ubNumEntriesDown = gPopupData.ubNumEntries;
-		return ubNumEntriesDown;
+		// The last column can have empty rows beyond entry 255.
+		return usNumEntriesDown <= gPopupData.ubNumEntries ? (UINT8)usNumEntriesDown : 0;
 	}
 	return 0; //mouse not in valid region.
 }
@@ -338,7 +337,7 @@ void PopupMenuHandle()
 		//Determination is made when the mouse's left button is released or if
 		//the mouse cursor enters the menu region.
 		if( gusMouseXPos >= gPopupData.usLeft
-			&& gusMouseXPos <= gPopupData.usRight
+			&& gusMouseXPos < gPopupData.usRight
 			&& gusMouseYPos > gPopupData.usTop						//one pixel gap on top ignored
 			&& gusMouseYPos < gPopupData.usBottom - 1 )		//two pixel gap on bottom ignored
 		{
@@ -402,11 +401,8 @@ void PopupMenuHandle()
 						gPopupData.fUseKeyboardInfoUntilMouseMoves = TRUE;
 						gPopupData.usLastMouseX = gusMouseXPos;
 						gPopupData.usLastMouseY = gusMouseYPos;
-						gPopupData.ubSelectedIndex++;
-						if( gPopupData.ubSelectedIndex > gPopupData.ubNumEntries )
-						{
-							gPopupData.ubSelectedIndex = 1;
-						}
+						if( gPopupData.ubNumEntries )
+							gPopupData.ubSelectedIndex = (UINT8)(gPopupData.ubSelectedIndex % gPopupData.ubNumEntries + 1);
 						break;
 					case UPARROW:
 						gPopupData.fUseKeyboardInfoUntilMouseMoves = TRUE;
@@ -422,18 +418,14 @@ void PopupMenuHandle()
 						}
 						break;
 					case ESC:
-						gPopupData.fActive = FALSE;
-						MSYS_RemoveRegion( &popupRegion );
-						gfRenderWorld = TRUE;
-						gfRenderTaskbar = TRUE;
-						break;
 					case ENTER:
-						ProcessPopupMenuSelection();
+						if( InputEvent.usParam == ENTER && gPopupData.ubSelectedIndex )
+							ProcessPopupMenuSelection();
 						gPopupData.fActive = FALSE;
 						MSYS_RemoveRegion( &popupRegion );
 						gfRenderWorld = TRUE;
 						gfRenderTaskbar = TRUE;
-						break;
+						return;
 				}
 				break;
 		}
