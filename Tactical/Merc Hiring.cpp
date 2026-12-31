@@ -497,9 +497,6 @@ void MercArrivesCallback( SoldierID ubSoldierID )
 		}
 	}
 
-	// add the guy to a squad
-	AddCharacterToAnySquad( pSoldier );
-
 	// ATE: Make sure we use global.....
 	if ( pSoldier->flags.fUseLandingZoneForArrival )
 	{
@@ -507,6 +504,9 @@ void MercArrivesCallback( SoldierID ubSoldierID )
 		pSoldier->sSectorY	= gsMercArriveSectorY;
 		pSoldier->bSectorZ	= 0;
 	}
+
+	// add the guy to a squad; its movement group takes his sector, so this comes after the sector is set
+	AddCharacterToAnySquad( pSoldier );
 
 	// Add merc to sector ( if it's the current one )
 	if ( gWorldSectorX == pSoldier->sSectorX && gWorldSectorY == pSoldier->sSectorY && pSoldier->bSectorZ == gbWorldSectorZ )
