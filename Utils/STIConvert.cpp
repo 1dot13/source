@@ -341,6 +341,10 @@ static BOOLEAN ConvertToETRLE( std::vector<UINT8>& output, std::vector<STCISubIm
 			fContinue = GoToNextSubImage( &sCurrX, &sCurrY, p8BPPBuffer, usWidth, usHeight, sCurrX, sCurrY );
 		}
 	}
+	// A fully transparent radar map can leave no subimages after trimming.
+	if ( subImages.empty() )
+		return FALSE;
+
 	output.resize( output.size() - uiSpaceLeft );
 	return TRUE;
 }
