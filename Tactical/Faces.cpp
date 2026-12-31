@@ -672,46 +672,37 @@ void InternalSetAutoFaceActive( UINT32 uiDisplayBuffer, UINT32 uiRestoreBuffer, 
 		SetAutoFaceInActive( iFaceIndex );
 	}
 
-	if ( uiRestoreBuffer == FACE_AUTO_RESTORE_BUFFER )
+	// Only replace the current pair once both new surfaces are available.
+	const BOOLEAN ownRestore = uiRestoreBuffer == FACE_AUTO_RESTORE_BUFFER;
+	const BOOLEAN ownDisplay = uiDisplayBuffer == FACE_AUTO_DISPLAY_BUFFER;
+	if ( ownRestore || ownDisplay )
 	{
-		// BUILD A BUFFER
 		GetCurrentVideoSettings( &usWidth, &usHeight, &ubBitDepth );
-		// OK, ignore screen widths, height, only use BPP
 		vs_desc.fCreateFlags = VSURFACE_CREATE_DEFAULT | VSURFACE_SYSTEM_MEM_USAGE;
 		vs_desc.usWidth = pFace->usFaceWidth;
 		vs_desc.usHeight = pFace->usFaceHeight;
 		vs_desc.ubBitDepth = ubBitDepth;
 
-		pFace->fAutoRestoreBuffer	= TRUE;
-
-		CHECKV( AddVideoSurface( &vs_desc, &(pFace->uiAutoRestoreBuffer)	) );
+		if ( ownRestore && !AddVideoSurface( &vs_desc, &uiRestoreBuffer ) )
+			return;
+		if ( ownDisplay && !AddVideoSurface( &vs_desc, &uiDisplayBuffer ) )
+		{
+			if ( ownRestore )
+				DeleteVideoSurfaceFromIndex( uiRestoreBuffer );
+			return;
+		}
 	}
-	else
-	{
-		pFace->fAutoRestoreBuffer	= FALSE;
-		pFace->uiAutoRestoreBuffer = uiRestoreBuffer;
-	}
 
-	if ( uiDisplayBuffer == FACE_AUTO_DISPLAY_BUFFER )
-	{
-		// BUILD A BUFFER
-		GetCurrentVideoSettings( &usWidth, &usHeight, &ubBitDepth );
-		// OK, ignore screen widths, height, only use BPP
-		vs_desc.fCreateFlags = VSURFACE_CREATE_DEFAULT | VSURFACE_SYSTEM_MEM_USAGE;
-		vs_desc.usWidth = pFace->usFaceWidth;
-		vs_desc.usHeight = pFace->usFaceHeight;
-		vs_desc.ubBitDepth = ubBitDepth;
+	if ( pFace->fAutoRestoreBuffer && pFace->uiAutoRestoreBuffer != uiRestoreBuffer && pFace->uiAutoRestoreBuffer != uiDisplayBuffer )
+		DeleteVideoSurfaceFromIndex( pFace->uiAutoRestoreBuffer );
+	if ( pFace->fAutoDisplayBuffer && pFace->uiAutoDisplayBuffer != uiDisplayBuffer && pFace->uiAutoDisplayBuffer != uiRestoreBuffer )
+		DeleteVideoSurfaceFromIndex( pFace->uiAutoDisplayBuffer );
 
-		pFace->fAutoDisplayBuffer	= TRUE;
+	pFace->uiAutoRestoreBuffer = uiRestoreBuffer;
+	pFace->fAutoRestoreBuffer = ownRestore;
+	pFace->uiAutoDisplayBuffer = uiDisplayBuffer;
+	pFace->fAutoDisplayBuffer = ownDisplay;
 
-		CHECKV( AddVideoSurface( &vs_desc, &(pFace->uiAutoDisplayBuffer)	) );
-	}
-	else
-	{
-		pFace->fAutoDisplayBuffer	= FALSE;
-		pFace->uiAutoDisplayBuffer = uiDisplayBuffer;
-	}
-	
 	usMercProfileID = pFace->ubCharacterNum;
 
 	pFace->usFaceX				= usFaceX;
@@ -803,11 +794,13 @@ void SetAutoFaceInActive(INT32 iFaceIndex )
 	if ( pFace->fAutoRestoreBuffer )
 	{
 		DeleteVideoSurfaceFromIndex( pFace->uiAutoRestoreBuffer );
+		pFace->fAutoRestoreBuffer = FALSE;
 	}
 
 	if ( pFace->fAutoDisplayBuffer )
 	{
 		DeleteVideoSurfaceFromIndex( pFace->uiAutoDisplayBuffer );
+		pFace->fAutoDisplayBuffer = FALSE;
 	}
 
 	if ( pFace->iVideoOverlay != -1 )
