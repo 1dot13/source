@@ -1181,6 +1181,13 @@ void EraseInterfaceMenus( BOOLEAN fIgnoreUIUnLock )
 #ifdef JA2UB
 	RemoveJerryMiloBrokenLaptopOverlay();
 #endif
+
+	if ( gRubberBandActive )
+	{
+		// Discard the unfinished selection before ending the drag can confirm it.
+		ResetMultiSelection( );
+		EndRubberBanding( );
+	}
 }
 
 
@@ -1203,10 +1210,6 @@ void ResetInterfaceAndUI( )
 	EraseInterfaceMenus( FALSE );
 
 	EraseRenderArrows( );
-
-	EndRubberBanding( );
-
-	//ResetMultiSelection( );
 
 	if ( giUIMessageOverlay != -1	)
 	{
