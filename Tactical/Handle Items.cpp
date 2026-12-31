@@ -2585,6 +2585,8 @@ void SoldierGetItemFromWorld( SOLDIERTYPE *pSoldier, INT32 iItemIndex, INT32 sGr
 						gWorldItems[iItemIndex].object[0]->data.objectStatus = __min(100,gWorldItems[iItemIndex].object[0]->data.objectStatus);
 					}
 
+					// Indexed pickups pass the world item itself to AutoPlaceObject.
+
 					// Flugente: if we allow militia to use sector equipment, then mark gear they pick up, so that they drop it too.
 					if ( pSoldier->bTeam == MILITIA_TEAM && gGameExternalOptions.fMilitiaUseSectorInventory )
 					{
