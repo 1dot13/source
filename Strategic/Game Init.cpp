@@ -512,15 +512,6 @@ void ShutdownStrategicLayer()
 	RemoveAllGroups();
 	TrashUndergroundSectorInfo();
 
-#ifdef JA2UB
-//Ja25 No creatures
-//Ja25 No strategic ai
-#else
-	DeleteCreatureDirectives(); 
-
-	KillStrategicAI();
-	
-#endif
 	DeleteCreatureDirectives();
 	KillStrategicAI();
 	ClearTacticalMessageQueue();
