@@ -2613,11 +2613,8 @@ void DisplayArmsDealerCurrentInventoryPage( )
 				//if the dealer repairs
 				else if( armsDealerInfo[ gbSelectedArmsDealerID ].ubTypeOfArmsDealer == ARMS_DEALER_REPAIRS )
 				{
-					//if the item is damaged
-					if( armsDealerInfo[ gbSelectedArmsDealerID ].uiFlags & ARMS_INV_ITEM_NOT_REPAIRED_YET )
-						fDisplayHatchOnItem = TRUE;
-					else
-						fDisplayHatchOnItem = FALSE;
+					// Keep the repair time visible in enabled slots.
+					fDisplayHatchOnItem = FALSE;
 				}
 				else // non-repairman
 				{
