@@ -30,7 +30,7 @@
 #define TEXT_X											iScreenWidthOffset + 140
 #define PAGE_SIZE									22
 #define RECORD_Y									TOP_DIVLINE_Y
-#define RECORD_HISTORY_WIDTH			200
+#define RECORD_HISTORY_WIDTH			(471 - RECORD_DATE_WIDTH - RECORD_LOCATION_WIDTH) // historylines.sti is 471 pixels wide
 #define PAGE_NUMBER_X							TOP_X+20
 #define PAGE_NUMBER_Y							TOP_Y+33
 #define HISTORY_DATE_X						PAGE_NUMBER_X+85
@@ -840,12 +840,12 @@ void DisplayHistoryListHeaders( void )
 	FindFontCenterCoordinates(RECORD_DATE_X + 5,0,RECORD_DATE_WIDTH,0, pHistoryHeaders[0], HISTORY_TEXT_FONT,&usX, &usY);
 	mprintf(usX, RECORD_HEADER_Y, pHistoryHeaders[0]);
 
-	// the date header
+	// location header
 	FindFontCenterCoordinates(RECORD_DATE_X + RECORD_DATE_WIDTH + 5,0,RECORD_LOCATION_WIDTH,0, pHistoryHeaders[ 3 ], HISTORY_TEXT_FONT,&usX, &usY);
 	mprintf(usX, RECORD_HEADER_Y, pHistoryHeaders[3]);
 
 	// event header
-	FindFontCenterCoordinates(RECORD_DATE_X + RECORD_DATE_WIDTH + RECORD_LOCATION_WIDTH + 5,0,RECORD_LOCATION_WIDTH,0, pHistoryHeaders[ 3 ], HISTORY_TEXT_FONT,&usX, &usY);
+	FindFontCenterCoordinates(RECORD_DATE_X + RECORD_DATE_WIDTH + RECORD_LOCATION_WIDTH + 5,0,RECORD_HISTORY_WIDTH,0, pHistoryHeaders[4], HISTORY_TEXT_FONT,&usX, &usY);
 	mprintf(usX, RECORD_HEADER_Y, pHistoryHeaders[4]);
 	// reset shadow
 	SetFontShadow(DEFAULT_SHADOW);
