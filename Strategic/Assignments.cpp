@@ -111,15 +111,8 @@ enum{
 	REPAIR_MENU_CANCEL,
 };
 
-enum{
-	VEHICLE_MENU_VEHICLE1 = 0,
-	VEHICLE_MENU_VEHICLE2,
-	VEHICLE_MENU_VEHICLE3,
-	VEHICLE_MENU_VEHICLE4,	// WANNE: Allow up to 6 vehicles
-	VEHICLE_MENU_VEHICLE5,
-	VEHICLE_MENU_VEHICLE6,
-	VEHICLE_MENU_CANCEL,
-};
+// Vehicle rows store their zero-based line number in the mouse region.
+constexpr INT32 VEHICLE_MENU_CANCEL = -1;
 
 enum{
 	MOVEITEM_MAX_SECTORS = 20,
