@@ -4583,6 +4583,10 @@ void RenderTopmostFlashingItems( )
 						sYPos -= ROOF_LEVEL_HEIGHT;
 					}
 
+					// Test the locator center before offsetting the sprite or clamping the list.
+					const bool inView = sXPos >= 0 && sXPos < SCREEN_WIDTH &&
+						sYPos >= gsVIEWPORT_WINDOW_START_Y && sYPos < gsVIEWPORT_WINDOW_END_Y;
+
 					// Center circle!
 					sXPos -= 20;
 					sYPos -= 20;
@@ -4595,7 +4599,8 @@ void RenderTopmostFlashingItems( )
 
 					BltVideoObjectFromIndex(	FRAME_BUFFER, guiRADIO, pLocator->bRadioFrame, sXPos, sYPos, VO_BLT_SRCTRANSPARENCY, NULL );
 
-					DrawItemPoolList( pItemPool, pItemPool->sGridNo	, ITEMLIST_DISPLAY, pItemPool->bRenderZHeightAboveLevel, sXPos, sYPos );
+					if ( inView )
+						DrawItemPoolList( pItemPool, pItemPool->sGridNo	, ITEMLIST_DISPLAY, pItemPool->bRenderZHeightAboveLevel, sXPos, sYPos );
 				}
 			}
 		}
