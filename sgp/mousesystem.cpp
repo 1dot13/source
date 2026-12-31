@@ -1314,10 +1314,16 @@ void SetRegionFastHelpText( MOUSE_REGION *region, const STR16 szText )
 	{
 		if ( szText && region->FastHelpText && wcscmp( szText, region->FastHelpText ) == 0 )
 			return;
+		// Different text with the same dimensions occupies the same rectangle.
+		if ( !szText || !*szText || !region->FastHelpText ||
+			GetNumberOfLinesInHeight( szText ) != GetNumberOfLinesInHeight( region->FastHelpText ) ||
+			GetWidthOfString( szText ) != GetWidthOfString( region->FastHelpText ) )
+		{
 #ifdef _JA2_RENDER_DIRTY
-		FreeBackgroundRectPending( region->FastHelpRect );
+			FreeBackgroundRectPending( region->FastHelpRect );
 #endif
-		region->uiFlags &= ~(MSYS_GOT_BACKGROUND | MSYS_HAS_BACKRECT);
+			region->uiFlags &= ~(MSYS_GOT_BACKGROUND | MSYS_HAS_BACKRECT);
+		}
 	}
 
 	if( region->FastHelpText )
@@ -1410,7 +1416,9 @@ void DisplayFastHelp( MOUSE_REGION *region )
 		if ( (iX + iW) >= SCREEN_WIDTH )
 			iX = (SCREEN_WIDTH - iW - 4);
 
-		// Prefer the space above the control. Mouse region bounds are inclusive.
+		// HEADROCK HAM 3.6: a partial height offset can put the hint under the
+		// cursor on small controls. Prefer the full height above the control.
+		// Mouse region bounds are inclusive.
 		iY = (INT32)region->RegionTopLeftY - iH;
 		if ( iY < 0 )
 		{
