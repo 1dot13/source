@@ -1784,6 +1784,28 @@ void AddCorpsesToBloodcatLair( INT16 sSectorX, INT16 sSectorY )
 }
 
 
+struct GroupArrivalEdge
+{
+	UINT8 code;
+	UINT8 direction;
+};
+
+static bool GetGroupArrivalEdge( const GROUP& group, GroupArrivalEdge& edge )
+{
+	if ( group.ubSectorX < group.ubPrevX )
+		edge = { INSERTION_CODE_EAST, SOUTHWEST };
+	else if ( group.ubSectorX > group.ubPrevX )
+		edge = { INSERTION_CODE_WEST, NORTHEAST };
+	else if ( group.ubSectorY < group.ubPrevY )
+		edge = { INSERTION_CODE_SOUTH, NORTHWEST };
+	else if ( group.ubSectorY > group.ubPrevY )
+		edge = { INSERTION_CODE_NORTH, SOUTHEAST };
+	else
+		return false;
+
+	return true;
+}
+
 
 
 //ARRIVALCALLBACK
@@ -1796,7 +1818,6 @@ void GroupArrivedAtSector( UINT8 ubGroupID, BOOLEAN fCheckForBattle, BOOLEAN fNe
 	GROUP *pGroup;
 	INT32 iVehId = -1;
 	PLAYERGROUP *curr;
-	UINT8 ubInsertionDirection, ubStrategicInsertionCode;
 	SOLDIERTYPE *pSoldier = NULL;
 	BOOLEAN fExceptionQueue = FALSE;
 	BOOLEAN fFirstTimeInSector = FALSE;
@@ -2018,35 +2039,16 @@ void GroupArrivedAtSector( UINT8 ubGroupID, BOOLEAN fCheckForBattle, BOOLEAN fNe
 		#endif
 		}
 
-		if( pGroup->ubSectorX < pGroup->ubPrevX )
+		GroupArrivalEdge edge;
+		if ( !GetGroupArrivalEdge( *pGroup, edge ) )
 		{
-			ubInsertionDirection = SOUTHWEST;
-			ubStrategicInsertionCode = INSERTION_CODE_EAST;
-		}
-		else if( pGroup->ubSectorX > pGroup->ubPrevX )
-		{
-			ubInsertionDirection = NORTHEAST;
-			ubStrategicInsertionCode = INSERTION_CODE_WEST;
-		}
-		else if( pGroup->ubSectorY < pGroup->ubPrevY )
-		{
-			ubInsertionDirection = NORTHWEST;
-			ubStrategicInsertionCode = INSERTION_CODE_SOUTH;
-		}
-		else if( pGroup->ubSectorY > pGroup->ubPrevY )
-		{
-			ubInsertionDirection = SOUTHEAST;
-			ubStrategicInsertionCode = INSERTION_CODE_NORTH;
-		}
-		else if ( pGroup->usGroupTeam == OUR_TEAM && pGroup->pPlayerList->pSoldier->usSoldierFlagMask2 & SOLDIER_CONCEALINSERTION )
-		{
-			ubInsertionDirection = DIRECTION_IRRELEVANT;
-			ubStrategicInsertionCode = INSERTION_CODE_GRIDNO;
-		}
-		else
-		{
-			Assert(0);
-			return;
+			if ( pGroup->usGroupTeam != OUR_TEAM || !( pGroup->pPlayerList->pSoldier->usSoldierFlagMask2 & SOLDIER_CONCEALINSERTION ) )
+			{
+				Assert(0);
+				return;
+			}
+
+			edge = { INSERTION_CODE_GRIDNO, DIRECTION_IRRELEVANT };
 		}
 
 		if( pGroup->fVehicle == FALSE )
@@ -2061,13 +2063,13 @@ void GroupArrivedAtSector( UINT8 ubGroupID, BOOLEAN fCheckForBattle, BOOLEAN fNe
 				curr->pSoldier->sSectorY = pGroup->ubSectorY;
 				curr->pSoldier->bSectorZ = pGroup->ubSectorZ;
 				curr->pSoldier->ubPrevSectorID = (UINT8)SECTOR( pGroup->ubPrevX, pGroup->ubPrevY );
-				curr->pSoldier->ubInsertionDirection = ubInsertionDirection;
+				curr->pSoldier->ubInsertionDirection = edge.direction;
 
 				// don't override if a tactical traversal
 				if( curr->pSoldier->ubStrategicInsertionCode != INSERTION_CODE_PRIMARY_EDGEINDEX &&
 						curr->pSoldier->ubStrategicInsertionCode != INSERTION_CODE_SECONDARY_EDGEINDEX )
 				{
-					curr->pSoldier->ubStrategicInsertionCode = ubStrategicInsertionCode;
+					curr->pSoldier->ubStrategicInsertionCode = edge.code;
 				}
 
 				if( curr->pSoldier->pMercPath )
@@ -2137,12 +2139,9 @@ void GroupArrivedAtSector( UINT8 ubGroupID, BOOLEAN fCheckForBattle, BOOLEAN fNe
 				pSoldier->sSectorX = pGroup->ubSectorX;
 				pSoldier->sSectorY = pGroup->ubSectorY;
 				pSoldier->bSectorZ = pGroup->ubSectorZ;
-				pSoldier->ubInsertionDirection = ubInsertionDirection;
+				pSoldier->ubInsertionDirection = edge.direction;
 
-				// ATE: Removed, may 21 - sufficient to use insertion direction...
-				//pSoldier->pathing.bDesiredDirection = ubInsertionDirection;
-
-				pSoldier->ubStrategicInsertionCode = ubStrategicInsertionCode;
+				pSoldier->ubStrategicInsertionCode = edge.code;
 
 				// if this sector is currently loaded
 				if ( pGroup->ubSectorX == gWorldSectorX && pGroup->ubSectorY == gWorldSectorY && pGroup->ubSectorZ == gbWorldSectorZ )
@@ -2159,12 +2158,9 @@ void GroupArrivedAtSector( UINT8 ubGroupID, BOOLEAN fCheckForBattle, BOOLEAN fNe
 					curr->pSoldier->sSectorX = pGroup->ubSectorX;
 					curr->pSoldier->sSectorY = pGroup->ubSectorY;
 					curr->pSoldier->bSectorZ = pGroup->ubSectorZ;
-					curr->pSoldier->ubInsertionDirection = ubInsertionDirection;
+					curr->pSoldier->ubInsertionDirection = edge.direction;
 
-					// ATE: Removed, may 21 - sufficient to use insertion direction...
-					// curr->pSoldier->pathing.bDesiredDirection = ubInsertionDirection;
-
-					curr->pSoldier->ubStrategicInsertionCode = ubStrategicInsertionCode;
+					curr->pSoldier->ubStrategicInsertionCode = edge.code;
 
 					// if this sector is currently loaded
 					if ( pGroup->ubSectorX == gWorldSectorX && pGroup->ubSectorY == gWorldSectorY && pGroup->ubSectorZ == gbWorldSectorZ )
@@ -3795,48 +3791,32 @@ INT32 GetTravelTimeForFootTeam( UINT8 ubSector, UINT8 ubDirection )
 //as those slots free up.
 void HandleArrivalOfReinforcements( GROUP *pGroup )
 {
-	SOLDIERTYPE *pSoldier;
-	INT32	cnt;
-
 	if ( pGroup->usGroupTeam == OUR_TEAM )
 	{
-		//We don't have to worry about filling up the player slots, because it is impossible
-		//to have more players in the game than the number of slots available for the player.
-		PLAYERGROUP *pPlayer;
-		UINT8 ubStrategicInsertionCode;
-		//First, determine which entrypoint to use, based on the travel direction of the group.
-		if( pGroup->ubSectorX < pGroup->ubPrevX )
-			ubStrategicInsertionCode = INSERTION_CODE_EAST;
-		else if( pGroup->ubSectorX > pGroup->ubPrevX )
-			ubStrategicInsertionCode = INSERTION_CODE_WEST;
-		else if( pGroup->ubSectorY < pGroup->ubPrevY )
-			ubStrategicInsertionCode = INSERTION_CODE_SOUTH;
-		else if( pGroup->ubSectorY > pGroup->ubPrevY )
-			ubStrategicInsertionCode = INSERTION_CODE_NORTH;
-		else
+		GroupArrivalEdge edge;
+		if ( !GetGroupArrivalEdge( *pGroup, edge ) )
 		{
-			Assert( 0 );
+			Assert(0);
 			return;
 		}
-		pPlayer = pGroup->pPlayerList;
 
-		cnt = 0;
-
-		while( pPlayer )
+		bool first = true;
+		PLAYERGROUP *pPlayer = pGroup->pPlayerList;
+		while ( pPlayer )
 		{
-			pSoldier = pPlayer->pSoldier;
+			SOLDIERTYPE *pSoldier = pPlayer->pSoldier;
 			Assert( pSoldier );
-			pSoldier->ubStrategicInsertionCode = ubStrategicInsertionCode;
+			pSoldier->ubStrategicInsertionCode = edge.code;
 			UpdateMercInSector( pSoldier, pGroup->ubSectorX, pGroup->ubSectorY, 0 );
 			pPlayer = pPlayer->next;
 
-			// DO arrives quote....
-			if ( cnt == 0 )
+			if ( first )
 			{
 				TacticalCharacterDialogue( pSoldier, QUOTE_MERC_REACHED_DESTINATION );
+				first = false;
 			}
-			++cnt;
 		}
+
 		ScreenMsg( FONT_YELLOW, MSG_INTERFACE, Message[ STR_PLAYER_REINFORCEMENTS ] );
 
 	}
