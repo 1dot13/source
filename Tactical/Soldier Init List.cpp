@@ -385,22 +385,8 @@ void SortSoldierInitList()
 {
 	SOLDIERINITNODE *temp, *curr;
 
-	BOOLEAN	fFredoAtStart = FALSE;
-	BOOLEAN	fFredoAtEnd = FALSE;
-
 	if( !gSoldierInitHead )
 		return;
-
-	curr = gSoldierInitHead;
-	while( curr )
-	{
-		if ( curr->pDetailedPlacement && curr->pDetailedPlacement->ubProfile == FREDO )
-		{
-			fFredoAtStart = TRUE;
-			break;
-		}
-		curr = curr->next;
-	}
 
 	//1st priority sort
 	curr = gSoldierInitTail;
@@ -547,18 +533,6 @@ void SortSoldierInitList()
 	//Done!	If the soldier existing slots are at the end of the list and the
 	//			priority placements are at the beginning of the list, then the
 	//			basic placements are in the middle.
-
-	curr = gSoldierInitHead;
-	while( curr )
-	{
-		if ( curr->pDetailedPlacement && curr->pDetailedPlacement->ubProfile == FREDO )
-		{
-			fFredoAtEnd = TRUE;
-			break;
-		}
-		curr = curr->next;
-	}
-
 }
 
 extern FLOAT gAmbushRadiusModifier;
