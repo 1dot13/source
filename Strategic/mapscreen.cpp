@@ -8795,6 +8795,7 @@ INT32 iCounter2 = 0;
 	fShowInventoryFlag = FALSE;
 	CreateDestroyTrashCanRegion( );
 	DeleteKeyRingPopup();
+	DeleteItemStackPopup();
 
 	if ( !fDuringFade )
 	{
