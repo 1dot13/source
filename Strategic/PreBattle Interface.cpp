@@ -1356,9 +1356,28 @@ void RenderPBHeader( INT32 *piX, INT32 *piWidth)
 	*piWidth = width;
 }
 
+static void PrintPreBattleLabel( INT32 right, INT32 y, INT32 maxWidth, const CHAR16* text )
+{
+	INT32 font = BLOCKFONT;
+	INT32 width = StringPixLength( text, font );
+	if ( width > maxWidth )
+	{
+		font = BLOCKFONTNARROW;
+		width = StringPixLength( text, font );
+	}
+	if ( FontDefault != font )
+		SetFont( font );
+	mprintf( xOffset + right - width, yOffset + y, L"%s", text );
+}
+
+static void PrintPreBattleCell( INT32 left, INT32 y, INT32 width, const CHAR16* text )
+{
+	const INT32 x = left + ( width - StringPixLength( text, FontDefault ) ) / 2;
+	mprintf( xOffset + x, yOffset + y, L"%s", text );
+}
+
 void RenderPreBattleInterface()
 {
-	GROUP *pGroup;
 	HVOBJECT hVObject;
 	INT32 i, x, y, line, width;
 	CHAR16 str[100];
@@ -1432,66 +1451,32 @@ void RenderPreBattleInterface()
 		// header
 		SetFont( BLOCKFONT );
 		SetFontForeground( FONT_BEIGE );
-		swprintf( str, gpStrategicString[ STR_PB_LOCATION ] );
-		width = StringPixLength( str, BLOCKFONT );
-		if( width > 64 )
-		{
-			SetFont( BLOCKFONTNARROW );
-			width = StringPixLength( str, BLOCKFONTNARROW );
-		}
-		mprintf( 65 - width + xOffset , 17 + yOffset, str );
+		PrintPreBattleLabel( 65, 17, 64, gpStrategicString[ STR_PB_LOCATION ] );
 
-		SetFont( BLOCKFONT );
-		if( GetEnemyEncounterCode() == CREATURE_ATTACK_CODE )
+		const CHAR16* enemyLabel;
+		switch ( GetEnemyEncounterCode() )
 		{
-			swprintf( str, gpStrategicString[STR_PB_CREATURES ] );
+			case CREATURE_ATTACK_CODE:
+				enemyLabel = gpStrategicString[ STR_PB_CREATURES ];
+				break;
+			case BLOODCAT_AMBUSH_CODE:
+			case ENTERING_BLOODCAT_LAIR_CODE:
+			case BLOODCAT_ATTACK_CODE:
+				enemyLabel = gpStrategicString[ STR_PB_BLOODCATS ];
+				break;
+			case ZOMBIE_ATTACK_CODE:
+				enemyLabel = gpStrategicString[ STR_PB_ZOMBIES ];
+				break;
+			case BANDIT_ATTACK_CODE:
+				enemyLabel = gpStrategicString[ STR_PB_BANDITS ];
+				break;
+			default:
+				enemyLabel = gpStrategicString[ STR_PB_ENEMIES ];
+				break;
 		}
-		else if( GetEnemyEncounterCode() == BLOODCAT_AMBUSH_CODE || 
-			GetEnemyEncounterCode() == ENTERING_BLOODCAT_LAIR_CODE || 
-			GetEnemyEncounterCode() == BLOODCAT_ATTACK_CODE )
-		{
-			swprintf( str, gpStrategicString[ STR_PB_BLOODCATS ] );
-		}
-		else if ( GetEnemyEncounterCode() == ZOMBIE_ATTACK_CODE )
-		{
-			swprintf( str, gpStrategicString[STR_PB_ZOMBIES] );
-		}
-		else if ( GetEnemyEncounterCode() == BANDIT_ATTACK_CODE )
-		{
-			swprintf( str, gpStrategicString[STR_PB_BANDITS] );
-		}
-		else
-		{
-			swprintf( str, gpStrategicString[ STR_PB_ENEMIES ] );
-		}
-		
-		width = StringPixLength( str, BLOCKFONT );
-		if( width > 52 )
-		{
-			SetFont( BLOCKFONTNARROW );
-			width = StringPixLength( str, BLOCKFONTNARROW );
-		}
-		mprintf( 54 + xOffset - width , 38 + yOffset, str );
-
-		SetFont( BLOCKFONT );
-		swprintf( str, gpStrategicString[ STR_PB_MERCS ] );
-		width = StringPixLength( str, BLOCKFONT );
-		if( width > 52 )
-		{
-			SetFont( BLOCKFONTNARROW );
-			width = StringPixLength( str, BLOCKFONTNARROW );
-		}
-		mprintf( 139 + xOffset - width , 38 + yOffset, str );
-
-		SetFont( BLOCKFONT );
-		swprintf( str, gpStrategicString[ STR_PB_MILITIA ] );
-		width = StringPixLength( str, BLOCKFONT );
-		if( width > 52 )
-		{
-			SetFont( BLOCKFONTNARROW );
-			width = StringPixLength( str, BLOCKFONTNARROW );
-		}
-		mprintf( 224 + xOffset - width , 38 + yOffset, str );
+		PrintPreBattleLabel( 54, 38, 52, enemyLabel );
+		PrintPreBattleLabel( 139, 38, 52, gpStrategicString[ STR_PB_MERCS ] );
+		PrintPreBattleLabel( 224, 38, 52, gpStrategicString[ STR_PB_MILITIA ] );
 
 		ubDesiredParticipantsListHeight = guiNumInvolved * ROW_HEIGHT;
 		ubDesiredUninvolvedListHeight = UNINVOLVED_RELEVANT_HEIGHT + max(guiNumUninvolved, 1) * ROW_HEIGHT;
@@ -1558,17 +1543,13 @@ void RenderPreBattleInterface()
 			i = NumNonPlayerTeamMembersInSector( gubPBSectorX, gubPBSectorY, ENEMY_TEAM );
 			swprintf( str, L"%d", i );
 		}
-		x = 57 + (27 - StringPixLength( str, FONT14ARIAL )) / 2;
-		y = 36;
-		mprintf( x + xOffset, y + yOffset, str );
+		PrintPreBattleCell( 57, 36, 27, str );
 		//player
 		swprintf( str, L"%d", guiNumInvolved );
-		x = 142 + (27 - StringPixLength( str, FONT14ARIAL )) / 2;
-		mprintf( x + xOffset, y + yOffset, str );
+		PrintPreBattleCell( 142, 36, 27, str );
 		//militia
 		swprintf( str, L"%d", NumNonPlayerTeamMembersInSector( gubPBSectorX, gubPBSectorY, MILITIA_TEAM ) );
-		x = 227 + (27 - StringPixLength( str, FONT14ARIAL )) / 2;
-		mprintf( x + xOffset, y + yOffset, str );
+		PrintPreBattleCell( 227, 36, 27, str );
 		SetFontShadow( FONT_NEARBLACK );
 
 		SetFont( BLOCKFONT2 );
@@ -1589,27 +1570,19 @@ void RenderPreBattleInterface()
 				if( PlayerMercInvolvedInThisCombat( pSoldier ) )
 				{
 					//NAME
-					wcscpy( str, pSoldier->name );
-					x = 17 + (52 - StringPixLength(str, BLOCKFONT2)) / 2;
-					mprintf( x + xOffset, y + yOffset, str );
+					PrintPreBattleCell( 17, y, 52, pSoldier->name );
 					//ASSIGN
 					GetMapscreenMercAssignmentString( pSoldier, str );
-					x = 72 + (54 - StringPixLength(str, BLOCKFONT2)) / 2;
-					mprintf( x + xOffset, y + yOffset, str );
+					PrintPreBattleCell( 72, y, 54, str );
 					//COND
 					GetSoldierConditionInfo( pSoldier, str, &ubHPPercent, &ubBPPercent );
-					x = 129 + (58 - StringPixLength(str, BLOCKFONT2)) / 2;
-					mprintf( x + xOffset, y + yOffset, str );
+					PrintPreBattleCell( 129, y, 58, str );
 					//HP
-					swprintf( str, L"%d%%", ubHPPercent );
-					x = 189 + (25 - StringPixLength(str, BLOCKFONT2)) / 2;
-					wcscat( str, sSpecialCharacters[0] );
-					mprintf( x + xOffset, y + yOffset, str );
+					swprintf( str, L"%d%s", ubHPPercent, sSpecialCharacters[0] );
+					PrintPreBattleCell( 189, y, 25, str );
 					//BP
-					swprintf( str, L"%d%%", ubBPPercent );
-					x = 217 + (25-StringPixLength( str, BLOCKFONT2)) / 2;
-					wcscat( str, sSpecialCharacters[0] );
-					mprintf( x + xOffset, y + yOffset, str );
+					swprintf( str, L"%d%s", ubBPPercent, sSpecialCharacters[0] );
+					PrintPreBattleCell( 217, y, 25, str );
 					y += ROW_HEIGHT;
 				}
 			}
@@ -1617,16 +1590,13 @@ void RenderPreBattleInterface()
 
 		//print out the uninvolved members of the battle
 		// |	NAME	| ASSIGN |	LOC	|	DEST	|	DEP	|
+		y = TOP_Y + TOP_Y_TEXT_BUFFER + ubUninvolvedStartY + UNINVOLVED_RELEVANT_HEIGHT - bListOffset;
 		if( !guiNumUninvolved )
 		{
-			wcscpy( str, gpStrategicString[ STR_PB_NONE ] );
-			x = 17 + (52 - StringPixLength( str, BLOCKFONT2)) / 2;
-			mprintf( x + xOffset, yOffset + TOP_Y + TOP_Y_TEXT_BUFFER + ubUninvolvedStartY + UNINVOLVED_RELEVANT_HEIGHT - bListOffset, str );
+			PrintPreBattleCell( 17, y, 52, gpStrategicString[ STR_PB_NONE ] );
 		}
 		else
 		{			
-			pGroup = gpGroupList;
-			y = TOP_Y + TOP_Y_TEXT_BUFFER + ubUninvolvedStartY + UNINVOLVED_RELEVANT_HEIGHT - bListOffset;
 			for( SoldierID id = gTacticalStatus.Team[OUR_TEAM].bFirstID; id <= gTacticalStatus.Team[OUR_TEAM].bLastID; ++id )
 			{
 				SOLDIERTYPE *pSoldier = id;
@@ -1635,28 +1605,22 @@ void RenderPreBattleInterface()
 					if( !PlayerMercInvolvedInThisCombat(pSoldier) )
 					{
 						//NAME
-						wcscpy( str, pSoldier->name );
-						x = 17 + (52 - StringPixLength(str, BLOCKFONT2)) / 2;
-						mprintf( x + xOffset, y + yOffset, str );
+						PrintPreBattleCell( 17, y, 52, pSoldier->name );
 						//ASSIGN
 						GetMapscreenMercAssignmentString( pSoldier, str );
-						x = 72 + (54 - StringPixLength(str, BLOCKFONT2)) / 2;
-						mprintf( x + xOffset, y + yOffset, str );
+						PrintPreBattleCell( 72, y, 54, str );
 						//LOC
 						GetMapscreenMercLocationString( pSoldier, str );
-						x = 128 + (33 - StringPixLength(str, BLOCKFONT2)) / 2;
-						mprintf( x + xOffset, y + yOffset, str );
+						PrintPreBattleCell( 128, y, 33, str );
 						//DEST
 						GetMapscreenMercDestinationString( pSoldier, str );
 						if (wcslen(str) > 0)
 						{
-							x = 164 + (41 - StringPixLength(str, BLOCKFONT2)) / 2;
-							mprintf( x + xOffset, y + yOffset, str );
+							PrintPreBattleCell( 164, y, 41, str );
 						}
 						//DEP
 						GetMapscreenMercDepartureString( pSoldier, str, &ubJunk );
-						x = 208 + (34 - StringPixLength(str, BLOCKFONT2)) / 2;
-						mprintf(x + xOffset, y + yOffset, str);
+						PrintPreBattleCell( 208, y, 34, str );
 
 						y += ROW_HEIGHT;
 					}
