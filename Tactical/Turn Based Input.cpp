@@ -8014,7 +8014,7 @@ void HandleTBReloadAll( void )
 	{
 		SOLDIERTYPE *pTeamSoldier;
 		SoldierID 	bLoop;
-		OBJECTTYPE *pGun = NULL, *pAmmo, *pAmmoMags;
+		OBJECTTYPE *pAmmo, *pAmmoMags;
 
 		// Search for soldier
 		for ( bLoop = gTacticalStatus.Team[gbPlayerNum].bFirstID; bLoop <= gTacticalStatus.Team[gbPlayerNum].bLastID; ++bLoop )
@@ -8028,7 +8028,7 @@ void HandleTBReloadAll( void )
 				{
 					if ( (Item[pTeamSoldier->inv[bLoop2].usItem].usItemClass & (IC_GUN | IC_LAUNCHER)) )
 					{
-						pGun = &(pTeamSoldier->inv[bLoop2]);
+						OBJECTTYPE *pGun = &(pTeamSoldier->inv[bLoop2]);
 
 						UINT16 gunmagsize = GetMagSize( pGun );
 
@@ -8131,11 +8131,12 @@ void HandleTBReloadAll( void )
 								}
 							}
 						}
-
-						if ( pGun && IsWeaponAttached( pGun, IC_GUN ) )
+					}
+					else if ( Item[pTeamSoldier->inv[bLoop2].usItem].usItemClass & (IC_GUN | IC_LAUNCHER) )
+					{
+						// Look up the attached gun on the current merc's weapon, once per weapon.
+						if ( OBJECTTYPE *pGun2 = FindAttachedWeapon( &pTeamSoldier->inv[bLoop2], IC_GUN ) )
 						{
-							OBJECTTYPE *pGun2 = FindAttachedWeapon( pGun, IC_GUN );
-
 							UINT16 gunmagsize2 = GetMagSize( pGun2 );
 
 							if ( (*pGun2)[0]->data.gun.ubGunShotsLeft < gunmagsize2 )
@@ -8171,8 +8172,9 @@ void HandleTBReloadAll( void )
 								}
 							}
 
-							//CHRISL: if not enough ammo in sector, reload using ammo carried in inventory
-							if ( (*pGun2)[0]->data.gun.ubGunShotsLeft < gunmagsize2 )
+							// AutoReload operates on the weapon in hand.
+							if ( (*pGun2)[0]->data.gun.ubGunShotsLeft < gunmagsize2 &&
+								pGun2 == pTeamSoldier->GetUsedWeapon( &pTeamSoldier->inv[HANDPOS] ) )
 							{
 								AutoReload( pTeamSoldier );
 							}
