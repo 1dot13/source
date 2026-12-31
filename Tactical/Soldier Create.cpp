@@ -4016,7 +4016,7 @@ void CreateDownedPilot( )
 		AllTeamsLookForAll( NO_INTERRUPTS );
 
 		// downed pilots are hostile, even though they stand no chance against us
-		gTacticalStatus.fCivGroupHostile[POW_PRISON_CIV_GROUP] = CIV_GROUP_HOSTILE;
+		gTacticalStatus.fCivGroupHostile[DOWNEDPILOT_CIV_GROUP] = CIV_GROUP_HOSTILE;
 
 		pSoldier->aiData.bNeutral = FALSE;
 	}
