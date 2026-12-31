@@ -34,8 +34,9 @@ struct SMKFLIC {
   UINT32 left = 0, top = 0;
   // Tick count the flic started playing at
   UINT32 startTime = 0;
-  // Frame the decoder is on
+  // Frame the decoder is on and number of frames in one pass
   UINT32 frame = 0;
+  unsigned long frameCount = 0;
   double millisecondsPerFrame = 0.0;
   // Last result of smk_first()/smk_next()
   char status = SMK_DONE;
@@ -116,9 +117,9 @@ SMKFLIC *SmkPlayFlic(const CHAR8 *filename, UINT32 left, UINT32 top, BOOLEAN aut
 	if (!fileData)
 		return nullptr;
 
-	// libsmacker copies the compressed frames it needs out of the buffer, so
-	// fileData can go away again as soon as the file is open
 	flic->decoder = smk_open_memory(reinterpret_cast<const unsigned char *>(fileData->data()), static_cast<unsigned long>(fileData->size()));
+	// libsmacker has its own copy of the frames. Free the input before building the audio tracks.
+	fileData.reset();
 	if (flic->decoder == nullptr)
 	{
 		ErrorMsg("SMK ERROR: libsmacker won't open the SMK file");
@@ -130,9 +131,10 @@ SMKFLIC *SmkPlayFlic(const CHAR8 *filename, UINT32 left, UINT32 top, BOOLEAN aut
 	flic->top = top;
 
 	double microsecondsPerFrame = 0.0;
-	if (smk_info_all(flic->decoder, nullptr, nullptr, &microsecondsPerFrame) < 0 || microsecondsPerFrame <= 0.0)
+	if (smk_info_all(flic->decoder, nullptr, &flic->frameCount, &microsecondsPerFrame) < 0 ||
+		flic->frameCount == 0 || microsecondsPerFrame <= 0.0)
 	{
-		ErrorMsg("SMK ERROR: Can't read the playback speed of the SMK file");
+		ErrorMsg("SMK ERROR: Invalid frame count or playback speed in the SMK file");
 		SmkCloseFlic(flic);
 		return nullptr;
 	}
@@ -178,7 +180,7 @@ void SmkCloseFlic(SMKFLIC *flic)
 			SoundStop(flic->soundId[track]);
 			flic->soundId[track] = SOUND_ERROR;
 		}
-		flic->audio[track] = {};
+		std::vector<UINT8>().swap(flic->audio[track]);
 	}
 
 	smk_close(flic->decoder);
@@ -248,8 +250,13 @@ static void SmkDecodeAudio(SMKFLIC &flic)
 		if (trackMask & (1 << track))
 			flic.audio[track].resize(WAV_HEADER_SIZE);
 
-	for (char status = smk_first(flic.decoder); status != SMK_DONE; status = smk_next(flic.decoder))
+	// With a ring frame, smk_next loops back instead of returning SMK_DONE.
+	// The frame count excludes that extra frame, so collect exactly one pass.
+	for (unsigned long frame = 0; frame < flic.frameCount; ++frame)
 	{
+		const char status = frame == 0 ? smk_first(flic.decoder) : smk_next(flic.decoder);
+		if (status == SMK_DONE)
+			break;
 		if (status == SMK_ERROR)
 		{
 			ErrorMsg("SMK ERROR: libsmacker failed to decode the audio of the SMK file");
@@ -328,6 +335,13 @@ static void SmkAdvanceToCurrentFrame(SMKFLIC &flic)
 {
 	UINT32 milliseconds = GetTickCount() - flic.startTime;
 	UINT32 targetFrame = static_cast<UINT32>(milliseconds / flic.millisecondsPerFrame);
+
+	// Hold the last frame for its full interval, then stop before the optional ring frame.
+	if (targetFrame >= flic.frameCount)
+	{
+		flic.status = SMK_DONE;
+		return;
+	}
 
 	while (flic.status != SMK_DONE && flic.status != SMK_ERROR && flic.frame != targetFrame)
 	{
