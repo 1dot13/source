@@ -1285,8 +1285,8 @@ UINT8 NPCConsiderReceivingItemFromMerc( UINT8 ubNPC, UINT8 ubMerc, OBJECTTYPE * 
 										if ( IN_KINGPIN_HOUSE( usKingpinRoom ) )
 										{
 											// first boxer, bring kingpin over
-											(*ppResultQuoteInfo) = &pNPCQuoteInfoArray[17];
-											(*pubQuoteNum)       = 17;
+											(*ppResultQuoteInfo) = &pNPCQuoteInfoArray[18];
+											(*pubQuoteNum)       = 18;
 										}
 										else
 										{
