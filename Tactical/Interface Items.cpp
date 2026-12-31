@@ -9251,8 +9251,8 @@ BOOLEAN HandleItemPointerClick( INT32 usMapPos )
 			{
 				//if (gbItemPointerSrcSlot != NO_SLOT )
 				{
-					// Give guy this item.....
-					SoldierGiveItem( gpItemPointerSoldier, ubSoldierID, &gTempObject, gbItemPointerSrcSlot );
+					// Give guy this item..... It has left its slot already, so what is in the slot now must stay
+					SoldierGiveItem( gpItemPointerSoldier, ubSoldierID, &gTempObject, NO_SLOT );
 
 					gfDontChargeAPsToPickup = FALSE;
 					EndItemPointer( );
