@@ -2622,6 +2622,7 @@ void SoldierGetItemFromWorld( SOLDIERTYPE *pSoldier, INT32 iItemIndex, INT32 sGr
 					}
 					*/
 
+					const UINT64 originalFlags = gWorldItems[ iItemIndex ].object[0]->data.sObjectFlag;
 					// Flugente: if we allow militia to use sector equipment, then mark gear they pick up, so that they drop it too.
 					if ( pSoldier->bTeam == MILITIA_TEAM && gGameExternalOptions.fMilitiaUseSectorInventory )
 					{
@@ -2631,7 +2632,7 @@ void SoldierGetItemFromWorld( SOLDIERTYPE *pSoldier, INT32 iItemIndex, INT32 sGr
 						}
 						else if ( Item[gWorldItems[ iItemIndex ].object.usItem].usItemClass & IC_FACE && gGameExternalOptions.fMilitiaUseSectorInventory_Face )
 						{
-							gWorldItems[ iItemIndex ].object[0]->data.sObjectFlag |= IC_FACE;
+							gWorldItems[ iItemIndex ].object[0]->data.sObjectFlag |= TAKEN_BY_MILITIA;
 						}
 						else if ( Item[gWorldItems[ iItemIndex ].object.usItem].usItemClass & (IC_BLADE|IC_PUNCH) && gGameExternalOptions.fMilitiaUseSectorInventory_Melee )
 						{
@@ -2660,25 +2661,41 @@ void SoldierGetItemFromWorld( SOLDIERTYPE *pSoldier, INT32 iItemIndex, INT32 sGr
 					const UINT8 count = gWorldItems[ iItemIndex ].object.ubNumberOfObjects;
 					const bool placed = AutoPlaceObject( pSoldier, &gWorldItems[ iItemIndex ].object, TRUE );
 
-					// AutoPlaceObject can equip part of a stack and return false for the rest.
-					const OBJECTTYPE& remaining = gWorldItems[ iItemIndex ].object;
-					const bool partialPickup = !placed && pSoldier->bTeam == MILITIA_TEAM &&
-						remaining.usItem == item && remaining.ubNumberOfObjects > 0 && remaining.ubNumberOfObjects < count;
+					// AutoPlaceObject can return false with a smaller stack or a displaced off-hand item.
+					OBJECTTYPE& remaining = gWorldItems[ iItemIndex ].object;
+					const bool aiPickup = pSoldier->bTeam == MILITIA_TEAM || pSoldier->bTeam == ENEMY_TEAM;
+					bool keepRemainder = !placed && aiPickup && remaining.exists();
 
-					if ( !placed && !partialPickup )
+					if ( keepRemainder )
 					{
-						//ADB well we made an animation, should we still use up points?
+						fItemTaken = remaining.usItem != item || remaining.ubNumberOfObjects < count;
+						if ( !fItemTaken )
+						{
+							// Undo the pickup tags and keep SearchForItems from retrying this tile.
+							remaining[0]->data.sObjectFlag = originalFlags;
+							pSoldier->pathing.sBlackList = sGridNo;
+						}
+						else if ( remaining.usItem != item )
+						{
+							// Give the displaced item its own graphic and flags. Adding it can resize gWorldItems.
+							OBJECTTYPE displaced = remaining;
+							keepRemainder = !AddItemToPool( sGridNo, &displaced, 1, pSoldier->pathing.bLevel, 0, -1 );
+						}
+					}
+					else if ( !placed && !aiPickup )
+					{
 						gfDontChargeAPsToPickup = TRUE;
 						HandleAutoPlaceFail( pSoldier, iItemIndex, sGridNo );
 					}
 					else
 					{
 						fItemTaken = TRUE;
-						if ( pSoldier->bTeam == MILITIA_TEAM )
-							ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, New113HAMMessage[4], Item[ item ].szItemName );
 					}
 
-					if ( !partialPickup )
+					if ( fItemTaken && pSoldier->bTeam == MILITIA_TEAM )
+						ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, New113HAMMessage[4], Item[ item ].szItemName );
+
+					if ( !keepRemainder )
 						RemoveItemFromPool( sGridNo, iItemIndex, pSoldier->pathing.bLevel );
 				}
 			}
