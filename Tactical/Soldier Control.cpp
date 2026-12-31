@@ -15635,7 +15635,7 @@ BOOLEAN		SOLDIERTYPE::EquipmentTooGood( BOOLEAN fCloselook )
 
 
 // are we in covert mode? we need to have the correct flag set, and not wear anything suspicious, or behave in a suspicious way
-BOOLEAN		SOLDIERTYPE::SeemsLegit( SoldierID ubObserverID )
+BOOLEAN		SOLDIERTYPE::SeemsLegit( SoldierID ubObserverID, BOOLEAN fWitnessedGunfire )
 {
 	SOLDIERTYPE* pSoldier = ubObserverID;
 
@@ -15650,6 +15650,13 @@ BOOLEAN		SOLDIERTYPE::SeemsLegit( SoldierID ubObserverID )
 	// important: no messages up to this point. the function will get called a lot, up to this point there is nothing unusual
 	if ( !(this->usSoldierFlagMask & (SOLDIER_COVERT_CIV | SOLDIER_COVERT_SOLDIER)) )
 		return FALSE;
+
+	// A witnessed shot gives us away immediately, without a cooldown for unseen shots.
+	if ( fWitnessedGunfire && ubObserverID != this->ubID )
+	{
+		ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, szCovertTextStr[STR_COVERT_ACTIVITIES], this->GetName( ) );
+		return FALSE;
+	}
 
 	// if we perform suspicious actions, we are easier to uncover for a short time (but not by ourselves if we test the disguise)
 	if ( ubObserverID != this->ubID && this->usSoldierFlagMask & SOLDIER_COVERT_TEMPORARY_OVERT )
@@ -15923,7 +15930,7 @@ BOOLEAN		SOLDIERTYPE::SeemsLegit( SoldierID ubObserverID )
 }
 
 // do we recognize someone else as a combatant?
-BOOLEAN		SOLDIERTYPE::RecognizeAsCombatant( SoldierID ubTargetID )
+BOOLEAN		SOLDIERTYPE::RecognizeAsCombatant( SoldierID ubTargetID, BOOLEAN fWitnessedGunfire )
 {
 	// this will only work with the new trait system
 	if ( !gGameOptions.fNewTraitSystem )
@@ -15980,7 +15987,7 @@ BOOLEAN		SOLDIERTYPE::RecognizeAsCombatant( SoldierID ubTargetID )
 		gCurrentIncident.usIncidentFlags |= INCIDENT_SPYACTION_PLAYERSIDE;
 
 	// do we recognize this guy as an enemy?
-	if ( !pSoldier->SeemsLegit( this->ubID ) )
+	if ( !pSoldier->SeemsLegit( this->ubID, fWitnessedGunfire ) )
 	{
 		// aha, he/she's a spy! Blow cover
 		if ( pSoldier->usSoldierFlagMask & (SOLDIER_COVERT_CIV | SOLDIER_COVERT_SOLDIER) )
