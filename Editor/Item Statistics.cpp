@@ -922,6 +922,7 @@ void SetupArmourGUI()
 		AddTextInputField( iScreenWidthOffset + 485, 2 * iScreenHeightOffset + 440, 25, 15, MSYS_PRIORITY_NORMAL, str, 3, INPUTTYPE_NUMERICSTRICT );
 	}
 
+	gfCeramicPlates = FALSE;
 	guiCeramicPlatesButton = -1;
 	if( ValidAttachment( CERAMIC_PLATES, gpItem ) )
 	{
