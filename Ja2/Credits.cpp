@@ -456,10 +456,11 @@ void SetCreditsExitScreen( UINT32 uiScreenToGoTo )
 
 BOOLEAN	InitCreditNode( )
 {
-	if( gCrdtRootNode != NULL )
+	if( gCrdtRootNode != NULL || gCrdtLastAddedNode != NULL )
 		Assert( 0 );
 
 	gCrdtRootNode = NULL;
+	gCrdtLastAddedNode = NULL;
 
 	return( TRUE );
 }
@@ -492,30 +493,15 @@ BOOLEAN	DeleteNode( CRDT_NODE	*pNodeToDelete )
 
 	pTempNode = pNodeToDelete;
 
-	if( gCrdtLastAddedNode == pNodeToDelete )
-	{
-		gCrdtLastAddedNode = NULL;
-	}
-
-	//if its Not the first node
 	if( pNodeToDelete->pPrev != NULL )
-		pNodeToDelete->pPrev = pNodeToDelete->pNext;
+		pNodeToDelete->pPrev->pNext = pNodeToDelete->pNext;
 	else
-	{
-		if( gCrdtRootNode->pNext != NULL )
-		{
-			gCrdtRootNode = gCrdtRootNode->pNext;
-			gCrdtRootNode->pPrev = NULL;
-		}
-	}
+		gCrdtRootNode = pNodeToDelete->pNext;
 
-	//if its the last node in the list
-	if( pNodeToDelete->pNext == NULL && pNodeToDelete->pPrev != NULL )
-		pNodeToDelete->pPrev->pNext = NULL;
-
-	//iof the node that is being deleted is the first node
-	if( pTempNode == gCrdtRootNode )
-		gCrdtRootNode = NULL;
+	if( pNodeToDelete->pNext != NULL )
+		pNodeToDelete->pNext->pPrev = pNodeToDelete->pPrev;
+	else
+		gCrdtLastAddedNode = pNodeToDelete->pPrev;
 
 	//Free the string
 	if( pTempNode->pString != NULL )
@@ -637,34 +623,12 @@ BOOLEAN	AddCreditNode( UINT32 uiType, UINT32 uiFlags, STR16 pString )
 		SetFontDestBuffer(FRAME_BUFFER, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, FALSE);
 	}
 
-	//
-	// Insert the node into the list
-	//
-
-	//if its the first node to add
-	if( gCrdtRootNode == NULL )
-	{
-		//make the new node the root node
-		gCrdtRootNode = pNodeToAdd;
-
-		gCrdtRootNode->pNext = NULL;
-		gCrdtRootNode->pPrev = NULL;
-	}
-	else
-	{
-		pTemp = gCrdtRootNode;
-
-		while( pTemp->pNext != NULL )
-		{
-			pTemp = pTemp->pNext;
-		}
-
-		//Add the new node to the list
+	pTemp = gCrdtLastAddedNode;
+	pNodeToAdd->pPrev = pTemp;
+	if( pTemp != NULL )
 		pTemp->pNext = pNodeToAdd;
-
-		//Assign the prev node
-		pNodeToAdd->pPrev = pTemp;
-	}
+	else
+		gCrdtRootNode = pNodeToAdd;
 
 	gCrdtLastAddedNode = pNodeToAdd;
 
