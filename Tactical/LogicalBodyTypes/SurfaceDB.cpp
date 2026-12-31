@@ -1,4 +1,5 @@
 ﻿#include "SurfaceDB.h"
+#include "SurfaceNumbers.h"
 
 namespace LogicalBodyTypes {
 
@@ -85,15 +86,16 @@ void XMLCALL SurfaceDB::StartElementHandle(void* userData, const XML_Char* name,
 				data->state = E_ELEMENT_ANIMSURFACE;
 				XML_Char const* aName = GetAttribute("name", atts);
 				XML_Char const* aFile = GetAttribute("file", atts);
-				XML_Char const* aFlgs = GetAttribute("flags", atts);
 				//XML_Char const* aType = GetAttribute("datatype", atts);
 				XML_Char const* aType = GetAttribute("structdata", atts);
-				XML_Char const* aDirs = GetAttribute("directions", atts);
-				XML_Char const* aFrms = GetAttribute("framesperdir", atts);
-				XML_Char const* aProf = GetAttribute("profile", atts);
 				XML_Char const* aAlpha = GetAttribute("alpha", atts);
-				if (aName == NULL || aFile == NULL || aFlgs == NULL || aDirs == NULL || aFrms == NULL || aProf == NULL) {
+				if (aName == NULL || aFile == NULL) {
 					throw XMLParseException("Mandatory attribute missing!", name, data->pParser);
+				}
+				SurfaceNumbers numbers;
+				auto attribute = [atts](const char* key) { return GetAttribute(key, atts); };
+				if (const char* error = ParseSurfaceNumbers(attribute, numbers)) {
+					throw XMLParseException(error, name, data->pParser);
 				}
 				AnimationSurfaceType* sType = new AnimationSurfaceType;
 				memset(sType, 0, sizeof(AnimationSurfaceType));
@@ -102,10 +104,10 @@ void XMLCALL SurfaceDB::StartElementHandle(void* userData, const XML_Char* name,
 				sType->ubName = 0;
 				if (strlen(aFile) > sizeof(sType->Filename) - 1) throw XMLParseException("Filename must not me longer than 49 characters!", name, data->pParser);
 				strcpy(sType->Filename, aFile);
-				if (!ConvertStringToUINT8(aFlgs, &(sType->ubFlags))) throw XMLParseException("Invalid flags attribute!", name, data->pParser);
-				if (!ConvertStringToINT8(aProf, &(sType->bProfile))) throw XMLParseException("Attribute 'profile' doesn't have a valid value!", name, data->pParser);
-				if (!ConvertStringToUINT32(aDirs, &(sType->uiNumDirections))) throw XMLParseException("Attribute 'directions' doesn't have a valid value!", name, data->pParser);
-				if (!ConvertStringToUINT32(aFrms, &(sType->uiNumFramesPerDir))) throw XMLParseException("Attribute 'framesperdir' doesn't have a valid value!", name, data->pParser);
+				sType->ubFlags = numbers.flags;
+				sType->bProfile = numbers.profile;
+				sType->uiNumDirections = numbers.directions;
+				sType->uiNumFramesPerDir = numbers.framesPerDir;
 				if (!FileExists(sType->Filename)) {
 					std::string msg = "Animation surface file does not exist: ";
 					msg += sType->Filename;

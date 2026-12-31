@@ -1,6 +1,7 @@
 #pragma once
 
 #include <charconv>
+#include <cstdint>
 #include <string_view>
 
 namespace LogicalBodyTypes {
@@ -24,6 +25,13 @@ bool ParseXMLInteger(std::string_view text, T& value) {
 	if (result.ec != std::errc{} || result.ptr != end) return false;
 
 	value = parsed;
+	return true;
+}
+
+inline bool ParseXMLBoolean(std::string_view text, std::uint8_t& value) {
+	std::uint32_t number;
+	if (!ParseXMLInteger(text, number)) return false;
+	value = number != 0;
 	return true;
 }
 

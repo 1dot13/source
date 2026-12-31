@@ -192,10 +192,7 @@ bool AbstractXMLLoader::ConvertStringToUINT32(const XML_Char* num, UINT32* uInt3
 }
 
 bool AbstractXMLLoader::ConvertStringToBOOLEAN(const XML_Char* num, BOOLEAN* fBoolean) {
-	UINT32 value;
-	if (!ConvertStringToUINT32(num, &value)) return false;
-	*fBoolean = value != 0;
-	return true;
+	return ParseXMLBoolean(num, *fBoolean);
 }
 
 }
