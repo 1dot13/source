@@ -765,8 +765,14 @@ BOOLEAN HandleHeliEnteringSector( INT16 sX, INT16 sY )
 BOOLEAN CheckIfHelicopterHasEnoughFuelToReturn( INT16 sX, INT16 sY )
 {
 	// anv: check if we didn't come too far
-	if( !CheckForArrivalAtRefuelPoint() && fHeliReturnStraightToBase == FALSE && gHelicopterSettings.ubHelicopterDistanceWithoutRefuel - iTotalHeliDistanceSinceRefuel < DistanceToNearestRefuelPoint(sX, sY) )
+	if( !CheckForArrivalAtRefuelPoint() && fHeliReturnStraightToBase == FALSE )
 	{
+		const INT32 distance = DistanceToNearestRefuelPoint( sX, sY );
+		if ( distance == NO_REFUEL_ROUTE_DISTANCE )
+			return FALSE;
+		if ( gHelicopterSettings.ubHelicopterDistanceWithoutRefuel - iTotalHeliDistanceSinceRefuel >= distance )
+			return TRUE;
+
 		// hovered too long, inform player heli is returning to base
 		HeliCharacterDialogue( pSkyRider, RETURN_TO_BASE );
 
@@ -827,10 +833,11 @@ static RefuelRoute NearestRefuelRoute( BOOLEAN fNotifyPlayerIfNoSafeLZ, UINT8 ub
 	// try to find one, any one under the players control
 	RefuelRoute route = FindClosestRefuelSite( TRUE, sX, sY );
 
-	// no go?...then find
+	// A blocked friendly site must not hide a reachable fallback.
 	if( route.site == -1 )
 	{
-		if( fNotifyPlayerIfNoSafeLZ )
+		route = FindClosestRefuelSite( FALSE, sX, sY );
+		if( route.site != -1 && fNotifyPlayerIfNoSafeLZ )
 		{
 			switch( ubReturnReason ) 
 			{
@@ -845,21 +852,14 @@ static RefuelRoute NearestRefuelRoute( BOOLEAN fNotifyPlayerIfNoSafeLZ, UINT8 ub
 			}
 
 		}
-
-		// find the closest location regardless
-		route = FindClosestRefuelSite( FALSE, sX, sY );
 	}
-
-	// always returns a valid refuel point, picking a hostile one if unavoidable
-	Assert( route.site != -1 );
 
 	return route;
 }
 
 static RefuelRoute FindClosestRefuelSite( BOOLEAN fMustBeAvailable, INT16 sX, INT16 sY )
 {
-	RefuelRoute closest = { -1, 9999 };
-	INT32 firstUnreachable = -1;
+	RefuelRoute closest = { -1, NO_REFUEL_ROUTE_DISTANCE };
 	const INT16 start = (INT16)CALCULATE_STRATEGIC_INDEX( sX, sY );
 
 	// find shortest distance to refuel site
@@ -872,11 +872,7 @@ static RefuelRoute FindClosestRefuelSite( BOOLEAN fMustBeAvailable, INT16 sX, IN
 			const INT32 distance = FindStratPath( start, dest, pVehicleList[iHelicopterVehicleId].ubMovementGroup, FALSE );
 			// A zero-length route to a different sector means the path search failed.
 			if ( distance == 0 && start != dest )
-			{
-				if ( firstUnreachable == -1 )
-					firstUnreachable = iCounter;
 				continue;
-			}
 			if ( distance < closest.distance )
 			{
 				closest.site = iCounter;
@@ -884,10 +880,6 @@ static RefuelRoute FindClosestRefuelSite( BOOLEAN fMustBeAvailable, INT16 sX, IN
 			}
 		}
 	}
-
-	// Keep the existing fallback if none of the eligible sites can be reached.
-	if ( closest.site == -1 && firstUnreachable != -1 )
-		return { firstUnreachable, 0 };
 
 	return closest;
 }
@@ -1396,6 +1388,14 @@ void HandleHeliHoverTooLong( void )
 	}
 
 
+	// Do not unload passengers for a return flight we cannot make.
+	if ( LocationOfNearestRefuelPoint( FALSE, HELICOPTER_RETURN_REASON_NONE,
+		pVehicleList[iHelicopterVehicleId].sSectorX, pVehicleList[iHelicopterVehicleId].sSectorY ) == -1 )
+	{
+		StopTimeCompression();
+		return;
+	}
+
 	// hovered too long, inform player heli is returning to base
 	HeliCharacterDialogue( pSkyRider, RETURN_TO_BASE );
 
@@ -1495,15 +1495,11 @@ BOOLEAN CheckForArrivalAtRefuelPoint( void )
 		return( FALSE );
 	}
 
-	// check if we're at a refuel site
-	if( DistanceToNearestRefuelPoint( pVehicleList[ iHelicopterVehicleId ].sSectorX, pVehicleList[ iHelicopterVehicleId ].sSectorY ) > 0 )
-	{
-		// not at a refuel point
-		return( FALSE );
-	}
-
-	// we are at a refuel site
-	return( TRUE );
+	// Check the selected site's coordinates, retaining the control and Estoni rules.
+	const INT16 x = pVehicleList[ iHelicopterVehicleId ].sSectorX;
+	const INT16 y = pVehicleList[ iHelicopterVehicleId ].sSectorY;
+	const INT32 site = LocationOfNearestRefuelPoint( FALSE, HELICOPTER_RETURN_REASON_NONE, x, y );
+	return site != -1 && sRefuelSectorX[site] == x && sRefuelSectorY[site] == y;
 }
 
 
@@ -3011,6 +3007,13 @@ void MakeHeliReturnToBase( UINT8 ubReturnReason )
 	{
 		// choose destination (closest refueling sector)
 		iLocation = LocationOfNearestRefuelPoint( TRUE, ubReturnReason, pVehicleList[ iHelicopterVehicleId ].sSectorX, pVehicleList[ iHelicopterVehicleId ].sSectorY );
+
+		if ( iLocation == -1 )
+		{
+			// Leave the current orders intact and do not lock an impossible return.
+			StopTimeCompression();
+			return;
+		}
 
 		// null out path
 		pVehicleList[ iHelicopterVehicleId ].pMercPath = ClearStrategicPathList( pVehicleList[ iHelicopterVehicleId ].pMercPath, pVehicleList[ iHelicopterVehicleId ].ubMovementGroup );

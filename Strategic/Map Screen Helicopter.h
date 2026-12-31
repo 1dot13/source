@@ -183,6 +183,9 @@ BOOLEAN IsSectorOutOfTheWay( INT16 sX, INT16 sY );
 
 
 
+// A disconnected air route is beyond fuel range. The site lookup returns -1.
+constexpr INT32 NO_REFUEL_ROUTE_DISTANCE = 9999;
+
 // how far to nearest refuel point from this sector?
 INT32 DistanceToNearestRefuelPoint( INT16 sX, INT16 sY );
 
