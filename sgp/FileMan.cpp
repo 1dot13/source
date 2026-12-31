@@ -63,6 +63,15 @@ struct SOperation
 typedef std::map<vfs::IBaseFile*, SOperation> tFILEMAP;
 static tFILEMAP s_mapFiles;
 
+// The file logger can itself fail on a full disk. Keep diagnostics off that path.
+static void ReportStagedFileError(const char* operation)
+{
+	const DWORD error = GetLastError();
+	char message[128];
+	snprintf(message, sizeof(message), "JA2 staged save: %s failed (Windows error %lu).\n", operation, error);
+	OutputDebugStringA(message);
+}
+
 // The destination belongs to the VFS. Keep the temporary file out of its
 // directory index so a rename never leaves a cached entry for a missing file.
 HWFILE StagedFile::Open(const vfs::Path& path)
@@ -90,12 +99,14 @@ HWFILE StagedFile::Open(const vfs::Path& path)
 		destination.splitLast(directory, name);
 		if (!GetTempFileNameW(directory.c_str(), L"JA2", 0, temporary))
 		{
+			ReportStagedFileError("GetTempFileNameW");
 			temporary[0] = 0;
 			return 0;
 		}
 		m_file = CreateFileW(temporary, GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
 		if (m_file == INVALID_HANDLE_VALUE)
 		{
+			ReportStagedFileError("CreateFileW");
 			m_file = nullptr;
 			return 0;
 		}
@@ -115,8 +126,15 @@ vfs::size_t StagedFile::write(const vfs::Byte* data, vfs::size_t size)
 	// Some serializers ignore FileWrite's return value. A single short or
 	// failed write must prevent the whole file from being committed.
 	DWORD written = 0;
-	if (failed || !WriteFile(m_file, data, size, &written, nullptr) || written != size)
+	if (failed)
+		return 0;
+	const BOOL ok = WriteFile(m_file, data, size, &written, nullptr);
+	if (!ok || written != size)
 	{
+		if (ok)
+			OutputDebugStringA("JA2 staged save: WriteFile returned a short write.\n");
+		else
+			ReportStagedFileError("WriteFile");
 		failed = true;
 		return 0;
 	}
@@ -129,7 +147,10 @@ void StagedFile::close()
 	{
 		s_mapFiles.erase(this);
 		if (!CloseHandle(m_file))
+		{
+			ReportStagedFileError("CloseHandle");
 			failed = true;
+		}
 		m_file = nullptr;
 		m_isOpen_write = false;
 	}
@@ -159,7 +180,10 @@ bool StagedFile::Finish()
 	if (!m_isOpen_write)
 		return false;
 	if (!failed && !FlushFileBuffers(m_file))
+	{
+		ReportStagedFileError("FlushFileBuffers");
 		failed = true;
+	}
 	close();
 	return !failed;
 }
@@ -167,7 +191,10 @@ bool StagedFile::Finish()
 bool StagedFile::Replace()
 {
 	if (!MoveFileExW(temporary, destination.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+	{
+		ReportStagedFileError("MoveFileExW");
 		return false;
+	}
 	temporary[0] = 0;
 	return true;
 }
