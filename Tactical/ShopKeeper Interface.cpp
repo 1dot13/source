@@ -6210,8 +6210,7 @@ void DeleteShopKeeperItemDescBox()
 	CheckForDisabledForGiveItem( );
 	DisableInvRegions( gfSMDisableForItems );	//actually does an enable if current merc is in range
 
-	EnableButton( guiSKI_InvPageUpButton );
-	EnableButton( guiSKI_InvPageDownButton );
+	// Enhanced item details can remove the trade buttons. Restore them before checking the offers.
 	EnableDisableShopkeeperButtons(SHOPKEEPER_SCREEN, ENABLE_BUTTON);
 
 	EnableDisableDealersInventoryPageButtons();
