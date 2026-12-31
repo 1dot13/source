@@ -35,15 +35,7 @@ BOOLEAN SetLowerLandIndexWithRadius( INT32 iMapIndex, UINT32 uiNewType, UINT8 ub
 void PasteTextureEx( INT32 sGridNo, UINT16 usType );
 
 
-BOOLEAN			gfWarning = FALSE;
-
-BOOLEAN			gfDoFill = FALSE;
 UINT16			CurrentPaste = NO_TILE;
-UINT16			gDebrisPaste = NO_TILE;
-UINT16			gChangeElevation = FALSE;
-UINT16			CurrentStruct = NO_TILE;
-UINT32			gDoBanks = NO_BANKS;
-UINT32			gDoCliffs = NO_CLIFFS;
 
 extern BOOLEAN FlatRoofAboveGridNo( INT32 iMapIndex );
 
@@ -628,11 +620,6 @@ void PasteStructureCommon( INT32 iMapIndex )
 				GetLandHeadType( iMapIndex, &fHeadType	);
 			}
 		}
-	}
-	else if ( CurrentStruct == ERASE_TILE && iMapIndex < 0x80000000 )
-	{
-		RemoveAllStructsOfTypeRange( iMapIndex, FIRSTOSTRUCT, LASTOSTRUCT );
-		RemoveAllShadowsOfTypeRange( iMapIndex, FIRSTSHADOW, LASTSHADOW );
 	}
 }
 
