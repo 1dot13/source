@@ -327,6 +327,10 @@ INT32 FindGridNoFromSweetSpotWithStructData( SOLDIERTYPE *pSoldier, UINT16 usAni
 	//(use the fake soldier and the pathing settings)
 	FindBestPath( &soldier, GRIDSIZE, 0, WALKING, COPYREACHABLE, ( PATH_IGNORE_PERSON_AT_DEST | PATH_THROUGH_PEOPLE ) );//dnl ch50 071009
 
+	// Only the search around the NPC uses this radius. The merc may be farther away.
+	if ( fClosestToMerc )
+		gubNPCDistLimit = 0;
+
 	uiLowestRange = 999999;
 
 	for( cnt1 = sBottom; cnt1 <= sTop; cnt1++ )
@@ -388,12 +392,9 @@ INT32 FindGridNoFromSweetSpotWithStructData( SOLDIERTYPE *pSoldier, UINT16 usAni
 					{
 						if ( fClosestToMerc )
 						{
-						uiRange = FindBestPath( pSoldier, sGridNo, pSoldier->pathing.bLevel, pSoldier->usUIMovementMode, NO_COPYROUTE, 0 );
-
-				if (uiRange == 0 )
-				{
-				uiRange = 999;
-				}
+							uiRange = FindBestPath( pSoldier, sGridNo, pSoldier->pathing.bLevel, pSoldier->usUIMovementMode, NO_COPYROUTE, 0 );
+							if ( uiRange == 0 )
+								continue;
 						}
 						else
 						{
@@ -490,6 +491,10 @@ INT32 FindGridNoFromSweetSpotWithStructDataUsingGivenDirectionFirst( SOLDIERTYPE
 	//(use the fake soldier and the pathing settings)
 	FindBestPath( &soldier, GRIDSIZE, 0, WALKING, COPYREACHABLE, ( PATH_IGNORE_PERSON_AT_DEST | PATH_THROUGH_PEOPLE ) );//dnl ch50 071009
 
+	// Only the search around the NPC uses this radius. The merc may be farther away.
+	if ( fClosestToMerc )
+		gubNPCDistLimit = 0;
+
 	uiLowestRange = 999999;
 
 	for( cnt1 = sBottom; cnt1 <= sTop; cnt1++ )
@@ -563,11 +568,8 @@ INT32 FindGridNoFromSweetSpotWithStructDataUsingGivenDirectionFirst( SOLDIERTYPE
 						if ( fClosestToMerc )
 						{
 							uiRange = FindBestPath( pSoldier, sGridNo, pSoldier->pathing.bLevel, pSoldier->usUIMovementMode, NO_COPYROUTE, 0 );
-
-							if (uiRange == 0 )
-							{
-								uiRange = 999;
-							}
+							if ( uiRange == 0 )
+								continue;
 						}
 						else
 						{
