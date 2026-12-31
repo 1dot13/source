@@ -5004,8 +5004,10 @@ BOOLEAN OBJECTTYPE::AttachObjectNAS( SOLDIERTYPE * pSoldier, OBJECTTYPE * pAttac
 				newItem = FindLegalGrenade(pAttachment->usItem);
 				if(newItem != pAttachment->usItem){
 					CreateItem(newItem, 100, newAttachment);
-					(*pAttachment)[0]->data.objectStatus -= (INT16)(100/Weapon[this->usItem].ubMagSize);
-					if((*pAttachment)[0]->data.objectStatus <= 0 )
+					// one grenade's share of the pack; what is left below that is no grenade
+					const INT16 sGrenadeShare = (INT16)(100 / max(1, GetExpMagSize(pAttachment)));
+					(*pAttachment)[0]->data.objectStatus -= sGrenadeShare;
+					if((*pAttachment)[0]->data.objectStatus < sGrenadeShare )
 						pAttachment->RemoveObjectsFromStack(1);
 					newAttachment->MoveThisObjectTo(attachmentObject,1,pSoldier,NUM_INV_SLOTS,1);
 				} else {
@@ -5052,8 +5054,10 @@ BOOLEAN OBJECTTYPE::AttachObjectNAS( SOLDIERTYPE * pSoldier, OBJECTTYPE * pAttac
 				newItem = FindLegalGrenade(pAttachment->usItem);
 				if(newItem != pAttachment->usItem){
 					CreateItem(newItem, 100, newAttachment);
-					(*pAttachment)[0]->data.objectStatus -= (INT16)(100/Weapon[this->usItem].ubMagSize);
-					if((*pAttachment)[0]->data.objectStatus <= 0 )
+					// one grenade's share of the pack; what is left below that is no grenade
+					const INT16 sGrenadeShare = (INT16)(100 / max(1, GetExpMagSize(pAttachment)));
+					(*pAttachment)[0]->data.objectStatus -= sGrenadeShare;
+					if((*pAttachment)[0]->data.objectStatus < sGrenadeShare )
 						pAttachment->RemoveObjectsFromStack(1);
 					newAttachment->MoveThisObjectTo(attachmentObject,1,pSoldier,NUM_INV_SLOTS,1);
 				} else {
