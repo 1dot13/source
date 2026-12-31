@@ -3000,8 +3000,10 @@ void MakeHeliReturnToBase( UINT8 ubReturnReason )
 		VEHICLETYPE& helicopter = pVehicleList[ iHelicopterVehicleId ];
 		const INT32 iLocation = LocationOfNearestRefuelPoint( TRUE, ubReturnReason, helicopter.sSectorX, helicopter.sSectorY );
 
-		// The return trip replaces the previous route and starts at the helicopter's current sector.
+		// null out path
 		helicopter.pMercPath = ClearStrategicPathList( helicopter.pMercPath, helicopter.ubMovementGroup );
+
+		// The return trip starts at the helicopter's current sector.
 		const INT16 start = VehicleIdIsValid( iHelicopterVehicleId )
 			? CALCULATE_STRATEGIC_INDEX( helicopter.sSectorX, helicopter.sSectorY ) : -1;
 		const INT16 destination = CALCULATE_STRATEGIC_INDEX( sRefuelSectorX[ iLocation ], sRefuelSectorY[ iLocation ] );
