@@ -828,7 +828,7 @@ void RenderSelectedItemBlownUp()
 	sOffsetY = hVObject->pETRLEObject[ usGraphicNum ].sOffsetY;
 	yp = sScreenY + (20 - sHeight - sOffsetY*2) / 2;
 
-	BltVideoObjectOutlineFromIndex( FRAME_BUFFER, uiVideoObjectIndex, usGraphicNum, xp, yp, Get16BPPColor(FROMRGB(0, 140, 170)), TRUE );
+	BltVideoObjectOutline( FRAME_BUFFER, hVObject, usGraphicNum, xp, yp, Get16BPPColor(FROMRGB(0, 140, 170)), TRUE );
 
 	//Display the item name above it
 	SetFont( FONT10ARIAL );

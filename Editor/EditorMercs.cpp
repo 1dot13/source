@@ -2905,7 +2905,7 @@ void AddNewItemToSelectedMercsInventory( BOOLEAN fCreate )
 	GetVideoObject( &hVObject, uiVideoObjectIndex );
 
 	UINT16 usGraphicNum = g_bUsePngItemImages ? 0 : item->ubGraphicNum;
-	BltVideoObjectOutlineFromIndex( uiSrcID, uiVideoObjectIndex, usGraphicNum, 0, 0, 0, FALSE );
+	BltVideoObjectOutline( uiSrcID, hVObject, usGraphicNum, 0, 0, 0, FALSE );
 
 	//crop the source image
 	pObject = &hVObject->pETRLEObject[ usGraphicNum ];
