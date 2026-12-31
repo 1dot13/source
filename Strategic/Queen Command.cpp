@@ -1033,14 +1033,7 @@ BOOLEAN PrepareEnemyForSectorBattle()
 
 				// Skip inactive and already grouped soldiers
 				if (!pSoldier->bActive || pSoldier->ubGroupID)
-				{
-					// if this guy already has an ID, reduce the number of people who still need one
-					--num;
-					--sNumSlots;
-					firstSlot = slot + 1;
-					
 					continue;
-				}
 
 				// At this point we should not have added more soldiers than are in slots
 				AssertGT( sNumSlots, 0 );
@@ -1054,7 +1047,6 @@ BOOLEAN PrepareEnemyForSectorBattle()
 							sNumSlots--;
 							ubNumAdmins--;
 							pSoldier->ubGroupID = pGroup->ubGroupID;
-							firstSlot = slot + 1;
 						}
 						break;
 					case SOLDIER_CLASS_ARMY:
@@ -1064,7 +1056,6 @@ BOOLEAN PrepareEnemyForSectorBattle()
 							sNumSlots--;
 							ubNumTroops--;
 							pSoldier->ubGroupID = pGroup->ubGroupID;
-							firstSlot = slot + 1;
 						}
 						break;
 					case SOLDIER_CLASS_ELITE:
@@ -1074,7 +1065,6 @@ BOOLEAN PrepareEnemyForSectorBattle()
 							sNumSlots--;
 							ubNumElites--;
 							pSoldier->ubGroupID = pGroup->ubGroupID;
-							firstSlot = slot + 1;
 						}
 						break;
 					// silversurfer: bugfix for Jaggzilla bug #623
@@ -1089,7 +1079,6 @@ BOOLEAN PrepareEnemyForSectorBattle()
 								sNumSlots--;
 								ubNumElites--;
 								pSoldier->ubGroupID = pGroup->ubGroupID;
-								firstSlot = slot + 1;
 							}
 						}
 						break;
@@ -1100,7 +1089,6 @@ BOOLEAN PrepareEnemyForSectorBattle()
 							sNumSlots--;
 							ubNumRobots--;
 							pSoldier->ubGroupID = pGroup->ubGroupID;
-							firstSlot = slot + 1;
 						}
 						break;
 					case SOLDIER_CLASS_TANK:
@@ -1110,7 +1098,6 @@ BOOLEAN PrepareEnemyForSectorBattle()
 							sNumSlots--;
 							ubNumTanks--;
 							pSoldier->ubGroupID = pGroup->ubGroupID;
-							firstSlot = slot + 1;
 						}
 						break;
 					case SOLDIER_CLASS_JEEP:
@@ -1120,7 +1107,6 @@ BOOLEAN PrepareEnemyForSectorBattle()
 							sNumSlots--;
 							ubNumJeeps--;
 							pSoldier->ubGroupID = pGroup->ubGroupID;
-							firstSlot = slot + 1;
 						}
 						break;
 				}
@@ -2042,8 +2028,8 @@ void AddPossiblePendingEnemiesToBattle()
 		}
 		else
 		{
-			// The group has no movement orders.  Where did it come from?
-			Assert(0);
+			// The group has no movement orders, so any edge will do
+			ubInsertionCode = INSERTION_CODE_NORTH + Random( 4 );
 		}
 		
 		if ( pGroup->pEnemyGroup->ubElitesInBattle < pGroup->pEnemyGroup->ubNumElites )
