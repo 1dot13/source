@@ -501,14 +501,13 @@ INT8 DecideActionSchedule( SOLDIERTYPE * pSoldier )
 			pSoldier->EVENT_SetSoldierPositionForceDelete( sX, sY );
 			pSoldier->bInSector = TRUE;
 			MoveSoldierFromAwayToMercSlot( pSoldier );
-			pSoldier->aiData.usActionData = usGridNo1;
 			pSoldier->bAIScheduleProgress++;
-			pSoldier->sAbsoluteFinalDestination = pSoldier->aiData.usActionData;
-			return( AI_ACTION_SCHEDULE_MOVE );
 		}
+		// Fall through. The entry tile may already be the scheduled destination.
 		case 1:
 			if (pSoldier->sGridNo == usGridNo1)
 			{
+				pSoldier->sAbsoluteFinalDestination = NOWHERE;
 				DoneScheduleAction( pSoldier );
 				
 				if (!TileIsOutOfBounds(pSoldier->sGridNo))
