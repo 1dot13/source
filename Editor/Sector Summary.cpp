@@ -411,6 +411,10 @@ void CreateSummaryWindow()
 
 void AutoLoadMap()
 {
+	// The summary prompt skips the filename. Its answer takes effect on the next redraw.
+	if( gfRenderSummary || ( gusNumEntriesWithOutdatedOrNoSummaryInfo && !gfOutdatedDenied ) )
+		return;
+
 	SummaryLoadMapCallback( ButtonList[ iSummaryButton[ SUMMARY_LOAD ] ], MSYS_CALLBACK_REASON_LBUTTON_UP );
 	ButtonList[ iSummaryButton[ SUMMARY_LOAD ] ]->uiFlags &= ~BUTTON_CLICKED_ON;//dnl ch36 210909
 	if( gfWorldLoaded )
@@ -459,6 +463,7 @@ void DestroySummaryWindow()
 	MSYS_RemoveRegion( &MapRegion );
 	gfRenderTaskbar = TRUE;//dnl ch52 091009
 	gfSummaryWindowActive = FALSE;
+	gfAutoLoadA9 = FALSE;
 	gfPersistantSummary = FALSE;
 	MarkWorldDirty();
 	KillTextInputMode();
@@ -2265,6 +2270,7 @@ void LoadGlobalSummary()
 	OutputDebugString( "Executing LoadGlobalSummary()...\n" );
 	// Snap: save current directory
 	gfMustForceUpdateAllMaps = FALSE;
+	gusNumEntriesWithOutdatedOrNoSummaryInfo = 0;
 	gusNumberOfMapsToBeForceUpdated = 0;
 	gfGlobalSummaryExists = FALSE;
 
@@ -2654,8 +2660,6 @@ BOOLEAN LoadSummary(STR8 pSector, UINT8 ubLevel, FLOAT dMajorMapVersion)
 	if(ubLevel >= 4)
 		strcat(sFileName, "_a");
 	strcat(sFileName, ".sum");
-	if(!SummaryFile.Load(sFileName))
-		return(FALSE);
 	y = pSector[0] - 'A';
 	if(pSector[2] >= '0' && pSector[2] <= '9')
 		x = (pSector[1] - '0') * 10 + pSector[2] - '0' - 1;
@@ -2663,8 +2667,15 @@ BOOLEAN LoadSummary(STR8 pSector, UINT8 ubLevel, FLOAT dMajorMapVersion)
 		x = pSector[1] - '0' - 1;
 	if(gpSectorSummary[x][y][ubLevel])
 	{
+		if(gpCurrentSectorSummary == gpSectorSummary[x][y][ubLevel])
+			gpCurrentSectorSummary = NULL;
 		MemFree(gpSectorSummary[x][y][ubLevel]);
 		gpSectorSummary[x][y][ubLevel] = NULL;
+	}
+	if(!SummaryFile.Load(sFileName))
+	{
+		gusNumEntriesWithOutdatedOrNoSummaryInfo++;
+		return(FALSE);
 	}
 	gpSectorSummary[x][y][ubLevel] = (SUMMARYFILE*)MemAlloc(sizeof(SUMMARYFILE));
 	if(gpSectorSummary[x][y][ubLevel])
