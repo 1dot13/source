@@ -51,6 +51,19 @@ ANITILE *CreateAnimationTile( ANITILE_PARAMS *pAniParams )
 
 	pAniNode = pAniTileHead;
 
+	if ( uiFlags & ANITILE_CACHEDTILE )
+	{
+		// Existing world nodes have no cache slot for this animation.
+		if ( uiFlags & ANITILE_EXISTINGTILE )
+			return NULL;
+
+		iCachedTile = GetCachedTile( pAniParams->zCachedFile );
+		if ( iCachedTile == -1 )
+			return NULL;
+
+		usTileIndex = iCachedTile + TILE_CACHE_START_INDEX;
+	}
+
 	// Allocate head
 	pNewAniNode = (ANITILE *) MemAlloc( sizeof( ANITILE ) );
 
@@ -63,18 +76,6 @@ ANITILE *CreateAnimationTile( ANITILE_PARAMS *pAniParams )
 	}
 	else
 	{
-		if ( ( uiFlags & ANITILE_CACHEDTILE ) )
-		{
-			iCachedTile = GetCachedTile( pAniParams->zCachedFile );
-
-			if ( iCachedTile == -1 )
-			{
-				return( NULL );
-			}
-
-			usTileIndex = iCachedTile + TILE_CACHE_START_INDEX;
-		}
-
 		// ALLOCATE NEW TILE
 		switch( ubLevel )
 		{
@@ -114,7 +115,9 @@ ANITILE *CreateAnimationTile( ANITILE_PARAMS *pAniParams )
 			break;
 
 		default:
-
+			if ( iCachedTile != -1 )
+				RemoveCachedTile( iCachedTile );
+			MemFree( pNewAniNode );
 			return( NULL );
 		}
 
