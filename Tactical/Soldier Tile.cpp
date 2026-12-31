@@ -236,6 +236,14 @@ INT8 TileIsClear( SOLDIERTYPE *pSoldier, INT8 bDirection,  INT32 sGridNo, INT8 b
 
 						if ( PlotPath( pSoldier, pSoldier->pathing.sFinalDestination, NO_COPYROUTE, NO_PLOT, TEMPORARY, pSoldier->usUIMovementMode, NOT_STEALTH, FORWARD, pSoldier->bActionPoints ) )
 						{
+							// Buddy stands on our destination, which the path finder lets pass: the way around
+							// leads straight into him again. Wait, or we recurse until the stack runs out.
+							if ( (UINT8)guiPathingData[ 0 ] == (UINT8)bDirection )
+							{
+								ubPerson->pathing.sFinalDestination = sTempDestGridNo;
+								return( MOVE_TILE_STATIONARY_BLOCKED );
+							}
+
 							pSoldier->pathing.bPathStored = FALSE;
 							// OK, make guy go here...
 							pSoldier->EVENT_GetNewSoldierPath( pSoldier->pathing.sFinalDestination, pSoldier->usUIMovementMode );
