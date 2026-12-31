@@ -529,7 +529,6 @@ void UpdateBloodGraphics( INT32 sGridNo, INT8 bLevel )
 				//ApplyMapChangesToMapTempFile( FALSE );
 
 				// sevenfm: update rendering
-				pMapElement->uiFlags |= MAPELEMENT_REDRAW;
 				SetRenderFlags(RENDER_FLAG_FULL);
 			}
 
@@ -558,7 +557,6 @@ void UpdateBloodGraphics( INT32 sGridNo, INT8 bLevel )
 				//ApplyMapChangesToMapTempFile( FALSE );
 
 				// Update rendering!
-				pMapElement->uiFlags|=MAPELEMENT_REDRAW;
 				SetRenderFlags(RENDER_FLAG_MARKED);
 			}
 		}

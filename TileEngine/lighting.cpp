@@ -1298,39 +1298,13 @@ UINT8 LightTrueLevel( INT32 sGridNo, INT16 bLevel )
 	}
 }
 
-// Land gradient: a tile's blitted pixels sample the ubShadeLevel of its E/S/SE
-// corner grids, so when a grid's land shade changes that grid AND the three grids that
-// sample it as a corner must be flagged for the marked-redraw pass (renderworld.cpp
-// only re-blits grids carrying MAPELEMENT_REDRAW on RENDER_FLAG_MARKED frames).
-// If improved lighting is off, we still use this loop to mark the original tile so it gets redrawn,
-// but skip the others
-static void LightMarkGradDirty(INT16 iX, INT16 iY)
+// Marked frames redraw the entire static view, including every tile that
+// samples this grid for its land gradient.
+static void RequestLightRedraw()
 {
-	INT16 iDX, iDY;
-	INT16 iLo = 0;
-	INT16 iHi = 0;
-
-	if ( gGameSettings.fOptions[TOPTION_IMPROVED_LIGHTING] )
+	if (gpWorldLevelData && !gfEditMode)
 	{
-		iLo = -2;
-		iHi = 1;
-	}
-
-	if ( gpWorldLevelData != NULL )
-	{
-		for ( iDX = iLo; iDX <= iHi; iDX++ )
-		{
-			for ( iDY = iLo; iDY <= iHi; iDY++ )
-			{
-				if ( (iX + iDX >= 0) && (iX + iDX < WORLD_COLS) && (iY + iDY >= 0) && (iY + iDY < WORLD_ROWS) )
-					gpWorldLevelData[MAPROWCOLTOPOS(iY+iDY, iX+iDX)].uiFlags |= MAPELEMENT_REDRAW;
-			}
-		}
-
-		if (!gfEditMode)
-		{
-			SetRenderFlags(RENDER_FLAG_MARKED);
-		}
+		SetRenderFlags(RENDER_FLAG_MARKED);
 	}
 }
 
@@ -1440,8 +1414,7 @@ INT32 uiTile;
 		return( FALSE );
 	}
 
-	// land gradient: flag this grid + the 3 that corner-sample it
-	LightMarkGradDirty(iX, iY);
+	RequestLightRedraw();
 
 	//if((uiFlags&LIGHT_BACKLIGHT) && !(uiFlags&LIGHT_ROOF_ONLY))
 	//	ubShadeAdd=ubShade*7/10;
@@ -1591,8 +1564,7 @@ INT32 uiTile;
 	}
 
 
-	// land gradient: flag this grid + the 3 that corner-sample it
-	LightMarkGradDirty(iX, iY);
+	RequestLightRedraw();
 
 //	if((uiFlags&LIGHT_BACKLIGHT) && !(uiFlags&LIGHT_ROOF_ONLY))
 //		ubShadeSubtract=ubShade*7/10;
@@ -1729,9 +1701,6 @@ static void LightResetAllTiles(std::optional<UINT8> baseShade)
 	for (INT32 gridNo = 0; gridNo < WORLD_MAX; ++gridNo)
 	{
 		MAP_ELEMENT& tile = gpWorldLevelData[gridNo];
-		// Every tile is already included, even the neighbours that
-		// LightMarkGradDirty would mark for an individual light change.
-		tile.uiFlags |= MAPELEMENT_REDRAW;
 
 		for (LEVELNODE* node : { tile.pLandHead, tile.pStructHead, tile.pObjectHead,
 			tile.pRoofHead, tile.pOnRoofHead, tile.pTopmostHead, tile.pMercHead })
@@ -1779,7 +1748,7 @@ UINT32 uiIndex;
 		if (pLand->ubShadeLevel != ubShade)
 		{
 			pLand->ubShadeLevel = ubShade;
-			LightMarkGradDirty(iX, iY);
+			RequestLightRedraw();
 		}
 		pLand=pLand->pNext;
 	}
@@ -2991,8 +2960,7 @@ TILE_ELEMENT *TileElem;
 			pLand=pLand->pNext;
 		}
 
-		// land gradient: also flag the 3 grids that corner-sample this one
-		LightMarkGradDirty(sX, sY);
+		RequestLightRedraw();
 	//}
 
 	return(fHitWall);
@@ -3107,8 +3075,7 @@ TILE_ELEMENT *TileElem;
 			pLand=pLand->pNext;
 		}
 
-		// land gradient: also flag the 3 grids that corner-sample this one
-		LightMarkGradDirty(sX, sY);
+		RequestLightRedraw();
 	//}
 
 	return(fHitWall);
@@ -3216,7 +3183,6 @@ UINT32	fTileFlags;
 					{
 						//pNode->uiFlags |= ( LEVELNODE_REVEALTREES | LEVELNODE_ERASEZ );
 						pNode->uiFlags |= ( LEVELNODE_REVEALTREES	);
-						gpWorldLevelData[uiTile].uiFlags |= MAPELEMENT_REDRAW;
 					}
 
 					fRerender=TRUE;
@@ -3265,7 +3231,6 @@ UINT32	fTileFlags;
 					{
 						//pNode->uiFlags	&=(~( LEVELNODE_REVEALTREES | LEVELNODE_ERASEZ ) );
 						pNode->uiFlags	&=(~( LEVELNODE_REVEALTREES ) );
-						gpWorldLevelData[uiTile].uiFlags |= MAPELEMENT_REDRAW;
 					}
 
 					fRerender=TRUE;

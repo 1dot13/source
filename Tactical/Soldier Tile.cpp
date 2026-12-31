@@ -321,7 +321,6 @@ INT8 TileIsClear( SOLDIERTYPE *pSoldier, INT8 bDirection,  INT32 sGridNo, INT8 b
 				if ( gubWorldMovementCosts[ sGridNo ][ bDirection ][ pSoldier->pathing.bLevel ] == TRAVELCOST_HIDDENOBSTACLE )
 				{
 					gpWorldLevelData[ sGridNo ].uiFlags|=MAPELEMENT_REVEALED;
-					gpWorldLevelData[ sGridNo ].uiFlags|=MAPELEMENT_REDRAW;
 					SetRenderFlags(RENDER_FLAG_MARKED);
 					RecompileLocalMovementCosts( sGridNo );
 				}

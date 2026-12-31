@@ -747,7 +747,6 @@ void RevealRoofsAndItems(SOLDIERTYPE *pSoldier, UINT32 itemsToo, BOOLEAN fShowLo
 					{
 						if ( !fHiddenStructVisible )
 						{
-							gpWorldLevelData[marker].uiFlags|=MAPELEMENT_REDRAW;
 							SetRenderFlags(RENDER_FLAG_MARKED);
 							RecompileLocalMovementCosts( marker );
 						}

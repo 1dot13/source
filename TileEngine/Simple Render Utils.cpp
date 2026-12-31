@@ -2,9 +2,8 @@
 	#include "Isometric Utils.h"
 	#include "renderworld.h"
 
-void MarkMapIndexDirty( INT32 iMapIndex )
+void MarkMapIndexDirty( INT32 )
 {
-	gpWorldLevelData[ iMapIndex ].uiFlags |= MAPELEMENT_REDRAW;
 	SetRenderFlags( RENDER_FLAG_MARKED );
 }
 
