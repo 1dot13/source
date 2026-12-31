@@ -2101,7 +2101,7 @@ void RenderRegionalOverview()
 		// reactivate team button (when retaking a lost town)
 		usPosX = WEBSITE_LEFT + 100;
 		usPosY = WEBSITE_TOP + 150;
-		swprintf(sText, szRebelCommandText[RCT_REACTIVATE_ADMIN_TEAM], adminReactivateCost / 2);
+		swprintf(sText, szRebelCommandText[RCT_REACTIVATE_ADMIN_TEAM], adminReactivateCost);
 		btnId = CreateTextButton(sText, FONT10ARIAL, FONT_MCOLOR_LTYELLOW, FONT_BLACK, BUTTON_USE_DEFAULT, usPosX, usPosY, 300, 100, BUTTON_TOGGLE, MSYS_PRIORITY_HIGH, DEFAULT_MOVE_CALLBACK, [](GUI_BUTTON* btn, INT32 reason)
 			{
 				ButtonHelper(btn, reason, [btn]() { DeployOrReactivateAdminTeam(MSYS_GetBtnUserData(btn, 0)); });
@@ -2915,7 +2915,6 @@ void PrepareMission(INT8 index)
 		missionTitle = RCAMT_SEND_SUPPLIES_TO_TOWN_TITLE;
 		missionSuccessChance = gRebelCommandSettings.iSendSuppliesToTownSuccessChance;
 		missionDuration = gRebelCommandSettings.iSendSuppliesToTownDuration + SendSuppliesToTownDurationBonus(merc);
-		extraBits = SECTOR(merc->sSectorX, merc->sSectorY);
 	}
 	break;
 
@@ -3037,14 +3036,14 @@ void ApplyEnemyPenalties(SOLDIERTYPE* pSoldier)
 		pSoldier->stats.bAgility = static_cast<INT8>(max(25, pSoldier->stats.bAgility));
 		pSoldier->stats.bDexterity = static_cast<INT8>(max(25, pSoldier->stats.bDexterity));
 		pSoldier->stats.bStrength = static_cast<INT8>(max(25, pSoldier->stats.bStrength));
-		pSoldier->stats.bWisdom = static_cast<INT8>(max(25, pSoldier->stats.bStrength));
+		pSoldier->stats.bWisdom = static_cast<INT8>(max(25, pSoldier->stats.bWisdom));
 		pSoldier->stats.bLeadership = static_cast<INT8>(max(25, pSoldier->stats.bLeadership));
 		pSoldier->stats.bMarksmanship = static_cast<INT8>(max(25, pSoldier->stats.bMarksmanship));
 		pSoldier->stats.bMechanical = static_cast<INT8>(max(25, pSoldier->stats.bMechanical));
 		pSoldier->stats.bExplosive = static_cast<INT8>(max(25, pSoldier->stats.bExplosive));
 		pSoldier->stats.bMedical = static_cast<INT8>(max(25, pSoldier->stats.bMedical));
-		pSoldier->bBreath = static_cast<INT8>(max(25, info.adminActions[RCAA_SUPPLY_DISRUPTION].fValue1 * level));
-		pSoldier->bBreathMax = static_cast<INT8>(max(25, info.adminActions[RCAA_SUPPLY_DISRUPTION].fValue1 * level));
+		pSoldier->bBreath = static_cast<INT8>(max(25, pSoldier->bBreath));
+		pSoldier->bBreathMax = static_cast<INT8>(max(25, pSoldier->bBreathMax));
 	};
 
 	// need to get dist between soldier and town.
@@ -3323,7 +3322,7 @@ FLOAT GetHarriersSpeedPenalty(UINT8 sector)
 	std::vector<std::tuple<INT16, INT16, INT16>> townSectors;
 	for (INT16 x = MINIMUM_VALID_X_COORDINATE; x <= MAXIMUM_VALID_X_COORDINATE; ++x)
 	{
-		for (INT16 y = MINIMUM_VALID_Y_COORDINATE; y < MAXIMUM_VALID_Y_COORDINATE; ++y)
+		for (INT16 y = MINIMUM_VALID_Y_COORDINATE; y <= MAXIMUM_VALID_Y_COORDINATE; ++y)
 		{
 			const UINT8 townId = GetTownIdForSector(x, y);
 			// not a town
@@ -3425,7 +3424,7 @@ void HandleScouting()
 	std::vector<std::tuple<INT16, INT16, INT16>> townSectors;
 	for (INT16 x = MINIMUM_VALID_X_COORDINATE; x <= MAXIMUM_VALID_X_COORDINATE; ++x)
 	{
-		for (INT16 y = MINIMUM_VALID_Y_COORDINATE; y < MAXIMUM_VALID_Y_COORDINATE; ++y)
+		for (INT16 y = MINIMUM_VALID_Y_COORDINATE; y <= MAXIMUM_VALID_Y_COORDINATE; ++y)
 		{
 			const UINT8 townId = GetTownIdForSector(x, y);
 			// not a town
@@ -3489,7 +3488,7 @@ FLOAT GetPathfindersSpeedBonus(UINT8 sector)
 	std::vector<std::tuple<INT16, INT16, INT16>> townSectors;
 	for (INT16 x = MINIMUM_VALID_X_COORDINATE; x <= MAXIMUM_VALID_X_COORDINATE; ++x)
 	{
-		for (INT16 y = MINIMUM_VALID_Y_COORDINATE; y < MAXIMUM_VALID_Y_COORDINATE; ++y)
+		for (INT16 y = MINIMUM_VALID_Y_COORDINATE; y <= MAXIMUM_VALID_Y_COORDINATE; ++y)
 		{
 			const UINT8 townId = GetTownIdForSector(x, y);
 			// not a town
@@ -3789,7 +3788,7 @@ void DailyUpdate()
 		// clunky... get town coolness. just get the top/left most sector
 		for (int x = MINIMUM_VALID_X_COORDINATE ; x <= MAXIMUM_VALID_X_COORDINATE ; ++x)
 		{
-			for(int y = MINIMUM_VALID_Y_COORDINATE ; y < MAXIMUM_VALID_Y_COORDINATE ; ++y)
+			for(int y = MINIMUM_VALID_Y_COORDINATE ; y <= MAXIMUM_VALID_Y_COORDINATE ; ++y)
 			{
 				if (GetTownIdForSector(x, y) == a)
 				{
@@ -4305,7 +4304,7 @@ void SetupInfo()
 		{COVERT_NT,															TECHNICIAN_NT,															DEMOLITIONS_NT,															NIGHT_OPS_NT},
 		{-1,																-1,																		-1,																		NIGHTOPS_OT},
 		{gRebelCommandSettings.iDisruptAsdDuration_Bonus_Covert,			gRebelCommandSettings.iDisruptAsdDuration_Bonus_Technician,				gRebelCommandSettings.iDisruptAsdDuration_Bonus_Demolitions,			gRebelCommandSettings.iDisruptAsdDuration_Bonus_Nightops},
-		{gRebelCommandSettings.fDisruptAsdIncomeReductionModifier_Covert,	gRebelCommandSettings.fDisruptAsdIncomeReductionModifier_Technician,	gRebelCommandSettings.fDisruptAsdIncomeReductionModifier_Technician,	gRebelCommandSettings.fDisruptAsdIncomeReductionModifier_Nightops},
+		{gRebelCommandSettings.fDisruptAsdIncomeReductionModifier_Covert,	gRebelCommandSettings.fDisruptAsdIncomeReductionModifier_Technician,	gRebelCommandSettings.fDisruptAsdIncomeReductionModifier_Demolitions,	gRebelCommandSettings.fDisruptAsdIncomeReductionModifier_Nightops},
 		{0, 0, 0, 0},
 		{0,																	MissionHelpers::DISRUPT_ASD_STEAL_FUEL,									MissionHelpers::DISRUPT_ASD_DESTROY_RESERVES,							0}
 	};
@@ -4464,7 +4463,11 @@ void ApplySoldierBounty(const SOLDIERTYPE* pSoldier)
 	FLOAT floatModifier = 0.f;
 	int floatModifierSkill = 0;
 	UINT16 extraBits = 0;
-	MissionHelpers::GetMissionInfo(RCAM_SOLDIER_BOUNTIES_KINGPIN, &gMercProfiles[evt.mercProfileId], durationBonus, floatModifier, intModifier, durationBonusSkill, floatModifierSkill, intModifierSkill, extraBits);
+	MissionHelpers::GetMissionInfo(RCAM_SOLDIER_BOUNTIES_KINGPIN, evt.sentGenericRebelAgent ? nullptr : &gMercProfiles[evt.mercProfileId], durationBonus, floatModifier, intModifier, durationBonusSkill, floatModifierSkill, intModifierSkill, extraBits);
+
+	// the agent's payout bonus
+	if (floatModifier > 1.f)
+		payout = static_cast<UINT16>(min(65535.f, payout * floatModifier));
 
 	const INT32 payoutLimit = max(gRebelCommandSettings.iSoldierBountiesKingpinPayout_Limit, intModifier);
 	// clamp payout like this in case the player maxes out payouts in config and we have to deal with a uint overflow
@@ -4691,7 +4694,7 @@ FLOAT GetASDIncomeModifier()
 
 	if (evt.isSecondEvent)
 	{
-		const MERCPROFILESTRUCT* merc = &gMercProfiles[evt.mercProfileId];
+		const MERCPROFILESTRUCT* merc = evt.sentGenericRebelAgent ? nullptr : &gMercProfiles[evt.mercProfileId];
 		UINT32 durationBonus;
 		FLOAT floatModifier;
 		INT16 intModifier;
@@ -4701,7 +4704,8 @@ FLOAT GetASDIncomeModifier()
 		UINT16 extraBits;
 		MissionHelpers::GetMissionInfo(RCAM_DISRUPT_ASD, merc, durationBonus, floatModifier, intModifier, durSkill, floatSkill, intSkill, extraBits);
 
-		return 1.f - floatModifier;
+		// without a matching trait the mission still has its base effect, as its page says
+		return 1.f - max(floatModifier, gRebelCommandSettings.fDisruptAsdIncomeReductionModifier);
 	}
 
 	return 1.f;
@@ -4864,6 +4868,7 @@ void HandleStrategicEvent(const UINT32 eventParam)
 
 		// make sure the merc's still on our team
 		BOOLEAN foundMerc = FALSE;
+		UINT8 agentTownId = BLANK_SECTOR;
 		for ( SoldierID i = gTacticalStatus.Team[OUR_TEAM].bFirstID; i <= gTacticalStatus.Team[OUR_TEAM].bLastID; ++i)
 		{
 			const SOLDIERTYPE* pSoldier = i;
@@ -4871,6 +4876,7 @@ void HandleStrategicEvent(const UINT32 eventParam)
 			if (pSoldier->ubProfile == evt1.mercProfileId && pSoldier->bActive)
 			{
 				foundMerc = TRUE;
+				agentTownId = GetTownIdForSector(pSoldier->sSectorX, pSoldier->sSectorY);
 				break;
 			}
 		}
@@ -4880,7 +4886,8 @@ void HandleStrategicEvent(const UINT32 eventParam)
 			const RebelCommandAgentMissions mission = static_cast<RebelCommandAgentMissions>(evt1.missionId);
 			const MERCPROFILESTRUCT merc = gMercProfiles[evt1.mercProfileId];
 
-			if (!foundMerc)
+			// the generic agent has no profile to look for
+			if (!foundMerc && !evt1.sentGenericRebelAgent)
 				goto MissionFailed_MercNoLongerOnTeam;
 
 			// what mission did we do? apply bonuses here, and don't forget to check them later when checking to see if a mission bonus should be applied
@@ -4891,7 +4898,11 @@ void HandleStrategicEvent(const UINT32 eventParam)
 			FLOAT floatModifier = 0.f;
 			int floatModifierSkill = 0;
 			UINT16 extraBits = 0;
-			MissionHelpers::GetMissionInfo(mission, &merc, durationBonus, floatModifier, intModifier, durationBonusSkill, floatModifierSkill, intModifierSkill, extraBits);
+			MissionHelpers::GetMissionInfo(mission, evt1.sentGenericRebelAgent ? nullptr : &merc, durationBonus, floatModifier, intModifier, durationBonusSkill, floatModifierSkill, intModifierSkill, extraBits);
+
+			// the supplies go to the agent's town; the event's own bits hold a cut-off sector in older saves
+			if (mission == RCAM_SEND_SUPPLIES_TO_TOWN)
+				extraBits = agentTownId;
 
 			BOOLEAN validMission = FALSE;
 			switch (mission)
