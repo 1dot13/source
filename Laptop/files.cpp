@@ -1,6 +1,8 @@
+	#include <algorithm>
 	#include <stdio.h>
 	#include <list>
 	#include "laptop.h"
+	#include "vobject_blitters.h"
 	#include "files.h"
 	#include "Game Clock.h"
 	#include "Utilities.h"
@@ -32,8 +34,6 @@
 #define PAGE_SIZE												22
 #define FILES_TITLE_FONT								FONT14ARIAL
 #define FILES_TEXT_FONT												FONT10ARIAL
-#define BLOCK_HEIGHT										10
-#define FILES_SENDER_TEXT_X							TOP_X + 15
 #define MAX_FILES_LIST_LENGTH						28
 #define NUMBER_OF_FILES_IN_FILE_MANAGER 20
 #define FILE_VIEWER_X												iScreenWidthOffset + 236
@@ -43,9 +43,11 @@
 #define FILE_TEXT_COLOR									FONT_BLACK
 #define FILE_STRING_SIZE								400
 #define MAX_FILES_PAGE									MAX_FILES_LIST_LENGTH
-#define FILES_LIST_X										FILES_SENDER_TEXT_X
-#define FILES_LIST_Y										( 9 * BLOCK_HEIGHT )
-#define FILES_LIST_WIDTH								100
+#define FILES_LIST_X										(TOP_X + 10)
+#define FILES_LIST_Y										(iScreenHeightOffset + 86)
+#define FILES_LIST_WIDTH								108
+#define FILE_ROW_HEIGHT									12
+#define FILES_SENDER_TEXT_X							(FILES_LIST_X + 5)
 
 #ifdef JA2UB
 #define LENGTH_OF_ENRICO_FILE						39	//Ja25 68
@@ -923,13 +925,38 @@ void DrawFilesListBackGround( void )
 }
 
 
+static void DrawFileHighlight( INT32 y )
+{
+	HVOBJECT hHandle;
+	if ( !GetVideoObject( &hHandle, guiHIGHLIGHT ) )
+		return;
+
+	// The original highlight is 14 pixels tall, but rows are only 12 pixels apart.
+	const INT32 x = FILES_LIST_X;
+	SGPRect row = {
+		(std::max)( x, ClippingRect.iLeft ),
+		(std::max)( y, ClippingRect.iTop ),
+		(std::min)( x + FILES_LIST_WIDTH, ClippingRect.iRight ),
+		(std::min)( y + FILE_ROW_HEIGHT, ClippingRect.iBottom )
+	};
+	if ( row.iLeft >= row.iRight || row.iTop >= row.iBottom )
+		return;
+
+	struct RestoreClip
+	{
+		SGPRect previous;
+		~RestoreClip() { SetClippingRect( &previous ); }
+	} restore = { ClippingRect };
+
+	SetClippingRect( &row );
+	BltVideoObject( FRAME_BUFFER, hHandle, 0, x, y, VO_BLT_SRCTRANSPARENCY, NULL );
+}
+
 void DisplayFilesList( void )
 {
 	// this function will run through the list of files of files and display the 'sender'
 	FilesUnitPtr pFilesList=pFilesListHead;
 	INT32 iCounter=0;
-	HVOBJECT hHandle;
-
 
 	// font stuff
 	SetFont(FILES_TEXT_FONT);
@@ -937,25 +964,21 @@ void DisplayFilesList( void )
 	SetFontBackground(FONT_BLACK);
 	SetFontShadow(NO_SHADOW);
 
-	// runt hrough list displaying 'sender'
-	while((pFilesList))//&&(iCounter < MAX_FILES_LIST_LENGTH))
+	while ( pFilesList )
 	{
-		if (iCounter==iHighLightFileLine)
-		{
-			// render highlight
-			GetVideoObject(&hHandle, guiHIGHLIGHT);
-			BltVideoObject(FRAME_BUFFER, hHandle, 0, FILES_SENDER_TEXT_X - 5, iScreenHeightOffset + ( ( iCounter + 9 ) * BLOCK_HEIGHT) + ( iCounter * 2 ) - 4 , VO_BLT_SRCTRANSPARENCY,NULL);
-		}
+		const INT32 y = FILES_LIST_Y + iCounter * FILE_ROW_HEIGHT;
+		if ( iCounter == iHighLightFileLine )
+			DrawFileHighlight( y );
 
 		if ( pFilesList->ubCode <= LAST_JA2_VANILLA_FILE )
 		{
-			mprintf( FILES_SENDER_TEXT_X, iScreenHeightOffset + ((iCounter + 9) * BLOCK_HEIGHT) + (iCounter * 2) - 2, pFilesSenderList[pFilesList->ubCode] );
+			mprintf( FILES_SENDER_TEXT_X, y + 2, pFilesSenderList[pFilesList->ubCode] );
 		}
 		else  // additional file case
 		{
 			AdditionalFiles_Descriptor *descr = AdditionalFiles_GetDescriptor( pFilesList->ubCode );
 			if ( descr )
-				mprintf( FILES_SENDER_TEXT_X, iScreenHeightOffset + ((iCounter + 9) * BLOCK_HEIGHT) + (iCounter * 2) - 2, descr->name );
+				mprintf( FILES_SENDER_TEXT_X, y + 2, descr->name );
 		}
 
 		iCounter++;
@@ -998,17 +1021,15 @@ void DisplayFileMessage( void )
 
 void InitializeFilesMouseRegions( void )
 {
-	INT32 iCounter=0;
-	// init mouseregions
-	for(iCounter=0; iCounter <MAX_FILES_PAGE; iCounter++)
+	const INT32 x = FILES_LIST_X;
+	for ( INT32 i = 0; i < MAX_FILES_PAGE; ++i )
 	{
-	MSYS_DefineRegion(&pFilesRegions[iCounter],FILES_LIST_X ,(INT16)iScreenHeightOffset + (FILES_LIST_Y + iCounter * ( BLOCK_HEIGHT + 2 ) ), FILES_LIST_X + FILES_LIST_WIDTH ,(INT16)iScreenHeightOffset + (FILES_LIST_Y + ( iCounter + 1 ) * ( BLOCK_HEIGHT + 2 ) ),
-			MSYS_PRIORITY_NORMAL+2,MSYS_NO_CURSOR, MSYS_NO_CALLBACK, FilesBtnCallBack );
-		MSYS_SetRegionUserData(&pFilesRegions[iCounter],0,iCounter);
+		const INT32 y = FILES_LIST_Y + i * FILE_ROW_HEIGHT;
+		// Mouse regions include the right and bottom edges.
+		MSYS_DefineRegion( &pFilesRegions[i], x, y, x + FILES_LIST_WIDTH - 1, y + FILE_ROW_HEIGHT - 1,
+			MSYS_PRIORITY_NORMAL + 2, MSYS_NO_CURSOR, MSYS_NO_CALLBACK, FilesBtnCallBack );
+		MSYS_SetRegionUserData( &pFilesRegions[i], 0, i );
 	}
-
-
-	return;
 }
 
 void RemoveFilesMouseRegions( void )
