@@ -1,39 +1,69 @@
 <?xml version="1.0" encoding="utf-8"?>
+
+<!-- 
+szRank - name of rank
+ExpLevel - Expert Level (1 - 9)
+Enabled - show/hide rank
+-->
 <ENEMY_RANK>
   <RANK>
 	<uiIndex>1</uiIndex>
-    <szRank>Солдат</szRank>
+	<Enabled>1</Enabled>
+	<ExpLevel>1</ExpLevel>
+    <szRank>Новобранец</szRank>
   </RANK>
   <RANK>
 	<uiIndex>2</uiIndex>
-    <szRank>Охранник</szRank>
+	<Enabled>1</Enabled>
+	<ExpLevel>2</ExpLevel>
+    <szRank>Рядовой</szRank>
   </RANK>
   <RANK>
 	<uiIndex>3</uiIndex>
-    <szRank>Капрал</szRank>
+	<Enabled>1</Enabled>
+	<ExpLevel>3</ExpLevel>
+    <szRank>Прапорщик</szRank>
   </RANK>
   <RANK>
 	<uiIndex>4</uiIndex>
-    <szRank>Специалист</szRank>
+	<Enabled>1</Enabled>
+	<ExpLevel>4</ExpLevel>
+    <szRank>Старшина</szRank>
   </RANK>
   <RANK>
 	<uiIndex>5</uiIndex>
+	<Enabled>1</Enabled>
+	<ExpLevel>5</ExpLevel>
     <szRank>Сержант</szRank>
   </RANK>
   <RANK>
 	<uiIndex>6</uiIndex>
-    <szRank>Лейтенант</szRank>
+	<Enabled>1</Enabled>
+	<ExpLevel>6</ExpLevel>
+    <szRank>Старший Сержант</szRank>
   </RANK>
   <RANK>
 	<uiIndex>7</uiIndex>
-    <szRank>Капитан</szRank>
+	<Enabled>1</Enabled>
+	<ExpLevel>7</ExpLevel>
+    <szRank>Лейтенант</szRank>
   </RANK>
   <RANK>
 	<uiIndex>8</uiIndex>
-    <szRank>Майор</szRank>
+	<Enabled>1</Enabled>
+	<ExpLevel>8</ExpLevel>
+    <szRank>Капитан</szRank>
   </RANK>
   <RANK>
 	<uiIndex>9</uiIndex>
+	<Enabled>1</Enabled>
+	<ExpLevel>9</ExpLevel>
+    <szRank>Майор</szRank>
+  </RANK>
+  <RANK>
+	<uiIndex>10</uiIndex>
+	<Enabled>1</Enabled>
+	<ExpLevel>10</ExpLevel>
     <szRank>Полковник</szRank>
   </RANK>
 </ENEMY_RANK>

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <CIV_GROUP_NAMES>
 	<NAME>
 	<uiIndex>0</uiIndex>
@@ -42,7 +42,7 @@
 	</NAME>
 	<NAME>
 	<uiIndex>10</uiIndex>
-		<szGroup>Хиксы</szGroup>
+		<szGroup>Хикс</szGroup>
 	</NAME>
 	<NAME>
 	<uiIndex>11</uiIndex>
@@ -82,11 +82,11 @@
 	</NAME>
 	<NAME>
 	<uiIndex>20</uiIndex>
-		<szGroup>Empty Slot20</szGroup>
+		<szGroup>Ополчение</szGroup>
 	</NAME>
 	<NAME>
 	<uiIndex>21</uiIndex>
-		<szGroup>Empty Slot21</szGroup>
+		<szGroup>Пленник</szGroup>
 	</NAME>
 	<NAME>
 	<uiIndex>22</uiIndex>
@@ -98,47 +98,47 @@
 	</NAME>
 	<NAME>
 	<uiIndex>24</uiIndex>
-		<szGroup>Empty Slot24</szGroup>
+		<szGroup>Доброволец</szGroup>
 	</NAME>
 	<NAME>
 	<uiIndex>25</uiIndex>
-		<szGroup>Empty Slot25</szGroup>
+		<szGroup>Охотник за головами</szGroup>
 	</NAME>
 	<NAME>
 	<uiIndex>26</uiIndex>
-		<szGroup>Empty Slot26</szGroup>
+		<szGroup>Сбитый Пилот</szGroup>
 	</NAME>
 	<NAME>
 	<uiIndex>27</uiIndex>
-		<szGroup>Empty Slot27</szGroup>
+		<szGroup>Ученый</szGroup>
 	</NAME>
 	<NAME>
 	<uiIndex>28</uiIndex>
-		<szGroup>Empty Slot28</szGroup>
+		<szGroup>Радиотехник</szGroup>
 	</NAME>
 	<NAME>
 	<uiIndex>29</uiIndex>
-		<szGroup>Empty Slot29</szGroup>
+		<szGroup>Сотрудник аэропорта</szGroup>
 	</NAME>
 	<NAME>
 	<uiIndex>30</uiIndex>
-		<szGroup>Empty Slot30</szGroup>
+		<szGroup>Сотрудник казарм</szGroup>
 	</NAME>
 	<NAME>
 	<uiIndex>31</uiIndex>
-		<szGroup>Empty Slot31</szGroup>
+		<szGroup>Заводчанин</szGroup>
 	</NAME>
 	<NAME>
 	<uiIndex>32</uiIndex>
-		<szGroup>Empty Slot32</szGroup>
+		<szGroup>Секретарь</szGroup>
 	</NAME>
 	<NAME>
 	<uiIndex>33</uiIndex>
-		<szGroup>Empty Slot33</szGroup>
+		<szGroup>Лоялист</szGroup>
 	</NAME>
 	<NAME>
 	<uiIndex>34</uiIndex>
-		<szGroup>Empty Slot34</szGroup>
+		<szGroup>Контрабандист</szGroup>
 	</NAME>
 	<NAME>
 	<uiIndex>35</uiIndex>

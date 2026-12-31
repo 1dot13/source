@@ -134,7 +134,7 @@
 	
 	<POCKET>
 		<pIndex>4</pIndex>
-		<pName>General Large</pName>
+		<pName>Общий карман крупный</pName>
 		<popup>
 			<subMenu>
 				<name>оружие</name>
@@ -174,7 +174,7 @@
 	
 	<POCKET>
 		<pIndex>5</pIndex>
-		<pName>Combat Pack</pName>
+		<pName>Карман тактический</pName>
 		<popup>
 			<subMenu>
 				<name>оружие</name>
@@ -214,7 +214,7 @@
 	
 	<POCKET>
 		<pIndex>8</pIndex>
-		<pName>Medium General</pName>
+		<pName>Общий карман средний</pName>
 		<popup>
 			<subMenu>
 				<name>боеприпасы</name>
@@ -248,7 +248,7 @@
 	
 	<POCKET>
 		<pIndex>16</pIndex>
-		<pName>Tiny General</pName>
+		<pName>Общий маленький карман</pName>
 		<popup>
 			<subMenu>
 				<name>гранаты</name>
@@ -276,7 +276,7 @@
 	
 	<POCKET>
 		<pIndex>17</pIndex>
-		<pName>Small General</pName>
+		<pName>Общий карман небольшой</pName>
 		<popup>
 			<subMenu>
 				<name>гранаты</name>
@@ -304,7 +304,7 @@
 		
 	<POCKET>
 		<pIndex>20</pIndex>
-		<pName>Medical Pocket</pName>
+		<pName>Медицинский карман</pName>
 		<generator>
 			<id>addKits</id>
 		</generator>
@@ -312,7 +312,7 @@
 	
 	<POCKET>
 		<pIndex>21</pIndex>
-		<pName>Syringe Pocket</pName>
+		<pName>Карман для шприца</pName>
 		<generator>
 			<id>addKits</id>
 		</generator>

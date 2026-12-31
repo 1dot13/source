@@ -1,0 +1,522 @@
+﻿<STRUCTURESLIST>
+	<STRUCTURE><!--  -->
+		<szTileSetDisplayName>Газовый баллон</szTileSetDisplayName>
+		<szTileSetName>ASTUFF1.sti</szTileSetName>
+		<allowedtile>0</allowedtile>
+		<allowedtile>1</allowedtile>
+	</STRUCTURE>
+	<STRUCTURE><!-- sandbag -->
+		<szTileSetDisplayName>Мебель</szTileSetDisplayName>
+		<szTileSetName>BASEFRN1.sti</szTileSetName>
+		<allowedtile>0</allowedtile>
+		<allowedtile>1</allowedtile>
+		<allowedtile>2</allowedtile>
+		<allowedtile>3</allowedtile>
+		<allowedtile>4</allowedtile>
+		<allowedtile>5</allowedtile>
+		<allowedtile>8</allowedtile>
+		<allowedtile>9</allowedtile>
+		<allowedtile>10</allowedtile>
+		<allowedtile>13</allowedtile>
+		<allowedtile>14</allowedtile>
+		<allowedtile>15</allowedtile>
+		<allowedtile>16</allowedtile>
+		<allowedtile>17</allowedtile>
+		<allowedtile>18</allowedtile>
+		<allowedtile>19</allowedtile>
+		<allowedtile>20</allowedtile>
+	</STRUCTURE>	
+	<STRUCTURE><!-- sandbag -->
+		<szTileSetDisplayName>Мешки с песком</szTileSetDisplayName>
+		<szTileSetName>sandbag.sti</szTileSetName>
+		<allowedtile>0</allowedtile>
+		<allowedtile>1</allowedtile>
+		<allowedtile>3</allowedtile>
+		<allowedtile>4</allowedtile>
+		<allowedtile>5</allowedtile>
+		<allowedtile>6</allowedtile>
+		<allowedtile>7</allowedtile>
+		<allowedtile>8</allowedtile>
+		<allowedtile>9</allowedtile>
+	</STRUCTURE>
+	<STRUCTURE><!-- snow sandbag -->
+		<szTileSetDisplayName>Мешки с песком</szTileSetDisplayName>
+		<szTileSetName>SNOW_BAG.sti</szTileSetName>
+		<allowedtile>0</allowedtile>
+		<allowedtile>1</allowedtile>
+		<allowedtile>3</allowedtile>
+		<allowedtile>4</allowedtile>
+		<allowedtile>5</allowedtile>
+		<allowedtile>6</allowedtile>
+		<allowedtile>7</allowedtile>
+		<allowedtile>8</allowedtile>
+		<allowedtile>9</allowedtile>
+	</STRUCTURE>
+	<STRUCTURE><!-- winter crates -->
+		<szTileSetDisplayName>Ящик</szTileSetDisplayName>
+		<szTileSetName>2CRATE.sti</szTileSetName>
+		<allowedtile>1</allowedtile>
+		<allowedtile>2</allowedtile>
+		<allowedtile>3</allowedtile>
+		<allowedtile>4</allowedtile>
+		<allowedtile>5</allowedtile>
+		<allowedtile>6</allowedtile>
+	</STRUCTURE>
+	<STRUCTURE><!--  -->
+		<szTileSetDisplayName>Бочка</szTileSetDisplayName>
+		<szTileSetName>2DRUMS.sti</szTileSetName>
+		<allowedtile>6</allowedtile>
+	</STRUCTURE>
+	<STRUCTURE><!--  -->
+		<szTileSetDisplayName>Бочка</szTileSetDisplayName>
+		<szTileSetName>DRUM_01.sti</szTileSetName>
+		<allowedtile>6</allowedtile>
+	</STRUCTURE>
+	<STRUCTURE><!--  -->
+		<szTileSetDisplayName>Бочка</szTileSetDisplayName>
+		<szTileSetName>drum_02.sti</szTileSetName>
+		<allowedtile>0</allowedtile>
+		<allowedtile>1</allowedtile>
+		<allowedtile>2</allowedtile>
+		<allowedtile>3</allowedtile>
+		<allowedtile>4</allowedtile>
+		<allowedtile>5</allowedtile>
+		<allowedtile>6</allowedtile>
+	</STRUCTURE>
+	<STRUCTURE><!--  -->
+		<szTileSetDisplayName>Шина</szTileSetDisplayName>
+		<szTileSetName>dump.sti</szTileSetName>
+		<allowedtile>0</allowedtile>
+		<allowedtile>1</allowedtile>
+		<allowedtile>2</allowedtile>
+		<allowedtile>3</allowedtile>
+	</STRUCTURE>
+	<STRUCTURE><!--  -->
+		<szTileSetDisplayName>Мебель</szTileSetDisplayName>
+		<szTileSetName>FLAT_R3.sti</szTileSetName>
+		<allowedtile>0</allowedtile>
+		<allowedtile>1</allowedtile>
+		<allowedtile>2</allowedtile>
+		<allowedtile>3</allowedtile>
+		<allowedtile>4</allowedtile>
+		<allowedtile>5</allowedtile>
+		<allowedtile>6</allowedtile>
+		<allowedtile>7</allowedtile>
+		<allowedtile>8</allowedtile>
+		<allowedtile>9</allowedtile>
+	</STRUCTURE>
+	<STRUCTURE><!--  -->
+		<szTileSetDisplayName>Мебель</szTileSetDisplayName>
+		<szTileSetName>FURN_4.sti</szTileSetName>
+		<allowedtile>0</allowedtile>
+		<allowedtile>12</allowedtile>
+		<allowedtile>13</allowedtile>
+		<allowedtile>14</allowedtile>
+		<allowedtile>15</allowedtile>
+	</STRUCTURE>
+	<STRUCTURE><!--  -->
+		<szTileSetDisplayName>Мебель</szTileSetDisplayName>
+		<szTileSetName>FURN_5.sti</szTileSetName>
+		<allowedtile>1</allowedtile>
+		<allowedtile>5</allowedtile>
+		<allowedtile>9</allowedtile>
+		<allowedtile>10</allowedtile>
+		<allowedtile>11</allowedtile>
+		<allowedtile>12</allowedtile>
+		<allowedtile>13</allowedtile>
+		<allowedtile>14</allowedtile>
+		<allowedtile>15</allowedtile>
+		<allowedtile>16</allowedtile>
+	</STRUCTURE>
+	<STRUCTURE><!--  -->
+		<szTileSetDisplayName>Мебель</szTileSetDisplayName>
+		<szTileSetName>FURN_6.sti</szTileSetName>
+		<allowedtile>10</allowedtile>
+		<allowedtile>11</allowedtile>
+		<allowedtile>16</allowedtile>
+		<allowedtile>17</allowedtile>
+		<allowedtile>18</allowedtile>
+		<allowedtile>19</allowedtile>
+		<allowedtile>20</allowedtile>
+		<allowedtile>21</allowedtile>
+		<allowedtile>22</allowedtile>
+		<allowedtile>23</allowedtile>
+	</STRUCTURE>
+	<STRUCTURE><!--  -->
+		<szTileSetDisplayName>Мебель</szTileSetDisplayName>
+		<szTileSetName>FURN_7.sti</szTileSetName>
+		<allowedtile>4</allowedtile>
+		<allowedtile>5</allowedtile>
+		<allowedtile>6</allowedtile>
+		<allowedtile>7</allowedtile>
+		<allowedtile>8</allowedtile>
+		<allowedtile>9</allowedtile>
+		<allowedtile>10</allowedtile>
+		<allowedtile>13</allowedtile>
+		<allowedtile>14</allowedtile>
+		<allowedtile>15</allowedtile>
+		<allowedtile>16</allowedtile>
+		<allowedtile>17</allowedtile>
+		<allowedtile>18</allowedtile>
+		<allowedtile>19</allowedtile>
+		<allowedtile>20</allowedtile>
+		<allowedtile>21</allowedtile>
+		<allowedtile>22</allowedtile>
+		<allowedtile>23</allowedtile>
+	</STRUCTURE>
+	<STRUCTURE><!--  -->
+		<szTileSetDisplayName>Мебель</szTileSetDisplayName>
+		<szTileSetName>FURN_8.sti</szTileSetName>
+		<allowedtile>0</allowedtile>
+		<allowedtile>1</allowedtile>
+		<allowedtile>2</allowedtile>
+		<allowedtile>3</allowedtile>
+		<allowedtile>4</allowedtile>
+		<allowedtile>5</allowedtile>
+		<allowedtile>6</allowedtile>
+		<allowedtile>7</allowedtile>
+		<allowedtile>12</allowedtile>
+		<allowedtile>13</allowedtile>
+	</STRUCTURE>
+	<STRUCTURE><!-- Barrel -->
+		<szTileSetDisplayName>Мебель</szTileSetDisplayName>
+		<szTileSetName>FURN_MIX.sti</szTileSetName>
+		<allowedtile>2</allowedtile>
+	</STRUCTURE>
+	<STRUCTURE><!--  -->
+		<szTileSetDisplayName>Мебель</szTileSetDisplayName>
+		<szTileSetName>GASTUF1.sti</szTileSetName>
+		<allowedtile>7</allowedtile>
+		<allowedtile>8</allowedtile>
+		<allowedtile>9</allowedtile>
+	</STRUCTURE>
+	<STRUCTURE><!--  -->
+		<szTileSetDisplayName>Кресло</szTileSetDisplayName>
+		<szTileSetName>G-FURN.sti</szTileSetName>
+		<allowedtile>14</allowedtile>
+	</STRUCTURE>
+	<STRUCTURE><!--  -->
+		<szTileSetDisplayName>Кресло</szTileSetDisplayName>
+		<szTileSetName>G-FURNX.sti</szTileSetName>
+		<allowedtile>14</allowedtile>
+	</STRUCTURE>
+	<STRUCTURE><!--  -->
+		<szTileSetDisplayName>Шкафчик</szTileSetDisplayName>
+		<szTileSetName>H-FURN1.sti</szTileSetName>
+		<allowedtile>4</allowedtile>
+		<allowedtile>5</allowedtile>
+		<allowedtile>6</allowedtile>
+		<allowedtile>7</allowedtile>
+	</STRUCTURE>
+	<STRUCTURE><!--  -->
+		<szTileSetDisplayName>Мебель</szTileSetDisplayName>
+		<szTileSetName>H-FURN2.sti</szTileSetName>
+		<allowedtile>0</allowedtile>
+		<allowedtile>1</allowedtile>
+		<allowedtile>2</allowedtile>
+		<allowedtile>3</allowedtile>
+		<allowedtile>4</allowedtile>
+		<allowedtile>5</allowedtile>
+		<allowedtile>6</allowedtile>
+		<allowedtile>7</allowedtile>
+		<allowedtile>8</allowedtile>
+		<allowedtile>9</allowedtile>
+		<allowedtile>10</allowedtile>
+		<allowedtile>11</allowedtile>
+		<allowedtile>12</allowedtile>
+	</STRUCTURE>
+	<STRUCTURE><!--  -->
+		<szTileSetDisplayName>Облезлая мебель</szTileSetDisplayName>
+		<szTileSetName>HILFURN1.sti</szTileSetName>
+		<allowedtile>2</allowedtile>
+		<allowedtile>3</allowedtile>
+		<allowedtile>4</allowedtile>
+		<allowedtile>5</allowedtile>
+		<allowedtile>6</allowedtile>
+		<allowedtile>7</allowedtile>
+		<allowedtile>13</allowedtile>
+		<allowedtile>14</allowedtile>
+		<allowedtile>15</allowedtile>
+		<allowedtile>16</allowedtile>
+		<allowedtile>17</allowedtile>
+	</STRUCTURE>
+	<STRUCTURE><!-- lockers -->
+		<szTileSetDisplayName>Шкафчик</szTileSetDisplayName>
+		<szTileSetName>JAILSTUF.sti</szTileSetName>
+		<allowedtile>0</allowedtile>
+		<allowedtile>1</allowedtile>
+		<allowedtile>2</allowedtile>
+		<allowedtile>3</allowedtile>
+		<allowedtile>20</allowedtile>
+		<allowedtile>21</allowedtile>
+		<allowedtile>22</allowedtile>
+		<allowedtile>23</allowedtile>
+	</STRUCTURE>
+	<STRUCTURE><!-- Chairs -->
+		<szTileSetDisplayName>Кресло</szTileSetDisplayName>
+		<szTileSetName>JAILSTF2.sti</szTileSetName>
+		<allowedtile>4</allowedtile>
+		<allowedtile>5</allowedtile>
+		<allowedtile>6</allowedtile>
+		<allowedtile>7</allowedtile>
+	</STRUCTURE>
+	<STRUCTURE><!-- lockers -->
+		<szTileSetDisplayName>Шкафчик</szTileSetDisplayName>
+		<szTileSetName>JAILSTF3.sti</szTileSetName>
+		<allowedtile>0</allowedtile>
+		<allowedtile>1</allowedtile>
+		<allowedtile>2</allowedtile>
+		<allowedtile>3</allowedtile>
+		<allowedtile>20</allowedtile>
+		<allowedtile>21</allowedtile>
+		<allowedtile>22</allowedtile>
+		<allowedtile>23</allowedtile>
+	</STRUCTURE>
+	<STRUCTURE><!--  -->
+		<szTileSetDisplayName>Мебель</szTileSetDisplayName>
+		<szTileSetName>LAWLESS.sti</szTileSetName>
+		<allowedtile>4</allowedtile>
+		<allowedtile>5</allowedtile>
+		<allowedtile>6</allowedtile>
+		<allowedtile>7</allowedtile>
+		<allowedtile>8</allowedtile>
+		<allowedtile>9</allowedtile>
+		<allowedtile>10</allowedtile>
+		<allowedtile>11</allowedtile>
+	</STRUCTURE>
+	<STRUCTURE><!--  -->
+		<szTileSetDisplayName>Мебель</szTileSetDisplayName>
+		<szTileSetName>LAWLESS2.sti</szTileSetName>
+		<allowedtile>0</allowedtile>
+		<allowedtile>1</allowedtile>
+		<allowedtile>2</allowedtile>
+		<allowedtile>3</allowedtile>
+		<allowedtile>4</allowedtile>
+		<allowedtile>5</allowedtile>
+		<allowedtile>8</allowedtile>
+		<allowedtile>9</allowedtile>
+	</STRUCTURE>
+	<STRUCTURE><!--  -->
+		<szTileSetDisplayName>Мебель</szTileSetDisplayName>
+		<szTileSetName>LAWLESS4.sti</szTileSetName>
+		<allowedtile>0</allowedtile>
+		<allowedtile>2</allowedtile>
+		<allowedtile>4</allowedtile>
+		<allowedtile>5</allowedtile>
+		<allowedtile>6</allowedtile>
+		<allowedtile>7</allowedtile>
+		<allowedtile>8</allowedtile>
+		<allowedtile>9</allowedtile>
+		<allowedtile>10</allowedtile>
+	</STRUCTURE>
+	<STRUCTURE><!--  -->
+		<szTileSetDisplayName>Бочка</szTileSetDisplayName>
+		<szTileSetName>I_CRATES.sti</szTileSetName>
+		<allowedtile>23</allowedtile>
+	</STRUCTURE>
+	<STRUCTURE><!--  -->
+		<szTileSetDisplayName>Мебель</szTileSetDisplayName>
+		<szTileSetName>M-FURN1.sti</szTileSetName>
+		<allowedtile>4</allowedtile>
+		<allowedtile>5</allowedtile>
+		<allowedtile>6</allowedtile>
+		<allowedtile>7</allowedtile>
+		<allowedtile>8</allowedtile>
+		<allowedtile>9</allowedtile>
+		<allowedtile>10</allowedtile>
+		<allowedtile>11</allowedtile>
+	</STRUCTURE>
+	<STRUCTURE><!--  -->
+		<szTileSetDisplayName>Мебель</szTileSetDisplayName>
+		<szTileSetName>M-FURN3.sti</szTileSetName>
+		<allowedtile>4</allowedtile>
+		<allowedtile>5</allowedtile>
+		<allowedtile>6</allowedtile>
+		<allowedtile>7</allowedtile>
+		<allowedtile>8</allowedtile>
+		<allowedtile>9</allowedtile>
+		<allowedtile>10</allowedtile>
+		<allowedtile>11</allowedtile>
+		<allowedtile>12</allowedtile>
+		<allowedtile>13</allowedtile>
+		<allowedtile>16</allowedtile>
+		<allowedtile>17</allowedtile>
+		<allowedtile>18</allowedtile>
+		<allowedtile>19</allowedtile>
+		<allowedtile>22</allowedtile>
+		<allowedtile>23</allowedtile>
+	</STRUCTURE>
+	<STRUCTURE><!--  -->
+		<szTileSetDisplayName>Кресло</szTileSetDisplayName>
+		<szTileSetName>M-FURN4.sti</szTileSetName>
+		<allowedtile>20</allowedtile>
+		<allowedtile>21</allowedtile>
+		<allowedtile>22</allowedtile>
+		<allowedtile>23</allowedtile>
+	</STRUCTURE>
+	<STRUCTURE><!--  -->
+		<szTileSetDisplayName>Газовый баллон</szTileSetDisplayName>
+		<szTileSetName>M-OUT2.sti</szTileSetName>
+		<allowedtile>0</allowedtile>
+		<allowedtile>1</allowedtile>
+		<allowedtile>2</allowedtile>
+		<allowedtile>3</allowedtile>
+	</STRUCTURE>
+	<STRUCTURE><!--  -->
+		<szTileSetDisplayName>Мебель</szTileSetDisplayName>
+		<szTileSetName>O_FURN.sti</szTileSetName>
+		<allowedtile>4</allowedtile>
+		<allowedtile>5</allowedtile>
+		<allowedtile>6</allowedtile>
+		<allowedtile>7</allowedtile>
+		<allowedtile>8</allowedtile>
+		<allowedtile>9</allowedtile>
+		<allowedtile>22</allowedtile>
+		<allowedtile>23</allowedtile>
+	</STRUCTURE>	
+	<STRUCTURE><!--  -->
+		<szTileSetDisplayName>Старая Мебель</szTileSetDisplayName>
+		<szTileSetName>OLD_FURN.sti</szTileSetName>
+		<allowedtile>0</allowedtile>
+		<allowedtile>1</allowedtile>
+		<allowedtile>2</allowedtile>
+		<allowedtile>3</allowedtile>
+		<allowedtile>4</allowedtile>
+		<allowedtile>5</allowedtile>
+		<allowedtile>6</allowedtile>
+		<allowedtile>7</allowedtile>
+		<allowedtile>8</allowedtile>
+		<allowedtile>9</allowedtile>
+		<allowedtile>10</allowedtile>
+		<allowedtile>11</allowedtile>
+		<allowedtile>12</allowedtile>
+		<allowedtile>13</allowedtile>
+		<allowedtile>16</allowedtile>
+		<allowedtile>17</allowedtile>
+	</STRUCTURE>	
+	<STRUCTURE><!--  -->
+		<szTileSetDisplayName>Модное украшение</szTileSetDisplayName>
+		<szTileSetName>P-FURN1.sti</szTileSetName>
+		<allowedtile>4</allowedtile>
+		<allowedtile>5</allowedtile>
+		<allowedtile>6</allowedtile>
+		<allowedtile>10</allowedtile>
+		<allowedtile>11</allowedtile>
+		<allowedtile>16</allowedtile>
+		<allowedtile>17</allowedtile>
+		<allowedtile>18</allowedtile>
+		<allowedtile>19</allowedtile>
+	</STRUCTURE>
+	<STRUCTURE><!--  -->
+		<szTileSetDisplayName>Модная мебель</szTileSetDisplayName>
+		<szTileSetName>P-FURN2.sti</szTileSetName>
+		<allowedtile>4</allowedtile>
+		<allowedtile>5</allowedtile>
+		<allowedtile>6</allowedtile>
+		<allowedtile>13</allowedtile>
+		<allowedtile>14</allowedtile>
+		<allowedtile>15</allowedtile>
+		<allowedtile>20</allowedtile>
+		<allowedtile>21</allowedtile>
+		<allowedtile>22</allowedtile>
+		<allowedtile>23</allowedtile>
+	</STRUCTURE>
+	<STRUCTURE><!--  -->
+		<szTileSetDisplayName>Вельветовое кресло</szTileSetDisplayName>
+		<szTileSetName>P-FURN3.sti</szTileSetName>
+		<allowedtile>15</allowedtile>
+		<allowedtile>16</allowedtile>
+		<allowedtile>17</allowedtile>
+		<allowedtile>18</allowedtile>
+	</STRUCTURE>	
+	<STRUCTURE><!--  -->
+		<szTileSetDisplayName>Мебель</szTileSetDisplayName>
+		<szTileSetName>P-FURN4.sti</szTileSetName>
+		<allowedtile>10</allowedtile>
+		<allowedtile>11</allowedtile>
+		<allowedtile>16</allowedtile>
+		<allowedtile>17</allowedtile>
+		<allowedtile>18</allowedtile>
+		<allowedtile>19</allowedtile>
+		<allowedtile>20</allowedtile>
+		<allowedtile>21</allowedtile>
+		<allowedtile>22</allowedtile>
+		<allowedtile>23</allowedtile>
+	</STRUCTURE>	
+	<STRUCTURE><!--  -->
+		<szTileSetDisplayName>Мебель</szTileSetDisplayName>
+		<szTileSetName>SCHOOL.sti</szTileSetName>
+		<allowedtile>0</allowedtile>
+		<allowedtile>1</allowedtile>
+		<allowedtile>4</allowedtile>
+		<allowedtile>5</allowedtile>
+		<allowedtile>6</allowedtile>
+		<allowedtile>7</allowedtile>
+		<allowedtile>8</allowedtile>
+		<allowedtile>9</allowedtile>
+		<allowedtile>13</allowedtile>
+		<allowedtile>14</allowedtile>
+		<allowedtile>15</allowedtile>
+		<allowedtile>16</allowedtile>
+		<allowedtile>17</allowedtile>
+		<allowedtile>18</allowedtile>
+		<allowedtile>19</allowedtile>
+		<allowedtile>20</allowedtile>
+		<allowedtile>21</allowedtile>
+		<allowedtile>22</allowedtile>
+	</STRUCTURE>	
+	<STRUCTURE><!--  -->
+		<szTileSetDisplayName>Кресло</szTileSetDisplayName>
+		<szTileSetName>SEWFURN.sti</szTileSetName>
+		<allowedtile>8</allowedtile>
+		<allowedtile>9</allowedtile>
+		<allowedtile>10</allowedtile>
+		<allowedtile>11</allowedtile>
+	</STRUCTURE>	
+	<STRUCTURE><!--  -->
+		<szTileSetDisplayName>Контейнер</szTileSetDisplayName>
+		<szTileSetName>SHOP.sti</szTileSetName>
+		<allowedtile>6</allowedtile>
+		<allowedtile>7</allowedtile>
+		<allowedtile>8</allowedtile>
+		<allowedtile>9</allowedtile>
+	</STRUCTURE>	
+	<STRUCTURE><!--  -->
+		<szTileSetDisplayName>Мебель</szTileSetDisplayName>
+		<szTileSetName>TR_FURN1.sti</szTileSetName>
+		<allowedtile>0</allowedtile>
+		<allowedtile>1</allowedtile>
+		<allowedtile>2</allowedtile>
+		<allowedtile>3</allowedtile>
+		<allowedtile>4</allowedtile>
+		<allowedtile>5</allowedtile>
+		<allowedtile>6</allowedtile>
+		<allowedtile>8</allowedtile>
+	</STRUCTURE>	
+	<STRUCTURE><!-- packages -->
+		<szTileSetDisplayName>Посылка</szTileSetDisplayName>
+		<szTileSetName>WORKSHOP.sti</szTileSetName>
+		<allowedtile>4</allowedtile>
+		<allowedtile>5</allowedtile>
+		<allowedtile>6</allowedtile>
+	</STRUCTURE>
+	<STRUCTURE><!-- packages -->
+		<szTileSetDisplayName>Посылка</szTileSetDisplayName>
+		<szTileSetName>WORKSHP2.sti</szTileSetName>
+		<allowedtile>2</allowedtile>
+		<allowedtile>4</allowedtile>
+		<allowedtile>5</allowedtile>
+		<allowedtile>6</allowedtile>
+		<allowedtile>10</allowedtile>
+		<allowedtile>11</allowedtile>
+	</STRUCTURE>
+	<STRUCTURE><!-- crates -->
+		<szTileSetDisplayName>Ящик</szTileSetDisplayName>
+		<szTileSetName>WP_STUF1.sti</szTileSetName>
+		<allowedtile>7</allowedtile>
+		<allowedtile>8</allowedtile>
+		<allowedtile>9</allowedtile>
+		<allowedtile>10</allowedtile>
+		<allowedtile>19</allowedtile>
+	</STRUCTURE>
+</STRUCTURESLIST>
