@@ -182,8 +182,8 @@ void HandleAutoBandagePending( )
 			}
 		}
 
-		// Do was have any menus up?
-		if ( AreWeInAUIMenu( ) )
+		// The UI can stay locked between lines even with no menu open.
+		if ( AreWeInAUIMenu() || gCurrentUIMode == LOCKUI_MODE )
 		{
 			return;
 		}
