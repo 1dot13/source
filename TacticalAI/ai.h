@@ -223,9 +223,6 @@ void FreeUpNPCFromStanceChange(SOLDIERTYPE *pSoldier );
 void FreeUpNPCFromLoweringGun( SOLDIERTYPE *pSoldier );
 void FreeUpNPCFromRoofClimb(SOLDIERTYPE *pSoldier );
 
-UINT8 GetClosestOpponent( SOLDIERTYPE *pSoldier );
-SoldierID GetMostThreateningOpponent( SOLDIERTYPE *pSoldier );
-
 void HandleSoldierAI( SOLDIERTYPE *pSoldier );
 void HandleInitialRedAlert( INT8 bTeam, UINT8 ubCommunicate);
 
