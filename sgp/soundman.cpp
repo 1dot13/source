@@ -1323,7 +1323,10 @@ BOOLEAN fRemoved;
 		const BOOLEAN readComplete = FileRead(hFile, data.get(), uiSize, NULL);
 		FileClose(hFile);
 		if(!readComplete)
+		{
+			SoundLog((CHAR8 *)String("	ERROR in SoundLoadDisk(): Failed to read '%s'", pFilename));
 			return NO_SAMPLE;
+		}
 
 		memset(&pSampleList[uiSample], 0, sizeof(SAMPLETAG));
 		pSampleList[uiSample].pData=data.release();
