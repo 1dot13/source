@@ -486,7 +486,7 @@ BOOLEAN CPostalService::DeliverShipment(UINT16 usShipmentID)
 					// Pablo steals the item
 					if ( !fPablosStoleLastItem && uiChanceOfTheft > 0 && Random( 100 ) < (uiChanceOfTheft + cnt) )
 					{
-						pStolenObject[ uiStolenCount ] = gTempObject;
+						pStolenObject[ uiStolenCount ] = tempObject;
 						uiStolenCount++;
 						fPablosStoleSomething = TRUE;
 						fPablosStoleLastItem = TRUE;
@@ -495,6 +495,11 @@ BOOLEAN CPostalService::DeliverShipment(UINT16 usShipmentID)
 					{
 						pObject[ uiCount ] = tempObject;
 						uiCount++;
+						// Only this airport can return stolen stacks. Keep the one-theft limit elsewhere.
+						if ( shs.pDestination->ubMapX == BOBBYR_SHIPPING_DEST_SECTOR_X &&
+							shs.pDestination->ubMapY == BOBBYR_SHIPPING_DEST_SECTOR_Y &&
+							shs.pDestination->ubMapZ == BOBBYR_SHIPPING_DEST_SECTOR_Z )
+							fPablosStoleLastItem = FALSE;
 					}
 				}
 
