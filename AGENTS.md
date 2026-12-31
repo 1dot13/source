@@ -21,7 +21,7 @@ git grep -n -F ubShowHealthBarsOnHead HEAD -- Ja2 Tactical
 | Startup and data loading | `sgp/sgp.cpp` for the virtual file system, `Ja2/GameSettings.cpp` for options, `Ja2/Init.cpp` for external tables |
 | Tactical actions and enemy decisions | `Tactical/Soldier Control.cpp`, `Tactical/Weapons.cpp`, `TacticalAI/DecideAction.cpp` |
 | Campaign events and scripts | `Strategic/`, `Strategic/LuaInitNPCs.cpp` and the active mod's `Scripts/` |
-| Maps and terrain | `TileEngine/SaveLoadMap.cpp`, `TileEngine/renderworld.cpp` and `Editor/` |
+| Maps and terrain | `TileEngine/worlddef.cpp` for `LoadWorld` and `SaveWorld`, `TileEngine/SaveLoadMap.cpp` for per-sector changes, `TileEngine/renderworld.cpp` and `Editor/` |
 | Text | Find the string in `i18n/_EnglishText.cpp` or `i18n/_Ja25EnglishText.cpp`, then trace the table and index to the caller |
 
 Omit `HEAD` to search checked-out files including local edits. For code-only
@@ -40,7 +40,9 @@ reads a tracked file without checking out the entire data tree.
 - Before changing IDs, enum order or stored fields, check table lookups, both
   sides of save/load in `Ja2/SaveLoadGame.cpp` and the affected subsystem.
   Check network messages in `Multiplayer/` if the value crosses the network.
-  Keep translation indexes and format arguments aligned across languages.
+- When changing `i18n/_EnglishText.cpp` or `i18n/_Ja25EnglishText.cpp`, update
+  every corresponding language file in the same change. Keep translation
+  indexes and format arguments aligned across languages.
 
 ## Check the change
 
