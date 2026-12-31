@@ -102,10 +102,8 @@ enum{
 };
 
 enum{
-	REPAIR_MENU_VEHICLE1 = 0,
-	REPAIR_MENU_VEHICLE2,
-	REPAIR_MENU_VEHICLE3,
-	REPAIR_MENU_SAM_SITE,
+	REPAIR_MENU_VEHICLE1 = 0,		// vehicles are stored by their place in the vehicle list
+	REPAIR_MENU_SAM_SITE = 256,		// so this has to lie above any of them
 	REPAIR_MENU_ROBOT,
 	REPAIR_MENU_ITEMS,
 	REPAIR_MENU_CANCEL,
@@ -10278,7 +10276,7 @@ void RepairMenuBtnCallback( MOUSE_REGION * pRegion, INT32 iReason )
 
 	if ( pSoldier && pSoldier->bActive && ( iReason & MSYS_CALLBACK_REASON_LBUTTON_UP ) )
 	{
-		if( ( iRepairWhat >= REPAIR_MENU_VEHICLE1 ) && ( iRepairWhat <= REPAIR_MENU_VEHICLE3 ) )
+		if( ( iRepairWhat >= REPAIR_MENU_VEHICLE1 ) && ( iRepairWhat < REPAIR_MENU_SAM_SITE ) )
 		{
 			// repair VEHICLE
 
@@ -20379,7 +20377,7 @@ BOOLEAN DisplayFacilityAssignmentMenu( SOLDIERTYPE *pSoldier, UINT8 ubFacilityTy
 	INT32 iCounterB = 0;
 	INT32 hStringHandle=0;
 	CHAR16 sTempString[128];
-	BOOLEAN fFoundVehicle;
+	BOOLEAN fFoundVehicle = FALSE;
 
 	// first, clear pop up box
 	RemoveBox(ghFacilityAssignmentBox);
@@ -20415,7 +20413,7 @@ BOOLEAN DisplayFacilityAssignmentMenu( SOLDIERTYPE *pSoldier, UINT8 ubFacilityTy
 				if (fFoundVehicle == FALSE)
 				{
 					// Create line that says "Repair Vehicle", and will be shaded.
-					swprintf( sTempString, gzFacilityAssignmentStrings[ FAC_REPAIR_VEHICLE ], L"Vehicle" );
+					swprintf( sTempString, gzFacilityAssignmentStrings[ FAC_REPAIR_VEHICLE ], pAssignmentStrings[ VEHICLE ] );
 					AddMonoString((UINT32 *)&hStringHandle, sTempString );
 				}
 			}
@@ -21585,11 +21583,16 @@ void CreateDestroyMouseRegionsForFacilityAssignmentMenu( void )
 							}
 						}
 					}
-					/*if (!fFoundVehicle)
+					if (!fFoundVehicle)
 					{
-						// WANNE: This is a fix by Headrock
-						//uiMenuLine++; // Skip this line, it'll always be shaded anyway.
-					}*/
+						// the shaded "Repair Vehicle" line; CanCharacterFacilityWithErrorReport refuses the click
+						MSYS_DefineRegion( &gFacilityAssignmentMenuRegion[ uiMenuLine ],	( INT16 )( iBoxXPosition ), ( INT16 )( iBoxYPosition + GetTopMarginSize( ghAssignmentBox ) + ( iFontHeight ) * uiMenuLine ), ( INT16 )( iBoxXPosition + iBoxWidth ), ( INT16 )( iBoxYPosition + GetTopMarginSize( ghAssignmentBox ) + ( iFontHeight ) * ( uiMenuLine + 1 ) ), MSYS_PRIORITY_HIGHEST - 2 ,
+							MSYS_NO_CURSOR, FacilityAssignmentMenuMvtCallBack, FacilityAssignmentMenuBtnCallback );
+						MSYS_SetRegionUserData( &gFacilityAssignmentMenuRegion[ uiMenuLine ], 0, uiMenuLine );
+						MSYS_SetRegionUserData( &gFacilityAssignmentMenuRegion[ uiMenuLine ], 1, iCounter );
+						MSYS_SetRegionUserData( &gFacilityAssignmentMenuRegion[ uiMenuLine ], 2, -1 );
+						++uiMenuLine;
+					}
 				}
 				else if ( iCounter == FAC_REPAIR_ROBOT )
 				{
@@ -21751,6 +21754,12 @@ void FacilityAssignmentMenuBtnCallback ( MOUSE_REGION * pRegion, INT32 iReason )
 			}
 
 			if (!CanCharacterFacilityWithErrorReport( pSoldier, (UINT8)ubFacilityType, (UINT8)ubAssignmentType ) )
+			{
+				return;
+			}
+
+			// No message. The line is greyed out.
+			if ( ubAssignmentType == FAC_REPAIR_VEHICLE && !CanCharacterRepairVehicle( pSoldier, ubVehicleID ) )
 			{
 				return;
 			}
@@ -22019,10 +22028,11 @@ void HandleShadingOfLinesForFacilityAssignmentMenu( void )
 				// Test to see whether there are any.
 				for ( INT32 iCounterB = 0; iCounterB < ubNumberOfVehicles; ++iCounterB )
 				{
-					if ( pVehicleList[iCounterB].fValid == TRUE )
+					// only these have a line in the menu
+					if ( pVehicleList[iCounterB].fValid == TRUE && IsThisVehicleAccessibleToSoldier( pSoldier, iCounterB ) )
 					{
-						if ( IsThisVehicleAccessibleToSoldier( pSoldier, iCounterB ) &&
-							CanCharacterFacility( pSoldier, ubFacilityType, iCounter ) )
+						// the facility check is satisfied by any damaged vehicle, so ask for this one too
+						if ( CanCharacterFacility( pSoldier, ubFacilityType, iCounter ) && CanCharacterRepairVehicle( pSoldier, iCounterB ) )
 						{
 							UnShadeStringInBox( ghFacilityAssignmentBox, iNumLine );
 							UnSecondaryShadeStringInBox( ghFacilityAssignmentBox, iNumLine );
