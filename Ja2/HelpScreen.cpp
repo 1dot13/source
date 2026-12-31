@@ -776,6 +776,9 @@ void ExitHelpScreen()
 		}
 	}
 
+	// The page buttons share the exit image. Release the owning slot last.
+	UnloadButtonImage( giExitBtnImage );
+
 	//destroy the text buffer for the help screen
 	DestroyHelpScreenTextBuffer();
 
