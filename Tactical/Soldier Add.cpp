@@ -1164,6 +1164,12 @@ BOOLEAN InternalAddSoldierToSector(SoldierID ubID, BOOLEAN fCalculateDirection, 
 			// Guy is NOT "in sector"
 			pSoldier->bInSector = FALSE;
 
+			// A scheduled civilian's return tile must stay free until the next entry.
+			if ( (gTacticalStatus.uiFlags & LOADING_SAVED_GAME) && pSoldier->bTeam == CIV_TEAM && pSoldier->ubScheduleID )
+			{
+				pSoldier->sGridNo = NOWHERE;
+				return TRUE;
+			}
 		}
 		else
 		{

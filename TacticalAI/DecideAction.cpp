@@ -8,6 +8,7 @@
 #include "Weapons.h"
 #include "NPC.h"
 #include "Soldier Functions.h"
+#include "Soldier Add.h"
 #include "worldman.h"
 #include "Scheduling.h"
 #include "message.h"
@@ -474,14 +475,38 @@ INT8 DecideActionSchedule( SOLDIERTYPE * pSoldier )
 		switch( pSoldier->bAIScheduleProgress )
 		{
 		case 0:
-			ConvertGridNoToCenterCellXY(pSoldier->sOffWorldGridNo, &sX, &sY);
-			pSoldier->EVENT_SetSoldierPosition( sX, sY );
+		{
+			// Older saves can have no return point if the map had no usable exit.
+			INT32 sEntryGridNo = TileIsOutOfBounds( pSoldier->sOffWorldGridNo ) ? usGridNo1 : pSoldier->sOffWorldGridNo;
+			if ( TileIsOutOfBounds( sEntryGridNo ) )
+			{
+				DoneScheduleAction( pSoldier );
+				return( AI_ACTION_NONE );
+			}
+
+			// Someone may have moved onto the return tile while the civilian was away.
+			const SoldierID occupant = WhoIsThere2( sEntryGridNo, pSoldier->pathing.bLevel );
+			if ( occupant != NOBODY && occupant != pSoldier->ubID )
+			{
+				UINT8 ubDirection;
+				sEntryGridNo = FindGridNoFromSweetSpot( pSoldier, sEntryGridNo, 5, &ubDirection );
+				if ( TileIsOutOfBounds( sEntryGridNo ) || !GridNoOnVisibleWorldTile( sEntryGridNo ) )
+				{
+					// Leave the schedule pending and try again when there's room.
+					pSoldier->aiData.usActionData = 1000;
+					return( AI_ACTION_WAIT );
+				}
+			}
+
+			ConvertGridNoToCenterCellXY( sEntryGridNo, &sX, &sY );
+			pSoldier->EVENT_SetSoldierPositionForceDelete( sX, sY );
 			pSoldier->bInSector = TRUE;
 			MoveSoldierFromAwayToMercSlot( pSoldier );
 			pSoldier->aiData.usActionData = usGridNo1;
 			pSoldier->bAIScheduleProgress++;
 			pSoldier->sAbsoluteFinalDestination = pSoldier->aiData.usActionData;
 			return( AI_ACTION_SCHEDULE_MOVE );
+		}
 		case 1:
 			if (pSoldier->sGridNo == usGridNo1)
 			{
@@ -696,6 +721,10 @@ INT8 DecideActionGreen(SOLDIERTYPE *pSoldier)
 #ifdef DEBUGDECISIONS
 	STR16 tempstr;
 #endif
+
+	// An off-map civilian has no tile to check for gas or other local conditions.
+	if ( !pSoldier->bInSector && !gfTurnBasedAI && ACTING_ON_SCHEDULE( pSoldier ) )
+		return DecideActionSchedule( pSoldier );
 
 	DebugMsg(TOPIC_JA2,DBG_LEVEL_3,String("DecideActionGreen, orders = %d",pSoldier->aiData.bOrders));
 
