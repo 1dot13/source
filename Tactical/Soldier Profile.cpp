@@ -2081,64 +2081,31 @@ BOOLEAN IsProfileAHeadMiner( UINT8 ubProfile )
 }
 
 
-void UpdateSoldierPointerDataIntoProfile( BOOLEAN fPlayerMercs )
+void UpdateSoldierPointerDataIntoProfile( void )
 {
-	SOLDIERTYPE *pSoldier = NULL;
-	MERCPROFILESTRUCT * pProfile;
-	BOOLEAN				fDoCopy = FALSE;
-
-	for( UINT32 uiCount=0; uiCount < guiNumMercSlots; ++uiCount)
+	for ( UINT32 i = 0; i < guiNumMercSlots; ++i )
 	{
-		pSoldier = MercSlots[ uiCount ];
+		const SOLDIERTYPE *pSoldier = MercSlots[i];
+		if ( !pSoldier || pSoldier->ubProfile == NO_PROFILE )
+			continue;
 
-		if ( pSoldier != NULL )
-		{
-			if ( pSoldier->ubProfile != NO_PROFILE )
-			{
-				fDoCopy = FALSE;
+		MERCPROFILESTRUCT &profile = gMercProfiles[pSoldier->ubProfile];
+		if ( profile.Type != PROFILETYPE_RPC && profile.Type != PROFILETYPE_NPC && profile.Type != PROFILETYPE_VEHICLE )
+			continue;
 
-				// If we are above player mercs
-				if ( fPlayerMercs )
-				{
-					if ( gMercProfiles[pSoldier->ubProfile].Type == PROFILETYPE_AIM || 
-						gMercProfiles[pSoldier->ubProfile].Type == PROFILETYPE_MERC ||
-						gMercProfiles[pSoldier->ubProfile].Type == PROFILETYPE_IMP )
-					{
-						fDoCopy = TRUE;
-					}
-				}
-				else
-				{
-					if ( gMercProfiles[pSoldier->ubProfile].Type == PROFILETYPE_RPC ||
-						gMercProfiles[pSoldier->ubProfile].Type == PROFILETYPE_NPC ||
-						gMercProfiles[pSoldier->ubProfile].Type == PROFILETYPE_VEHICLE )
-					{
-						fDoCopy = TRUE;
-					}
-				}
-
-				if ( fDoCopy )
-				{
-					// get profile...
-					pProfile = &( gMercProfiles[ pSoldier->ubProfile ] );
-
-					// Copy....
-					pProfile->bLife 										= pSoldier->stats.bLife;
-					pProfile->bLifeMax									= pSoldier->stats.bLifeMax;
-					pProfile->bAgility									= pSoldier->stats.bAgility;
-					pProfile->bLeadership								= pSoldier->stats.bLeadership;
-					pProfile->bDexterity								= pSoldier->stats.bDexterity;
-					pProfile->bStrength									= pSoldier->stats.bStrength;
-					pProfile->bWisdom										= pSoldier->stats.bWisdom;
-					pProfile->bExpLevel									= pSoldier->stats.bExpLevel;
-					pProfile->bMarksmanship							= pSoldier->stats.bMarksmanship;
-					pProfile->bMedical									= pSoldier->stats.bMedical;
-					pProfile->bMechanical								= pSoldier->stats.bMechanical;
-					pProfile->bExplosive								= pSoldier->stats.bExplosive;
-					pProfile->bScientific								= pSoldier->stats.bScientific;
-				}
-			}
-		}
+		profile.bLife = pSoldier->stats.bLife;
+		profile.bLifeMax = pSoldier->stats.bLifeMax;
+		profile.bAgility = pSoldier->stats.bAgility;
+		profile.bLeadership = pSoldier->stats.bLeadership;
+		profile.bDexterity = pSoldier->stats.bDexterity;
+		profile.bStrength = pSoldier->stats.bStrength;
+		profile.bWisdom = pSoldier->stats.bWisdom;
+		profile.bExpLevel = pSoldier->stats.bExpLevel;
+		profile.bMarksmanship = pSoldier->stats.bMarksmanship;
+		profile.bMedical = pSoldier->stats.bMedical;
+		profile.bMechanical = pSoldier->stats.bMechanical;
+		profile.bExplosive = pSoldier->stats.bExplosive;
+		profile.bScientific = pSoldier->stats.bScientific;
 	}
 }
 

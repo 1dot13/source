@@ -6426,8 +6426,8 @@ BOOLEAN HandleDefiniteUnloadingOfWorld( UINT8 ubUnloadCode )
 			// Save the current sectors Item list to a temporary file, if its not the first time in
 			SaveCurrentSectorsInformationToTempItemFile( );
 
-			// Update any mercs currently in sector, their profile info...
-			UpdateSoldierPointerDataIntoProfile( FALSE );
+			// Update RPC, NPC and vehicle profiles before leaving the sector.
+			UpdateSoldierPointerDataIntoProfile( );
 		}
 	}
 	else if ( ubUnloadCode == ABOUT_TO_TRASH_WORLD )
