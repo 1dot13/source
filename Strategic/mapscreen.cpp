@@ -10437,7 +10437,7 @@ void MAPInvClickCallback( MOUSE_REGION *pRegion, INT32 iReason )
 			if ( !InItemStackPopup( ) )
 			{
 				// CHRISL: Changed final parameter so that we fill the inventory screen
-				InitItemStackPopup( pSoldier, (UINT8)uiHandPos, xResOffset, INV_REGION_Y, 261, ( SCREEN_HEIGHT - PLAYER_INFO_Y ) );
+				InitItemStackPopup( pSoldier, (UINT8)uiHandPos, PLAYER_INFO_X, INV_REGION_Y, 261, ( SCREEN_HEIGHT - PLAYER_INFO_Y ) );
 				fTeamPanelDirty=TRUE;
 				fInterfacePanelDirty = DIRTYLEVEL2;
 			}

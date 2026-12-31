@@ -266,6 +266,7 @@ POPUP*  gMapInventoryFilterPopup;
 BOOLEAN gfMapInventoryFilterPopupVisible = FALSE;
 BOOLEAN gfQueueRecreateMapInventoryFilterMenu = FALSE;
 
+extern int PLAYER_INFO_X;
 extern int PLAYER_INFO_Y;
 extern int INV_REGION_Y;
 
@@ -1488,7 +1489,7 @@ void MapInvenPoolSlots(MOUSE_REGION * pRegion, INT32 iReason )
 						}
 						else
 						{
-							InitSectorStackPopup( pSelectedSoldier, twItem, iCounter, xResOffset, yResOffset - 10, 261, ( SCREEN_HEIGHT - PLAYER_INFO_Y ) );
+							InitSectorStackPopup( pSelectedSoldier, twItem, iCounter, PLAYER_INFO_X, yResOffset - 10, 261, ( SCREEN_HEIGHT - PLAYER_INFO_Y ) );
 							fTeamPanelDirty=TRUE;
 							fInterfacePanelDirty = DIRTYLEVEL2;
 						}
