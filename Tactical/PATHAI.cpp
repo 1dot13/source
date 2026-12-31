@@ -1325,6 +1325,7 @@ INT16 AStarPathfinder::CalcAP(int const terrainCost, UINT8 const direction)
 			break;
 		case WALKING:
 		case ROBOT_WALK:
+		case KID_SKIPPING:
 			movementAPCost = (movementAPCost + APBPConstants[AP_MODIFIER_WALK]);	//WALKCOST);
 			break;
 		case SWATTING:
