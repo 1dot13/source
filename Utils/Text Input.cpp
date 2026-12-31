@@ -710,6 +710,15 @@ void SetCursorColor( UINT16 usCursorColor )
 	pColors->usCursorColor = usCursorColor;
 }
 
+// Validate the replacement at the start of the selection, even for a backwards drag.
+static UINT8 TextInsertionPosition()
+{
+	if ( !gfHiliteMode || gubStartHilite == gubEndHilite )
+		return gubCursorPos;
+	const UINT8 start = gubStartHilite < gubEndHilite ? gubStartHilite : gubEndHilite;
+	return start < gpActive->ubStrLen ? start : gpActive->ubStrLen;
+}
+
 //All CTRL and ALT keys combinations, F1-F12 keys, ENTER and ESC are ignored allowing
 //processing to be done with your own input handler.	Otherwise, the keyboard event
 //is absorbed by this input handler, if used in the appropriate manner.
@@ -933,8 +942,6 @@ BOOLEAN HandleTextInput( InputAtom *Event )
 			// translated keys (including zero from keypad 5) before deleting a selection.
 			if( Event->usParam < SPACE || Event->usParam > '~' )
 				return TRUE;
-			if( gfHiliteMode )
-				DeleteHilitedText();
 			if( gpActive->usInputType >= INPUTTYPE_EXCLUSIVE_BASEVALUE )
 				HandleExclusiveInput( Event->usParam );
 			else
@@ -949,7 +956,7 @@ BOOLEAN HandleTextInput( InputAtom *Event )
 					return TRUE;
 				}
 				//Handle allowing minus key only at the beginning of a field.
-				if( key == '-' && type & INPUTTYPE_FIRSTPOSMINUS && !gubCursorPos )
+				if( key == '-' && type & INPUTTYPE_FIRSTPOSMINUS && !TextInsertionPosition() )
 				{
 					AddChar( key );
 					return TRUE;
@@ -999,6 +1006,7 @@ BOOLEAN HandleTextInput( InputAtom *Event )
 
 void HandleExclusiveInput( UINT32 uiKey )
 {
+	const UINT8 pos = TextInsertionPosition();
 	switch( gpActive->usInputType )
 	{
 		case INPUTTYPE_EXCLUSIVE_DOSFILENAME: //dos file names
@@ -1007,7 +1015,7 @@ void HandleExclusiveInput( UINT32 uiKey )
 					uiKey >= '0' && uiKey <= '9' ||
 					uiKey == '_' || uiKey == '.' )
 			{
-				if( !gubCursorPos && uiKey >= '0' && uiKey <= '9' )
+				if( !pos && uiKey >= '0' && uiKey <= '9' )
 				{	//can't begin a new filename with a number
 					return;
 				}
@@ -1015,7 +1023,7 @@ void HandleExclusiveInput( UINT32 uiKey )
 			}
 			break;
 		case INPUTTYPE_EXCLUSIVE_COORDINATE:	//coordinates such as a9, z78, etc.
-			if( !gubCursorPos ) //first char is an lower case alpha
+			if( !pos ) //first char is an lower case alpha
 			{
 				if( uiKey >= 'a' && uiKey <= 'z' )
 					AddChar( uiKey );
@@ -1029,25 +1037,22 @@ void HandleExclusiveInput( UINT32 uiKey )
 			}
 			break;
 		case INPUTTYPE_EXCLUSIVE_24HOURCLOCK:
-			if( !gubCursorPos )
+			if( !pos )
 			{
 				if( uiKey >= '0' && uiKey <= '2' )
 					AddChar( uiKey );
 			}
-			else if( gubCursorPos == 1 )
+			else if( pos == 1 )
 			{
-				if( uiKey >= '0' && uiKey <= '9' )
-				{
-					if( gpActive->szString[ 0 ] == '2' && uiKey > '3' )
-						break;
-					AddChar( uiKey );
-				}
+				if( uiKey < '0' || uiKey > '9' || (gpActive->szString[ 0 ] == '2' && uiKey > '3') )
+					break;
+				AddChar( uiKey );
 				if( !gpActive->szString[ 2 ] )
 					AddChar( ':' );
 				else
 					gubCursorPos++;
 			}
-			else if( gubCursorPos == 2 )
+			else if( pos == 2 )
 			{
 				if( uiKey == ':' )
 					AddChar( uiKey );
@@ -1057,12 +1062,12 @@ void HandleExclusiveInput( UINT32 uiKey )
 					AddChar( uiKey );
 				}
 			}
-			else if( gubCursorPos == 3 )
+			else if( pos == 3 )
 			{
 				if( uiKey >= '0' && uiKey <= '5' )
 					AddChar( uiKey );
 			}
-			else if( gubCursorPos == 4 )
+			else if( pos == 4 )
 			{
 				if( uiKey >= '0' && uiKey <= '9' )
 					AddChar( uiKey );
@@ -1074,6 +1079,9 @@ void HandleExclusiveInput( UINT32 uiKey )
 //dnl ch39 180909
 void AddChar(UINT32 uiKey)
 {
+	// A rejected key must leave both the selected text and the cursor intact.
+	if( gfHiliteMode )
+		DeleteHilitedText();
 	PlayJA2Sample(ENTERING_TEXT, RATE_11025, BTNVOLUME, 1, MIDDLEPAN);
 	if(gpActive->ubStrLen >= gpActive->ubMaxChars)
 		return;
