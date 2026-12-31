@@ -6609,6 +6609,12 @@ bool BadGoggles(SOLDIERTYPE *pTeamSoldier)
 	return false;
 }
 
+static bool CanWearGoggles( SOLDIERTYPE *pSoldier, int slot, const OBJECTTYPE *pGoggles )
+{
+	const OBJECTTYPE &other = pSoldier->inv[slot == HEAD1POS ? HEAD2POS : HEAD1POS];
+	return !other.exists() || CompatibleFaceItem( pGoggles->usItem, other.usItem );
+}
+
 void SwapGoggles(SOLDIERTYPE *pTeamSoldier)
 {
     // WDS - Smart goggle switching
@@ -6664,13 +6670,8 @@ void SwapGoggles(SOLDIERTYPE *pTeamSoldier)
 		pGoggles = FindNightGogglesInInv( pTeamSoldier, &swapSlot, &isAttach, TRUE );
 	}
 
-	if (pGoggles)
-	{
-		// We need to check that pGoggles is compatible with whatever is in the other face slot
-		int otherFaceSlot = (slotToUse == HEAD1POS?HEAD2POS:HEAD1POS);
-		if(pTeamSoldier->inv[otherFaceSlot].exists() == true && !CompatibleFaceItem(pGoggles->usItem, pTeamSoldier->inv[otherFaceSlot].usItem))
-			pGoggles = NULL;
-	}
+	if ( pGoggles && !CanWearGoggles( pTeamSoldier, slotToUse, pGoggles ) )
+		pGoggles = NULL;
 
 	if (pGoggles) 
 	{
@@ -6812,7 +6813,8 @@ void SwapGogglesUniformly(SOLDIERTYPE *pTeamSoldier, BOOLEAN fToNightVision)
 				}
 				if ( pGoggles )
 				{
-					SwapObjs( pTeamSoldier, bSlot1, pGoggles, TRUE );
+					if ( CanWearGoggles( pTeamSoldier, bSlot1, pGoggles ) )
+						SwapObjs( pTeamSoldier, bSlot1, pGoggles, TRUE );
 					break;
 				}
 				else if (Item[pTeamSoldier->inv[bSlot1].usItem].nightvisionrangebonus <= 0)
@@ -6860,7 +6862,8 @@ void SwapGogglesUniformly(SOLDIERTYPE *pTeamSoldier, BOOLEAN fToNightVision)
 				}
 				if ( pGoggles )
 				{
-					SwapObjs( pTeamSoldier, bSlot1, pGoggles, TRUE );
+					if ( CanWearGoggles( pTeamSoldier, bSlot1, pGoggles ) )
+						SwapObjs( pTeamSoldier, bSlot1, pGoggles, TRUE );
 					break;
 				}
 				else if (Item[pTeamSoldier->inv[bSlot1].usItem].brightlightvisionrangebonus <= 0)
@@ -6905,8 +6908,11 @@ void SwapGogglesUniformly(SOLDIERTYPE *pTeamSoldier, BOOLEAN fToNightVision)
 				}
 				if(pGoggles)
 				{
-					pGoggles->MoveThisObjectTo(pTeamSoldier->inv[bSlot1], 1, pTeamSoldier, bSlot1);
-					pObj->RemoveAttachment(pGoggles);
+					if ( CanWearGoggles( pTeamSoldier, bSlot1, pGoggles ) )
+					{
+						pGoggles->MoveThisObjectTo(pTeamSoldier->inv[bSlot1], 1, pTeamSoldier, bSlot1);
+						pObj->RemoveAttachment(pGoggles);
+					}
 					break;
 				}
 			}
@@ -6918,7 +6924,8 @@ void SwapGogglesUniformly(SOLDIERTYPE *pTeamSoldier, BOOLEAN fToNightVision)
 					pGoggles = FindNightGogglesInInv( pTeamSoldier, &swapSlot, &isAttach );
 				if(pGoggles)
 				{
-					SwapObjs( pTeamSoldier, bSlot1, pGoggles, TRUE );
+					if ( CanWearGoggles( pTeamSoldier, bSlot1, pGoggles ) )
+						SwapObjs( pTeamSoldier, bSlot1, pGoggles, TRUE );
 					break;
 				}
 			}
