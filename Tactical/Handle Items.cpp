@@ -2878,9 +2878,8 @@ LEVELNODE *AddItemGraphicToWorld( INVTYPE *pItem, INT32 sGridNo, UINT8 ubLevel )
 	}
 	else
 	{
-		AddOnRoofToHead( sGridNo, usTileIndex );
-		//SET FLAG FOR AN ITEM
-		pNode = gpWorldLevelData[ sGridNo ].pOnRoofHead;
+		// Match the order of the item pool so each sprite uses its own visibility and height.
+		pNode = AddOnRoofToTail( sGridNo, usTileIndex );
 		pNode->uiFlags |= LEVELNODE_ITEM;
 	}
 
