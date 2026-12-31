@@ -229,6 +229,9 @@ BOOLEAN fDialogueBoxDueToLastMessage = FALSE;
 UINT32 guiDialogueLastQuoteTime = 0;
 UINT32 guiDialogueLastQuoteDelay = 0;
 
+static CHAR8 *GetDialogueDataFilename( UINT8 ubCharacterNum, UINT16 usQuoteNum, BOOLEAN fWavFile );
+static BOOLEAN HasDialogueText( STR8 filename, UINT16 usQuoteNum );
+
 void CheckForStopTimeQuotes( UINT16 usQuoteNum );
 
 void TextOverlayClickCallback( MOUSE_REGION * pRegion, INT32 iReason );
@@ -1444,9 +1447,6 @@ void HandleDialogue( )
 		fWasPausedDuringDialogue = TRUE;
 	}
 }
-
-static CHAR8 *GetDialogueDataFilename( UINT8 ubCharacterNum, UINT16 usQuoteNum, BOOLEAN fWavFile );
-static BOOLEAN HasDialogueText( STR8 filename, UINT16 usQuoteNum );
 
 BOOLEAN GetDialogue( UINT8 ubCharacterNum, UINT16 usQuoteNum, UINT32 iDataSize, STR16 zDialogueText, UINT32 *puiSoundID, CHAR8 *zSoundString );
 
