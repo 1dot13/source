@@ -1051,13 +1051,13 @@ void	QueryRTRightButton( UINT32 *puiNewEvent )
 
 							if ( GetSoldier( &pSoldier, gusSelectedSoldier ) )
 							{
-								if ( ( guiUIFullTargetFlags & OWNED_MERC ) && ( guiUIFullTargetFlags & VISIBLE_MERC ) && !( guiUIFullTargetFlags & DEAD_MERC )&&!( pSoldier ?	pSoldier->flags.uiStatusFlags & SOLDIER_VEHICLE : 0 ) )
+								SOLDIERTYPE *pTarget;
+								if ( gfUIFullTargetFound && ( guiUIFullTargetFlags & OWNED_MERC ) &&
+									( guiUIFullTargetFlags & VISIBLE_MERC ) && !( guiUIFullTargetFlags & DEAD_MERC ) &&
+									GetSoldier( &pTarget, gusUIFullTargetID ) && !( pTarget->flags.uiStatusFlags & SOLDIER_VEHICLE ) )
 								{
-									//if( pSoldier->bAssignment >= ON_DUTY )
-									{
-										PopupAssignmentMenuInTactical( pSoldier );
-										fClickHoldIntercepted = TRUE;
-									}
+									PopupAssignmentMenuInTactical( pTarget );
+									fClickHoldIntercepted = TRUE;
 									break;
 								}
 								else
