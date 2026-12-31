@@ -2976,11 +2976,6 @@ void HandleAutoFaces( )
 					fRerender = TRUE;
 				}
 
-				if ( fRerender )
-				{
-					RenderAutoFace( uiCount );
-				}
-
 				if ( bLife < CONSCIOUSNESS )
 				{
 					fHandleFace = FALSE;
@@ -2990,6 +2985,13 @@ void HandleAutoFaces( )
 				if ( pSoldier->usSkillCooldown[SOLDIER_COOLDOWN_CRYO] )
 					fHandleFace = FALSE;
 			}
+
+			// Keep the soldier state and flash timer current even when the portrait is hidden.
+			if ( pFace->fDisabled )
+				continue;
+
+			if ( fRerender )
+				RenderAutoFace( uiCount );
 
 			if ( fHandleFace )
 			{
