@@ -6039,67 +6039,38 @@ DebugMsg (TOPIC_JA2,DBG_LEVEL_3,"Map Screen3");
 
 void HandleRemovalOfAllTroopsAmongstSectors( void )
 {
-	// even out troops among the town
-	INT32 iCounter = 0, iNumberUnderControl = 0, iNumberOfGreens = 0, iNumberOfRegulars = 0, iNumberOfElites = 0;
-	INT32 iNumberLeftOverGreen = 0, iNumberLeftOverRegular = 0, iNumberLeftOverElite = 0;
-	INT16 sBaseSectorValue = 0, sCurrentSectorValue = 0;
-	INT16 sSectorX = 0, sSectorY = 0;
-	
-	// how many sectors in the selected town do we control?
-	iNumberUnderControl = GetTownSectorsUnderControl( ( INT8 ) sSelectedMilitiaTown );
-
-	// if none, there's nothing to be done!
-	if( !iNumberUnderControl )
-	{
+	if ( sSelectedMilitiaTown == BLANK_SECTOR )
 		return;
-	}
 
-	// get the sector value for the upper left corner
-	sBaseSectorValue = GetBaseSectorForCurrentTown( );
-
-	// render icons for map
-	for( iCounter = 0; iCounter < MILITIA_BOXREGIONS; ++iCounter )
+	const INT16 base = GetBaseSectorForCurrentTown();
+	INT32 collected[MAX_MILITIA_LEVELS] = {};
+	for ( INT32 i = 0; i < MILITIA_BOXREGIONS; ++i )
 	{
-		// grab current sector value
-		sCurrentSectorValue = sBaseSectorValue + ( ( iCounter % MILITIA_BOX_ROWS ) + ( iCounter / MILITIA_BOX_ROWS ) * ( 16 ) );
-
-		sSectorX = SECTORX( sCurrentSectorValue );
-		sSectorY = SECTORY( sCurrentSectorValue );
-
-		// skip sectors not in the selected town (nearby other towns or wilderness SAM Sites)
-		if( GetTownIdForSector( sSectorX, sSectorY ) != sSelectedMilitiaTown )
-		{
+		const INT16 sector = base + i % MILITIA_BOX_ROWS + i / MILITIA_BOX_ROWS * 16;
+		if ( sector > SEC_P16 )
 			continue;
-		}
 
-		if( !StrategicMap[ CALCULATE_STRATEGIC_INDEX( sSectorX, sSectorY ) ].fEnemyControlled )
+		// Remove can collect only the stationary militia we could pick up by hand.
+		const INT16 x = SECTORX( sector );
+		const INT16 y = SECTORY( sector );
+		if ( GetTownIdForSector( x, y ) != sSelectedMilitiaTown || !SectorOursAndPeaceful( x, y, 0 ) )
+			continue;
+
+		for ( UINT8 rank = 0; rank < MAX_MILITIA_LEVELS; ++rank )
 		{
-			// Flugente: we now use these handy functions, as this will make altering militia distribution behaviour much easier
-			// get number of each
-			UINT8 green = MilitiaInSectorOfRankStationary( sSectorX, sSectorY, GREEN_MILITIA );
-			UINT8 regular = MilitiaInSectorOfRankStationary( sSectorX, sSectorY, REGULAR_MILITIA );
-			UINT8 elite = MilitiaInSectorOfRankStationary( sSectorX, sSectorY, ELITE_MILITIA );
+			const UINT16 count = MilitiaInSectorOfRankStationary( x, y, rank );
+			if ( !count )
+				continue;
 
-			iNumberOfGreens += green;
-			iNumberOfRegulars += regular;
-			iNumberOfElites += elite;
-
-			//zero out all numbers in sectors
-			StrategicRemoveAllStaticMilitiaFromSector( sSectorX, sSectorY, GREEN_MILITIA );
-			StrategicRemoveAllStaticMilitiaFromSector( sSectorX, sSectorY, REGULAR_MILITIA );
-			StrategicRemoveAllStaticMilitiaFromSector( sSectorX, sSectorY, ELITE_MILITIA );
-
-			// Flugente: indivdual militia
-			PickIndividualMilitia( SECTOR( sSectorX, sSectorY ), GREEN_MILITIA, green );
-			PickIndividualMilitia( SECTOR( sSectorX, sSectorY ), REGULAR_MILITIA, regular );
-			PickIndividualMilitia( SECTOR( sSectorX, sSectorY ), ELITE_MILITIA, elite );
+			collected[rank] += count;
+			StrategicRemoveAllStaticMilitiaFromSector( x, y, rank );
+			PickIndividualMilitia( (UINT8)sector, rank, count );
 		}
 	}
 
-	// now add to those on the cursor
-	sGreensOnCursor += iNumberOfGreens;
-	sRegularsOnCursor += iNumberOfRegulars;
-	sElitesOnCursor += iNumberOfElites;
+	sGreensOnCursor += collected[GREEN_MILITIA];
+	sRegularsOnCursor += collected[REGULAR_MILITIA];
+	sElitesOnCursor += collected[ELITE_MILITIA];
 
 	if( ( sGreensOnCursor > 0 ) || ( sRegularsOnCursor > 0 ) || ( sElitesOnCursor > 0 ) )
 		SpecifyButtonText( giMapMilitiaButton[ 4 ], pMilitiaButtonString[ 2 ] );
