@@ -219,32 +219,30 @@ UINT8 gExtOneCDirection[EX_NUM_WORLD_DIRECTIONS] =
 typedef struct
 {
 	CHAR8				zName[20];
-	BOOLEAN			fPreload;
 	BOOLEAN			fBadGuy;
 	BOOLEAN			fDontAllowTwoInRow;
 	BOOLEAN			fStopDialogue;
 
 } BATTLESNDS_STRUCT;
 
-
-BATTLESNDS_STRUCT	 gBattleSndsData[] =
+static const BATTLESNDS_STRUCT gBattleSndsData[] =
 {
-	"ok", 1, 1, 1, 2,
-	"cool", 1, 0, 1, 0,
-	"curse", 1, 1, 1, 0,
-	"hit", 1, 1, 1, 1,
-	"laugh", 1, 1, 1, 0,
-	"attn", 1, 0, 1, 0,
-	"dying", 1, 1, 1, 1,
-	"humm", 0, 0, 1, 1,
-	"noth", 0, 0, 1, 1,
-	"gotit", 0, 0, 1, 1,
-	"lmok", 1, 0, 1, 2,
-	"lmattn", 1, 0, 1, 0,
-	"locked", 0, 0, 1, 0,
-	"enem", 1, 1, 1, 0,
-	"punch", 1, 0, 0, 0,
-	"knife", 1, 0, 0, 0,
+	{ "ok", 1, 1, 2 },
+	{ "cool", 0, 1, 0 },
+	{ "curse", 1, 1, 0 },
+	{ "hit", 1, 1, 1 },
+	{ "laugh", 1, 1, 0 },
+	{ "attn", 0, 1, 0 },
+	{ "dying", 1, 1, 1 },
+	{ "humm", 0, 1, 1 },
+	{ "noth", 0, 1, 1 },
+	{ "gotit", 0, 1, 1 },
+	{ "lmok", 0, 1, 2 },
+	{ "lmattn", 0, 1, 0 },
+	{ "locked", 0, 1, 0 },
+	{ "enem", 1, 1, 0 },
+	{ "punch", 0, 0, 0 },
+	{ "knife", 0, 0, 0 },
 };
 
 // Flugente: a little helper struct for npc sounds
@@ -11100,63 +11098,15 @@ BOOLEAN SOLDIERTYPE::DoMercBattleSound( UINT8 ubBattleSoundID )
 	if ( this->usSkillCooldown[SOLDIER_COOLDOWN_CRYO] )
 		return FALSE;
 
-	// We WANT to play some RIGHT AWAY.....
-	if ( gBattleSndsData[ubBattleSoundID].fStopDialogue == 1 || (this->ubProfile == NO_PROFILE) || InOverheadMap( ) )
+	if ( gBattleSndsData[ubBattleSoundID].fStopDialogue == 1 ||
+		this->ubProfile == NO_PROFILE || InOverheadMap() ||
+		!IsMercSayingDialogue( this->ubProfile ) )
 	{
-		return(this->InternalDoMercBattleSound( ubBattleSoundID, 0 ));
+		return this->InternalDoMercBattleSound( ubBattleSoundID, 0 );
 	}
 
-	// So here, only if we were currently saying dialogue.....
-	if ( !IsMercSayingDialogue( this->ubProfile ) )
-	{
-		return(this->InternalDoMercBattleSound( ubBattleSoundID, 0 ));
-	}
-
-	// OK, queue it up otherwise!
 	TacticalCharacterDialogueWithSpecialEvent( this, 0, DIALOGUE_SPECIAL_EVENT_DO_BATTLE_SND, ubBattleSoundID, 0 );
-
-	return(TRUE);
-}
-
-
-BOOLEAN PreloadSoldierBattleSounds( SOLDIERTYPE *pSoldier, BOOLEAN fRemove )
-{
-	CHECKF( pSoldier->bActive != FALSE );
-
-	for ( UINT32 cnt = 0; cnt < NUM_MERC_BATTLE_SOUNDS; ++cnt )
-	{
-		// OK, build file and play!
-		if ( pSoldier->ubProfile != NO_PROFILE )
-		{
-			if ( gBattleSndsData[cnt].fPreload )
-			{
-				if ( fRemove )
-				{
-					SoundUnlockSample( gBattleSndsData[cnt].zName );
-				}
-				else
-				{
-					SoundLockSample( gBattleSndsData[cnt].zName );
-				}
-			}
-		}
-		else
-		{
-			if ( gBattleSndsData[cnt].fPreload && gBattleSndsData[cnt].fBadGuy )
-			{
-				if ( fRemove )
-				{
-					SoundUnlockSample( gBattleSndsData[cnt].zName );
-				}
-				else
-				{
-					SoundLockSample( gBattleSndsData[cnt].zName );
-				}
-			}
-		}
-	}
-
-	return(TRUE);
+	return TRUE;
 }
 
 BOOLEAN SOLDIERTYPE::CheckSoldierHitRoof( void )
