@@ -570,7 +570,9 @@ BOOLEAN	PhysicsUpdateLife( REAL_OBJECT *pObject, real DeltaTime )
 				MakeNoise( pObject->ubOwner, pObject->sGridNo, 0, gpWorldLevelData[ pObject->sGridNo ].ubTerrainID, (UINT8) (9 + PreRandom( 9 ) ), NOISE_GRENADE_IMPACT );
 			}
 
-			if ( !pObject->fTestObject && pObject->iOldCollisionCode == COLLISION_GROUND )
+			// The last bounce can precede a splash.
+			if ( !pObject->fInWater &&
+				( pObject->iOldCollisionCode == COLLISION_GROUND || pObject->iOldCollisionCode == COLLISION_ROOF ) )
 			{
 				PlayJA2Sample( THROW_IMPACT_2, RATE_11025, SoundVolume( MIDVOLUME, pObject->sGridNo ), 1, SoundDir( pObject->sGridNo ) );
 			}
@@ -1049,6 +1051,16 @@ BOOLEAN	PhysicsCheckForCollisions( REAL_OBJECT *pObject, INT32 *piCollisionID )
 			return( TRUE );
 		}
 
+		if ( iCollisionCode == COLLISION_GROUND || iCollisionCode == COLLISION_ROOF )
+		{
+			if ( !pObject->fTestObject && !pObject->fHaveHitGround )
+			{
+				PlayJA2Sample( THROW_IMPACT_2, RATE_11025, SoundVolume( MIDVOLUME, pObject->sGridNo ), 1, SoundDir( pObject->sGridNo ) );
+			}
+
+			pObject->fHaveHitGround = TRUE;
+		}
+
 		if ( iCollisionCode == COLLISION_GROUND )
 		{
 			vTemp.x = 0;
@@ -1063,13 +1075,6 @@ BOOLEAN	PhysicsCheckForCollisions( REAL_OBJECT *pObject, INT32 *piCollisionID )
 			dElasity = (float)1.3;
 
 			fDoCollision = TRUE;
-
-			if ( !pObject->fTestObject && !pObject->fHaveHitGround )
-			{
-				PlayJA2Sample( THROW_IMPACT_2, RATE_11025, SoundVolume( MIDVOLUME, pObject->sGridNo ), 1, SoundDir( pObject->sGridNo ) );
-			}
-
-			pObject->fHaveHitGround = TRUE;
 		}
 		else if ( iCollisionCode == COLLISION_WATER )
 		{
