@@ -86,6 +86,20 @@ void RTHandleAI( SOLDIERTYPE * pSoldier )
 		}
 	}
 
+	// Away civilians only process their schedule. They may have no tile to
+	// check for hazards or to stop on at the end of a normal wait action.
+	if ( !pSoldier->bInSector && ACTING_ON_SCHEDULE( pSoldier ) )
+	{
+		if ( gTacticalStatus.uiFlags & ENGAGED_IN_CONV )
+			return;
+
+		const INT8 bAction = DecideActionSchedule( pSoldier );
+		if ( !pSoldier->bInSector || bAction == AI_ACTION_NONE )
+			return;
+
+		pSoldier->aiData.bAction = bAction;
+	}
+
 	// if man has nothing to do
 	if (pSoldier->aiData.bAction == AI_ACTION_NONE)
 	{
