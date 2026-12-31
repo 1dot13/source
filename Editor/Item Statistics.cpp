@@ -927,7 +927,7 @@ void SetupArmourGUI()
 	{
 		guiCeramicPlatesButton =
 			CreateTextButton( pSetupArmourGUIText[0], SMALLCOMPFONT, FONT_YELLOW, FONT_BLACK, BUTTON_USE_DEFAULT,
-			iScreenWidthOffset + 558, 2 * iScreenHeightOffset + 375, 72, 12, BUTTON_TOGGLE, MSYS_PRIORITY_NORMAL, DEFAULT_MOVE_CALLBACK, ToggleCeramicPlates );
+			iScreenWidthOffset + 558, 2 * iScreenHeightOffset + 383, 72, 12, BUTTON_TOGGLE, MSYS_PRIORITY_NORMAL, DEFAULT_MOVE_CALLBACK, ToggleCeramicPlates );
 		if( FindAttachment( gpItem, CERAMIC_PLATES ) )
 		{
 			ButtonList[ guiCeramicPlatesButton ]->uiFlags |= BUTTON_CLICKED_ON;
@@ -1077,7 +1077,7 @@ void SetupExplosivesGUI()
 		swprintf( str, L"%d", 100 - gWorldItems[ gpEditingItemPool->iItemIndex ].ubNonExistChance );
 		AddTextInputField( iScreenWidthOffset + 485, 2 * iScreenHeightOffset + 440, 25, 15, MSYS_PRIORITY_NORMAL, str, 3, INPUTTYPE_NUMERICSTRICT );
 	}
-	yp = 2 * iScreenHeightOffset + 375;
+	yp = 2 * iScreenHeightOffset + 383;
 	gfDetonator = FALSE;
 	guiDetonatorButton = -1;
 	if( ValidAttachment( DETONATOR, gpItem ) )
