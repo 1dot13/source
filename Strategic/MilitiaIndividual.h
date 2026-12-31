@@ -185,6 +185,8 @@ void MoveIndividualMilitiaProfiles( UINT8 aSourceSector, UINT8 aTargetSector, UI
 // militia are disbanded - we have to take note of that
 void DisbandIndividualMilitia( UINT8 aSector, UINT16 usGreens, UINT16 usRegulars, UINT16 usElites );
 
+void DisbandUnassignedMilitia( UINT8 town, UINT16 greens, UINT16 regulars, UINT16 elites );
+
 void PromoteIndividualMilitia( UINT8 aSector, UINT8 aSoldierClass );
 
 void PossiblyPromoteIndividualMilitia( MILITIA& aMilitia );

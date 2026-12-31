@@ -1134,6 +1134,35 @@ void DisbandIndividualMilitia( UINT8 aSector, UINT16 usGreens, UINT16 usRegulars
 		ScreenMsg( FONT_MCOLOR_RED, MSG_INTERFACE, L"Possible error: Not enough individual militia found in DisbandIndividualMilitia" );
 }
 
+void DisbandUnassignedMilitia( UINT8 town, UINT16 greens, UINT16 regulars, UINT16 elites )
+{
+	// A cursor can hold militia from several sectors, even with no sector selected.
+	UINT16 remaining[MAX_MILITIA_LEVELS] = { greens, regulars, elites };
+	INT32 total = greens + regulars + elites;
+	for ( MILITIA& militia : gIndividualMilitiaVector )
+	{
+		if ( !total )
+			return;
+		if ( !( militia.flagmask & MILITIAFLAG_NEEDS_SECTOR ) ||
+			( militia.flagmask & ( MILITIAFLAG_DEAD | MILITIAFLAG_FIRED | MILITIAFLAG_DESERTION ) ) )
+			continue;
+
+		const UINT8 rank = militia.militiarank;
+		if ( rank >= MAX_MILITIA_LEVELS || !remaining[rank] )
+			continue;
+		if ( GetTownIdForSector( SECTORX( militia.sector ), SECTORY( militia.sector ) ) != town )
+			continue;
+
+		--remaining[rank];
+		--total;
+		militia.flagmask &= ~MILITIAFLAG_NEEDS_SECTOR;
+		militia.Fire();
+	}
+
+	if ( total && gGameExternalOptions.fIndividualMilitia )
+		ScreenMsg( FONT_MCOLOR_RED, MSG_INTERFACE, L"Possible error: Not enough individual militia found in DisbandUnassignedMilitia" );
+}
+
 void PromoteIndividualMilitia( UINT8 aSector, UINT8 aSoldierClass )
 {
 	UINT8 militiarank = SoldierClassToMilitiaRank( aSoldierClass );
