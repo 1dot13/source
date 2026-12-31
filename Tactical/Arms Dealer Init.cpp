@@ -326,6 +326,37 @@ void DailyUpdateOfArmsDealersInventory()
 	AdjustCertainDealersInventory( );
 }
 
+// Daily sales count only perfect stock. Gabby converts all available blood jars.
+enum class DealerStock { Perfect, Available };
+
+static bool IsDealerStock( DEALER_SPECIAL_ITEM& item, DealerStock stock )
+{
+	return item.ItemIsInInventory() &&
+		( stock == DealerStock::Perfect ? item.bItemCondition == 100 : !item.IsUnderRepair() );
+}
+
+static void RemoveDealerStock( UINT8 dealer, UINT16 item, UINT8 remaining, DealerStock stock )
+{
+	auto& inventory = gArmsDealersInventory[ dealer ];
+	for ( auto it = inventory.begin(); it != inventory.end() && remaining > 0; )
+	{
+		if ( it->object.usItem != item || !IsDealerStock( *it, stock ) )
+		{
+			++it;
+			continue;
+		}
+
+		if ( remaining < it->object.ubNumberOfObjects )
+		{
+			it->object.RemoveObjectsFromStack( remaining );
+			return;
+		}
+
+		remaining -= it->object.ubNumberOfObjects;
+		it = inventory.erase( it );
+	}
+}
+
 // Once a day, loop through each dealer's inventory items and possibly sell some
 void SimulateArmsDealerCustomer()
 {
@@ -348,7 +379,7 @@ void SimulateArmsDealerCustomer()
 		DealerItemList::iterator iterend = gArmsDealersInventory[ubArmsDealer].end( );
 		for (DealerItemList::iterator iter = gArmsDealersInventory[ ubArmsDealer ].begin(); iter != iterend; ++iter )
 		{
-			if (iter->ItemIsInInventory() == true && iter->bItemCondition == 100)
+			if ( IsDealerStock( *iter, DealerStock::Perfect ) )
 			{
 				numPerfectItems[iter->object.usItem] += iter->object.ubNumberOfObjects;
 			}
@@ -382,7 +413,7 @@ void SimulateArmsDealerCustomer()
 
 				if ( ubItemsSold > 0)
 				{
-					RemoveItemFromArmsDealerInventory( ubArmsDealer, usItemIndex, ubItemsSold);
+					RemoveDealerStock( ubArmsDealer, usItemIndex, ubItemsSold, DealerStock::Perfect );
 				}
 			}
 		}
@@ -591,7 +622,7 @@ void ConvertCreatureBloodToElixir( void )
 
 	for (DealerItemList::iterator iter = gArmsDealersInventory[ ARMS_DEALER_GABBY ].begin(); iter != gArmsDealersInventory[ ARMS_DEALER_GABBY ].end(); ++iter)
 	{
-		if (iter->ItemIsInInventory() == true && iter->object.usItem == JAR_CREATURE_BLOOD)
+		if ( iter->object.usItem == JAR_CREATURE_BLOOD && IsDealerStock( *iter, DealerStock::Available ) )
 		{
 			ubBloodAvailable += iter->object.ubNumberOfObjects;
 		}
@@ -603,7 +634,7 @@ void ConvertCreatureBloodToElixir( void )
 		//ubAmountToConvert = (UINT8) __min( 5 + Random( 3 ), ubBloodAvailable );
 		ubAmountToConvert = ubBloodAvailable;
 
-		RemoveItemFromArmsDealerInventory( ARMS_DEALER_GABBY, JAR_CREATURE_BLOOD, ubAmountToConvert );
+		RemoveDealerStock( ARMS_DEALER_GABBY, JAR_CREATURE_BLOOD, ubAmountToConvert, DealerStock::Available );
 
 		ArmsDealerGetsFreshStock( ARMS_DEALER_GABBY, JAR_ELIXIR, ubAmountToConvert );
 	}
