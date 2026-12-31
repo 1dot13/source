@@ -810,16 +810,6 @@ BOOLEAN HandleTextInput( InputAtom *Event )
 			//Same as TAB, but selects fields in reverse order.
 			SelectPrevField();
 			break;
-		case UPARROW:
-		case DNARROW:
-		case PGUP:
-		case PGDN:
-		case SHIFT_UPARROW:
-		case SHIFT_DNARROW:
-		case SHIFT_PGUP:
-		case SHIFT_PGDN:
-			// Single-line fields consume these keys without replacing the selection.
-			return TRUE;
 		case LEFTARROW:
 			//Move the cursor to the left one position.	If there is selected text,
 			//the cursor moves to the left of the block, and clears the block.
@@ -939,6 +929,10 @@ BOOLEAN HandleTextInput( InputAtom *Event )
 			}
 			break;
 		default:	//check for typing keys
+			// These single-line fields only accept printable ASCII. Consume other
+			// translated keys (including zero from keypad 5) before deleting a selection.
+			if( Event->usParam < SPACE || Event->usParam > '~' )
+				return TRUE;
 			if( gfHiliteMode )
 				DeleteHilitedText();
 			if( gpActive->usInputType >= INPUTTYPE_EXCLUSIVE_BASEVALUE )
