@@ -1774,7 +1774,7 @@ INT16 CalcTotalAPsToAttack( SOLDIERTYPE *pSoldier, INT32 sGridNo, UINT8 ubAddTur
 					// OK, in order to avoid path calculations here all the time... save and check if it's changed!
 					if (pSoldier->sWalkToAttackGridNo == sActionGridNo && pSoldier->sWalkToAttackMovementMode == (UINT8)pSoldier->usUIMovementMode)
 					{
-						sAPCost += (UINT8)(pSoldier->sWalkToAttackWalkToCost);
+						sAPCost += pSoldier->sWalkToAttackWalkToCost;
 					}
 					else
 					{
