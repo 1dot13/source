@@ -3170,26 +3170,17 @@ void DrawHatchOnInventory_MilitiaAccess( UINT32 uiSurface, UINT16 usPosX, UINT16
 
 UINT32 CalcShopKeeperItemPrice( BOOLEAN fDealerSelling, BOOLEAN fUnitPriceOnly, UINT16 usItemID, FLOAT dModifier, OBJECTTYPE *pItemObject )
 {
-	UINT8		ubCnt;
-	UINT32	uiUnitPrice = 0;
-	UINT32	uiTotalPrice = 0;
-//	UINT32	uiDifFrom10 = 0;
-#ifdef JA2UB
-UINT8		ubItemsNotCounted = 0; //ja25 UB
-#endif
-	std::vector<UINT32>	uiItemPrice;
+	UINT32 uiTotalPrice = 0;
 
-	uiItemPrice.resize(pItemObject->ubNumberOfObjects);
-
-	for (ubCnt = 0; ubCnt < pItemObject->ubNumberOfObjects; ++ubCnt )
+	for ( UINT8 ubCnt = 0; ubCnt < pItemObject->ubNumberOfObjects; ++ubCnt )
 	{
-		uiItemPrice[ubCnt] = 0;
+		UINT32 uiItemPrice = 0;
 		// add up value of the main item(s), exact procedure depends on its item class
 		switch ( Item [ usItemID ].usItemClass )
 		{
 			case IC_GUN:
 				// add value of the gun
-				uiItemPrice[ubCnt] += (UINT32)( CalcValueOfItemToDealer( gbSelectedArmsDealerID, usItemID, fDealerSelling ) *
+				uiItemPrice += (UINT32)( CalcValueOfItemToDealer( gbSelectedArmsDealerID, usItemID, fDealerSelling ) *
 											 ItemConditionModifier(usItemID, (*pItemObject)[ubCnt]->data.gun.bGunStatus) *
 											 dModifier );
 
@@ -3200,14 +3191,14 @@ UINT8		ubItemsNotCounted = 0; //ja25 UB
 					if( Item[ (*pItemObject)[ubCnt]->data.gun.usGunAmmoItem ].usItemClass == IC_AMMO )
 					{
 						// add value of its remaining ammo
-						uiItemPrice[ubCnt] += (UINT32)( CalcValueOfItemToDealer( gbSelectedArmsDealerID, (*pItemObject)[ubCnt]->data.gun.usGunAmmoItem, fDealerSelling ) *
+						uiItemPrice += (UINT32)( CalcValueOfItemToDealer( gbSelectedArmsDealerID, (*pItemObject)[ubCnt]->data.gun.usGunAmmoItem, fDealerSelling ) *
 																			 ItemConditionModifier((*pItemObject)[ubCnt]->data.gun.usGunAmmoItem, (*pItemObject)[ubCnt]->data.gun.ubGunShotsLeft) *
 																			 dModifier );
 					}
 					else	// assume it's attached ammo (mortar shells, grenades)
 					{
 						// add its value (uses normal status 0-100)
-						uiItemPrice[ubCnt] += (UINT32)( CalcValueOfItemToDealer( gbSelectedArmsDealerID, (*pItemObject)[ubCnt]->data.gun.usGunAmmoItem, fDealerSelling ) *
+						uiItemPrice += (UINT32)( CalcValueOfItemToDealer( gbSelectedArmsDealerID, (*pItemObject)[ubCnt]->data.gun.usGunAmmoItem, fDealerSelling ) *
 																			 ItemConditionModifier((*pItemObject)[ubCnt]->data.gun.usGunAmmoItem, (*pItemObject)[ubCnt]->data.gun.bGunAmmoStatus) *
 																			 dModifier );
 					}
@@ -3217,7 +3208,7 @@ UINT8		ubItemsNotCounted = 0; //ja25 UB
 			case IC_AMMO:
 				// add the value of each magazine (multiple mags may have vastly different #bullets left)
 					// for bullets, ItemConditionModifier will convert the #ShotsLeft into a percentage
-					uiItemPrice[ubCnt] += (UINT32)( CalcValueOfItemToDealer( gbSelectedArmsDealerID, usItemID, fDealerSelling ) *
+					uiItemPrice += (UINT32)( CalcValueOfItemToDealer( gbSelectedArmsDealerID, usItemID, fDealerSelling ) *
 																		 ItemConditionModifier(usItemID, (*pItemObject)[ubCnt]->data.ubShotsLeft) *
 																		 dModifier );
 
@@ -3225,7 +3216,7 @@ UINT8		ubItemsNotCounted = 0; //ja25 UB
 			default:
 				// add the value of each magazine (multiple mags may have vastly different #bullets left)
 				// for bullets, ItemConditionModifier will convert the #ShotsLeft into a percentage
-				uiItemPrice[ubCnt] += (UINT32)( CalcValueOfItemToDealer( gbSelectedArmsDealerID, usItemID, fDealerSelling ) *
+				uiItemPrice += (UINT32)( CalcValueOfItemToDealer( gbSelectedArmsDealerID, usItemID, fDealerSelling ) *
 																	 ItemConditionModifier(usItemID, (*pItemObject)[ ubCnt ]->data.objectStatus) *
 																	 dModifier );
 
@@ -3235,7 +3226,7 @@ UINT8		ubItemsNotCounted = 0; //ja25 UB
 		for (attachmentList::iterator iter = (*pItemObject)[ubCnt]->attachments.begin(); iter != (*pItemObject)[ubCnt]->attachments.end(); ++iter) {
 			// add value of this particular attachment
 			if(iter->exists())
-				uiItemPrice[ubCnt] += CalcShopKeeperItemPrice( fDealerSelling, fUnitPriceOnly, iter->usItem, dModifier, &(*iter)) ;
+				uiItemPrice += CalcShopKeeperItemPrice( fDealerSelling, fUnitPriceOnly, iter->usItem, dModifier, &(*iter)) ;
 		}
 
 		// Flugente: used in backgrounds now, old code in comments for historical reasons
@@ -3281,13 +3272,13 @@ UINT8		ubItemsNotCounted = 0; //ja25 UB
 			pricepercentage = max( 0, 100 + (fDealerSelling ? -1 : 1) * gpSMCurrentMerc->GetBackgroundValue( BG_PERC_PRICES ) );
 		}
 
-		uiItemPrice[ubCnt] = (uiItemPrice[ubCnt] * pricepercentage) / 100;
+		uiItemPrice = (uiItemPrice * pricepercentage) / 100;
 
 		// if it's the dealer selling this, make sure the item is worth at least $1
 		// if he is buying this from a player, then we allow a value of 0, since that has a special "worthless" quote #18
-		if( fDealerSelling && ( uiItemPrice[ubCnt] == 0 ) )
+		if( fDealerSelling && ( uiItemPrice == 0 ) )
 		{
-			uiItemPrice[ubCnt] = 1;
+			uiItemPrice = 1;
 		}
 
 /*
@@ -3298,33 +3289,15 @@ UINT8		ubItemsNotCounted = 0; //ja25 UB
 			uiItemPrice[ubCnt] += uiDifFrom10;
 		}
 */
-	}
 
-	// if we want the unit price, find the highest price in the stack
-	for (ubCnt = 0; ubCnt < pItemObject->ubNumberOfObjects; ++ubCnt )
-	{
-		if(fUnitPriceOnly == TRUE)
-		{
-			uiUnitPrice = __max(uiUnitPrice, uiItemPrice[ubCnt]);
-		}
+		// The unit price is the highest price in the stack.
+		if ( fUnitPriceOnly == TRUE )
+			uiTotalPrice = __max( uiTotalPrice, uiItemPrice );
 		else
-		{
-			uiUnitPrice += uiItemPrice[ubCnt];
-		}
+			uiTotalPrice += uiItemPrice;
 	}
 
-	// we're always count the first one
-	uiTotalPrice = uiUnitPrice;
-	
-#ifdef JA2UB	
-	//---------------------------JA25 UB---------------
-	// if NOT pricing just one
-	if ( !fUnitPriceOnly )
-	{
-		// add value of all that weren't already counted
-		uiTotalPrice += ( ubItemsNotCounted * uiUnitPrice );
-	}
-
+#ifdef JA2UB
 	//if the dealer is Raul
 	if( gbSelectedArmsDealerID == ARMS_DEALER_RAUL )
 	{
