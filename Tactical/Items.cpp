@@ -8946,10 +8946,9 @@ BOOLEAN PlaceObjectInSoldierProfile( UINT8 ubProfile, OBJECTTYPE *pObject )
 				if ( pSoldier->ubProfile == MADLAB )
 				{
 					// remove ammo and drop
-					pSoldier->pTempObject = new OBJECTTYPE;
-					EmptyWeaponMagazine( pObject, pSoldier->pTempObject );
-					AddItemToPool( pSoldier->sGridNo, pSoldier->pTempObject, 1, 0, 0, 0 );
-					pSoldier->pTempObject = NULL;
+					OBJECTTYPE ammunition;
+					EmptyWeaponMagazine( pObject, &ammunition );
+					AddItemToPool( pSoldier->sGridNo, &ammunition, 1, 0, 0, 0 );
 					// remove attachments and drop them
 					for (attachmentList::iterator iter = (*pObject)[0]->attachments.begin(); iter != (*pObject)[0]->attachments.end();) {
 						//CHRISL: Because MADLAB needs to remove all attachments, even inseparable ones, we need to temporarily
