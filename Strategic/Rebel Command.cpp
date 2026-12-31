@@ -2207,6 +2207,10 @@ BOOLEAN SetupMissionAgentBox(UINT16 x, UINT16 y, INT8 index)
 		return FALSE;
 	}
 
+	// already on offer when the player took the spawn sector: it could only fail, so its box stays empty
+	if (rebelCommandSaveInfo.availableMissions[index] == RCAM_FORGE_TRANSPORT_ORDERS && !CanTransportGroupSetOut())
+		return FALSE;
+
 	// draw mission title
 	switch (rebelCommandSaveInfo.availableMissions[index])
 	{
@@ -3909,7 +3913,7 @@ void DailyUpdate()
 		{
 			if (i == RCAM_SOLDIER_BOUNTIES_KINGPIN && !(CheckFact(FACT_KINGPIN_INTRODUCED_SELF, 0) == TRUE && CheckFact(FACT_KINGPIN_DEAD, 0) == FALSE && CheckFact(FACT_KINGPIN_IS_ENEMY, 0) == FALSE && CurrentPlayerProgressPercentage() >= 30)) continue;
 			else if (i == RCAM_DISRUPT_ASD && gGameExternalOptions.fASDActive == FALSE) continue;
-			else if (i == RCAM_FORGE_TRANSPORT_ORDERS && gGameExternalOptions.fStrategicTransportGroupsEnabled == FALSE) continue;
+			else if (i == RCAM_FORGE_TRANSPORT_ORDERS && (gGameExternalOptions.fStrategicTransportGroupsEnabled == FALSE || !CanTransportGroupSetOut())) continue;
 
 			validMissions.insert(static_cast<RebelCommandAgentMissions>(i));
 		}
@@ -4940,9 +4944,10 @@ void HandleStrategicEvent(const UINT32 eventParam)
 						SOLDIERTYPE* pSoldier = i;
 						if (pSoldier->ubProfile == evt1.mercProfileId)
 						{
-							if (mission == RCAM_FORGE_TRANSPORT_ORDERS)
+							if (mission == RCAM_FORGE_TRANSPORT_ORDERS && !ForceDeployTransportGroup(SECTOR(pSoldier->sSectorX, pSoldier->sSectorY)))
 							{
-								ForceDeployTransportGroup(SECTOR(pSoldier->sSectorX, pSoldier->sSectorY));
+								// no convoy could set out, so the mission failed after all
+								goto MissionFailed_MercNoLongerOnTeam;
 							}
 
 							// mission successful! give some experience pts
