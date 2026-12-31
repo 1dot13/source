@@ -1858,6 +1858,7 @@ void AddPossiblePendingEnemiesToBattle()
 
 		ubNumAvailable = pSector->ubNumRobots + pSector->ubNumElites + pSector->ubNumTroops + pSector->ubNumAdmins + pSector->ubNumTanks + pSector->ubNumJeeps
 			- pSector->ubRobotsInBattle - pSector->ubElitesInBattle - pSector->ubTroopsInBattle - pSector->ubAdminsInBattle - pSector->ubTanksInBattle - pSector->ubJeepsInBattle;
+		const UINT8 ubVehiclePlaces = NumFreeEnemyVehiclePlaces();
 		while( ubNumAvailable && ubSlots )
 		{
 			// So they just magically appear out of nowhere from the edge?
@@ -1890,6 +1891,10 @@ void AddPossiblePendingEnemiesToBattle()
 				ubNumAvailable--;
 				ubSlots--;
 				ubNumAdmins++;
+			}
+			else if( ubNumTanks + ubNumJeeps >= ubVehiclePlaces && ( pSector->ubTanksInBattle < pSector->ubNumTanks || pSector->ubJeepsInBattle < pSector->ubNumJeeps ) )
+			{ //Only vehicles are left and there is no room for them: they wait
+				break;
 			}
 			else if( pSector->ubTanksInBattle < pSector->ubNumTanks )
 			{ //Add a tank
@@ -2069,6 +2074,10 @@ void AddPossiblePendingEnemiesToBattle()
 			pGroup->pEnemyGroup->ubRobotsInBattle++;
 			ubSlots--;
 			AddEnemiesToBattle( pGroup, ubInsertionCode, 0, 0, 0, 1, 0, 0, FALSE );
+		}
+		else if( !NumFreeEnemyVehiclePlaces() && ( pGroup->pEnemyGroup->ubTanksInBattle < pGroup->pEnemyGroup->ubNumTanks || pGroup->pEnemyGroup->ubJeepsInBattle < pGroup->pEnemyGroup->ubNumJeeps ) )
+		{ //Only vehicles are left and there is no room for them: the group waits, the others get its turn
+			pGroupInSectorList[ ubGroupIndex ] = pGroupInSectorList[ --ubNumGroupsInSector ];
 		}
 		else if( pGroup->pEnemyGroup->ubTanksInBattle < pGroup->pEnemyGroup->ubNumTanks )
 		{ //Add a tank
@@ -2283,6 +2292,10 @@ void AddEnemiesToBattle( GROUP *pGroup, UINT8 ubStrategicInsertionCode, UINT16 u
 	ubCurrSlot = 0;
 	while( ubTotalSoldiers )
 	{
+		// the callers bring no more vehicles than there is room for; never loop forever if one does
+		if ( ubTotalSoldiers == ubNumTanks + ubNumJeeps && !NumFreeEnemyVehiclePlaces() )
+			break;
+
 		if( ubNumElites && Random( ubTotalSoldiers ) < ubNumElites )
 		{
 			ubNumElites--;
@@ -2375,7 +2388,7 @@ void AddEnemiesToBattle( GROUP *pGroup, UINT8 ubStrategicInsertionCode, UINT16 u
 			}
 			UpdateMercInSector( pSoldier, gWorldSectorX, gWorldSectorY, 0 );
 		}
-		else if( ubNumTanks && Random( ubTotalSoldiers ) < (ubNumElites + ubNumTroops + ubNumAdmins + ubNumRobots + ubNumTanks) && ubNumberOfVehicles < 9 )
+		else if( ubNumTanks && Random( ubTotalSoldiers ) < (ubNumElites + ubNumTroops + ubNumAdmins + ubNumRobots + ubNumTanks) && NumFreeEnemyVehiclePlaces() )
 		{
 			ubNumTanks--;
 			ubTotalSoldiers--;
@@ -2398,7 +2411,7 @@ void AddEnemiesToBattle( GROUP *pGroup, UINT8 ubStrategicInsertionCode, UINT16 u
 			}
 			UpdateMercInSector( pSoldier, gWorldSectorX, gWorldSectorY, 0 );
 		}
-		else if ( ubNumJeeps && Random( ubTotalSoldiers ) < (ubNumElites + ubNumTroops + ubNumAdmins + ubNumRobots + ubNumTanks + ubNumJeeps) && ubNumberOfVehicles < 9 )
+		else if ( ubNumJeeps && Random( ubTotalSoldiers ) < (ubNumElites + ubNumTroops + ubNumAdmins + ubNumRobots + ubNumTanks + ubNumJeeps) && NumFreeEnemyVehiclePlaces() )
 		{
 			ubNumJeeps--;
 			ubTotalSoldiers--;

@@ -335,15 +335,13 @@ BOOLEAN AddCharacterToSquad( SOLDIERTYPE *pCharacter, INT8 bSquadValue )
 			}
 			else if( IsVehicle(pCharacter) )
 			{
-				INT32 iCounter = 0;
-				for( iCounter = 0; iCounter < ubNumberOfVehicles ; iCounter++ )
+				// by vehicle ID: two vehicles may share a profile
+				const INT8 bVehicleID = pCharacter->bVehicleID;
+				if ( bVehicleID >= 0 && bVehicleID < ubNumberOfVehicles )
 				{
-					if(pVehicleList[ iCounter ].ubProfileID == pCharacter->ubProfile)
-						break;
+					SetGroupSectorValue( pCharacter->sSectorX, pCharacter->sSectorY, pCharacter->bSectorZ, pVehicleList[bVehicleID].ubMovementGroup );
+					pCharacter->ubGroupID = pVehicleList[bVehicleID].ubMovementGroup;
 				}
-				//AddPlayerToGroup( pVehicleList[iCounter].ubMovementGroup, pCharacter	);
-				SetGroupSectorValue( pCharacter->sSectorX, pCharacter->sSectorY, pCharacter->bSectorZ, pVehicleList[iCounter].ubMovementGroup );
-				pCharacter->ubGroupID = pVehicleList[iCounter].ubMovementGroup;
 			}
 			else
 			{
@@ -1690,13 +1688,9 @@ void CheckSquadMovementGroups( void )
 			{
 				if (IsVehicle(Squad[iSquad][iSoldier]))
 				{
-					INT32 iCounter = 0;
-					for (iCounter = 0; iCounter < ubNumberOfVehicles; iCounter++)
-					{
-						if (pVehicleList[iCounter].ubProfileID == Squad[iSquad][iSoldier]->ubProfile)
-							break;
-					}
-					Squad[iSquad][iSoldier]->ubGroupID = pVehicleList[iCounter].ubMovementGroup;
+					const INT8 bVehicleID = Squad[iSquad][iSoldier]->bVehicleID;
+					if (bVehicleID >= 0 && bVehicleID < ubNumberOfVehicles)
+						Squad[iSquad][iSoldier]->ubGroupID = pVehicleList[bVehicleID].ubMovementGroup;
 				}
 				else
 				{

@@ -328,6 +328,9 @@ BOOLEAN RemoveVehicleFromList( INT32 iId );
 // clear out the vehicle list
 void ClearOutVehicleList( void );
 
+// how many more enemy tanks and jeeps can join a battle
+UINT8 NumFreeEnemyVehiclePlaces( void );
+
 BOOLEAN AnyAccessibleVehiclesInSoldiersSector( SOLDIERTYPE *pSoldier );
 
 // is this vehicle in the same sector (not between sectors), and accesible
