@@ -2936,18 +2936,7 @@ void HandleNPCDoAction( UINT8 ubTargetNPC, UINT16 usActionCode, UINT8 ubQuoteNum
 
 			case NPC_ACTION_DECIDE_ACTIVE_TERRORISTS:
 				{
-					// only (now) add all terrorist files to laptop
-					UINT8		ubLoop;
-
-					// one terrorist will always be Elgin
-					// determine how many more terrorists - 2 to 4 more
-
-					ubLoop = 0;
-					while ( gubTerrorists[ ubLoop ] != 0 )
-					{
-						AddFileAboutTerrorist( gubTerrorists[ ubLoop ] );
-						ubLoop++;
-					}
+					AddFilesAboutTerrorists();
 
 					// Carmen has received 0 terrorist heads recently
 					gMercProfiles[ 78 ].bNPCData2 = 0;
