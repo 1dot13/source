@@ -464,10 +464,6 @@ INT32 FindGridNoFromSweetSpotWithStructDataUsingGivenDirectionFirst( SOLDIERTYPE
 	UINT8 ubSaveNPCDistLimit;
 	UINT8	ubBestDirection=0;
 
-	// An indoor infantry slot can be behind a locked door. A new vehicle
-	// starts outside and never needs to drive from that room.
-	const bool indoorStart = outdoorsOnly && !TileIsOutOfBounds( sSweetGridNo ) && GridNoIndoors( sSweetGridNo );
-
 	//Save AI pathing vars.	changing the distlimit restricts how
 	//far away the pathing will consider.
 	ubSaveNPCAPBudget = gubNPCAPBudget;
@@ -480,6 +476,10 @@ INT32 FindGridNoFromSweetSpotWithStructDataUsingGivenDirectionFirst( SOLDIERTYPE
 	soldier.pathing.bLevel = 0;
 	soldier.bTeam = 1;
 	soldier.sGridNo = sSweetGridNo;
+
+	// An indoor infantry slot can be behind a locked door. A new vehicle
+	// starts outside and never needs to drive from that room.
+	const bool indoorStart = outdoorsOnly && !TileIsOutOfBounds( sSweetGridNo ) && GridNoIndoors( sSweetGridNo );
 
 	sTop		= ubRadius;
 	sBottom = -ubRadius;
