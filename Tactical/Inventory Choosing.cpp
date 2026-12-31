@@ -2,6 +2,7 @@
 	#include "Animation Data.h"
 	#include "Items.h"
 	#include "random.h"
+	#include "connect.h"
 	#include "Weapons.h"
 	#include "Strategic Status.h"
 	#include "Campaign.h"
@@ -783,6 +784,9 @@ void GenerateRandomEquipment( SOLDIERCREATE_STRUCT *pp, INT8 bSoldierClass, INT8
 					break;
 				case IC_MISC:
 					bMiscClass = 0;
+					if (is_networked)
+						bBombClass = 0; // Preserve the synchronized equipment rolls.
+					break;
 				case IC_BOMB:
 					bBombClass = 0;
 					break;
