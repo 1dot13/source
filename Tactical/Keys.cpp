@@ -711,7 +711,7 @@ BOOLEAN AttemptToBlowUpLock(SOLDIERTYPE * pSoldier, DOOR * pDoor)
 	if (iResult >= -20)
 	{
 		// Do explosive graphic....
-		ANITILE_PARAMS	AniParams;
+		ANITILE_PARAMS	AniParams = {};
 		INT32 sGridNo;
 		INT16						sX, sY, sZ;
 

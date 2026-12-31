@@ -2882,7 +2882,7 @@ BOOLEAN UseGunNCTH( SOLDIERTYPE *pSoldier , INT32 sTargetGridNo )
 		!ItemIsRocketLauncher(usUBItem) &&
 		strlen(AmmoTypes[Magazine[Item[(*pObjAttHand)[0]->data.gun.usGunAmmoItem].ubClassIndex].ubAmmoType].shotAnimation) > 0)
 	{
-		ANITILE_PARAMS	AniParams;
+		ANITILE_PARAMS	AniParams = {};
 
 		FLOAT dStartZ;
 		CalculateSoldierZPos(pSoldier, FIRING_POS, &dStartZ);
@@ -3681,7 +3681,7 @@ BOOLEAN UseGun( SOLDIERTYPE *pSoldier , INT32 sTargetGridNo )
 		!ItemIsRocketLauncher(usUBItem) &&
 		strlen(AmmoTypes[Magazine[Item[(*pObjAttHand)[0]->data.gun.usGunAmmoItem].ubClassIndex].ubAmmoType].shotAnimation) > 0)
 	{
-		ANITILE_PARAMS	AniParams;
+		ANITILE_PARAMS	AniParams = {};
 
 		FLOAT dStartZ;
 		CalculateSoldierZPos(pSoldier, FIRING_POS, &dStartZ);
