@@ -2550,6 +2550,10 @@ void LoadGameExternalOptions()
 	gGameExternalOptions.fEnableInventoryPoolQ				= FALSE;
 #endif	
 	
+	STRING512 keyLayout = {};
+	iniReader.ReadString("Keyboard Settings", "GAMEPLAY_KEY_LAYOUT", "", keyLayout, _countof(keyLayout));
+	SetGameplayKeyLayout(keyLayout);
+
 	////////// CLOCK SETTINGS //////////
 
 	// Key to artificially alter the clock so turns run faster

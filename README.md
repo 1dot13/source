@@ -56,6 +56,19 @@ Visit the [releases page](https://github.com/1dot13/source/releases) to download
    (those issues can occur due to the combination of old game and modern OS/hardware, cnc-ddraw helps to avoid those) 
 
 
+### Gameplay shortcuts
+
+The tactical and strategic map screens support a custom layout for 27 shortcut keys, A–Z and semicolon. To keep their QWERTY positions on an ANSI keyboard using Colemak-DH, add this section to your active `Ja2_Options.INI` and restart the game.
+
+```ini
+[Keyboard Settings]
+GAMEPLAY_KEY_LAYOUT = QWFPBJLUY:ARSTGMNEIOXCDVZKH
+```
+
+For another layout, enter the characters produced with Shift held at the positions `QWERTYUIOPASDFGHJKL:ZXCVBNM`, in that order. Use each uppercase letter and the colon exactly once. The colon represents the semicolon key. In the example above, pressing F invokes the usual E shortcut. Shift, Ctrl and Alt combinations follow the same mapping.
+
+Layouts that move a letter outside these 27 positions, such as Colemak-DH on an ISO keyboard, cannot be mapped in full. Text entry, shortcut labels, function keys and the separate `FAST_FORWARD_KEY` setting stay unchanged. Remove `GAMEPLAY_KEY_LAYOUT` to restore the defaults. Invalid layouts also use the defaults.
+
 ### Crash reports
 
 When the game crashes it writes a `crash_report_*.txt` file into the game folder. On the next launch it asks once whether it may send these reports to the developers, and remembers the answer in `telemetry.consent`; delete that file to be asked again.

@@ -9,6 +9,7 @@
 #include "Handle UI.h"
 #include "Isometric Utils.h"
 #include "input.h"
+#include "KeyMap.h"
 #include "Overhead.h"
 #include "Sys Globals.h"
 #include "screenids.h"
@@ -1801,6 +1802,8 @@ void GetKeyboardInput( UINT32 *puiNewEvent )
 		{
 			continue;
 		}
+
+		ApplyGameplayKeyLayout(InputEvent);
 
 		/*
 		if( (InputEvent.usEvent == KEY_DOWN )&& ( InputEvent.usParam == ) )

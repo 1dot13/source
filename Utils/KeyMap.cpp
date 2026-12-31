@@ -1,6 +1,8 @@
 #include "KeyMap.h"
 #include <windows.h>
 #include "Text.h"
+#include "input.h"
+#include <algorithm>
 
 static Str8EnumLookupType gKeyTable[] = 
 {
@@ -267,4 +269,36 @@ extern int ParseKeyString(const STR value)
 			ptr[idx++] = (UINT8)ichr;
 	}
 	return iresult;
+}
+
+// The layout lists the shifted legends at the US QWERTY shortcut positions.
+// Keep separate rows so that pressing Shift selects the matching shortcut.
+static UINT8 gGameplayKeys[2][128] = {};
+
+void SetGameplayKeyLayout(const char* layout)
+{
+	static const char shifted[] = "QWERTYUIOPASDFGHJKL:ZXCVBNM";
+	static const char plain[] = "qwertyuiopasdfghjkl;zxcvbnm";
+	const size_t count = sizeof(shifted) - 1;
+
+	memset(gGameplayKeys, 0, sizeof(gGameplayKeys));
+	if (!layout || strlen(layout) != count || !std::is_permutation(shifted, shifted + count, layout))
+		return;
+
+	for (size_t i = 0; i < count; ++i)
+	{
+		const size_t key = strchr(shifted, layout[i]) - shifted;
+		gGameplayKeys[0][plain[key]] = plain[i];
+		gGameplayKeys[1][shifted[key]] = shifted[i];
+	}
+}
+
+void ApplyGameplayKeyLayout(InputAtom& event)
+{
+	if (event.usEvent != KEY_DOWN && event.usEvent != KEY_UP && event.usEvent != KEY_REPEAT)
+		return;
+
+	const auto& keys = gGameplayKeys[(event.usKeyState & SHIFT_DOWN) != 0];
+	if (event.usParam < _countof(keys) && keys[event.usParam])
+		event.usParam = keys[event.usParam];
 }
