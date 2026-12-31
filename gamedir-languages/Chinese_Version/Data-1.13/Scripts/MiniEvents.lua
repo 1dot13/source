@@ -85,7 +85,7 @@ CApplyDamage(profileId, amount)
 CCheckForAssignment(assignmentId, x, y, z) returns {true/false, nickname, id}
 	- assignmentId must be a value from the ASSIGNMENTS enum below
 	- x, y, z indicate the sector coordinates to check. These are optional. If excluded, searches through all mercs.
-	- special case: you can check for ASSIGNMENTS.ON_DUTY and this will return true if any merc is in a squad (ie, SQUAD_1 through SQUAD_20)
+	- special case: you can check for ASSIGNMENTS.ON_DUTY and this will return true if any merc is in a squad (ie, SQUAD_1 through SQUAD_40)
 	- returns true if ANY merc in the sector is on the specified assignment, false otherwise. nickname is the name of a random merc on the assignment, and id is their profileId.
 CCheckForSkill(skillId) returns {result, nickname, id}
 CCheckForSkill(skillId, x, y, z) returns {result, nickname, id}
@@ -215,50 +215,71 @@ local ASSIGNMENTS =
 	SQUAD_18 = 17,
 	SQUAD_19 = 18,
 	SQUAD_20 = 19,
-	ON_DUTY = 20,
-	DOCTOR = 21,
-	PATIENT = 22,
-	VEHICLE = 23,
-	IN_TRANSIT = 24,
-	REPAIR = 25,
-	RADIO_SCAN = 26,
-	TRAIN_SELF = 27,
-	TRAIN_TOWN = 28,
-	ASSIGNMENT_UNUSED = 29,
-	TRAIN_TEAMMATE = 30,
-	TRAIN_BY_OTHER = 31,
-	MOVE_EQUIPMENT = 32,
-	FACILITY_STAFF = 33,
-	FACILITY_EAT = 34,
-	FACILITY_REST = 35,
-	FACILITY_INTERROGATE_PRISONERS = 36,
-	ASSIGNMENT_DEAD = 37,
-	ASSIGNMENT_UNCONCIOUS = 38, -- unused
-	ASSIGNMENT_POW = 39,
-	ASSIGNMENT_HOSPITAL = 40,
-	ASSIGNMENT_EMPTY = 41,
-	FACILITY_PRISON_SNITCH = 42,
-	FACILITY_SPREAD_PROPAGANDA = 43,
-	FACILITY_SPREAD_PROPAGANDA_GLOBAL = 44,
-	FACILITY_GATHER_RUMOURS = 45,
-	SNITCH_SPREAD_PROPAGANDA = 46,
-	SNITCH_GATHER_RUMOURS = 47,
-	FACILITY_STRATEGIC_MILITIA_MOVEMENT = 48,
-	DISEASE_DIAGNOSE = 49,
-	DISEASE_DOCTOR_SECTOR = 50,
-	FACILITY_DOCTOR = 51,
-	FACILITY_PATIENT = 52,
-	FACILITY_REPAIR = 53,
-	FORTIFICATION = 54,
-	TRAIN_WORKERS = 55,
-	CONCEALED = 56,
-	GATHERINTEL = 57,
-	DOCTOR_MILITIA = 58,
-	DRILL_MILITIA = 59,
-	BURIAL = 60,
-	ADMINISTRATION = 61,
-	EXPLORATION = 62,
-	ASSIGNMENT_MINIEVENT = 63,
+	SQUAD_21 = 20,
+	SQUAD_22 = 21,
+	SQUAD_23 = 22,
+	SQUAD_24 = 23,
+	SQUAD_25 = 24,
+	SQUAD_26 = 25,
+	SQUAD_27 = 26,
+	SQUAD_28 = 27,
+	SQUAD_29 = 28,
+	SQUAD_30 = 29,
+	SQUAD_31 = 30,
+	SQUAD_32 = 31,
+	SQUAD_33 = 32,
+	SQUAD_34 = 33,
+	SQUAD_35 = 34,
+	SQUAD_36 = 35,
+	SQUAD_37 = 36,
+	SQUAD_38 = 37,
+	SQUAD_39 = 38,
+	SQUAD_40 = 39,
+	ON_DUTY = 40,
+	DOCTOR = 41,
+	PATIENT = 42,
+	VEHICLE = 43,
+	IN_TRANSIT = 44,
+	REPAIR = 45,
+	RADIO_SCAN = 46,
+	TRAIN_SELF = 47,
+	TRAIN_TOWN = 48,
+	ASSIGNMENT_UNUSED = 49,
+	TRAIN_TEAMMATE = 50,
+	TRAIN_BY_OTHER = 51,
+	MOVE_EQUIPMENT = 52,
+	FACILITY_STAFF = 53,
+	FACILITY_EAT = 54,
+	FACILITY_REST = 55,
+	FACILITY_INTERROGATE_PRISONERS = 56,
+	ASSIGNMENT_DEAD = 57,
+	ASSIGNMENT_UNCONCIOUS = 58, -- unused
+	ASSIGNMENT_POW = 59,
+	ASSIGNMENT_HOSPITAL = 60,
+	ASSIGNMENT_EMPTY = 61,
+	FACILITY_PRISON_SNITCH = 62,
+	FACILITY_SPREAD_PROPAGANDA = 63,
+	FACILITY_SPREAD_PROPAGANDA_GLOBAL = 64,
+	FACILITY_GATHER_RUMOURS = 65,
+	SNITCH_SPREAD_PROPAGANDA = 66,
+	SNITCH_GATHER_RUMOURS = 67,
+	FACILITY_STRATEGIC_MILITIA_MOVEMENT = 68,
+	DISEASE_DIAGNOSE = 69,
+	DISEASE_DOCTOR_SECTOR = 70,
+	FACILITY_DOCTOR = 71,
+	FACILITY_PATIENT = 72,
+	FACILITY_REPAIR = 73,
+	FORTIFICATION = 74,
+	TRAIN_WORKERS = 75,
+	CONCEALED = 76,
+	GATHERINTEL = 77,
+	DOCTOR_MILITIA = 78,
+	DRILL_MILITIA = 79,
+	BURIAL = 80,
+	ADMINISTRATION = 81,
+	EXPLORATION = 82,
+	ASSIGNMENT_MINIEVENT = 83,
+	ASSIGNMENT_REBELCOMMAND = 84,
 }
 
 local SKILLS =
@@ -362,17 +383,18 @@ function GetRandomMerc(mercList)
 	return selectedName, selectedProfileId
 end
 
+-- returns { { Name, Id }, { Name, Id } }, or an empty table if there are fewer than two mercs
 function Get2RandomMercs(mercList)
 	local count = 0
 	for k, v in pairs(mercList) do
 		count = count + 1
 	end
 
-	if count <= 2 then
-		return mercList
-	end
-
 	local ret = {}
+
+	if count < 2 then
+		return ret
+	end
 
 	local r1 = math.random(1, count)
 	local r2 = math.random(1, count-1)
@@ -620,6 +642,11 @@ Events =
 		INIT = function(mercList)
 			mercs = Get2RandomMercs(mercList)
 
+			-- the player picks one of two mercs
+			if #mercs < 2 then
+				return Events[math.random(#Events)].INIT(mercList)
+			end
+
 			return {
 				BodyText = string.format("一名反抗军信使捎来 Miguel 的口信：要你派遣一名佣兵帮助他执行秘密任务。信使除了确信任务不涉及射击外不知道其他细节，他还说 Miguel 不希望你拒绝他。"),
 				TopButtonText = string.format("派 %s 去。", mercs[1].Name),
@@ -761,7 +788,7 @@ Events =
 						end
 					else
 						if result then
-							CResolveEvent(string.format("[生存者][无事发生] %s 凭借丰富的野外生存经验以最快的速度带领你们回到了熟悉的老路。", name))
+							CResolveEvent(string.format("[生存者][无事发生] %s 凭借丰富的野外生存经验以最快的速度带领你们回到了熟悉的老路。", skillName))
 						else
 							for k,v in pairs(mercsOnFoot) do
 								CAdjustBreathMax(v, -20)
@@ -794,7 +821,7 @@ Events =
 			fighters = Get2RandomMercs(mercs)
 
 			for i=1,2 do
-				result, _, __ = CCheckForSkill(fighters[1].Id, SKILLS.HAND_TO_HAND)
+				result, _, __ = CCheckForSkill(SKILLS.HAND_TO_HAND, fighters[i].Id)
 
 				if result then
 					fighters[i].CombatStrength = 25
@@ -805,13 +832,13 @@ Events =
 				result, _ = CGetHealth(fighters[i].Id)
 				fighters[i].CombatStrength = fighters[i].CombatStrength + result
 
-				result = CGetStat(STATS.STRENGTH, sector.X, sector.Y, sector.Z, fighters[i].Id)
+				result = CGetStat(STATS.STRENGTH, fighters[i].Id)
 				fighters[i].CombatStrength = fighters[i].CombatStrength + result
 
-				result = CGetStat(STATS.DEXTERITY, sector.X, sector.Y, sector.Z, fighters[i].Id)
+				result = CGetStat(STATS.DEXTERITY, fighters[i].Id)
 				fighters[i].CombatStrength = fighters[i].CombatStrength + result
 
-				result = CGetStat(STATS.AGILITY, sector.X, sector.Y, sector.Z, fighters[i].Id)
+				result = CGetStat(STATS.AGILITY, fighters[i].Id)
 				fighters[i].CombatStrength = fighters[i].CombatStrength + result
 
 				fighters[i].CombatStrength = fighters[i].CombatStrength + math.random(0,10) 
@@ -827,7 +854,7 @@ Events =
 						CApplyDamage(fighters[2].Id, math.random(10,20))
 						CResolveEvent(string.format("[ %s , %s : -生命] 这是一场激烈的混战，双方都发泄了心中压抑的不满，最终两人都挂了点彩，冷静下来了。", fighters[1].Name, fighters[2].Name))
 					else
-						CAddMoneyToPlayerAccount(-5000)
+						CAddMoneyToPlayerAccount(-5000, true)
 						winnerIndex = 1
 						loserIndex = 2
 						if fighters[1].CombatStrength < fighters[2].CombatStrength then
@@ -1053,13 +1080,11 @@ Events =
 			valid = false
 			mercInVehicleId = -1
 			for name, id in pairs(mercs) do
-				if CCheckForTravel(id) == true then
-					assignmentResult, assignmentName, assignmentId = CCheckForAssignment(ASSIGNMENTS.VEHICLE, sector.X, sector.Y, sector.Z)
-					if assignmentResult == true then
-						valid = true
-						mercInVehicleId = id
-						break
-					end
+				-- on the road in a vehicle: not walking, not in the helicopter
+				if CCheckForTravel(id) and not CCheckForTravelOnFoot(id) and not CCheckForTravelInHelicopter(id) then
+					valid = true
+					mercInVehicleId = id
+					break
 				end
 			end
 
@@ -1678,7 +1703,7 @@ HiddenEvents =
 			mercsInTown = GetMercsInTown(mercList)
 			count = 0
 
-			for k,v in pairs(mercList) do
+			for k,v in pairs(mercsInTown) do
 				count = count + 1
 			end
 
@@ -2347,11 +2372,11 @@ HiddenEvents =
 
 
 						-- learn a new skill. or if they already have athletics+bodybuilding+stealthy (!) then just do the same as the first option
-						if #pool >= 1 then
-							index = math.random(#pool)
-							learned = pool[index].SkillName
-							CAddSkill(selectedProfileId, pool[index].SkillId)
-							CResolveEvent(string.format("[%s: 获得 %s 技能][+情报] 整整一周 %s 废寝忘食全身心的投入训练，他专心研究一种武器，已经对它们了如指掌。现在 %s 将伺机寻找逃跑的机会，并把所见所闻做成报告一并带回。", selectedName, learned, selectedName))
+						if #finalPool >= 1 then
+							index = math.random(#finalPool)
+							learned = finalPool[index].SkillName
+							CAddSkill(selectedProfileId, finalPool[index].SkillId)
+							CResolveEvent(string.format("[%s: 获得 %s 技能][+情报] 整整一周 %s 废寝忘食全身心的投入训练，他专心研究一种武器，已经对它们了如指掌。现在 %s 将伺机寻找逃跑的机会，并把所见所闻做成报告一并带回。", selectedName, learned, selectedName, selectedName))
 						else
 							CAdjustStat(selectedProfileId, STATS.AGILITY, 2)
 							CAdjustStat(selectedProfileId, STATS.DEXTERITY, 6)
