@@ -8376,7 +8376,7 @@ void HandlePrisonerProcessingInSector( INT16 sMapX, INT16 sMapY, INT8 bZ )
 // It thus follows that we first need a huge array for numbering the info.
 // We then select up to INTELINFO_MAXNUMBER out of that array, depending on the hour and some number-crunching.
 // As a result, the player can only change what is offered by progressing time.
-#define INTEL_MAXINFO	128
+#define INTEL_MAXINFO	512
 int intelarray[INTEL_MAXINFO];
 
 void BuildIntelInfoArray()
@@ -8488,8 +8488,15 @@ void CalcIntelInfoOfferings()
 	int prime = 163;
 	int iteratornumber = 0;
 	int safetycounter = 0;
-	int maxchecks = min( 45, INTEL_MAXINFO );		// we only do this until a certain point - so it is possible to not get a result
 	int checkcounter = 0;
+
+	// everything BuildIntelInfoArray() numbers has to be in range: the bigger the team, the more numbers there are
+	int numinfo = 0 + gStrategicStatus.usVIPsTotal + gEnemyHeliVector.size() + gTacticalStatus.Team[gbPlayerNum].bLastID - gTacticalStatus.Team[gbPlayerNum].bFirstID + 6 + 3;
+	int range = 128;
+	while ( range < numinfo && range < INTEL_MAXINFO )
+		range *= 2;
+
+	int maxchecks = 45 * range / 128;		// we only do this until a certain point - so it is possible to not get a result
 
 	for ( int i = 0; i < INTELINFO_MAXNUMBER; ++i )
 	{
@@ -8498,7 +8505,7 @@ void CalcIntelInfoOfferings()
 
 		while ( LaptopSaveInfo.sIntelInfoForThisHour[i] < 0 && checkcounter < maxchecks )
 		{
-			iteratornumber = ( hour + safetycounter * prime ) % INTEL_MAXINFO;
+			iteratornumber = ( hour + safetycounter * prime ) % range;
 
 			if ( intelarray[iteratornumber] > -1 )
 			{
