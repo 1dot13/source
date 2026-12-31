@@ -2012,6 +2012,16 @@ void HandleExitsFromMapScreen( void )
 		// make sure it's still legal to do this!
 		if ( AllowedToExitFromMapscreenTo( gbExitingMapScreenToWhere ) )
 		{
+			// The pending exit pauses compression. Returning to the loaded sector
+			// skips PrepareLoadedSector(), which normally resumes the clock.
+			if ( gbExitingMapScreenToWhere == MAP_EXIT_TO_TACTICAL &&
+			     !is_networked && !gfPauseDueToPlayerGamePause && GamePaused() && IsTimeCompressionOn() &&
+			     sSelMapX == gWorldSectorX && sSelMapY == gWorldSectorY && iCurrentMapSectorZ == gbWorldSectorZ )
+			{
+				StopTimeCompression();
+				UnPauseGame();
+			}
+
 			// see where we're trying to go
 			switch ( gbExitingMapScreenToWhere )
 			{
