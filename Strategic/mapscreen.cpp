@@ -17755,8 +17755,8 @@ void fillCurrentSectorLBEItems(SOLDIERTYPE *pSoldier) {
 void fillLBEWithSectorItems(OBJECTTYPE * LBEObject) {
 	LBENODE* pLBE = LBEObject->GetLBEPointer(0);
 
-	INVTYPE LBEItemType = Item[LBEObject->usItem];
-	LBETYPE LBEType = LoadBearingEquipment[LBEItemType.ubClassIndex];
+	const INVTYPE& LBEItemType = Item[LBEObject->usItem];
+	const LBETYPE& LBEType = LoadBearingEquipment[LBEItemType.ubClassIndex];
 
 	int movedItemsTotal = 0;
 
@@ -17764,12 +17764,12 @@ void fillLBEWithSectorItems(OBJECTTYPE * LBEObject) {
 		INT16 lbePocket = LBEType.lbePocketIndex[i];
 		if (lbePocket == 0) continue;
 
-		POCKETTYPE lbePocketType = LBEPocketType[lbePocket];
+		const POCKETTYPE& lbePocketType = LBEPocketType[lbePocket];
 
 		for (auto itemIterator = pInventoryPoolList.begin(); itemIterator != pInventoryPoolList.end(); itemIterator++) {
 			WORLDITEM * sectorItemStack = &(*itemIterator);
 			OBJECTTYPE * sectorItemObject = &(itemIterator->object);
-			INVTYPE sectorItemType = Item[sectorItemObject->usItem];
+			const INVTYPE& sectorItemType = Item[sectorItemObject->usItem];
 
 			if (sectorItemStack->fExists && sectorItemStack->usFlags & WORLD_ITEM_REACHABLE && sectorItemType.usItemClass != IC_LBEGEAR && sectorItemObject->usItem > 0) {
 				int pocketCapacity = lbePocketType.ItemCapacityPerSize[sectorItemType.ItemSize];
