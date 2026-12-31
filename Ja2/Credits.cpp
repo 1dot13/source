@@ -33,7 +33,6 @@ enum
 typedef struct	_CRDT_NODE
 {
 	UINT32		uiType;			//the type of node
-	CHAR16		*pString;		//string for the node if the node contains a string
 	UINT32		uiFlags;		//various flags
 	INT16		sPosX;			//position of the node on the screen if the node is displaying stuff
 	INT16		sPosY;
@@ -517,13 +516,6 @@ BOOLEAN	DeleteNode( CRDT_NODE	*pNodeToDelete )
 	if( pTempNode == gCrdtRootNode )
 		gCrdtRootNode = NULL;
 
-	//Free the string
-	if( pTempNode->pString != NULL )
-	{
-		MemFree( pTempNode->pString );
-		pTempNode->pString = NULL;
-	}
-
 	//if the node had something to display, delete a surface for it
 	if( pTempNode->uiType == CRDT_NODE_DEFAULT )
 	{
@@ -543,7 +535,6 @@ BOOLEAN	AddCreditNode( UINT32 uiType, UINT32 uiFlags, STR16 pString )
 {
 	CRDT_NODE	*pNodeToAdd=NULL;
 	CRDT_NODE	*pTemp=NULL;
-	UINT32	uiSizeOfString = ( wcslen( pString ) + 2 ) * 2;
 	UINT32	uiFontToUse;
 	UINT8		uiColorToUse;
 
@@ -589,16 +580,8 @@ BOOLEAN	AddCreditNode( UINT32 uiType, UINT32 uiFlags, STR16 pString )
 	//the starting left position for the it
 	pNodeToAdd->sPosX = CRDT_TEXT_START_LOC;
 
-	//Allocate memory for the string
-	pNodeToAdd->pString = (CHAR16 *) MemAlloc( uiSizeOfString );
-	if( pNodeToAdd->pString == NULL )
-		return( FALSE );
-
-	//copy the string into the node
-	wcscpy( pNodeToAdd->pString, pString );
-
 	//Calculate the height of the string
-	pNodeToAdd->sHeightOfString = 	DisplayWrappedString( 0, 0, CRDT_WIDTH_OF_TEXT_AREA, 2, uiFontToUse, uiColorToUse, pNodeToAdd->pString, 0, FALSE, DONT_DISPLAY_TEXT ) + 1;
+	pNodeToAdd->sHeightOfString = DisplayWrappedString( 0, 0, CRDT_WIDTH_OF_TEXT_AREA, 2, uiFontToUse, uiColorToUse, pString, 0, FALSE, DONT_DISPLAY_TEXT ) + 1;
 
 	//starting y position on the screen
 	pNodeToAdd->sPosY = CRDT_START_POS_Y;
@@ -618,6 +601,7 @@ BOOLEAN	AddCreditNode( UINT32 uiType, UINT32 uiFlags, STR16 pString )
 
 		if( AddVideoSurface( &vs_desc, &pNodeToAdd->uiVideoSurfaceImage) == 0 )
 		{
+			MemFree( pNodeToAdd );
 			return( FALSE );
 		}
 
@@ -631,7 +615,7 @@ BOOLEAN	AddCreditNode( UINT32 uiType, UINT32 uiFlags, STR16 pString )
 		SetFontDestBuffer( pNodeToAdd->uiVideoSurfaceImage, 0, 0, CRDT_WIDTH_OF_TEXT_AREA, pNodeToAdd->sHeightOfString, FALSE );
 
 		//write the string onto the surface
-		DisplayWrappedString( 0, 1, CRDT_WIDTH_OF_TEXT_AREA, 2, uiFontToUse, uiColorToUse, pNodeToAdd->pString, 0, FALSE, gubCrdtJustification );
+		DisplayWrappedString( 0, 1, CRDT_WIDTH_OF_TEXT_AREA, 2, uiFontToUse, uiColorToUse, pString, 0, FALSE, gubCrdtJustification );
 
 		//reset the font dest buffer
 		SetFontDestBuffer(FRAME_BUFFER, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, FALSE);
@@ -752,11 +736,6 @@ void HandleNode_Default( CRDT_NODE	*pCurrent )
 BOOLEAN DisplayCreditNode( CRDT_NODE	*pCurrent )
 {
 	HVSURFACE hVSurface;
-
-	//Currently, we have no need to display a node that doesnt have a string
-	if( pCurrent->pString == NULL )
-		return( FALSE );
-
 
 	//if the node is new and we havent displayed it yet
 	if( pCurrent->uiLastTime == 0 )
