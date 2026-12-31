@@ -325,21 +325,6 @@ UINT8 GetLoadScreenID(INT16 sSectorX, INT16 sSectorY, INT8 bSectorZ)
 	} /* WANNE: Sir-Tech System - END */
 }
 
-static void BuildLoadscreenFilename(std::string& dst, const char* path, int resolution, const char* ext)
-{
-	if (path)
-		dst.append(path);
-
-	if (ext)
-	{
-		dst.append(".");
-		dst.append(ext);
-	}
-	else
-		// This might suck later on. If it does, remove it.
-		dst.append(".sti");
-}
-
 static std::string GetResolutionSuffix(SCREEN_RESOLUTION resolution)
 {
 	switch (resolution)
@@ -482,13 +467,14 @@ void DisplayLoadScreenWithID( UINT8 ubLoadScreenID )
 
 		if (LOADINGSCREEN_NOTHING <= ubLoadScreenID && ubLoadScreenID <= LOADINGSCREEN_NIGHTBALIME)
 		{
-			BuildLoadscreenFilename(strImage, LoadScreenNames[ubLoadScreenID], 0, "sti");
+			strImage += LoadScreenNames[ubLoadScreenID];
 		}
 		else
 		{
 			// for some reason the heli screen is the default
-			BuildLoadscreenFilename(strImage, LoadScreenNames[0], 0, "sti");
+			strImage += LoadScreenNames[0];
 		}
+		strImage = FindBestFittingLoadscreenFilename(strImage, (SCREEN_RESOLUTION)iResolution);
 		strImage.copy(vs_desc.ImageFile, sizeof(vs_desc.ImageFile)-1);
 	}
 
