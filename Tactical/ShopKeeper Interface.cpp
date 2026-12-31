@@ -58,6 +58,7 @@
 #endif
 
 #include <algorithm>
+#include <limits>
 
 ////////////////////////////////////////////
 //
@@ -562,7 +563,7 @@ void			IfMercOwnedRemoveItemFromMercInv( INVENTORY_IN_SLOT *pInv );
 void			IfMercOwnedRemoveItemFromMercInv2( UINT8 ubOwnerProfileId, INT16 bOwnerSlotId );
 
 void			SplitComplexObjectIntoSubObjects( OBJECTTYPE *pComplexObject );
-void			CountSubObjectsInObject( OBJECTTYPE *pComplexObject, UINT8 *pubRepairableSubObjects, UINT8 *pubNonRepairableSubObjects );
+void			CountSubObjectsInObject( OBJECTTYPE *pComplexObject, int *pubRepairableSubObjects, int *pubNonRepairableSubObjects );
 BOOLEAN		AddObjectForEvaluation(OBJECTTYPE *pObject, UINT8 ubOwnerProfileId, INT16 bOwnerSlotId, BOOLEAN fFirstOne );
 BOOLEAN		OfferObjectToDealer( OBJECTTYPE *pComplexObject, UINT8 ubOwnerProfileId, INT16 bOwnerSlotId );
 
@@ -2414,8 +2415,9 @@ void SelectPlayersOfferSlotsRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason
 				}
 				else
 				{
-					// this splits complex items for repairs.  Also puts things into the first free POA slot
-					OfferObjectToDealer( &gMoveingItem.ItemObject, gMoveingItem.ubIdOfMercWhoOwnsTheItem, gMoveingItem.bSlotIdInOtherLocation );
+					// Keep the item on the cursor if there isn't room for the entire offer.
+					if ( !OfferObjectToDealer( &gMoveingItem.ItemObject, gMoveingItem.ubIdOfMercWhoOwnsTheItem, gMoveingItem.bSlotIdInOtherLocation ) )
+						return;
 				}
 
 				//Reset the cursor
@@ -6234,8 +6236,8 @@ void DeleteShopKeeperItemDescBox()
 
 BOOLEAN OfferObjectToDealer( OBJECTTYPE *pComplexObject, UINT8 ubOwnerProfileId, INT16 bOwnerSlotId )
 {
-	UINT8		ubRepairableSubObjects;
-	UINT8		ubNonRepairableSubObjects;
+	int			ubRepairableSubObjects;
+	int			ubNonRepairableSubObjects;
 	int			ubDealerOfferAreaSlotsNeeded;
 	int			ubPlayerOfferAreaSlotsNeeded;
 	int			ubDiff;
@@ -6254,8 +6256,9 @@ BOOLEAN OfferObjectToDealer( OBJECTTYPE *pComplexObject, UINT8 ubOwnerProfileId,
 	}
 	else	// dealing with a repairman
 	{
-		// split the object into its components
-		SplitComplexObjectIntoSubObjects( pComplexObject );
+		// Splitting consumes the stack. Keep the original intact until we know all parts fit.
+		OBJECTTYPE repairOffer( *pComplexObject );
+		SplitComplexObjectIntoSubObjects( &repairOffer );
 
 		// determine how many subobjects of each category this complex object will have to be broken up into
 		CountSubObjectsInObject( pComplexObject, &ubRepairableSubObjects, &ubNonRepairableSubObjects );
@@ -6299,13 +6302,24 @@ BOOLEAN OfferObjectToDealer( OBJECTTYPE *pComplexObject, UINT8 ubOwnerProfileId,
 		}
 */
 
-		if ( (ubPlayerOfferAreaSlotsNeeded + CountNumberOfItemsInThePlayersOfferArea( )) > (SKI_PLAYER_OFFER_BOXES_PER_ROW * SKI_PLAYER_OFFER_BOXES_PER_COL) )
+		// Only count free slots whose index can be returned by the offer API.
+		using OfferSlot = decltype( AddItemToPlayersOfferArea( ubOwnerProfileId, nullptr, bOwnerSlotId ) );
+		const int lastSlot = (std::numeric_limits<OfferSlot>::max)();
+		int available = 0;
+		for ( int i = 0; i < gPlayersOfferActiveRegions && i <= lastSlot; ++i )
+		{
+			if ( !PlayersOfferArea[i].fActive )
+				++available;
+		}
+
+		if ( ubPlayerOfferAreaSlotsNeeded > available )
 		{
 			gfDisplayNoRoomMsg = TRUE;
 			return(FALSE);	// no room
 		}
 
 		// we have room, so move them all to the appropriate slots
+		pComplexObject->initialize();
 		for ( size_t ubSubObject = 0; ubSubObject < subObjects.size(); ++ubSubObject )
 		{
 			// if it's the main item itself (always in the very first subobject), and it has no other subobjects
@@ -6408,9 +6422,10 @@ void SplitComplexObjectIntoSubObjects( OBJECTTYPE *pComplexObject )
 	}
 }
 
-void CountSubObjectsInObject( OBJECTTYPE *pComplexObject, UINT8 *pubRepairableSubObjects, UINT8 *pubNonRepairableSubObjects )
+void CountSubObjectsInObject( OBJECTTYPE *pComplexObject, int *pubRepairableSubObjects, int *pubNonRepairableSubObjects )
 {
-	UINT8 ubSubObject;
+	// Splitting a loaded stack can produce more than 255 pieces.
+	size_t ubSubObject;
 
 	*pubRepairableSubObjects		= 0;
 	*pubNonRepairableSubObjects = 0;
