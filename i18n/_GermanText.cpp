@@ -7032,6 +7032,8 @@ STR16 pMessageStrings[] =
 	L"%s hat %s geraucht.",
 	L"Cheats aktivieren?",
 	L"Cheats deaktivieren?",
+	L"Diesen Spielstand löschen?",
+	L"Dieser Spielstand konnte nicht gelöscht werden.",
 };
 
 CHAR16 ItemPickupHelpPopup[][40] =

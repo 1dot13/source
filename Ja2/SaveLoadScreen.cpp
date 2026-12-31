@@ -36,6 +36,7 @@
 
 #include "FileMan.h"
 #include <vfs/Core/vfs.h>
+#include <vfs/Core/vfs_debug.h>
 #include <vfs/Core/vfs_file_raii.h>
 
 #ifdef JA2UB
@@ -151,6 +152,9 @@ SYSTEMTIME	gstSaveGameCreationTimeArray[ NUM_SAVE_GAMES ];
 BOOLEAN		gfDoingQuickLoad = FALSE;
 
 BOOLEAN		gfFailedToSaveGameWhenInsideAMessageBox = FALSE;
+static BOOLEAN gfDeleteSaveFailed = FALSE;
+static INT32 giPendingDeleteSlot = -1;
+static bool enterDown = false, escapeDown = false;
 
 //This flag is used to diferentiate between loading a game and saveing a game.
 // gfSaveGame=TRUE		For saving a game
@@ -437,6 +441,26 @@ void SetSaveLoadExitScreen( UINT32 uiScreen )
 	DestroySaveLoadTextInputBoxes();
 }
 
+static void FormatSaveSlotLabel( STR16 zString, INT32 i )
+{
+	if ( PAGE_SLOT == 0 && i == 0 )
+	{
+		swprintf( zString, pMessageStrings[MSG_SAVE_QUICKSAVE_SLOT] );
+	}
+	else if (  PAGE_SLOT == 0 && i >= SAVE__TIMED_AUTOSAVE_SLOT1 && i <= SAVE__TIMED_AUTOSAVE_SLOT5 )
+	{
+		swprintf( zString, pMessageStrings[MSG_SAVE_AUTOSAVE_SLOT], VAL_SLOT_START + i );
+	}
+	else if (  PAGE_SLOT == 0 && i >= SAVE__END_TURN_NUM_1 && i <= SAVE__END_TURN_NUM_2 )
+	{
+		swprintf( zString, pMessageStrings[MSG_SAVE_AUTOSAVE_ENDTURN_SLOT], VAL_SLOT_START - SAVE__TIMED_AUTOSAVE_SLOT5 - 1 + i );
+	}
+	else
+	{
+		swprintf( zString, pMessageStrings[MSG_SAVE_NORMAL_SLOT], VAL_SLOT_START + i - SAVE__END_TURN_NUM_2 );
+	}
+}
+
 void InitMSysButtons(BOOLEAN delRegion)
 {
 	UINT16	usPosX = SLG_FIRST_SAVED_SPOT_X;
@@ -462,22 +486,7 @@ void InitMSysButtons(BOOLEAN delRegion)
 								CURSOR_NORMAL, SelectedSaveRegionMovementCallBack, SelectedSaveRegionCallBack );
 		MSYS_SetRegionUserData( &gSelectedSaveRegion[ i ], 0, i);
 		
-		if ( PAGE_SLOT == 0 && i == 0 )
-		{			
-			swprintf( zString, pMessageStrings[MSG_SAVE_QUICKSAVE_SLOT] );
-		}
-		else if (  PAGE_SLOT == 0 && i >= SAVE__TIMED_AUTOSAVE_SLOT1 && i <= SAVE__TIMED_AUTOSAVE_SLOT5 )
-		{
-			swprintf( zString, pMessageStrings[MSG_SAVE_AUTOSAVE_SLOT], VAL_SLOT_START + i );
-		}
-		else if (  PAGE_SLOT == 0 && i >= SAVE__END_TURN_NUM_1 && i <= SAVE__END_TURN_NUM_2 )
-		{
-			swprintf( zString, pMessageStrings[MSG_SAVE_AUTOSAVE_ENDTURN_SLOT], VAL_SLOT_START - SAVE__TIMED_AUTOSAVE_SLOT5 - 1 + i );
-		}
-		else
-		{
-			swprintf( zString, pMessageStrings[MSG_SAVE_NORMAL_SLOT], VAL_SLOT_START + i - SAVE__END_TURN_NUM_2 );
-		}
+		FormatSaveSlotLabel( zString, i );
 		
 		// anv: add modification date
 		if( gbSaveGameArray[ VAL_SLOT_START + i ] )
@@ -657,6 +666,7 @@ BOOLEAN	NewEnterSaveLoadScreen()
 
 BOOLEAN	EnterSaveLoadScreen()
 {
+	enterDown = escapeDown = false;
 	VOBJECT_DESC	VObjectDesc;
 	UINT16 usPosX = SLG_FIRST_SAVED_SPOT_X;
 	UINT16 usPosY = SLG_FIRST_SAVED_SPOT_Y;
@@ -998,6 +1008,13 @@ void RenderSaveLoadScreen()
 
 void HandleSaveLoadScreen()
 {
+	// Wait for the confirmation box to close before reporting a deletion error.
+	if( gfDeleteSaveFailed )
+	{
+		gfDeleteSaveFailed = FALSE;
+		DoSaveLoadMessageBox( MSG_BOX_BASIC_STYLE, pMessageStrings[MSG_SAVE_DELETE_ERROR], SAVE_LOAD_SCREEN, MSG_BOX_FLAG_OK, RedrawSaveLoadScreenAfterMessageBox );
+	}
+
 	//If the game failed when in a message box, pop up a message box stating this
 	if( gfFailedToSaveGameWhenInsideAMessageBox )
 	{
@@ -1090,6 +1107,21 @@ void GetSaveLoadScreenUserInput()
 
 	while (DequeueSpecificEvent(&Event, KEY_DOWN|KEY_UP|KEY_REPEAT))
 	{
+		// Message boxes consume the key press. Only act on a release if
+		// Save/Load itself received the matching press.
+		if ( Event.usParam == ENTER || Event.usParam == ESC )
+		{
+			bool& down = Event.usParam == ENTER ? enterDown : escapeDown;
+			if ( Event.usEvent == KEY_DOWN )
+				down = true;
+			else if ( Event.usEvent == KEY_UP )
+			{
+				if ( !down )
+					continue;
+				down = false;
+			}
+		}
+
 		if( !HandleTextInput( &Event ) && Event.usEvent == KEY_DOWN )
 		{
 			switch( Event.usParam )
@@ -1321,7 +1353,8 @@ void SaveLoadGameNumber( INT32 bSaveGameID )
 
 BOOLEAN DoSaveLoadMessageBoxWithRect( UINT8 ubStyle, const STR16 zString, UINT32 uiExitScreen, UINT32 usFlags, MSGBOX_CALLBACK ReturnCallback, SGPRect *pCenteringRect )
 {
-	// do message box and return
+	// A release while the box is open will never reach Save/Load.
+	enterDown = escapeDown = false;
 	giSaveLoadMessageBox = DoMessageBox(ubStyle,zString,uiExitScreen,( UINT8 )( usFlags| MSG_BOX_FLAG_USE_CENTERING_RECT ),	ReturnCallback,	pCenteringRect );
 
 	// send back return state
@@ -1332,7 +1365,8 @@ BOOLEAN	DoSaveLoadMessageBox( UINT8 ubStyle, const STR16 zString, UINT32 uiExitS
 {
 	SGPRect CenteringRect= {0, 0, SCREEN_WIDTH-1, SCREEN_HEIGHT-1 };
 
-	// do message box and return
+	// A release while the box is open will never reach Save/Load.
+	enterDown = escapeDown = false;
 	giSaveLoadMessageBox = DoMessageBox(ubStyle,zString,uiExitScreen,( UINT8 ) ( usFlags| MSG_BOX_FLAG_USE_CENTERING_RECT ),ReturnCallback,	&CenteringRect );
 
 	// send back return state
@@ -1359,8 +1393,8 @@ BOOLEAN InitSaveGameArray()
 
 		if( FileExists( zSaveGameName ) )
 		{
-			//Get the header for the saved game
-			if( !LoadSavedGameHeader( cnt2, &SaveGameHeader ) )
+			// LoadSavedGameHeader adds the page offset to the row.
+			if( !LoadSavedGameHeader( cnt, &SaveGameHeader ) )
 				gbSaveGameArray[VAL_SLOT_START + cnt] = FALSE;
 			else
 			{
@@ -1837,7 +1871,7 @@ BOOLEAN LoadSavedGameHeader( INT32 bEntry, SAVED_GAME_HEADER *pSaveGameHeader )
 		if( strlen( pSaveGameHeader->zGameVersionNumber ) >= GAME_VERSION_LENGTH )
 		{
 			memset( pSaveGameHeader, 0, sizeof( SAVED_GAME_HEADER ) );
-			gbSaveGameArray[ bEntry ] = FALSE;
+			gbSaveGameArray[ newSlot ] = FALSE;
 			return(FALSE);
 		}
 	}
@@ -1988,6 +2022,37 @@ void BtnNewNextButtonCallback(GUI_BUTTON *btn,INT32 reason)
 		btn->uiFlags &= (~BUTTON_CLICKED_ON );
 		InvalidateRegion(btn->Area.RegionTopLeftX, btn->Area.RegionTopLeftY, btn->Area.RegionBottomRightX, btn->Area.RegionBottomRightY);
 	}
+}
+
+static void ConfirmDeleteSaveGame( UINT8 bExitValue )
+{
+	const INT32 slot = giPendingDeleteSlot;
+	giPendingDeleteSlot = -1;
+	gfRedrawSaveLoadScreen = TRUE;
+
+	if( bExitValue != MSG_BOX_RETURN_YES || slot < VAL_SLOT_START || slot >= VAL_SLOT_START + NUM_SLOT ||
+		slot >= NUM_SAVE_GAMES || !gbSaveGameArray[slot] )
+		return;
+
+	if( !DeleteSaveGameNumber( (UINT8)slot ) )
+	{
+		gfDeleteSaveFailed = TRUE;
+		return;
+	}
+
+	gbSaveGameArray[slot] = FALSE;
+	if( gGameSettings.bLastSavedGameSlot == slot )
+		gGameSettings.bLastSavedGameSlot = -1;
+
+	if( gbSelectedSaveLocation == slot - VAL_SLOT_START )
+	{
+		DisableSelectedSlot();
+		if( gfSaveGame )
+			DisableButton( guiSlgSaveLoadBtn );
+	}
+
+	// Update the date tooltip and disable the empty row when loading.
+	InitMSysButtons( TRUE );
 }
 
 void SelectedSaveRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason )
@@ -2176,6 +2241,22 @@ void SelectedSaveRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason )
 	}
 	else if (iReason & MSYS_CALLBACK_REASON_RBUTTON_UP)
 	{
+		const INT32 row = MSYS_GetRegionUserData( pRegion, 0 );
+		const INT32 slot = VAL_SLOT_START + row;
+		if( _KeyDown( SHIFT ) && row >= 0 && row < NUM_SLOT && slot < NUM_SAVE_GAMES && gbSaveGameArray[slot] )
+		{
+			if( gMsgBox.BackRegion.uiFlags & MSYS_REGION_EXISTS )
+				return;
+
+			CHAR16 label[512];
+			CHAR16 prompt[1024];
+			FormatSaveSlotLabel( label, row );
+			swprintf( prompt, L"%s\n%s", label, pMessageStrings[MSG_SAVE_CONFIRM_DELETE] );
+			DoSaveLoadMessageBox( MSG_BOX_BASIC_STYLE, prompt, SAVE_LOAD_SCREEN, MSG_BOX_FLAG_YESNO, ConfirmDeleteSaveGame );
+			if( gMsgBox.BackRegion.uiFlags & MSYS_REGION_EXISTS )
+				giPendingDeleteSlot = slot;
+			return;
+		}
 		DisableSelectedSlot();
 	}
 }
@@ -2434,17 +2515,32 @@ void DeleteAllSaveGameFile( )
 	InitSaveGameArray();
 }
 
-void DeleteSaveGameNumber( UINT8 ubSaveGameSlotID )
+// All callers pass an absolute slot, including the page offset.
+BOOLEAN DeleteSaveGameNumber( UINT8 ubSaveGameSlotID )
 {
-	CHAR8		zSaveGameName[ 512 ];
-	UINT8 newSlot;
+	CHAR8 zSaveGameName[512];
+	CreateSavedGameFileNameFromNumber( ubSaveGameSlotID, zSaveGameName );
 
-	//Create the name of the file
-	newSlot = VAL_SLOT_START + ubSaveGameSlotID;
-	CreateSavedGameFileNameFromNumber( newSlot, zSaveGameName );
-
-	//Delete the saved game file
-	FileDelete( zSaveGameName );
+	try
+	{
+		return FileDelete( zSaveGameName );
+	}
+	catch( const vfs::Exception& )
+	{
+		// The VFS unlinks the entry before deleting the file on disk. A locked
+		// or read-only save is still in the write profile and must stay visible.
+		vfs::Path path( zSaveGameName ), directory, filename;
+		path.splitLast( directory, filename );
+		auto profile = getVFS()->getProfileStack()->getWriteProfile();
+		auto location = getVFS()->getVirtualLocation( directory );
+		if( profile && location )
+		{
+			auto file = profile->getFile( path );
+			if( file && getVFS()->getFile( path ) != file )
+				location->addFile( file, profile->cName );
+		}
+		return FALSE;
+	}
 }
 
 void DisplayOnScreenNumber( BOOLEAN fErase )

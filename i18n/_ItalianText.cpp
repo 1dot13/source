@@ -7162,6 +7162,8 @@ STR16 pMessageStrings[] =
 	L"%s smoked %s.",
 	L"Activate cheats?",
 	L"Deactivate cheats?",
+	L"Eliminare questo salvataggio?",
+	L"Impossibile eliminare questo salvataggio.",
 };
 
 

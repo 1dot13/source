@@ -7171,6 +7171,8 @@ STR16 pMessageStrings[] =
 	L"%s smoked %s.",
 	L"Activate cheats?",
 	L"Deactivate cheats?",
+	L"Dit opgeslagen spel verwijderen?",
+	L"Dit opgeslagen spel kon niet worden verwijderd.",
 };
 
 

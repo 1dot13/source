@@ -7168,6 +7168,8 @@ STR16 pMessageStrings[] =
 	L"%s smoked %s.",
 	L"Activate cheats?",
 	L"Deactivate cheats?",
+	L"Usunąć ten zapis gry?",
+	L"Nie udało się usunąć tego zapisu gry.",
 };
 
 

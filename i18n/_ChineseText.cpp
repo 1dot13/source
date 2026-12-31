@@ -7158,6 +7158,8 @@ STR16 pMessageStrings[] =
 	L"%s抽了只%s。", //L"%s smoked %s.",
 	L"激活作弊？", //L"Activate cheats?",
 	L"关闭作弊？", //L"Deactivate cheats?",
+	L"删除此存档吗？",
+	L"无法删除此存档。",
 };
 
 
