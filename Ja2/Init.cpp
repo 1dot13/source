@@ -1588,10 +1588,6 @@ void ShutdownJA2(void)
 	(*(GameScreens[uiIndex].ShutdownScreen))();
 	}
 
-
-	// Shutdown animation system
-	DeInitAnimationSystem( );
-
 	ShutdownLightingSystem();
 
 	CursorDatabaseClear();
@@ -1600,6 +1596,9 @@ void ShutdownJA2(void)
 
 	// Shutdown Overhead
 	ShutdownOverhead( );
+
+	// Soldiers release their cached surfaces in ShutdownOverhead.
+	DeInitAnimationSystem( );
 
 	DeinitializeWorld( );
 
