@@ -39,6 +39,7 @@
 #include "Drugs And Alcohol.h"		// added by Flugente for DoesMercHaveDisability(...)
 
 #include <iterator>
+#include <memory>
 #include <string>
 
 // WDS - make number of mercenaries, etc. be configurable
@@ -222,7 +223,6 @@ POINT pPersonnelScreenPoints[]=
 
 
 UINT32 guiSCREEN;
-UINT32 guiFACE;
 UINT32 guiDEPARTEDTEAM;
 UINT32 guiCURRENTTEAM;
 UINT32 guiPersonnelInventory;
@@ -767,6 +767,59 @@ void RenderPersonnelStats( INT32 iId, INT32 iSlot )
 		DisplayCharPersonality( iId, iSlot );
 }
 
+static BOOLEAN DrawPersonnelPortrait( const MERCPROFILESTRUCT& profile, const char* directory, BOOLEAN dead, INT16 x, INT16 y )
+{
+	char path[100];
+	sprintf( path, "%s%02d.sti", directory, profile.ubFaceIndex );
+
+	VOBJECT_DESC desc;
+	desc.fCreateFlags = VOBJECT_CREATE_FROMFILE;
+	FilenameForBPP( path, desc.ImageFile );
+
+	// This portrait is used for one blit. It needs no video object index.
+	std::unique_ptr<SGPVObject, decltype(&DeleteVideoObject)> face( CreateVideoObject( &desc ), DeleteVideoObject );
+	if ( !face )
+		return FALSE;
+
+	SetVideoObjectTransparencyColor( face.get(), FROMRGB( 0, 0, 0 ) );
+	// True-colour replacement portraits have no indexed palette to tint.
+	if ( dead && face->pPaletteEntry )
+	{
+		face->pShades[0] = Create16BPPPaletteShaded( face->pPaletteEntry, DEAD_MERC_COLOR_RED, DEAD_MERC_COLOR_GREEN, DEAD_MERC_COLOR_BLUE, TRUE );
+		SetObjectShade( face.get(), 0 );
+	}
+
+	BltVideoObject( FRAME_BUFFER, face.get(), 0, x, y, VO_BLT_SRCTRANSPARENCY, NULL );
+	return TRUE;
+}
+
+static BOOLEAN DrawSmallPersonnelPortrait( const MERCPROFILESTRUCT& profile, INT32 slot, BOOLEAN dead, BOOLEAN showDeadLabel )
+{
+	const char* directory = profile.Type == PROFILETYPE_IMP ? IMP_SMALL_FACES_DIR : SMALL_FACES_DIR;
+	const INT16 x = SMALL_PORTRAIT_START_X + slot % PERSONNEL_PORTRAIT_NUMBER_WIDTH * SMALL_PORT_WIDTH;
+	const INT16 y = SMALL_PORTRAIT_START_Y + slot / PERSONNEL_PORTRAIT_NUMBER_WIDTH * SMALL_PORT_HEIGHT;
+	if ( !DrawPersonnelPortrait( profile, directory, dead, x, y ) )
+		return FALSE;
+
+	if ( dead && showDeadLabel )
+		DrawTextToScreen( AimPopUpText[AIM_MEMBER_DEAD], x, y + SMALL_PORT_HEIGHT / 2, SMALL_PORTRAIT_WIDTH_NO_BORDERS, FONT10ARIAL, 145, FONT_MCOLOR_BLACK, FALSE, CENTER_JUSTIFIED );
+
+	return TRUE;
+}
+
+static void DrawPersonnelFullName( STR16 name )
+{
+	const UINT16 x = IMAGE_BOX_X;
+	const UINT16 y = IMAGE_BOX_Y + IMAGE_FULL_NAME_OFFSET_Y;
+	const INT32 height = DisplayWrappedString( x, y, IMAGE_NAME_WIDTH, 1, PERS_FONT, PERS_FONT_COLOR, name, 0, FALSE, CENTER_JUSTIFIED | DONT_DISPLAY_TEXT );
+	const UINT16 lineHeight = GetFontHeight( PERS_FONT );
+	if ( height - 2 > lineHeight )
+		DisplayWrappedString( x, y - lineHeight, IMAGE_NAME_WIDTH, 1, PERS_FONT, PERS_FONT_COLOR, name, 0, FALSE, CENTER_JUSTIFIED );
+	else
+		DrawTextToScreen( name, x, y, IMAGE_NAME_WIDTH, PERS_FONT, PERS_FONT_COLOR, 0, FALSE, CENTER_JUSTIFIED );
+}
+
+
 // ID -> fortlaufende ID, und nicht die mercID
 // -> bei aktuellen Merc passt es
 // -> bei departed Merc wird die MercId anstatt der fortlaufenden ID übergeben!!
@@ -782,96 +835,24 @@ void RenderPersonnelFace(SoldierID iId, INT32 iSlot, BOOLEAN fDead, BOOLEAN fFir
 	if ( profileId < 0 )
 		return;
 
-	char sTemp[100];
-	HVOBJECT hFaceHandle;
-	VOBJECT_DESC	VObjectDesc;
-	// draw face to soldier iId in slot iSlot
-
-	// Currently active merc!
-	// special case?..player generated merc
-	if (fCurrentTeamMode) 
+	if ( fCurrentTeamMode )
 	{
-		if ( gMercProfiles[profileId].Type == PROFILETYPE_IMP )
-		{
-			sprintf( sTemp, "%s%02d.sti", IMP_FACES_DIR, gMercProfiles[profileId].ubFaceIndex );
-		}
-		else
-		{
-			sprintf( sTemp, "%s%02d.sti", FACES_DIR, gMercProfiles[profileId].ubFaceIndex );
-		}
-		
-		// TODO: Check if needed!
-		if( MercPtrs[iSlot]->flags.uiStatusFlags & SOLDIER_VEHICLE ) 
-		{
+		if ( MercPtrs[iSlot]->flags.uiStatusFlags & SOLDIER_VEHICLE )
 			return;
-		}
-	} 
-	// departed mercs
-	else 
+		fDead = MercPtrs[iSlot]->stats.bLife <= 0;
+	}
+	else if ( !fDead && !fFired && !fOther )
 	{
-		//if this is not a valid merc
-		if( !fDead && !fFired && !fOther ) 
-		{
-			return;
-		}
-
-		if ( gMercProfiles[profileId].Type == PROFILETYPE_IMP )
-		{
-			sprintf( sTemp, "%s%02d.sti", IMP_FACES_DIR, gMercProfiles[profileId].ubFaceIndex );
-		}
-		else
-		{
-			sprintf( sTemp, "%s%02d.sti", FACES_DIR, gMercProfiles[profileId].ubFaceIndex );
-		}
+		return;
 	}
 
-	VObjectDesc.fCreateFlags=VOBJECT_CREATE_FROMFILE;
-	FilenameForBPP(sTemp, VObjectDesc.ImageFile);
-	CHECKV(AddVideoObject(&VObjectDesc, &guiFACE));
+	MERCPROFILESTRUCT& profile = gMercProfiles[profileId];
+	const char* directory = profile.Type == PROFILETYPE_IMP ? IMP_FACES_DIR : FACES_DIR;
+	if ( !DrawPersonnelPortrait( profile, directory, fDead == TRUE, IMAGE_BOX_X, IMAGE_BOX_Y ) )
+		return;
 
-	//Blt face to screen to
-	GetVideoObject(&hFaceHandle, guiFACE);
-
-	if (fCurrentTeamMode) 
-	{
-		if( MercPtrs[iSlot]->stats.bLife <= 0 ) 
-		{
-			hFaceHandle->pShades[ 0 ]		= Create16BPPPaletteShaded( hFaceHandle->pPaletteEntry, DEAD_MERC_COLOR_RED, DEAD_MERC_COLOR_GREEN, DEAD_MERC_COLOR_BLUE, TRUE );
-			//set the red pallete to the face
-			SetObjectHandleShade( guiFACE, 0 );
-		}
-	} 
-	else 
-	{
-		if (fDead == TRUE)
-		{
-			hFaceHandle->pShades[ 0 ]		= Create16BPPPaletteShaded( hFaceHandle->pPaletteEntry, DEAD_MERC_COLOR_RED, DEAD_MERC_COLOR_GREEN, DEAD_MERC_COLOR_BLUE, TRUE );
-			//set the red pallete to the face
-			SetObjectHandleShade( guiFACE, 0 );
-		}
-	}
-
-	// TODO:Check
-	BltVideoObject(FRAME_BUFFER, hFaceHandle, 0,IMAGE_BOX_X, IMAGE_BOX_Y, VO_BLT_SRCTRANSPARENCY,NULL);
-
-	//if the merc is dead, display it
-	if (!fCurrentTeamMode)
-	{
-		INT32 iHeightOfText = DisplayWrappedString(IMAGE_BOX_X, (UINT16)(IMAGE_BOX_Y+IMAGE_FULL_NAME_OFFSET_Y), IMAGE_NAME_WIDTH, 1, PERS_FONT, PERS_FONT_COLOR, gMercProfiles[profileId].zName, 0, FALSE, CENTER_JUSTIFIED | DONT_DISPLAY_TEXT );
-
-		//if the string will rap
-		if( ( iHeightOfText - 2 ) > GetFontHeight( PERS_FONT ) ) 
-		{
-			//raise where we display it, and rap it
-			DisplayWrappedString(IMAGE_BOX_X, (UINT16)(IMAGE_BOX_Y+IMAGE_FULL_NAME_OFFSET_Y - GetFontHeight( PERS_FONT )), IMAGE_NAME_WIDTH, 1, PERS_FONT, PERS_FONT_COLOR, gMercProfiles[profileId].zName, 0, FALSE, CENTER_JUSTIFIED);
-		} 
-		else 
-		{
-			DrawTextToScreen( gMercProfiles[profileId].zName, IMAGE_BOX_X, (UINT16)(IMAGE_BOX_Y+IMAGE_FULL_NAME_OFFSET_Y), IMAGE_NAME_WIDTH, PERS_FONT, PERS_FONT_COLOR, 0, FALSE, CENTER_JUSTIFIED );
-		}
-	}
-
-	DeleteVideoObjectFromIndex(guiFACE);
+	if ( !fCurrentTeamMode )
+		DrawPersonnelFullName( profile.zName );
 }
 
 
@@ -1233,7 +1214,6 @@ void DisplayCharName( SoldierID Id, INT32 iSlot )
 	CHAR16 sString[ 64 ];
 	CHAR16 sTownName[ 256 ];
 	INT8 bTownId =	-1;
-	INT32	iHeightOfText;
 
 	sTownName[0] = L'\0';
 
@@ -1311,52 +1291,7 @@ void DisplayCharName( SoldierID Id, INT32 iSlot )
 
 	mprintf(sX+iSlot*IMAGE_BOX_WIDTH, CHAR_LOC_Y, sString );
 
-
-	//
-	// Display the mercs FULL name over top of their portrait
-	//
-
-	//first get height of text to be displayed
-	iHeightOfText = DisplayWrappedString(IMAGE_BOX_X, (UINT16)(IMAGE_BOX_Y+IMAGE_FULL_NAME_OFFSET_Y), IMAGE_NAME_WIDTH, 1, PERS_FONT, PERS_FONT_COLOR, gMercProfiles[pSoldier->ubProfile].zName, 0, FALSE, CENTER_JUSTIFIED | DONT_DISPLAY_TEXT );
-
-	//if the string will rap
-	if( ( iHeightOfText - 2 ) > GetFontHeight( PERS_FONT ) )
-	{
-		//raise where we display it, and rap it
-		DisplayWrappedString(IMAGE_BOX_X, (UINT16)(IMAGE_BOX_Y+IMAGE_FULL_NAME_OFFSET_Y - GetFontHeight( PERS_FONT )), IMAGE_NAME_WIDTH, 1, PERS_FONT, PERS_FONT_COLOR, gMercProfiles[pSoldier->ubProfile].zName, 0, FALSE, CENTER_JUSTIFIED);
-	}
-	else
-	{
-		DrawTextToScreen( gMercProfiles[pSoldier->ubProfile].zName, IMAGE_BOX_X, (UINT16)(IMAGE_BOX_Y+IMAGE_FULL_NAME_OFFSET_Y), IMAGE_NAME_WIDTH, PERS_FONT, PERS_FONT_COLOR, 0, FALSE, CENTER_JUSTIFIED );
-	}
-
-/*
-Moved so the name of the town will be in the same line as the name
-
-
-	if( pSoldier->bAssignment == ASSIGNMENT_POW )
-	{
-//		FindFontCenterCoordinates(IMAGE_BOX_X-5,0,IMAGE_BOX_WIDTH, 0,pPOWStrings[ 1 ],CHAR_NAME_FONT, &sX, &sY );
-//	mprintf(sX+iSlot*IMAGE_BOX_WIDTH, CHAR_NAME_Y+20,pPOWStrings[ 1 ] );
-	}
-	else if( pSoldier->bAssignment == IN_TRANSIT )
-	{
-		return;
-	}
-	else
-	{
-		// name of town, if any
-		bTownId = GetTownIdForSector( pSoldier->sSectorX, pSoldier->sSectorY );
-
-		if( bTownId != BLANK_SECTOR )
-		{
-			FindFontCenterCoordinates( IMAGE_BOX_X - 5, 0, IMAGE_BOX_WIDTH, 0, pTownNames[ bTownId ], CHAR_NAME_FONT, &sX, &sY );
-			mprintf( sX + ( iSlot * IMAGE_BOX_WIDTH ), CHAR_NAME_Y + 20, pTownNames[ bTownId ]);
-		}
-	}
-*/
-
-	return;
+	DrawPersonnelFullName( gMercProfiles[pSoldier->ubProfile].zName );
 }
 
 static void PrintStatChange(const INT16 change, const INT32 x, const INT32 y, const STR16 sString)
@@ -2512,54 +2447,11 @@ void DisplayPicturesOfCurrentTeam( void )
 	if (maxCurrentTeamIndex == -1)
 		return;
 
-	char sTemp[100];
-	HVOBJECT hFaceHandle;
-	VOBJECT_DESC	VObjectDesc;
-
-	int countOnScreen = 0;
-	for (int currentOnSreenIndex = currentTeamFirstIndex; 
-		 currentOnSreenIndex <= maxCurrentTeamIndex;
-		 ++currentOnSreenIndex) {
-		if (++countOnScreen > MAX_MERCS_ON_SCREEN) {
-			// Ran out of room...
+	for ( INT32 slot = 0; slot < MAX_MERCS_ON_SCREEN && currentTeamFirstIndex + slot <= maxCurrentTeamIndex; ++slot )
+	{
+		const SOLDIERTYPE* soldier = currentTeamList[currentTeamFirstIndex + slot];
+		if ( !DrawSmallPersonnelPortrait( gMercProfiles[soldier->ubProfile], slot, soldier->stats.bLife <= 0, TRUE ) )
 			return;
-		} // if
-
-		SOLDIERTYPE *pSoldier = currentTeamList[currentOnSreenIndex];
-		
-		if ( pSoldier->ubProfile >= 0 )
-		{
-			if ( gMercProfiles[pSoldier->ubProfile].Type == PROFILETYPE_IMP )
-			{
-				sprintf( sTemp, "%s%02d.sti", IMP_SMALL_FACES_DIR, gMercProfiles[pSoldier->ubProfile].ubFaceIndex );
-			}
-			else
-			{
-				sprintf( sTemp, "%s%02d.sti", SMALL_FACES_DIR, gMercProfiles[pSoldier->ubProfile].ubFaceIndex );
-			}
-		}
-		
-		VObjectDesc.fCreateFlags=VOBJECT_CREATE_FROMFILE;
-		FilenameForBPP(sTemp, VObjectDesc.ImageFile);
-		CHECKV(AddVideoObject(&VObjectDesc, &guiFACE));
-
-		//Blt face to screen to
-		GetVideoObject(&hFaceHandle, guiFACE);
-
-		if (pSoldier->stats.bLife <= 0) {
-			hFaceHandle->pShades[ 0 ] = Create16BPPPaletteShaded( hFaceHandle->pPaletteEntry, DEAD_MERC_COLOR_RED, DEAD_MERC_COLOR_GREEN, DEAD_MERC_COLOR_BLUE, TRUE );
-			//set the red pallete to the face
-			SetObjectHandleShade( guiFACE, 0 );
-		} // if
-
-		BltVideoObject(FRAME_BUFFER, hFaceHandle, 0,( INT16 ) ( SMALL_PORTRAIT_START_X+ ( (countOnScreen-1) % PERSONNEL_PORTRAIT_NUMBER_WIDTH ) * SMALL_PORT_WIDTH ), ( INT16 ) ( SMALL_PORTRAIT_START_Y + ( (countOnScreen-1) / PERSONNEL_PORTRAIT_NUMBER_WIDTH ) * SMALL_PORT_HEIGHT ), VO_BLT_SRCTRANSPARENCY,NULL);
-
-		if (pSoldier->stats.bLife <= 0)	{
-			//if the merc is dead, display it
-			DrawTextToScreen(AimPopUpText[AIM_MEMBER_DEAD], ( INT16 ) ( SMALL_PORTRAIT_START_X+ ( (countOnScreen-1) % PERSONNEL_PORTRAIT_NUMBER_WIDTH ) * SMALL_PORT_WIDTH ), ( INT16 ) ( SMALL_PORTRAIT_START_Y + ( (countOnScreen-1) / PERSONNEL_PORTRAIT_NUMBER_WIDTH ) * SMALL_PORT_HEIGHT + SMALL_PORT_HEIGHT / 2 ), SMALL_PORTRAIT_WIDTH_NO_BORDERS, FONT10ARIAL, 145, FONT_MCOLOR_BLACK, FALSE, CENTER_JUSTIFIED	);
-		} // if
-
-		DeleteVideoObjectFromIndex(guiFACE);
 	}
 }
 
@@ -4880,35 +4772,7 @@ INT32 GetIdOfPastMercInSlot( INT32 iSlot )
 
 void DisplayPortraitOfPastMerc( INT32 iId , INT32 iCounter, BOOLEAN fDead, BOOLEAN fFired, BOOLEAN fOther )
 {
-	char sTemp[100];
-	HVOBJECT hFaceHandle;
-	VOBJECT_DESC	VObjectDesc;
-	
-	if ( gMercProfiles[iId].Type == PROFILETYPE_IMP )
-	{
-		sprintf( sTemp, "%s%02d.sti", IMP_SMALL_FACES_DIR, gMercProfiles[iId].ubFaceIndex );
-	}
-	else
-	{
-		sprintf( sTemp, "%s%02d.sti", SMALL_FACES_DIR, gMercProfiles[iId].ubFaceIndex );
-	}
-	
-	VObjectDesc.fCreateFlags=VOBJECT_CREATE_FROMFILE;
-	FilenameForBPP(sTemp, VObjectDesc.ImageFile);
-	CHECKV(AddVideoObject(&VObjectDesc, &guiFACE));
-
-	//Blt face to screen to
-	GetVideoObject(&hFaceHandle, guiFACE);
-
-	if( fDead ) {
-		hFaceHandle->pShades[ 0 ]		= Create16BPPPaletteShaded( hFaceHandle->pPaletteEntry, DEAD_MERC_COLOR_RED, DEAD_MERC_COLOR_GREEN, DEAD_MERC_COLOR_BLUE, TRUE );
-		//set the red pallete to the face
-		SetObjectHandleShade( guiFACE, 0 );
-	}
-
-	BltVideoObject(FRAME_BUFFER, hFaceHandle, 0,( INT16 ) ( SMALL_PORTRAIT_START_X+ ( iCounter % PERSONNEL_PORTRAIT_NUMBER_WIDTH ) * SMALL_PORT_WIDTH ), ( INT16 ) ( SMALL_PORTRAIT_START_Y + ( iCounter / PERSONNEL_PORTRAIT_NUMBER_WIDTH ) * SMALL_PORT_HEIGHT ), VO_BLT_SRCTRANSPARENCY,NULL);
-
-	DeleteVideoObjectFromIndex(guiFACE);
+	DrawSmallPersonnelPortrait( gMercProfiles[iId], iCounter, fDead, FALSE );
 }
 
 
