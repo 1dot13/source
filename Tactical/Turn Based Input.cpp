@@ -2151,6 +2151,11 @@ void GetKeyboardInput( UINT32 *puiNewEvent )
 				DeleteKeyRingPopup( );
 				continue;
 			}
+			else if ( InItemStackPopup( ) )
+			{
+				DeleteItemStackPopup( );
+				continue;
+			}
 
 			if (gDragSelection.Active())
 			{
