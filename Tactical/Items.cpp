@@ -7931,7 +7931,10 @@ UINT16 UseKitPoints( OBJECTTYPE * pObj, UINT16 usPoints, SOLDIERTYPE *pSoldier )
 			usPoints -= (((*pObj)[bLoop]->data.objectStatus) / ((max( 0, (100 - Item[pObj->usItem].percentstatusdrainreduction))) /100));
 			(*pObj)[bLoop]->data.objectStatus = 0;
 
-			pObj->ubNumberOfObjects--;
+			if (pObj->ubNumberOfObjects > 1)
+				pObj->RemoveObjectAtIndex(bLoop);
+			else
+				pObj->ubNumberOfObjects--; // Keep the item ID for the consumption statistics below.
 		}
 		/*
 		// SANDRO - heh, this is not very right solution.. in second case, the percentstatusdrainreduction should be taken into account too
@@ -14595,23 +14598,30 @@ BOOLEAN UseTotalMedicalKitPoints( SOLDIERTYPE * pSoldier, UINT16 usPointsToConsu
 		if ( IsMedicalKitItem( &( pSoldier->inv[ ubPocket ] ) ) )
 		{
 			pObj = &(pSoldier->inv[ ubPocket ]);
+			const UINT32 uiDrainRate = max(0, 100 - Item[pObj->usItem].percentstatusdrainreduction);
 			// start consuming from the last kit in, so we end up with fewer fuller kits rather than
 			// lots of half-empty ones.
 			for (bLoop = pObj->ubNumberOfObjects - 1; bLoop >= 0; bLoop--)
 			{
-				if( (usPointsToConsume * (max( 0, (100 - Item[pObj->usItem].percentstatusdrainreduction)))/100) < (*pObj)[bLoop]->data.objectStatus )
+				INT16& sStatus = (*pObj)[bLoop]->data.objectStatus;
+				const INT32 iDrain = usPointsToConsume * uiDrainRate / 100;
+				if (iDrain < sStatus)
 				{
-					(*pObj)[bLoop]->data.objectStatus -= (INT8)(usPointsToConsume * (max( 0, (100 - Item[pObj->usItem].percentstatusdrainreduction) ) )/100);
+					sStatus -= (INT8)iDrain;
 					usPointsToConsume = 0;
 					break;
 				}
 				else
 				{
 					// consume this kit totally
-					usPointsToConsume -= (((*pObj)[bLoop]->data.objectStatus) / (max( 0, (100 - Item[pObj->usItem].percentstatusdrainreduction))) /100);
-					(*pObj)[bLoop]->data.objectStatus = 0;
+					if (uiDrainRate && sStatus > 0)
+						usPointsToConsume -= sStatus * 100 / uiDrainRate;
+					sStatus = 0;
 
-					pObj->ubNumberOfObjects--;
+					if (pObj->ubNumberOfObjects > 1)
+						pObj->RemoveObjectAtIndex(bLoop);
+					else
+						pObj->ubNumberOfObjects--;
 				}
 			}
 			// check if pocket/hand emptied..update inventory, then update panel
