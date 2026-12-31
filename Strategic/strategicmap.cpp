@@ -4945,7 +4945,7 @@ BOOLEAN OKForSectorExit( INT8 bExitDirection, INT32 usAdditionalData, UINT32 *pu
 			//exiting sector gui, we restrict it by explaining it with a message box.
 			if ( AM_AN_EPC( gusSelectedSoldier ) )
 			{
-				if ( AM_A_ROBOT( pSoldier ) && !pSoldier->CanRobotBeControlled( ) )
+				if ( AM_A_ROBOT( gusSelectedSoldier ) && !gusSelectedSoldier->CanRobotBeControlled( ) )
 				{
 					//gfRobotWithoutControllerAttemptingTraversal = TRUE;
 					return FALSE;
