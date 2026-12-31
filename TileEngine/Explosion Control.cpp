@@ -1344,8 +1344,8 @@ INT8 ExplosiveDamageStructureAtGridNo( STRUCTURE * pCurrent, STRUCTURE **ppNextC
 					RecompileLocalMovementCostsForWall( pBase->sGridNo, pBase->ubWallOrientation );
 				}
 
-				const bool supportedItems = ubReason == STRUCTURE_DAMAGE_EXPLOSION && HasGroundItemsOnTop( pBase );
 				// Remove!
+				const bool supportedItems = ubReason == STRUCTURE_DAMAGE_EXPLOSION && HasGroundItemsOnTop( pBase );
 				//Set a flag indicating that the following changes are to go the the maps, temp file
 				ApplyMapChangesToMapTempFile( TRUE );
 				const BOOLEAN removed = RemoveStructFromLevelNode( sBaseGridNo, pNode );
