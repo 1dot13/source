@@ -46,7 +46,7 @@ void DeleteAIListEntry( AILIST *	pEntry )
 	pEntry->pNext = NULL;
 }
 
-SoldierID FindEmptyAIListEntry( void )
+static UINT16 FindEmptyAIListEntry( void )
 {
 	UINT16 ubLoop;
 
@@ -61,7 +61,7 @@ SoldierID FindEmptyAIListEntry( void )
 	return( AI_LIST_SIZE );
 }
 
-AILIST * CreateNewAIListEntry( UINT16 ubNewEntry, SoldierID ubID, INT8 bPriority )
+static AILIST * CreateNewAIListEntry( UINT16 ubNewEntry, SoldierID ubID, INT8 bPriority )
 {
 	gAIList[ ubNewEntry ].ubID = ubID;
 	gAIList[ ubNewEntry ].bPriority = bPriority;
@@ -123,59 +123,17 @@ void RemoveAIListEntryForID( SoldierID ubID )
 	// none found, that's okay
 }
 
-BOOLEAN InsertIntoAIList( SoldierID ubID, INT8 bPriority )
+static void InsertIntoAIList( AILIST *pNewEntry )
 {
-	SoldierID	ubNewEntry;
-	AILIST *	pEntry, * pNewEntry, * pPrevEntry = NULL;
-
-	ubNewEntry = FindEmptyAIListEntry();
-
-	pNewEntry = CreateNewAIListEntry( ubNewEntry, ubID, bPriority );
-
-	// look through the list now to see where to insert the entry
-	if (gpFirstAIListEntry == NULL)
+	// Insert after equal priorities to preserve roster order.
+	AILIST **ppEntry = &gpFirstAIListEntry;
+	while ( *ppEntry && (*ppEntry)->bPriority >= pNewEntry->bPriority )
 	{
-		// empty list!
-		gpFirstAIListEntry = pNewEntry;
-		// new entry's next ptr is null already
-		return( TRUE );
+		ppEntry = &(*ppEntry)->pNext;
+		AssertMsg( *ppEntry != gpFirstAIListEntry, "Fatal error: Loop in AI list!" );
 	}
-	else
-	{
-		pEntry = gpFirstAIListEntry;
-		do
-		{
-			if ( bPriority > pEntry->bPriority )
-			{
-				// insert before this entry
-				pNewEntry->pNext = pEntry;
-				if (pEntry == gpFirstAIListEntry)
-				{
-					// inserting at head of list
-					gpFirstAIListEntry = pNewEntry;
-				}
-				else
-				{
-					Assert(pPrevEntry != NULL);
-					pPrevEntry->pNext = pNewEntry;
-				}
-				return( TRUE );
-			}
-			else if (pEntry->pNext == NULL)
-			{
-				// end of list!
-				pEntry->pNext = pNewEntry;
-				return( TRUE );
-			}
-			pPrevEntry = pEntry;
-			pEntry = pEntry->pNext;
-			AssertMsg( pEntry != gpFirstAIListEntry, "Fatal error: Loop in AI list!" );
-		}
-		while( pEntry != NULL );
-	}
-
-	// I don't know how the heck we would get here...
-	return( FALSE );
+	pNewEntry->pNext = *ppEntry;
+	*ppEntry = pNewEntry;
 }
 
 BOOLEAN SatisfiesAIListConditions( SOLDIERTYPE * pSoldier, UINT16 * pubDoneCount, BOOLEAN fDoRandomChecks )
@@ -278,91 +236,57 @@ BOOLEAN SatisfiesAIListConditions( SOLDIERTYPE * pSoldier, UINT16 * pubDoneCount
 
 BOOLEAN MoveToFrontOfAIList( SoldierID ubID )
 {
-	// we'll have to fake this guy's alert status (in the list) to be the same as the current
-	// front of the list
-	INT8			bPriority;
-	SoldierID	ubNewEntry;
-	AILIST		*pNewEntry;
-
 	if ( !SatisfiesAIListConditions( ubID, NULL, FALSE ) )
 	{
-		// can't do dat!
 		return( FALSE );
 	}
 
 	RemoveAIListEntryForID( ubID );
 
-	if (gpFirstAIListEntry == NULL)
-	{
-		return( InsertIntoAIList( ubID, MAX_AI_PRIORITY ) );
-	}
-	else
-	{
-		bPriority = gpFirstAIListEntry->bPriority;
-		ubNewEntry = FindEmptyAIListEntry();
-		pNewEntry = CreateNewAIListEntry( ubNewEntry, ubID, bPriority );
-
-		// insert at front
-		pNewEntry->pNext = gpFirstAIListEntry;
-		gpFirstAIListEntry = pNewEntry;
-		return( TRUE );
-	}
+	// Match the current front's priority, even when promoting an actor from outside the list.
+	const INT8 bPriority = gpFirstAIListEntry ? gpFirstAIListEntry->bPriority : MAX_AI_PRIORITY;
+	AILIST *pNewEntry = CreateNewAIListEntry( FindEmptyAIListEntry(), ubID, bPriority );
+	pNewEntry->pNext = gpFirstAIListEntry;
+	gpFirstAIListEntry = pNewEntry;
+	return( TRUE );
 }
 
 BOOLEAN BuildAIListForTeam( INT8 bTeam )
 {
-	// loop through all non-player-team guys and add to list
-	UINT32					uiLoop;
-	BOOLEAN					fInsertRet;
-	SOLDIERTYPE *		pSoldier;
-	BOOLEAN					fRet = FALSE;
-	UINT16						ubCount = 0;
-	UINT16						ubDoneCount = 0;
-	INT8						bPriority;
-
-	// this team is being given control so reset their muzzle flashes
 	TurnOffTeamsMuzzleFlashes( bTeam );
-
-	// clear the AI list
 	ClearAIList();
 
-	// create a new list
-	for( uiLoop = 0; uiLoop < guiNumMercSlots; uiLoop++ )
+	UINT16 ubCount = 0;
+	UINT16 ubDoneCount = 0;
+	for ( UINT32 uiLoop = 0; uiLoop < guiNumMercSlots; uiLoop++ )
 	{
-		// non-null merc slot ensures active
-		pSoldier = MercSlots[ uiLoop ];
-		if ( pSoldier && pSoldier->bTeam == bTeam )
+		SOLDIERTYPE *pSoldier = MercSlots[ uiLoop ];
+		if ( !pSoldier || pSoldier->bTeam != bTeam )
 		{
-			if ( !SatisfiesAIListConditions( pSoldier, &ubDoneCount, TRUE ) )
-			{
-				continue;
-			}
-
-			bPriority = pSoldier->aiData.bAlertStatus;
-			if ( pSoldier->bVisible == TRUE )
-			{
-				bPriority += 3;
-			}
-
-			fInsertRet = InsertIntoAIList( pSoldier->ubID, bPriority );
-			if (fInsertRet == FALSE)
-			{
-				// wtf???
-				break;
-			}
-			else
-			{
-				fRet = TRUE;
-				ubCount++;
-			}
+			continue;
 		}
+		if ( !SatisfiesAIListConditions( pSoldier, &ubDoneCount, TRUE ) )
+		{
+			continue;
+		}
+
+		INT8 bPriority = pSoldier->aiData.bAlertStatus;
+		if ( pSoldier->bVisible == TRUE )
+		{
+			bPriority += 3;
+		}
+
+		// After ClearAIList each accepted merc uses the next free slot, regardless of priority.
+		Assert( ubCount < AI_LIST_SIZE );
+		InsertIntoAIList( CreateNewAIListEntry( ubCount, pSoldier->ubID, bPriority ) );
+		++ubCount;
 	}
 
-	if (fRet && ubCount > 0)
+	if ( ubCount > 0 )
 	{
 		InitEnemyUIBar( ubCount, ubDoneCount );
 	}
-	return( fRet );
+	return( ubCount > 0 );
 }
 
 UINT8 gubEncryptionArray1[ BASE_NUMBER_OF_ROTATION_ARRAYS * 3 ][ NEW_ROTATION_ARRAY_SIZE ] =
