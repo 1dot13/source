@@ -3,6 +3,7 @@
 * @author Flugente (bears-pit.com)
 */
 
+#include <memory>
 #include <set>
 #include "laptop.h"
 #include "insurance.h"
@@ -430,17 +431,36 @@ void RenderMercCompareAnalyze()
 ////////////////////////// MERC COMPARE ANALYZE ////////////////////////////////
 
 
+static BOOLEAN DrawMercComparePortrait( UINT8 profileID, INT16 x, INT16 y )
+{
+	const MERCPROFILESTRUCT& profile = gMercProfiles[profileID];
+	const char* directory = profile.Type == PROFILETYPE_IMP ? "IMPFACES" : "FACES";
+	char path[100];
+	sprintf( path, "%s\\%02d.sti", directory, profile.ubFaceIndex );
+
+	VOBJECT_DESC desc;
+	desc.fCreateFlags = VOBJECT_CREATE_FROMFILE;
+	FilenameForBPP( path, desc.ImageFile );
+	std::unique_ptr<SGPVObject, decltype(&DeleteVideoObject)> face( CreateVideoObject( &desc ), DeleteVideoObject );
+	if ( !face )
+		return FALSE;
+
+	SetVideoObjectTransparencyColor( face.get(), FROMRGB( 0, 0, 0 ) );
+	if ( IsMercDead( profileID ) && face->pPaletteEntry )
+	{
+		face->pShades[0] = Create16BPPPaletteShaded( face->pPaletteEntry, DEAD_MERC_COLOR_RED, DEAD_MERC_COLOR_GREEN, DEAD_MERC_COLOR_BLUE, TRUE );
+		SetObjectShade( face.get(), 0 );
+	}
+
+	BltVideoObject( FRAME_BUFFER, face.get(), 0, x, y, VO_BLT_SRCTRANSPARENCY, NULL );
+	return TRUE;
+}
+
 BOOLEAN DisplayMercData( UINT8 usProfileA, UINT8 usProfileB )
 {
-	VOBJECT_DESC 	VObjectDesc;
-	HVOBJECT			hPixHandle;
 	UINT16			usPosX, usPosY, usPosY2;
-	UINT32			uiInsMercFaceImage;
-	INT32			iCostOfContract = 0;
-	char				sTemp[100];
 	CHAR16			sText[800];
-	BOOLEAN			fDisplayMercContractStateTextColorInRed = FALSE;
-	
+
 	// we need a valid ID here
 	if ( !OKToCheckOpinion( usProfileA ) || !OKToCheckOpinion( usProfileB ) )
 		return FALSE;
@@ -466,79 +486,11 @@ BOOLEAN DisplayMercData( UINT8 usProfileA, UINT8 usProfileB )
 	usPosX = LAPTOP_SCREEN_UL_X;
 	usPosY = MCA_START_CONTENT_Y;
 		
-	// load the mercs face graphic and add it
-	VObjectDesc.fCreateFlags = VOBJECT_CREATE_FROMFILE;
+	if ( !DrawMercComparePortrait( usProfileA, usPosX + 5, usPosY + 4 ) )
+		return FALSE;
+	if ( !DrawMercComparePortrait( usProfileB, usPosX + MCA_SIDEOFFSET + 5, usPosY + 4 ) )
+		return FALSE;
 
-	// face 1
-	// IMP faces are stored elsewhere
-	if ( gMercProfiles[usProfileA].Type == PROFILETYPE_IMP )
-	{
-		sprintf( sTemp, "IMPFACES\\%02d.sti", gMercProfiles[usProfileA].ubFaceIndex );
-		FilenameForBPP( sTemp, VObjectDesc.ImageFile );
-		CHECKF( AddVideoObject( &VObjectDesc, &uiInsMercFaceImage ) );
-	}
-	else
-	{
-		sprintf( sTemp, "FACES\\%02d.sti", gMercProfiles[usProfileA].ubFaceIndex );
-		FilenameForBPP( sTemp, VObjectDesc.ImageFile );
-		CHECKF( AddVideoObject( &VObjectDesc, &uiInsMercFaceImage ) );
-	}
-
-	//Get the merc's face
-	GetVideoObject( &hPixHandle, uiInsMercFaceImage );
-
-	//if the merc is dead, shade the face red
-	if ( IsMercDead( usProfileA ) )
-	{
-		//if the merc is dead
-		//shade the face red, (to signify that he is dead)
-		hPixHandle->pShades[0] = Create16BPPPaletteShaded( hPixHandle->pPaletteEntry, DEAD_MERC_COLOR_RED, DEAD_MERC_COLOR_GREEN, DEAD_MERC_COLOR_BLUE, TRUE );
-
-		//set the red pallete to the face
-		SetObjectHandleShade( uiInsMercFaceImage, 0 );
-	}
-
-	//Get and display the mercs face
-	BltVideoObject( FRAME_BUFFER, hPixHandle, 0, usPosX + 5, usPosY + 4, VO_BLT_SRCTRANSPARENCY, NULL );
-
-	usPosX += MCA_SIDEOFFSET;
-
-	// face 2
-	// IMP faces are stored elsewhere
-	if ( gMercProfiles[usProfileB].Type == PROFILETYPE_IMP )
-	{
-		sprintf( sTemp, "IMPFACES\\%02d.sti", gMercProfiles[usProfileB].ubFaceIndex );
-		FilenameForBPP( sTemp, VObjectDesc.ImageFile );
-		CHECKF( AddVideoObject( &VObjectDesc, &uiInsMercFaceImage ) );
-	}
-	else
-	{
-		sprintf( sTemp, "FACES\\%02d.sti", gMercProfiles[usProfileB].ubFaceIndex );
-		FilenameForBPP( sTemp, VObjectDesc.ImageFile );
-		CHECKF( AddVideoObject( &VObjectDesc, &uiInsMercFaceImage ) );
-	}
-
-	//Get the merc's face
-	GetVideoObject( &hPixHandle, uiInsMercFaceImage );
-
-	//if the merc is dead, shade the face red
-	if ( IsMercDead( usProfileB ) )
-	{
-		//if the merc is dead
-		//shade the face red, (to signify that he is dead)
-		hPixHandle->pShades[0] = Create16BPPPaletteShaded( hPixHandle->pPaletteEntry, DEAD_MERC_COLOR_RED, DEAD_MERC_COLOR_GREEN, DEAD_MERC_COLOR_BLUE, TRUE );
-
-		//set the red pallete to the face
-		SetObjectHandleShade( uiInsMercFaceImage, 0 );
-	}
-
-	//Get and display the mercs face
-	BltVideoObject( FRAME_BUFFER, hPixHandle, 0, usPosX + 5, usPosY + 4, VO_BLT_SRCTRANSPARENCY, NULL );
-
-	// the face images isn't needed anymore so delete it
-	DeleteVideoObjectFromIndex( uiInsMercFaceImage );
-
-	usPosX -= MCA_SIDEOFFSET;
 	usPosY += 50;
 
 	SetFontShadow( MERCOMP_FONT_SHADOW );
