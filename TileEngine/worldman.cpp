@@ -1686,9 +1686,6 @@ BOOLEAN RemoveStructFromLevelNode( INT32 iMapIndex, LEVELNODE *pNode )
 {
 	LEVELNODE	*pStruct		= NULL;
 	LEVELNODE	*pOldStruct	= NULL;
-	UINT16		usIndex;
-
-	usIndex = pNode->usIndex;
 
 	pStruct = gpWorldLevelData[ iMapIndex ].pStructHead;
 
@@ -1698,6 +1695,8 @@ BOOLEAN RemoveStructFromLevelNode( INT32 iMapIndex, LEVELNODE *pNode )
 	{
 		if ( pStruct == pNode )
 		{
+			const UINT16 usIndex = pStruct->usIndex;
+
 			// OK, set links
 			// Check for head or tail
 			if ( pOldStruct == NULL )
@@ -1716,7 +1715,7 @@ BOOLEAN RemoveStructFromLevelNode( INT32 iMapIndex, LEVELNODE *pNode )
 			//If we have to, make sure to remove this node when we reload the map from a saved game
 			RemoveStructFromMapTempFile( iMapIndex, usIndex );
 
-			if ( pNode->usIndex < giNumberOfTiles )
+			if ( usIndex < giNumberOfTiles )
 			{
 				// Check flags for tiledat and set a shadow if we have a buddy
 				if ( !GridNoIndoors( iMapIndex ) && gTileDatabase[ usIndex ].uiFlags & HAS_SHADOW_BUDDY && gTileDatabase[ usIndex ].sBuddyNum != -1 )
@@ -1734,9 +1733,6 @@ BOOLEAN RemoveStructFromLevelNode( INT32 iMapIndex, LEVELNODE *pNode )
 		pStruct = pStruct->pNext;
 
 	}
-
-	// Could not find it, return FALSE
-	RemoveWorldFlagsFromNewNode( iMapIndex, usIndex );
 
 	return( FALSE );
 

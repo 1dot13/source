@@ -2897,37 +2897,13 @@ LEVELNODE *AddItemGraphicToWorld( INVTYPE *pItem, INT32 sGridNo, UINT8 ubLevel )
 
 void RemoveItemGraphicFromWorld( INVTYPE *pItem, INT32 sGridNo, UINT8 ubLevel, LEVELNODE *pLevelNode )
 {
-	LEVELNODE *pNode;
-
-	// OK, Do stuff differently base on level!
-	// Loop through and find pointer....
 	if ( ubLevel == 0 )
 	{
-		pNode = gpWorldLevelData[ sGridNo ].pStructHead;
+		RemoveStructFromLevelNode( sGridNo, pLevelNode );
 	}
 	else
 	{
-		pNode = gpWorldLevelData[ sGridNo ].pOnRoofHead;
-	}
-
-	while( pNode != NULL )
-	{
-		if ( pNode == pLevelNode )
-		{
-			// Found one!
-			if ( ubLevel == 0 )
-			{
-				RemoveStructFromLevelNode( sGridNo, pNode );
-			}
-			else
-			{
-				RemoveOnRoofFromLevelNode( sGridNo, pNode );
-			}
-
-			break;
-		}
-
-		pNode = pNode->pNext;
+		RemoveOnRoofFromLevelNode( sGridNo, pLevelNode );
 	}
 
 	// DIRTY INTERFACE
