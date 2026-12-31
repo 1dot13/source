@@ -39,7 +39,9 @@
 
 BOOLEAN gfSetPerceivedDoorState = FALSE;
 
-BOOLEAN HandleDoorsOpenClose( SOLDIERTYPE *pSoldier, INT32 sGridNo, STRUCTURE * pStructure, BOOLEAN fNoAnimations );
+enum class DoorAnimation { Skipped, Started, Failed };
+
+static DoorAnimation HandleDoorsOpenClose( SOLDIERTYPE *pSoldier, INT32 sGridNo, STRUCTURE * pStructure, BOOLEAN fNoAnimations );
 
 #ifdef JA2UB
 void HandleForceingTheTunnelGate( UINT32 sGridNo ); //Ja25 UB
@@ -49,7 +51,6 @@ void HandleDoorChangeFromGridNo( SOLDIERTYPE *pSoldier, INT32 sGridNo, BOOLEAN f
 {
 	STRUCTURE *			pStructure;
 	DOOR_STATUS *		pDoorStatus;
-	BOOLEAN					fDoorsAnimated = FALSE;
 
 	pStructure = FindStructure( sGridNo, STRUCTURE_ANYDOOR );
 
@@ -61,8 +62,9 @@ void HandleDoorChangeFromGridNo( SOLDIERTYPE *pSoldier, INT32 sGridNo, BOOLEAN f
 		return;
 	}
 
-	fDoorsAnimated = HandleDoorsOpenClose( pSoldier, sGridNo, pStructure, fNoAnimations );
-	if ( SwapStructureForPartner( sGridNo, pStructure ) != NULL)
+	const DoorAnimation animation = HandleDoorsOpenClose( pSoldier, sGridNo, pStructure, fNoAnimations );
+	const bool swapped = SwapStructureForPartner( sGridNo, pStructure ) != NULL;
+	if ( swapped )
 	{
 		RecompileLocalMovementCosts( sGridNo );
 	}
@@ -78,10 +80,14 @@ void HandleDoorChangeFromGridNo( SOLDIERTYPE *pSoldier, INT32 sGridNo, BOOLEAN f
 		return;
 	}
 
-	// ATE: Only do if animated.....
-	if ( fDoorsAnimated )
+	if ( animation == DoorAnimation::Started )
 	{
 		pDoorStatus->ubFlags |= DOOR_BUSY;
+	}
+	else if ( swapped && animation == DoorAnimation::Failed )
+	{
+		// Door structures swap independently of the graphic. Only update a witnessed change.
+		InternalUpdateDoorGraphicFromStatus( pDoorStatus, TRUE, TRUE );
 	}
 
 	// Flugente: we have to redo flashlights
@@ -1068,13 +1074,32 @@ BOOLEAN HandleOpenableStruct( SOLDIERTYPE *pSoldier, INT32 sGridNo, STRUCTURE *p
 }
 
 
-BOOLEAN HandleDoorsOpenClose( SOLDIERTYPE *pSoldier, INT32 sGridNo, STRUCTURE * pStructure, BOOLEAN fNoAnimations  )
+static DoorAnimation StartDoorAnimation( LEVELNODE *pNode, INT32 sGridNo, BOOLEAN fForward, BOOLEAN fClosing )
+{
+	ANITILE_PARAMS params = {};
+	params.sGridNo = sGridNo;
+	params.ubLevelID = ANI_STRUCT_LEVEL;
+	params.usTileIndex = pNode->usIndex;
+	// Let CreateAnimationTile reject and log invalid indices before looking up animation data.
+	if ( params.usTileIndex < gTileDatabaseSize )
+		params.usTileType = (UINT16)gTileDatabase[params.usTileIndex].fType;
+	params.sDelay = INTTILE_DOOR_OPENSPEED;
+	params.sStartFrame = pNode->sCurrentFrame;
+	params.uiFlags = ANITILE_DOOR | ANITILE_EXISTINGTILE | ( fForward ? ANITILE_FORWARD : ANITILE_BACKWARD );
+	params.pGivenLevelNode = pNode;
+	if ( fClosing )
+		params.ubKeyFrame1 = pNode->sCurrentFrame + ( fForward ? 2 : -2 );
+
+	return CreateAnimationTile( &params ) ? DoorAnimation::Started : DoorAnimation::Failed;
+}
+
+static DoorAnimation HandleDoorsOpenClose( SOLDIERTYPE *pSoldier, INT32 sGridNo, STRUCTURE * pStructure, BOOLEAN fNoAnimations  )
 {
 	LEVELNODE *pShadowNode;
 	LEVELNODE *pNode;
 	INT32 cnt;
 	BOOLEAN fOpenedGraphic = FALSE;
-	ANITILE_PARAMS AniParams;
+	DoorAnimation animation = DoorAnimation::Skipped;
 	BOOLEAN fDoAnimation = TRUE;
 	STRUCTURE *pBaseStructure;
 	UINT32 uiSoundID;
@@ -1082,13 +1107,13 @@ BOOLEAN HandleDoorsOpenClose( SOLDIERTYPE *pSoldier, INT32 sGridNo, STRUCTURE * 
 	pBaseStructure = FindBaseStructure( pStructure );
 	if (!pBaseStructure)
 	{
-		return( FALSE );
+		return DoorAnimation::Skipped;
 	}
 
 	pNode = FindLevelNodeBasedOnStructure( pBaseStructure->sGridNo, pBaseStructure );
 	if (!pNode)
 	{
-		return( FALSE );
+		return DoorAnimation::Skipped;
 	}
 
 	// ATE: if we are about to swap, but have an animation playing here..... stop the animation....
@@ -1196,34 +1221,7 @@ BOOLEAN HandleDoorsOpenClose( SOLDIERTYPE *pSoldier, INT32 sGridNo, STRUCTURE * 
 			// Update perceived value
 			ModifyDoorStatus( sGridNo, DONTSETDOORSTATUS, TRUE );
 
-			if ( fOpenedGraphic )
-			{
-				memset( &AniParams, 0, sizeof( ANITILE_PARAMS ) );
-				AniParams.sGridNo = sGridNo;
-				AniParams.ubLevelID = ANI_STRUCT_LEVEL;
-				AniParams.usTileType = (UINT16)gTileDatabase[pNode->usIndex].fType;
-				AniParams.usTileIndex = pNode->usIndex;
-				AniParams.sDelay = INTTILE_DOOR_OPENSPEED;
-				AniParams.sStartFrame = pNode->sCurrentFrame;
-				AniParams.uiFlags = ANITILE_DOOR | ANITILE_FORWARD | ANITILE_EXISTINGTILE;
-				AniParams.pGivenLevelNode = pNode;
-
-				fDoAnimation = CreateAnimationTile( &AniParams ) != NULL;
-			}
-			else
-			{
-				memset( &AniParams, 0, sizeof( ANITILE_PARAMS ) );
-				AniParams.sGridNo = sGridNo;
-				AniParams.ubLevelID = ANI_STRUCT_LEVEL;
-				AniParams.usTileType = (UINT16)gTileDatabase[pNode->usIndex].fType;
-				AniParams.usTileIndex = pNode->usIndex;
-				AniParams.sDelay = INTTILE_DOOR_OPENSPEED;
-				AniParams.sStartFrame = pNode->sCurrentFrame;
-				AniParams.uiFlags = ANITILE_DOOR | ANITILE_BACKWARD | ANITILE_EXISTINGTILE;
-				AniParams.pGivenLevelNode = pNode;
-
-				fDoAnimation = CreateAnimationTile( &AniParams ) != NULL;
-			}
+			animation = StartDoorAnimation( pNode, sGridNo, fOpenedGraphic, FALSE );
 		}
 
 		// SHADOW STUFF HERE
@@ -1237,7 +1235,7 @@ BOOLEAN HandleDoorsOpenClose( SOLDIERTYPE *pSoldier, INT32 sGridNo, STRUCTURE * 
 		//	pShadowNode->sDelay		= INTTILE_DOOR_OPENSPEED;
 		//}
 
-		if ( fDoAnimation && pSoldier && pSoldier->ubDoorOpeningNoise)
+		if ( animation == DoorAnimation::Started && pSoldier && pSoldier->ubDoorOpeningNoise)
 		{
 			// ATE; Default to normal door...
 			uiSoundID = ( DROPEN_1 + Random( 3 ) );
@@ -1322,36 +1320,7 @@ BOOLEAN HandleDoorsOpenClose( SOLDIERTYPE *pSoldier, INT32 sGridNo, STRUCTURE * 
 			// Update perceived value
 			ModifyDoorStatus( sGridNo, DONTSETDOORSTATUS, FALSE );
 
-			if ( fOpenedGraphic )
-			{
-				memset(&AniParams, 0, sizeof(ANITILE_PARAMS));
-				AniParams.sGridNo = sGridNo;
-				AniParams.ubLevelID	= ANI_STRUCT_LEVEL;
-				AniParams.usTileType = (UINT16)gTileDatabase[pNode->usIndex].fType;
-				AniParams.usTileIndex = pNode->usIndex;
-				AniParams.sDelay = INTTILE_DOOR_OPENSPEED;
-				AniParams.sStartFrame = pNode->sCurrentFrame;
-				AniParams.uiFlags = ANITILE_DOOR | ANITILE_BACKWARD | ANITILE_EXISTINGTILE;
-				AniParams.pGivenLevelNode = pNode;
-				AniParams.ubKeyFrame1 = pNode->sCurrentFrame - 2;
-
-				fDoAnimation = CreateAnimationTile( &AniParams ) != NULL;
-			}
-			else
-			{
-				memset(&AniParams, 0, sizeof(ANITILE_PARAMS));
-				AniParams.sGridNo = sGridNo;
-				AniParams.ubLevelID = ANI_STRUCT_LEVEL;
-				AniParams.usTileType = (UINT16)gTileDatabase[pNode->usIndex].fType;
-				AniParams.usTileIndex = pNode->usIndex;
-				AniParams.sDelay = INTTILE_DOOR_OPENSPEED;
-				AniParams.sStartFrame = pNode->sCurrentFrame;
-				AniParams.uiFlags = ANITILE_DOOR | ANITILE_FORWARD | ANITILE_EXISTINGTILE;
-				AniParams.pGivenLevelNode = pNode;
-				AniParams.ubKeyFrame1 = pNode->sCurrentFrame + 2;
-
-				fDoAnimation = CreateAnimationTile( &AniParams ) != NULL;
-			}
+			animation = StartDoorAnimation( pNode, sGridNo, !fOpenedGraphic, TRUE );
 		}
 
 		//if ( pShadowNode != NULL )
@@ -1364,7 +1333,7 @@ BOOLEAN HandleDoorsOpenClose( SOLDIERTYPE *pSoldier, INT32 sGridNo, STRUCTURE * 
 		//	pShadowNode->sDelay		= INTTILE_DOOR_OPENSPEED;
 		//}
 
-		if ( fDoAnimation && pSoldier && pSoldier->ubDoorOpeningNoise )
+		if ( animation == DoorAnimation::Started && pSoldier && pSoldier->ubDoorOpeningNoise )
 		{
 			// ATE; Default to normal door...
 			uiSoundID = ( DRCLOSE_1 + Random( 2 ) );
@@ -1397,7 +1366,7 @@ BOOLEAN HandleDoorsOpenClose( SOLDIERTYPE *pSoldier, INT32 sGridNo, STRUCTURE * 
 		}
 	}
 
-	if ( fDoAnimation )
+	if ( animation == DoorAnimation::Started )
 	{
 		gTacticalStatus.uiFlags |= NOHIDE_REDUNDENCY;
 		// FOR THE NEXT RENDER LOOP, RE-EVALUATE REDUNDENT TILES
@@ -1409,7 +1378,7 @@ BOOLEAN HandleDoorsOpenClose( SOLDIERTYPE *pSoldier, INT32 sGridNo, STRUCTURE * 
 		}
 	}
 
-	return( fDoAnimation );
+	return animation;
 }
 
 void SetDoorString( INT32 sGridNo )

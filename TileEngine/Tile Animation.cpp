@@ -54,11 +54,17 @@ ANITILE *CreateAnimationTile( ANITILE_PARAMS *pAniParams )
 	if ( !( uiFlags & ANITILE_CACHEDTILE ) )
 	{
 		if ( usTileIndex >= gTileDatabaseSize )
+		{
+			DebugMsg( TOPIC_JA2, DBG_LEVEL_3, String( "CreateAnimationTile: tile index out of range for tile %u at grid %d", usTileIndex, sGridNo ) );
 			return NULL;
+		}
 
 		const TILE_ANIMATION_DATA* anim = gTileDatabase[usTileIndex].pAnimData;
 		if ( !anim || !anim->pusFrames || !anim->ubNumFrames )
+		{
+			DebugMsg( TOPIC_JA2, DBG_LEVEL_3, String( "CreateAnimationTile: missing animation frames for tile %u at grid %d", usTileIndex, sGridNo ) );
 			return NULL;
+		}
 	}
 
 	pAniNode = pAniTileHead;
