@@ -46,6 +46,8 @@ tauntStartElementHandle(void *userData, const XML_Char *name, const XML_Char **a
 
 			if ( !localizedTextOnly_Taunts )
 				memset(&pData->curTaunt,0,sizeof(TAUNT_VALUES));
+			else
+				pData->curTaunt.szCensoredText[0] = 0;	// not the previous taunt's
 
 			pData->maxReadDepth++; //we are not skipping this element
 		}
@@ -53,6 +55,7 @@ tauntStartElementHandle(void *userData, const XML_Char *name, const XML_Char **a
 			   (strcmp(name, "uiIndex") == 0 ||
 				strcmp(name, "szText") == 0 ||
 				strcmp(name, "szCensoredText") == 0 ||
+				strcmp(name, "szTextCensored") == 0 ||
 
 				strcmp(name, "aggressive") == 0 ||
 				strcmp(name, "defensive") == 0 ||
@@ -224,8 +227,9 @@ tauntEndElementHandle(void *userData, const XML_Char *name)
 		{
 			pData->curElement = ELEMENT_LIST;	
 			
-			//if(pData->curTaunt.uiIndex < pData->maxArraySize)
-			if(num_found_taunt < pData->maxArraySize)
+			// maxArraySize is the room left when this file was opened: it bounds the index within the file
+			if( localizedTextOnly_Taunts ? ( offset_index + pData->curTaunt.uiIndex < NUM_TAUNT )
+				: ( pData->curTaunt.uiIndex < pData->maxArraySize && num_found_taunt < NUM_TAUNT ) )
 			{
 				if ( localizedTextOnly_Taunts )
 				{			
@@ -306,7 +310,7 @@ tauntEndElementHandle(void *userData, const XML_Char *name)
 			MultiByteToWideChar( CP_UTF8, 0, pData->szCharData, -1, pData->curTaunt.szText, sizeof(pData->curTaunt.szText)/sizeof(pData->curTaunt.szText[0]) );
 			pData->curTaunt.szText[sizeof(pData->curTaunt.szText)/sizeof(pData->curTaunt.szText[0]) - 1] = '\0';
 		}
-		else if(strcmp(name, "szCensoredText") == 0 )
+		else if(strcmp(name, "szCensoredText") == 0 || strcmp(name, "szTextCensored") == 0 )
 		{
 			pData->curElement = ELEMENT;
 			
@@ -695,14 +699,14 @@ tauntEndElementHandle(void *userData, const XML_Char *name)
 		else if(strcmp(name, "militia") == 0)
 		{
 			pData->curElement = ELEMENT;
-			pData->curTaunt.uiFlags	|= (UINT16) atol(pData->szCharData) ? TAUNT_C_GREEN: 0;
-			pData->curTaunt.uiFlags	|= (UINT16) atol(pData->szCharData) ? TAUNT_C_REGULAR: 0;
-			pData->curTaunt.uiFlags	|= (UINT16) atol(pData->szCharData) ? TAUNT_C_VETERAN: 0;
+			pData->curTaunt.uiFlags2	|= (UINT16) atol(pData->szCharData) ? TAUNT_C_GREEN: 0;
+			pData->curTaunt.uiFlags2	|= (UINT16) atol(pData->szCharData) ? TAUNT_C_REGULAR: 0;
+			pData->curTaunt.uiFlags2	|= (UINT16) atol(pData->szCharData) ? TAUNT_C_VETERAN: 0;
 		}
 		else if(strcmp(name, "green") == 0)
 		{
 			pData->curElement = ELEMENT;
-			pData->curTaunt.uiFlags	|= (UINT16) atol(pData->szCharData) ? TAUNT_C_GREEN: 0;
+			pData->curTaunt.uiFlags2	|= (UINT16) atol(pData->szCharData) ? TAUNT_C_GREEN: 0;
 		}
 		else if(strcmp(name, "regular") == 0)
 		{

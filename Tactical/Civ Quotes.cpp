@@ -1334,6 +1334,7 @@ void StartEnemyTaunt( SOLDIERTYPE *pCiv, TAUNTTYPE iTauntType, SOLDIERTYPE *pTar
 			case BRAVEAID:
 				if( !(zTaunt[ i ].uiFlags & TAUNT_A_BRAVE_AID) )
 					continue;
+				break;
 			case BRAVESOLO:
 				if( !(zTaunt[ i ].uiFlags & TAUNT_A_BRAVE_SOLO) )
 					continue;
