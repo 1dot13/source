@@ -7900,13 +7900,16 @@ UINT16 UseKitPoints( OBJECTTYPE * pObj, UINT16 usPoints, SOLDIERTYPE *pSoldier )
 	// lots of half-empty ones.
 	INT8		bLoop;
 	UINT16 usOriginalPoints = usPoints;
+	const UINT32 uiDrainRate = max(0, 100 - Item[pObj->usItem].percentstatusdrainreduction);
 
 	for (bLoop = pObj->ubNumberOfObjects - 1; bLoop >= 0; bLoop--)
 	{
 		// SANDRO - revisited this code, make the percentstatusdrainreduction count always
-		if( (usPoints * (max( 0, (100 - Item[pObj->usItem].percentstatusdrainreduction)))/100) < (*pObj)[bLoop]->data.objectStatus )
+		INT16& sStatus = (*pObj)[bLoop]->data.objectStatus;
+		const INT32 iDrain = usPoints * uiDrainRate / 100;
+		if (iDrain < sStatus)
 		{
-			(*pObj)[bLoop]->data.objectStatus -= (INT8)(usPoints * (max( 0, (100 - Item[pObj->usItem].percentstatusdrainreduction) ) )/100);
+			sStatus -= (INT8)iDrain;
 
 			// Flugente: campaign stats
 			if ( Item[pObj->usItem].foodtype || ItemIsCanteen(pObj->usItem))
@@ -7922,14 +7925,16 @@ UINT16 UseKitPoints( OBJECTTYPE * pObj, UINT16 usPoints, SOLDIERTYPE *pSoldier )
 		else if (ItemIsCanteen(pObj->usItem) == TRUE )
 		{
 			// consume this kit totally
-			usPoints -= (((*pObj)[bLoop]->data.objectStatus - 1) / ((max( 0, (100 - Item[pObj->usItem].percentstatusdrainreduction))) /100));
-			(*pObj)[bLoop]->data.objectStatus = 1;
+			if (uiDrainRate && sStatus > 1)
+				usPoints -= (sStatus - 1) * 100 / uiDrainRate;
+			sStatus = 1;
 		}
 		else
 		{
 			// consume this kit totally
-			usPoints -= (((*pObj)[bLoop]->data.objectStatus) / ((max( 0, (100 - Item[pObj->usItem].percentstatusdrainreduction))) /100));
-			(*pObj)[bLoop]->data.objectStatus = 0;
+			if (uiDrainRate && sStatus > 0)
+				usPoints -= sStatus * 100 / uiDrainRate;
+			sStatus = 0;
 
 			pObj->ubNumberOfObjects--;
 		}
