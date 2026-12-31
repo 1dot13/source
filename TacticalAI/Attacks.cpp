@@ -237,6 +237,23 @@ void CalcBestShot(SOLDIERTYPE *pSoldier, ATTACKTYPE *pBestShot)
 			continue;
 		}
 
+		// EstimateShotDamage assumes at least one point of damage, even against armour.
+		float vehicleDamageModifier = 1.0f;
+		if (pOpponent->bTeam == ENEMY_TEAM && ARMED_VEHICLE(pOpponent))
+		{
+			if (Item[pSoldier->usAttackingWeapon].usItemClass & IC_THROWING_KNIFE)
+				continue;
+
+			const auto& ammo = AmmoTypes[pSoldier->inv[HANDPOS][0]->data.gun.ubGunAmmoType];
+			// WeaponHit handles impact explosions separately from direct bullet damage.
+			if (ammo.explosionSize <= 1 && !EXPLOSIVE_GUN(pSoldier->usAttackingWeapon))
+			{
+				vehicleDamageModifier = TANK(pOpponent) ? ammo.dDamageModifierTank : ammo.dDamageModifierArmouredVehicle;
+				if (vehicleDamageModifier <= 0.0f)
+					continue;
+			}
+		}
+
 		// determine return fire
 		if (pSoldier->aiData.bUnderFire &&
 			!pSoldier->bBlindedCounter &&
@@ -687,11 +704,8 @@ void CalcBestShot(SOLDIERTYPE *pSoldier, ATTACKTYPE *pBestShot)
 			iAttackValue /= 2;
 		}
 
-		// sevenfm: empty vehicles have very low priority
-		if ( pOpponent->ubWhatKindOfMercAmI == MERC_TYPE__VEHICLE && GetNumberInVehicle( pOpponent->bVehicleID ) == 0 )
-		{
-			iAttackValue /= 4;
-		}
+		if (vehicleDamageModifier != 1.0f)
+			iAttackValue = static_cast<INT32>(iAttackValue * vehicleDamageModifier);
 
 		// sevenfm: dying, cowering or unconscious soldiers have very low priority
 		if( pOpponent->stats.bLife < OKLIFE || pOpponent->bCollapsed || pOpponent->bBreathCollapsed )
