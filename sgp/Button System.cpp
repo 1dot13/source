@@ -2384,6 +2384,22 @@ void SetBtnHelpEndCallback( INT32 iButton, MOUSE_HELPTEXT_DONE_CALLBACK Callback
 	SetRegionHelpEndCallback( &b->Area, CallbackFxn );
 }
 
+static GUI_BUTTON* GetMouseCallbackButton( const MOUSE_REGION* reg, INT32 iButtonID, const char* callback )
+{
+	GUI_BUTTON* button = GetButtonPtr( iButtonID );
+#ifdef FORCE_ASSERTS_ON
+	if ( !button )
+	{
+		CHAR8 message[128];
+		snprintf( message, sizeof(message), "%s: Mouse Region #%d (%d,%d to %d,%d) has invalid buttonID %d",
+			callback, reg->IDNumber, reg->RegionTopLeftX, reg->RegionTopLeftY,
+			reg->RegionBottomRightX, reg->RegionBottomRightY, iButtonID );
+		AssertMsg( FALSE, message );
+	}
+#endif
+	return button;
+}
+
 //=============================================================================
 //	QuickButtonCallbackMMove
 //
@@ -2400,16 +2416,7 @@ void QuickButtonCallbackMMove(MOUSE_REGION *reg,INT32 reason)
 
 	iButtonID = MSYS_GetRegionUserData(reg,0);
 
-	sprintf( str, "QuickButtonCallbackMMove: Mouse Region #%d (%d,%d to %d,%d) has invalid buttonID %d",
-						reg->IDNumber, reg->RegionTopLeftX, reg->RegionTopLeftY, reg->RegionBottomRightX, reg->RegionBottomRightY, iButtonID );
-
-	AssertMsg( iButtonID >= 0, str );
-	AssertMsg( iButtonID < MAX_BUTTONS, str );
-
-	b = ButtonList[ iButtonID ];
-
-	AssertMsg( b != NULL, str );
-
+	b = GetMouseCallbackButton( reg, iButtonID, __FUNCTION__ );
 	if( !b )
 		return;	//This is getting called when Adding new regions...
 
@@ -2505,16 +2512,7 @@ void QuickButtonCallbackMButn( MOUSE_REGION *reg, INT32 reason )
 
 	iButtonID = MSYS_GetRegionUserData(reg,0);
 
-	sprintf( str, "QuickButtonCallbackMButn: Mouse Region #%d (%d,%d to %d,%d) has invalid buttonID %d",
-						reg->IDNumber, reg->RegionTopLeftX, reg->RegionTopLeftY, reg->RegionBottomRightX, reg->RegionBottomRightY, iButtonID );
-
-	AssertMsg( iButtonID >= 0, str );
-	AssertMsg( iButtonID < MAX_BUTTONS, str );
-
-	b = ButtonList[ iButtonID ];
-
-	AssertMsg( b != NULL, str );
-
+	b = GetMouseCallbackButton( reg, iButtonID, __FUNCTION__ );
 	if( !b )
 		return;
 
