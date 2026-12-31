@@ -162,7 +162,7 @@ void			InsuranceContractUserTextFieldCallBack( UINT8 ubID, BOOLEAN fEntering );
 UINT16		CountInsurableMercs();
 void			DisableInsuranceContractNextPreviousbuttons();
 void			CreateDestroyInsuranceContractFormButtons( BOOLEAN fCreate);
-static void HandleAcceptButton( SOLDIERTYPE *pSoldier );
+static void HandleAcceptButton( SoldierID ubSoldierID );
 FLOAT		DiffFromNormRatio( INT16 sThisValue, INT16 sNormalValue );
 void			InsContractNoMercsPopupCallBack( UINT8 bExitValue );
 void			BuildInsuranceArray();
@@ -1039,11 +1039,12 @@ void CreateDestroyInsuranceContractFormButtons( BOOLEAN fCreate)
 
 
 
-static void HandleAcceptButton( SOLDIERTYPE *pSoldier )
+static void HandleAcceptButton( SoldierID ubSoldierID )
 {
-	if ( !pSoldier )
+	if ( ubSoldierID == NOBODY )
 		return;
 
+	SOLDIERTYPE *pSoldier = ubSoldierID;
 	const INT32 iLength = CalculateSoldiersInsuranceContractLength( pSoldier );
 	if ( iLength <= 0 )
 		return;
