@@ -223,6 +223,7 @@ INT8 ArmedVehicleDecideAction( SOLDIERTYPE* pSoldier );
 INT32 ClosestSeenOpponentWithRoof(SOLDIERTYPE *pSoldier, INT32 * psGridNo, INT8 * pbLevel);
 
 void DecideAlertStatus( SOLDIERTYPE *pSoldier );
+INT8 DecideActionSchedule( SOLDIERTYPE *pSoldier );
 INT8 DecideAutoBandage( SOLDIERTYPE * pSoldier );
 UINT16 DetermineMovementMode( SOLDIERTYPE * pSoldier, INT8 bAction );
 

@@ -493,8 +493,7 @@ INT8 DecideActionSchedule( SOLDIERTYPE * pSoldier )
 				if ( TileIsOutOfBounds( sEntryGridNo ) || !GridNoOnVisibleWorldTile( sEntryGridNo ) )
 				{
 					// Leave the schedule pending and try again when there's room.
-					pSoldier->aiData.usActionData = 1000;
-					return( AI_ACTION_WAIT );
+					return( AI_ACTION_NONE );
 				}
 			}
 
@@ -721,10 +720,6 @@ INT8 DecideActionGreen(SOLDIERTYPE *pSoldier)
 #ifdef DEBUGDECISIONS
 	STR16 tempstr;
 #endif
-
-	// An off-map civilian has no tile to check for gas or other local conditions.
-	if ( !pSoldier->bInSector && !gfTurnBasedAI && ACTING_ON_SCHEDULE( pSoldier ) )
-		return DecideActionSchedule( pSoldier );
 
 	DebugMsg(TOPIC_JA2,DBG_LEVEL_3,String("DecideActionGreen, orders = %d",pSoldier->aiData.bOrders));
 
