@@ -2267,7 +2267,8 @@ BOOLEAN PlayVoiceTaunt(SOLDIERTYPE *pCiv, TAUNTTYPE iTauntType, SOLDIERTYPE *pTa
 	{
 		// check extra taunt file
 		strcpy(filenameExtra, filename);
-		sprintf(buf, " %d", ubExtraTaunts);
+		// extra files are NAME 1.ogg, NAME 2.ogg, ...
+		sprintf(buf, " %d", ubCheck);
 		strcat(filenameExtra, buf);
 		strcat(filenameExtra, ".ogg");
 		if (!FileExists(filenameExtra))
