@@ -7750,6 +7750,10 @@ void GetMapKeyboardInput( UINT32 *puiNewEvent )
 					}
 					break;
 				case 'E':
+					// Quick pickup can empty an item stack while the player is inspecting it.
+					if ( fCtrl && ( InSectorStackPopup() || InItemStackPopup() || InItemDescriptionBox() ) )
+						break;
+
 					if(bSelectedInfoChar != -1)
 					{
 						SOLDIERTYPE *pSoldier = gCharactersList[ bSelectedInfoChar ].usSolID;
@@ -7803,16 +7807,13 @@ void GetMapKeyboardInput( UINT32 *puiNewEvent )
 															if (pSoldier->inv[bLoop].usItem != pInventoryPoolList[i].object.usItem)
 																continue;
 															else
-																pInventoryPoolList[i].object.AddObjectsToStack(pSoldier->inv[bLoop], -1, pSoldier, bLoop, 0, FALSE);
+																pSoldier->inv[bLoop].AddObjectsToStack(pInventoryPoolList[i].object, -1, pSoldier, bLoop, 0, FALSE);
 														}
 														else
 															pInventoryPoolList[i].object.MoveThisObjectTo(pSoldier->inv[bLoop], -1, pSoldier, bLoop);
 
-														if (pInventoryPoolList[i].object.ubNumberOfObjects < 0)
-														{
-															//RemoveItemFromWorld(i);
+														if (!pInventoryPoolList[i].object.exists())
 															break;
-														}
 													}
 												}
 											}									
