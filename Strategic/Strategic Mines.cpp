@@ -1022,7 +1022,8 @@ void IssueHeadMinerQuote( INT8 bMineIndex, UINT8 ubQuoteType )
 	Assert( CheckFact( FACT_MINERS_PLACED, 0 ) );
 
 	ubHeadMinerIndex = GetHeadMinerIndexForMine( bMineIndex );
-	if (ubHeadMinerIndex == -1)
+	// no head miner comes back as (UINT8)-1
+	if (ubHeadMinerIndex >= NUM_HEAD_MINERS)
 		return;
 	usHeadMinerProfileId = gHeadMinerData[ ubHeadMinerIndex ].usProfileId;
 
