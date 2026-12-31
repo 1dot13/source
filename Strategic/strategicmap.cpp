@@ -6723,7 +6723,9 @@ void SetupProfileInsertionDataForSoldier( SOLDIERTYPE *pSoldier )
 				gMercProfiles[pSoldier->ubProfile].fUseProfileInsertionInfo = TRUE;
 				gMercProfiles[pSoldier->ubProfile].ubStrategicInsertionCode = INSERTION_CODE_GRIDNO;
 				gMercProfiles[pSoldier->ubProfile].ubQuoteActionID = pSoldier->ubQuoteActionID;
-				gMercProfiles[pSoldier->ubProfile].ubQuoteRecord = pSoldier->ubQuoteActionID;
+				// The pickup code also uses this field for action IDs, such as Kyle's money pickup.
+				gMercProfiles[pSoldier->ubProfile].ubQuoteRecord =
+					pSoldier->ubQuoteRecord <= NUM_NPC_QUOTE_RECORDS ? pSoldier->ubQuoteRecord : 0;
 			}
 		}
 		else
