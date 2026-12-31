@@ -10508,23 +10508,27 @@ void ItemPopupRegionCallback( MOUSE_REGION * pRegion, INT32 iReason )
 
 	if (iReason & MSYS_CALLBACK_REASON_LBUTTON_DWN)
 	{
-		SOLDIERTYPE* pSelected = gCharactersList[bSelectedInfoChar].usSolID;
-
-		if( ( pSelected->sSectorX != sSelMapX ) ||
-				( pSelected->sSectorY != sSelMapY ) ||
-				( pSelected->bSectorZ != iCurrentMapSectorZ ) ||
-				( pSelected->flags.fBetweenSectors ) )
+		const bool mapScreen = ( guiTacticalInterfaceFlags & INTERFACE_MAPSCREEN ) != 0;
+		if ( mapScreen )
 		{
-			if ( gpItemPointer == NULL )
+			SOLDIERTYPE* pSelected = gCharactersList[bSelectedInfoChar].usSolID;
+
+			if( ( pSelected->sSectorX != sSelMapX ) ||
+					( pSelected->sSectorY != sSelMapY ) ||
+					( pSelected->bSectorZ != iCurrentMapSectorZ ) ||
+					( pSelected->flags.fBetweenSectors ) )
 			{
-				swprintf( sString, pMapInventoryErrorString[ 2 ], pSelected->name );
+				if ( gpItemPointer == NULL )
+				{
+					swprintf( sString, pMapInventoryErrorString[ 2 ], pSelected->name );
+				}
+				else
+				{
+					swprintf( sString, pMapInventoryErrorString[ 5 ], pSelected->name );
+				}
+				DoMapMessageBox( MSG_BOX_BASIC_STYLE, sString, MAP_SCREEN, MSG_BOX_FLAG_OK, NULL );
+				return;
 			}
-			else
-			{
-				swprintf( sString, pMapInventoryErrorString[ 5 ], pSelected->name );
-			}
-			DoMapMessageBox( MSG_BOX_BASIC_STYLE, sString, MAP_SCREEN, MSG_BOX_FLAG_OK, NULL );
-			return;
 		}
 		//If something in our hand, see if it's ammo and if we are trying to reload a gun
 		if ( gpItemPointer != NULL )
@@ -10554,7 +10558,7 @@ void ItemPopupRegionCallback( MOUSE_REGION * pRegion, INT32 iReason )
 		{
 			if ( !PlaceObjectAtObjectIndex( gpItemPointer, gpItemPopupObject, (UINT8)uiItemPos, iItemCap ) || gpItemPointer->ubNumberOfObjects == 0 )
 			{
-				if ( (guiTacticalInterfaceFlags & INTERFACE_MAPSCREEN ) )
+				if ( mapScreen )
 				{
 					MAPEndItemPointer( );
 				}
@@ -10579,14 +10583,16 @@ void ItemPopupRegionCallback( MOUSE_REGION * pRegion, INT32 iReason )
 				guiExternVo = GetInterfaceGraphicForItem( &(Item[ gpItemPointer->usItem ]) );
 				gusExternVoSubIndex = g_bUsePngItemImages ? 0 : Item[ gpItemPointer->usItem ].ubGraphicNum;
 
-				MSYS_ChangeRegionCursor( &gMPanelRegion , EXTERN_CURSOR );
+				if ( mapScreen )
+				{
+					MSYS_ChangeRegionCursor( &gMPanelRegion, EXTERN_CURSOR );
+					fMapInventoryItem = TRUE;
+					fTeamPanelDirty = TRUE;
+					sObjectSourceGridNo = ubID->sGridNo;
+				}
 				MSYS_SetCurrentCursor( EXTERN_CURSOR );
-				fMapInventoryItem=TRUE;
-				fTeamPanelDirty=TRUE;
 
-				// remember which gridno the object came from
-				sObjectSourceGridNo = ubID->sGridNo;
-				// and who owned it last
+				// Remember who owned the item last.
 				gpItemPointerSoldier = ubID;
 
 				ReevaluateItemHatches( ubID, FALSE );
@@ -10603,7 +10609,7 @@ void ItemPopupRegionCallback( MOUSE_REGION * pRegion, INT32 iReason )
 				// Here, grab an item and put in cursor to swap
 				//RemoveObjFrom( OBJECTTYPE * pObj, UINT8 ubRemoveIndex )
 
-    			if ( (guiTacticalInterfaceFlags & INTERFACE_MAPSCREEN ) )
+				if ( mapScreen )
 				{
 					// pick it up
 					gpItemPopupObject->RemoveObjectAtIndex( uiItemPos, &gItemPointer );
