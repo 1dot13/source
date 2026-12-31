@@ -3,6 +3,7 @@
 	#include "Radar Screen.h"
 	#include "sysutil.h"
 	#include "line.h"
+	#include <algorithm>
 	#include "renderworld.h"
 	#include "lighting.h"
 	#include "WCheck.h"
@@ -481,22 +482,31 @@ void RenderRadarScreen( )
 
 	pDestBuf = LockVideoSurface( FRAME_BUFFER, &uiDestPitchBYTES );
 	
-	// CHRISL:
-	SetClippingRegionAndImageWidth( uiDestPitchBYTES, gsRadarX, gsRadarY, ( gsRadarX + RADAR_WINDOW_WIDTH - 1 ), ( gsRadarY + RADAR_WINDOW_HEIGHT - 1 ) );
+	int oldPitch;
+	const SGPRectangle oldClip = GetLineClippingRegion( oldPitch );
+	// The widescreen panel can extend past the edge of a windowed display.
+	const int width = std::min<int>( RADAR_WINDOW_WIDTH, SCREEN_WIDTH - gsRadarX );
+	const int height = std::min<int>( RADAR_WINDOW_HEIGHT, SCREEN_HEIGHT - gsRadarY );
+	SetClippingRegionAndImageWidth( uiDestPitchBYTES, gsRadarX, gsRadarY, width, height );
 
 	if( !( guiTacticalInterfaceFlags & INTERFACE_MAPSCREEN ) )
 	{
 		// WANNE: Correct radar rectangle size if it is too large to fit in radar screen [2007-05-14]
 		if (fAllowRadarMovementHor == FALSE)
 		{
-			sRadarTLX = RADAR_WINDOW_TM_X;
-			sRadarBRX = RADAR_WINDOW_TM_X + RADAR_WINDOW_WIDTH;
+			sRadarTLX = gsRadarX;
+			sRadarBRX = gsRadarX + width - 1;
+		}
+		else
+		{
+			// The last drawable column is inclusive, even on a scrollable map.
+			sRadarBRX = std::min<int>( sRadarBRX, gsRadarX + width - 1 );
 		}
 
 		if (fAllowRadarMovementVer == FALSE)
 		{
-			sRadarTLY = RADAR_WINDOW_TM_Y;
-			sRadarBRY = RADAR_WINDOW_TM_Y + RADAR_WINDOW_HEIGHT;
+			sRadarTLY = gsRadarY;
+			sRadarBRY = gsRadarY + height;
 		}
 
 		usLineColor = Get16BPPColor( FROMRGB( 0, 255, 0 ) );
@@ -537,7 +547,7 @@ void RenderRadarScreen( )
 
 
 			// Add starting relative to interface
-			sXSoldRadar += RADAR_WINDOW_TM_X;
+			sXSoldRadar += gsRadarX;
 			sYSoldRadar += gsRadarY;
 
 			if( ( fFlashHighLightInventoryItemOnradarMap ) )
@@ -686,6 +696,8 @@ void RenderRadarScreen( )
 										gsRadarX + RADAR_WINDOW_WIDTH,
 										gsRadarY + RADAR_WINDOW_HEIGHT );
 	}
+
+	SetClippingRegionAndImageWidth( oldPitch, oldClip.x, oldClip.y, oldClip.width, oldClip.height );
 }
 
 void AdjustWorldCenterFromRadarCoords( INT16 sRadarX, INT16 sRadarY )

@@ -31,6 +31,12 @@ void DrawVerticalRun(UINT8 **ScreenPtr, int XAdvance, int RunLength,
 						int Color, int ScreenWidth);
 
 
+SGPRectangle GetLineClippingRegion( int& iImageWidth )
+{
+	iImageWidth = giImageWidth;
+	return { giClipXMin, giClipYMin, giClipXMax - giClipXMin + 1, giClipYMax - giClipYMin + 1 };
+}
+
 void SetClippingRegionAndImageWidth(
 	int iImageWidth,
 	int iClipStartX,
