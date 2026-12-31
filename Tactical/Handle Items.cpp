@@ -898,6 +898,10 @@ INT32 HandleItem( SOLDIERTYPE *pSoldier, INT32 sGridNo, INT8 bLevel, UINT16 usHa
 		}
 		else
 		{
+			if ( fFromUI )
+			{
+				ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, TacticalStr[ NO_PATH ] );
+			}
 			return( ITEM_HANDLE_CANNOT_GETTO_LOCATION );
 		}
 	}
@@ -1814,6 +1818,10 @@ INT32 HandleItem( SOLDIERTYPE *pSoldier, INT32 sGridNo, INT8 bLevel, UINT16 usHa
 		}
 		else
 		{
+			if ( fFromUI )
+			{
+				ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, TacticalStr[ NO_PATH ] );
+			}
 			return( ITEM_HANDLE_CANNOT_GETTO_LOCATION );
 		}
 	}
