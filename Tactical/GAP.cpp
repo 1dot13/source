@@ -144,79 +144,26 @@ void AudioGapListDone( AudioGapList	*pGapList )
 
 void PollAudioGap( UINT32 uiSampleNum, AudioGapList *pGapList )
 {
- // This procedure will access the AudioGapList pertaining to the .wav about
- // to be played and sets the audio_gap_active flag. This is done by
- // going to the current AUDIO_GAP element in the AudioGapList, comparing to see if
- //	the current time is between the uiStart and uiEnd. If so, set flag..if not and
- // the uiStart of the next element is not greater than current time, set current to next and repeat
- // ...if next elements uiStart is larger than current_time, or no more elements..
- // set flag FALSE
-
-	UINT32 time;
- AUDIO_GAP *pCurrent;
-
- if(!pGapList)
- {
-	// no gap list, return
-	return;
- }
-
- if (pGapList->size > 0)
- {
-	time=SoundGetPosition(uiSampleNum);
-//	DebugMsg( TOPIC_JA2, DBG_LEVEL_3, String("Sound Sample Time is %d", time) );
- }
- else
- {
-	pGapList->audio_gap_active=(FALSE);
+	if ( !pGapList )
 		return;
- }
 
- // set current ot head of gap list for this sound
- pCurrent = pGapList->pHead;
+	pGapList->audio_gap_active = FALSE;
+	if ( !pGapList->size )
+		return;
 
- // check to see if we have fallen behind
- if( ( time > pCurrent->uiEnd ) )
- {
-	// fallen behind
-	// catchup
-	while( time > pCurrent->uiEnd )
+	const UINT32 time = SoundGetPosition( uiSampleNum );
+	// Passed gaps stay behind the playback position until the sound restarts.
+	AUDIO_GAP *current = time < pGapList->current_time ? pGapList->pHead : pGapList->pCurrent;
+	while ( current && time > current->uiEnd )
+		current = current->pNext;
+
+	pGapList->pCurrent = current;
+	pGapList->current_time = time;
+	if ( current && current->uiStart < time && time < current->uiEnd )
 	{
-		pCurrent = pCurrent->pNext;
-		if( ! pCurrent )
-		{
-		pGapList->audio_gap_active=(FALSE);
-			return;
-		}
+		DebugMsg( TOPIC_JA2, DBG_LEVEL_3, String("Gap Started at %d", time) );
+		pGapList->audio_gap_active = TRUE;
 	}
- }
-
-
-
-
- // check to see if time is within the next AUDIO_GAPs start time
- if ( ( time > pCurrent->uiStart ) && ( time < pCurrent->uiEnd ) )
-			{
-
-		if ((time >pCurrent->uiStart)&&(time < pCurrent->uiEnd))
-			{
-				// we are within the time frame
-			DebugMsg( TOPIC_JA2, DBG_LEVEL_3, String("Gap Started at %d", time) );
-				pGapList->audio_gap_active=(TRUE);
-
-			}
-		else if ( (time > pCurrent->uiEnd)&&(pGapList->audio_gap_active == TRUE) )
-			{
-				// reset if already set
-				pGapList->audio_gap_active=(FALSE);
-			DebugMsg( TOPIC_JA2, DBG_LEVEL_3, String("Gap Ended at %d", time) );
-			}
-			}
-	else
-	{
-	pGapList->audio_gap_active=(FALSE);
-	}
-
 }
 
 
