@@ -18754,6 +18754,11 @@ void SetAssignmentForList( INT8 bAssignment, INT8 bParam )
 				CASE_REPAIR:
 					if (CanCharacterRepair( pSoldier ))
 					{
+						// A cleaning kit alone only qualifies a merc for item work.
+						if ( ( pSelectedSoldier->flags.fFixingSAMSite || pSelectedSoldier->flags.fFixingRobot ||
+							pSelectedSoldier->bVehicleUnderRepairID != -1 ) && FindToolkit( pSoldier ) == NO_SLOT )
+							break;
+
 						BOOLEAN fCanFixSpecificTarget = TRUE;
 
 						// make sure he can repair the SPECIFIC thing being repaired too (must be in its sector, for example)
@@ -18766,7 +18771,7 @@ void SetAssignmentForList( INT8 bAssignment, INT8 bParam )
 						{
 							fCanFixSpecificTarget = CanCharacterRepairVehicle( pSoldier, pSelectedSoldier->bVehicleUnderRepairID ) && (pSoldier->sFacilityTypeOperated <= 0 || CanCharacterFacility( pSoldier, bParam, FAC_REPAIR_VEHICLE ));
 						}
-						else if (pSoldier->flags.fFixingRobot)
+						else if (pSelectedSoldier->flags.fFixingRobot)
 						{
 							fCanFixSpecificTarget = CanCharacterRepairRobot( pSoldier ) && (pSoldier->sFacilityTypeOperated <= 0 || CanCharacterFacility( pSoldier, bParam, FAC_REPAIR_ROBOT ));
 						}
