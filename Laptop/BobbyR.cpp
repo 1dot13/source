@@ -1,5 +1,6 @@
 	#include "laptop.h"
 	#include "BobbyR.h"
+	#include <bitset>
 	#include "BobbyRGuns.h"
 	#include "Utilities.h"
 	#include "WCheck.h"
@@ -787,7 +788,7 @@ void DailyUpdateOfBobbyRaysUsedInventory()
 					{
 						// eliminate the ordering delay and stock the items instantly!
 						// This is just a way to reward the player right away for making progress without the reordering lag...
-						AddFreshBobbyRayInventory( usItemIndex );
+						AddFreshBobbyRayInventory( usItemIndex + BOBBY_R_USED_PURCHASE_OFFSET );
 					}
 					else
 					{
@@ -939,6 +940,29 @@ void SimulateBobbyRayCustomer(STORE_INVENTORY *pInventoryArray, BOOLEAN fUsed)
 	}
 }
 
+
+void RepairOrphanedBobbyRayUsedOrders()
+{
+	// An immediate used order used to update the new inventory instead.
+	// Keep every scheduled delivery, even if the same item also has a new order.
+	std::bitset<MAXITEMS> pending;
+	for ( const auto& event : GetAllStrategicEventsOfType( EVENT_UPDATE_BOBBY_RAY_INVENTORY ) )
+	{
+		if ( event.second >= BOBBY_R_USED_PURCHASE_OFFSET && event.second < BOBBY_R_USED_PURCHASE_OFFSET + MAXITEMS )
+			pending.set( event.second - BOBBY_R_USED_PURCHASE_OFFSET );
+	}
+
+	for ( UINT16 i = 0; i < LaptopSaveInfo.usInventoryListLength[BOBBY_RAY_USED] && i < MAXITEMS; ++i )
+	{
+		STORE_INVENTORY& slot = LaptopSaveInfo.BobbyRayUsedInventory[i];
+		if ( slot.fPreviouslyEligible && slot.ubQtyOnHand == 0 && slot.ubQtyOnOrder == 1 &&
+			slot.usItemIndex < MAXITEMS && !pending.test( slot.usItemIndex ) )
+		{
+			// Retry through normal restocking without granting stock or rolling on load.
+			slot.ubQtyOnOrder = 0;
+		}
+	}
+}
 
 void CancelAllPendingBRPurchaseOrders(void)
 {

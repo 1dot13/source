@@ -63,6 +63,7 @@ void InitBobbyRayInventory();
 BOOLEAN InitBobbyRayNewInventory();
 BOOLEAN InitBobbyRayUsedInventory();
 UINT8 HowManyBRItemsToOrder(UINT16 usItemIndex, UINT8 ubCurrentlyOnHand, UINT8 ubBobbyRayNewUsed);
+void RepairOrphanedBobbyRayUsedOrders();
 void CancelAllPendingBRPurchaseOrders(void);
 INT16 GetInventorySlotForItem(STORE_INVENTORY *pInventoryArray, UINT16 usItemIndex, BOOLEAN fUsed);
 

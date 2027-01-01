@@ -7794,6 +7794,10 @@ BOOLEAN LoadSavedGame( int ubSavedGameID )
 		// done to make it easier to modify BR's traded inventory lists later on without breaking saves.
 		CancelAllPendingBRPurchaseOrders();
 	}
+	else
+	{
+		RepairOrphanedBobbyRayUsedOrders();
+	}
 
 	// WANNE: THis should fix the bug with initializing problem in GameInit.lua on startup, in which we could meet crepitus in Tixa underground map
 	if(guiCurrentSaveGameVersion < FIXED_CREPITUS_IN_REALISTIC_GAME_MODE)
