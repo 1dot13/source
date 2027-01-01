@@ -3543,11 +3543,11 @@ BOOLEAN GetBestAoEGridNo(SOLDIERTYPE *pSoldier, INT32* pGridNo, INT16 aRadius, U
 			}
 			else if ( bPersOL == SEEN_LAST_TURN || bPersOL == HEARD_LAST_TURN )
 			{
-				// cheat; only allow throw if person is REALLY within 2 tiles of where last seen
-				if ( SpacesAway( pFriend->sGridNo, gsLastKnownOppLoc[ pSoldier->ubID ][ pFriend->ubID ] ) < 3 )
-				{
-					sOpponentTile[ubOpponentCnt] = gsLastKnownOppLoc[ pSoldier->ubID ][ pFriend->ubID ];
-				}
+				const INT32 sLastKnownGridNo = gsLastKnownOppLoc[ pSoldier->ubID ][ pFriend->ubID ];
+				if ( TileIsOutOfBounds( sLastKnownGridNo ) || SpacesAway( pFriend->sGridNo, sLastKnownGridNo ) > 2 )
+					continue;
+
+				sOpponentTile[ubOpponentCnt] = sLastKnownGridNo;
 			}			
 			else
 			{
