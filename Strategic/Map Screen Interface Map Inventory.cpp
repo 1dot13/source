@@ -198,6 +198,26 @@ INT32 iLastInventoryPoolPage = 0;
 INT32 sObjectSourceGridNo = -1;//shadooow: I don't see much of a sense in this, we have gpItemPointerSoldier and we can use gpItemPointerSoldier->sGridNo to do this, this is actually unused
 SoldierID  sObjectSourseSoldierID = NOBODY;
 
+// Only a sector inventory cursor carries world item restrictions.
+static UINT16 usPoolCursorTaboos = 0;
+
+void SetPoolCursorSource( WORLDITEM* source )
+{
+	usPoolCursorTaboos = source ? source->usFlags & WORLD_ITEM_TABOO_FOR_MILITIA_EQ_ALL : 0;
+	if ( source && !source->object.exists() )
+		source->usFlags &= ~WORLD_ITEM_TABOO_FOR_MILITIA_EQ_ALL;
+}
+
+bool CanStackWithPoolCursor( const WORLDITEM* dest )
+{
+	const UINT16 taboos = dest ? dest->usFlags & WORLD_ITEM_TABOO_FOR_MILITIA_EQ_ALL : 0;
+	if ( taboos == usPoolCursorTaboos )
+		return true;
+
+	PlayJA2Sample( COMPUTER_BEEP2_OUT, RATE_11025, 15, 1, MIDDLEPAN );
+	return false;
+}
+
 // number of unseen items in sector
 UINT32 uiNumberOfUnSeenItems = 0;
 
@@ -308,7 +328,7 @@ void DestroyMapInventoryButtons( void );
 void DestroyStash( void );
 void BuildStashForSelectedSector( INT16 sMapX, INT16 sMapY, INT16 sMapZ );
 void BeginInventoryPoolPtr( OBJECTTYPE *pInventorySlot );
-BOOLEAN PlaceObjectInInventoryStash( OBJECTTYPE *pInventorySlot, OBJECTTYPE *pItemPtr, INT32 iDestSlot = (-1), INT32 iSrcSlot = (-1) );
+BOOLEAN PlaceObjectInInventoryStash( OBJECTTYPE *pInventorySlot, OBJECTTYPE *pItemPtr, INT32 iDestSlot, INT32 iSrcSlot );
 void RenderItemsForCurrentPageOfInventoryPool( void );
 BOOLEAN RenderItemInPoolSlot( INT32 iCurrentSlot, INT32 iFirstSlotOnPage );
 void UpdateHelpTextForInvnentoryStashSlots( void );
@@ -1726,7 +1746,11 @@ void MapInvenPoolSlots(MOUSE_REGION * pRegion, INT32 iReason )
 			//Curretly, screen isn't automatically refreshing.  You have to move your cursor after CTRL+LMB to see the results.
 			if ( _KeyDown(CTRL) )
 			{
-				CleanUpStack( &( pInventoryPoolList[ ( iCurrentInventoryPoolPage * MAP_INVENTORY_POOL_SLOT_COUNT ) + iCounter ].object ), gpItemPointer );
+				WORLDITEM& slot = pInventoryPoolList[ iCurrentInventoryPoolPage * MAP_INVENTORY_POOL_SLOT_COUNT + iCounter ];
+				if ( !CanStackWithPoolCursor( &slot ) )
+					return;
+
+				CleanUpStack( &slot.object, gpItemPointer );
 				if ( gpItemPointer->exists() == false )
 				{
 					MAPEndItemPointer( );
@@ -2453,9 +2477,10 @@ void BeginInventoryPoolPtr( OBJECTTYPE *pInventorySlot )
 
 	if (fOk)
 	{
-		if (pInventorySlot->exists() == false) {
+		WORLDITEM& source = pInventoryPoolList[ iCurrentlyPickedUpItem ];
+		SetPoolCursorSource( &source );
+		if (pInventorySlot->exists() == false)
 			pInventorySlot->initialize();
-		}
 		// Dirty interface
 		fMapPanelDirty = TRUE;
 		gpItemPointer = &gItemPointer;
@@ -2545,6 +2570,7 @@ void BeginInventoryPoolPtr( OBJECTTYPE *pInventorySlot )
 					if (fShift && gpItemPointer->ubNumberOfObjects < ubInitialNumberOfObjects)
 					{
 						gpItemPointer->MoveThisObjectTo(*pInventorySlot);
+						source.usFlags |= usPoolCursorTaboos;
 
 						fShowInventoryFlag = TRUE;
 						fTeamPanelDirty = TRUE;
@@ -2572,6 +2598,8 @@ void BeginInventoryPoolPtr( OBJECTTYPE *pInventorySlot )
 					}
 				}
 			}
+			if ( !gpItemPointer )
+				SetPoolCursorSource( NULL );
 			if ( fShowMapInventoryPool )
 				HandleButtonStatesWhileMapInventoryActive();
 		}
@@ -2581,6 +2609,7 @@ void BeginInventoryPoolPtr( OBJECTTYPE *pInventorySlot )
 			INT32 iPrice = SellItem( gItemPointer, TRUE );
 			PlayJA2Sample( COMPUTER_BEEP2_IN, RATE_11025, 15, 1, MIDDLEPAN );
 			gpItemPointer = NULL;
+			SetPoolCursorSource( NULL );
 			fMapInventoryItem = FALSE;
 			if ( _KeyDown( 89 ) ) //Lalien: sell all items of this type on Alt+Y
 			{
@@ -2643,6 +2672,9 @@ void BeginInventoryPoolPtr( OBJECTTYPE *pInventorySlot )
 
 BOOLEAN PlaceObjectInInventoryStash( OBJECTTYPE *pInventorySlot, OBJECTTYPE *pItemPtr, INT32 iDestSlot, INT32 iSrcSlot )
 {
+	const UINT16 taboos = usPoolCursorTaboos;
+	WORLDITEM& dest = pInventoryPoolList[ iDestSlot ];
+
 	// if there is something there, swap it, if they are of the same type and stackable then add to the count
 	if (pInventorySlot->exists() == false)
 	{
@@ -2657,11 +2689,17 @@ BOOLEAN PlaceObjectInInventoryStash( OBJECTTYPE *pInventorySlot, OBJECTTYPE *pIt
 		}
 		// placement in an empty slot
 		pItemPtr->MoveThisObjectTo(*pInventorySlot);
+		if ( pInventorySlot->exists() )
+			dest.usFlags = (dest.usFlags & ~WORLD_ITEM_TABOO_FOR_MILITIA_EQ_ALL) | taboos;
 	}
 	else
 	{
 		if (pItemPtr->usItem == pInventorySlot->usItem && ItemSlotLimit(pItemPtr, STACK_SIZE_LIMIT) >= 2)
 		{
+			// A world stack has one restriction mask for every item in it.
+			if ( !CanStackWithPoolCursor( &dest ) )
+				return FALSE;
+
 			// anv: disable soldier's ownership, as otherwise stacked backpacks would share it
 			if( iDestSlot != (-1) && iSrcSlot != (-1) )
 			{
@@ -2688,6 +2726,9 @@ BOOLEAN PlaceObjectInInventoryStash( OBJECTTYPE *pInventorySlot, OBJECTTYPE *pIt
 				iCurrentlyPickedUpItem = iDestSlot;
 			}
 			SwapObjs( pItemPtr, pInventorySlot );
+			SetPoolCursorSource( &dest );
+			dest.usFlags = (dest.usFlags & ~WORLD_ITEM_TABOO_FOR_MILITIA_EQ_ALL) | taboos;
+			gpItemPointerSoldier = NULL;
 		}
 	}
 	return( TRUE );
@@ -2712,13 +2753,15 @@ BOOLEAN AutoPlaceObjectInInventoryStash( OBJECTTYPE *pItemPtr, INT32 sGridNo, IN
 		}
 		pInventorySlot = &pInventoryPoolList[cnt].object;
 
-		if(pInventorySlot->usItem == pItemPtr->usItem && pInventoryPoolList[cnt].usFlags & WORLD_ITEM_REACHABLE)
+		if(pInventorySlot->usItem == pItemPtr->usItem && pInventoryPoolList[cnt].usFlags & WORLD_ITEM_REACHABLE &&
+			!(pInventoryPoolList[cnt].usFlags & WORLD_ITEM_TABOO_FOR_MILITIA_EQ_ALL))
 		{
 			pInventorySlot->AddObjectsToStack(*pItemPtr);
 		}
 		else if(pInventorySlot->exists() == false)
 		{
 			pItemPtr->MoveThisObjectTo(*pInventorySlot);
+			pInventoryPoolList[cnt].usFlags &= ~WORLD_ITEM_TABOO_FOR_MILITIA_EQ_ALL;
 			if(sGridNo != 0)
 			{
 				pInventoryPoolList[cnt].sGridNo = sGridNo;
@@ -5140,8 +5183,7 @@ void SortSectorInventorySeparateAttachments()
 void SortSectorInventoryStackAndMerge(bool ammoOnly )
 {
 	OBJECTTYPE * StackObject;
-	
-	SOLDIERTYPE * pSoldier = gCharactersList[ bSelectedInfoChar ].usSolID;
+	UINT32 firstEmpty = 0;
 
 	for ( UINT32 uiLoop = 0; uiLoop < pInventoryPoolList.size(); uiLoop++ )
 	{
@@ -5170,6 +5212,7 @@ void SortSectorInventoryStackAndMerge(bool ammoOnly )
 			{
 				// Did we encounter a valid item of the same type?
 				if(pInventoryPoolList[i].object.usItem == usStackItem && // Same type
+					!((pInventoryPoolList[i].usFlags ^ pInventoryPoolList[uiLoop].usFlags) & WORLD_ITEM_TABOO_FOR_MILITIA_EQ_ALL) &&
 					pInventoryPoolList[i].bVisible == TRUE && // Visible
 					pInventoryPoolList[i].object.exists() == true && // Exists
 					pInventoryPoolList[i].usFlags & WORLD_ITEM_REACHABLE && // Reachable
@@ -5181,32 +5224,21 @@ void SortSectorInventoryStackAndMerge(bool ammoOnly )
 					// Have we removed all items from the secondary stack?
 					if( pInventoryPoolList[i].object.exists() == false )
 					{
-						// Destroy it. 
-						DeleteObj( &(pInventoryPoolList[i].object) );
+						pInventoryPoolList[i].initialize();
 					}
 				}
 			}
 			//merge items in stack
 			CleanUpStack(StackObject, NULL);
 
-			// Pick up the stack, and place it back into the inventory. That will sort items back into any empty
-			// slots.
+			// Compact the whole world item so its restrictions follow it into the gap.
+			while ( firstEmpty < uiLoop && pInventoryPoolList[firstEmpty].object.exists() )
+				++firstEmpty;
 
-			// Create a new object, same as this stack.
-			OBJECTTYPE TempStack;
-			TempStack.initialize();
-			TempStack = pInventoryPoolList[ uiLoop ].object;
-
-			// Erase the original from its position in the inventory.
-			pInventoryPoolList[ uiLoop ].bVisible = FALSE;
-			pInventoryPoolList[ uiLoop ].fExists = FALSE;
-			DeleteObj( &(pInventoryPoolList[ uiLoop ].object) );
-
-			// Place the duplicate into the inventory, filling any gaps.
-			AutoPlaceObjectToWorld( pSoldier, &TempStack, TRUE );
-			if (TempStack.exists() == true )
+			if ( firstEmpty < uiLoop )
 			{
-				DeleteObj( &TempStack );
+				pInventoryPoolList[firstEmpty++] = pInventoryPoolList[uiLoop];
+				pInventoryPoolList[uiLoop].initialize();
 			}
 		}
 	}

@@ -10313,6 +10313,7 @@ void MAPInvClickCallback( MOUSE_REGION *pRegion, INT32 iReason )
 				return;	
 
 			// Else, try to place here
+			const UINT8 cursorCount = gpItemPointer->ubNumberOfObjects;
 			if (PlaceObject(pSoldier, (UINT8)uiHandPos, gpItemPointer))
 			{
 				iLastHandPos = uiHandPos;
@@ -10329,8 +10330,15 @@ void MAPInvClickCallback( MOUSE_REGION *pRegion, INT32 iReason )
 				{
 					MAPEndItemPointer( );
 				}
-				else	// items swapped
+				else
 				{
+					// A partial drop still carries the original stack. Only a swap
+					// replaces it with a merc's item, including identical single-slot gear.
+					if ( gpItemPointer->usItem != usNewItemIndex ||
+						( usOldItemIndex == usNewItemIndex && cursorCount == 1 &&
+						  ( IsSlotAnLBESlot( uiHandPos ) || ItemSlotLimit( gpItemPointer, uiHandPos, pSoldier ) == 1 ) ) )
+						SetPoolCursorSource( NULL );
+
 					// Update mouse cursor
 					guiExternVo = GetInterfaceGraphicForItem( &(Item[ gpItemPointer->usItem ]) );
 					gusExternVoSubIndex = g_bUsePngItemImages ? 0 : Item[ gpItemPointer->usItem ].ubGraphicNum;
@@ -10451,6 +10459,7 @@ void InternalMAPBeginItemPointer( SOLDIERTYPE *pSoldier )
 	}
 
 	// Set global indicator
+	SetPoolCursorSource( NULL );
 	gpItemPointer = &gItemPointer;
 	gpItemPointerSoldier = pSoldier;
 
@@ -10572,6 +10581,7 @@ void MAPBeginKeyRingItemPointer( SOLDIERTYPE *pSoldier, UINT8 uiKeySlot )
 
 void MAPEndItemPointer( )
 {
+	SetPoolCursorSource( NULL );
 	if ( gpItemPointer != NULL )
 	{
 		gpItemPointer = NULL;

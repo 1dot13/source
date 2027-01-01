@@ -379,6 +379,7 @@ BOOLEAN			gfInItemStackPopup = FALSE;
 BOOLEAN			gfInSectorStackPopup = FALSE;
 UINT32			guiItemPopupBoxes;
 OBJECTTYPE	*gpItemPopupObject;
+static WORLDITEM* gpSectorPopupItem = NULL;
 INT16				gsItemPopupWidth;
 INT16				gsItemPopupHeight;
 INT16				gsItemPopupX;
@@ -9644,6 +9645,7 @@ BOOLEAN InitSectorStackPopup( SOLDIERTYPE *pSoldier, WORLDITEM *pInventoryPoolLi
 
 	fInterfacePanelDirty = DIRTYLEVEL2;
 
+	gpSectorPopupItem = pInventoryPoolList;
 	gfInSectorStackPopup = TRUE;
 	if (!isWidescreenUI())
 	{
@@ -10001,6 +10003,7 @@ void DeleteItemStackPopup( )
 
 	gfInItemStackPopup = FALSE;
 	gfInSectorStackPopup = FALSE;
+	gpSectorPopupItem = NULL;
 
 	for ( cnt = 0; cnt < gubNumItemPopups; cnt++ )
 	{
@@ -10533,6 +10536,16 @@ void ItemPopupRegionCallback( MOUSE_REGION * pRegion, INT32 iReason )
 		//If one in our hand, place it
 		if ( gpItemPointer != NULL )
 		{
+			const bool sameItem = gpItemPointer->usItem == gpItemPopupObject->usItem;
+			const bool swap = sameItem && uiItemPos < gpItemPopupObject->ubNumberOfObjects;
+			if ( (guiTacticalInterfaceFlags & INTERFACE_MAPSCREEN) && sameItem )
+			{
+				// A swap with a merc also mixes the outgoing item into a multi-item cursor.
+				if ( (gpSectorPopupItem || (swap && gpItemPointer->ubNumberOfObjects > 1)) &&
+					!CanStackWithPoolCursor( gpSectorPopupItem ) )
+					return;
+			}
+
 			if ( !PlaceObjectAtObjectIndex( gpItemPointer, gpItemPopupObject, (UINT8)uiItemPos, iItemCap ) || gpItemPointer->ubNumberOfObjects == 0 )
 			{
 				if ( (guiTacticalInterfaceFlags & INTERFACE_MAPSCREEN ) )
@@ -10569,6 +10582,8 @@ void ItemPopupRegionCallback( MOUSE_REGION * pRegion, INT32 iReason )
 				sObjectSourceGridNo = ubID->sGridNo;
 				// and who owned it last
 				gpItemPointerSoldier = ubID;
+				if ( swap && (guiTacticalInterfaceFlags & INTERFACE_MAPSCREEN) )
+					SetPoolCursorSource( gpSectorPopupItem );
 
 				ReevaluateItemHatches( ubID, FALSE );
 			}
@@ -10589,6 +10604,8 @@ void ItemPopupRegionCallback( MOUSE_REGION * pRegion, INT32 iReason )
 					// pick it up
 					gpItemPopupObject->RemoveObjectAtIndex( uiItemPos, &gItemPointer );
 					InternalMAPBeginItemPointer( gpItemPopupSoldier );
+					if ( gpSectorPopupItem )
+						SetPoolCursorSource( gpSectorPopupItem );
 				}
 				else
 				{
@@ -12836,6 +12853,7 @@ BOOLEAN LoadItemCursorFromSavedGame(CHAR8** ppBuffer)
 
 	// Now set things up.....
 	// Copy object
+	SetPoolCursorSource( NULL );
 	gItemPointer = (SaveStruct.ItemPointerInfo);
 
 	// Copy soldier ID
