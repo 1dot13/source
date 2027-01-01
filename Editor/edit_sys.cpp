@@ -905,40 +905,26 @@ BOOLEAN PasteExistingTexture( INT32 iMapIndex, UINT16 usIndex )
 BOOLEAN SetLowerLandIndexWithRadius( INT32 iMapIndex, UINT32 uiNewType, UINT8 ubRadius, BOOLEAN fReplace )
 {
 	UINT16				usTempIndex;
-	INT32					sTop, sBottom;
-	INT32					sLeft, sRight;
-	INT32					cnt1, cnt2;
-	INT32				iNewIndex;
 	BOOLEAN				fDoPaste = FALSE;
-	INT32					leftmost;
 	UINT8					ubLastHighLevel;
 	UINT32				*puiSmoothTiles = NULL;
 	INT16 			sNumSmoothTiles = 0;
 	UINT16				usTemp;
 	UINT16				NewTile; //,Dummy;
 
-	// Determine start end end indicies and num rows
-	sTop		= ubRadius;
-	sBottom = -ubRadius;
-	sLeft	= - ubRadius;
-	sRight	= ubRadius;
+	if ( iMapIndex < 0 || iMapIndex >= WORLD_MAX )
+		return FALSE;
 
-	if ( iMapIndex >= 0x80000000 )
-		return ( FALSE );
-
-	for( cnt1 = sBottom; cnt1 <= sTop; cnt1++ )
+	// Check the row and column separately so a brush cannot wrap across an edge.
+	const INT32 centerX = iMapIndex % WORLD_COLS;
+	const INT32 centerY = iMapIndex / WORLD_COLS;
+	for ( INT32 y = centerY - ubRadius; y <= centerY + ubRadius; ++y )
 	{
-
-		leftmost = ( ( iMapIndex + ( WORLD_COLS * cnt1 ) )/ WORLD_COLS ) * WORLD_COLS;
-
-		for( cnt2 = sLeft; cnt2 <= sRight; cnt2++ )
+		for ( INT32 x = centerX - ubRadius; x <= centerX + ubRadius; ++x )
 		{
-			iNewIndex = iMapIndex + ( WORLD_COLS * cnt1 ) + cnt2;
-
-			if ( iNewIndex >=0 && iNewIndex < WORLD_MAX &&
-				iNewIndex >= leftmost && iNewIndex < ( leftmost + WORLD_COLS ) )
+			if ( x >= 0 && x < WORLD_COLS && y >= 0 && y < WORLD_ROWS )
 			{
-
+				const INT32 iNewIndex = y * WORLD_COLS + x;
 				if ( fReplace )
 				{
 					fDoPaste = TRUE;
@@ -993,7 +979,7 @@ BOOLEAN SetLowerLandIndexWithRadius( INT32 iMapIndex, UINT32 uiNewType, UINT8 ub
 	// Once here, smooth any tiles that need it
 	if ( sNumSmoothTiles > 0 )
 	{
-		for (	cnt1 = 0; cnt1 < sNumSmoothTiles; cnt1++ )
+		for ( INT32 cnt1 = 0; cnt1 < sNumSmoothTiles; cnt1++ )
 		{
 
 			SmoothTerrainRadius( puiSmoothTiles[ cnt1 ], uiNewType, 10, FALSE );
