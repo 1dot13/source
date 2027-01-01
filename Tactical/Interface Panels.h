@@ -168,4 +168,9 @@ extern UINT8 gubDescBoxTotalAdvLines;
 // Jenilee: determine the cost of moving this item around in our inventory
 UINT16 GetInvMovementCost(OBJECTTYPE* pObj, INT16 old_pos, INT16 new_pos);
 
+// coop: test aid, the panel's click on a slot (FALSE: no merc's inventory shown); the move cost's last slot.
+BOOLEAN InvPanelClickAid( UINT8 ubSlot, UINT8 ubHow = 0 );	// ubHow: 1 Ctrl, 2 Shift+right, 3 the body
+BOOLEAN KeyRingClickAid( UINT8 ubPos );	// coop: test aid, the key ring popup and a click on that position
+void InvPanelSetLastSlot( INT32 iSlot );
+
 #endif

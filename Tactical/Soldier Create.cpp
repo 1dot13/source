@@ -44,6 +44,7 @@
 #include "connect.h"
 #include "message.h"
 #include "GameInitOptionsScreen.h"
+#include "Coop.h" // coop
 
 #ifdef JA2UB
 #include "Ja25_Tactical.h"
@@ -1200,7 +1201,7 @@ SOLDIERTYPE* TacticalCreateSoldier( SOLDIERCREATE_STRUCT *pCreateStruct, Soldier
 		// ATE: Reset soldier's light value to -1....
 		Soldier.iLight = -1;
 
-			if ( Soldier.ubBodyType == HUMVEE || Soldier.ubBodyType == ICECREAMTRUCK )
+			if ( ( Soldier.ubBodyType == HUMVEE || Soldier.ubBodyType == ICECREAMTRUCK ) && !coop::ClientSkipsHostLogic() ) // coop: a client keeps the host's value
 		{
 			Soldier.aiData.bNeutral = TRUE;
 		}

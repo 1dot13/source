@@ -1,4 +1,5 @@
 	#include "strategic.h"
+	#include "Coop.h" // coop
 	#include "types.h"
 	#include "Squads.h"
 	#include "Assignments.h"
@@ -27,7 +28,7 @@ BOOLEAN HandleStrategicDeath( SOLDIERTYPE *pSoldier )
 	//AddCharacterToDeadList( pSoldier );
 
 	// If in a vehicle, remove them!
-	if( ( pSoldier->bAssignment == VEHICLE ) && ( pSoldier->iVehicleId != -1 ) )
+	if( ( pSoldier->bAssignment == VEHICLE ) && ( pSoldier->iVehicleId != -1 ) && !coop::ClientSkipsHostLogic() ) // coop: a client gets VEHICLE_SEAT
 	{
 		// remove from vehicle
 		TakeSoldierOutOfVehicle( pSoldier );

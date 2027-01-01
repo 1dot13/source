@@ -79,6 +79,8 @@
 #include "email.h"
 #include "SaveLoadGame.h"
 #include "Campaign.h"
+#include "Coop.h" // coop
+
 #include "Strategic Status.h"
 #include "ub_config.h"
 #include "BufferMan.h"
@@ -1989,6 +1991,7 @@ BOOLEAN	GetSectorJa25SaiWillAttack( INT8 *pbSectorToAttack, INT8 *pbFromDirectio
 
 void JA25_HandleUpdateOfStrategicAi()
 {
+	if ( coop::ClientSkipsHostLogic() ) return; // coop
 	UINT32 uiCurrentTime=0;
 	INT8	bSectorToAttackID=-1;
 	INT8	bAttackDirection=-1;

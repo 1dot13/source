@@ -16,6 +16,7 @@
 #include "Rotting Corpses.h"
 #include "Dialogue Control.h"
 #include "Handle Items.h"
+#include "Coop.h" // coop
 
 extern void GetEquipmentTemplates( );
 
@@ -397,6 +398,7 @@ SkillSelection::Functions( UINT32 aVal )
 	
 	UINT16 ubID = WhoIsThere2(sTraitsMenuTargetGridNo, 0 );
 
+	if ( coop::UISkill( pSoldier, coop::SKILL_USE, (UINT8)aVal, sTraitsMenuTargetGridNo, ubID, 0 ) ) { gTraitSelection.Cancel(); return; } // coop: a client's choice goes to the host
 	BOOLEAN result = pSoldier->UseSkill(aVal, sTraitsMenuTargetGridNo, ubID);
 
 	// additional dialogue
@@ -553,6 +555,7 @@ ArtilleryTeam::Functions( UINT32 aVal )
 	if ( pSoldier == NULL || !pSoldier->CanUseSkill(SKILLS_RADIO_ARTILLERY) )
 		return;
 	
+	if ( coop::UISkill( pSoldier, coop::SKILL_ARTILLERY, SKILLS_RADIO_ARTILLERY, sTraitsMenuTargetGridNo, aVal, usSector ) ) { gArtillerySector.Cancel(); gSkillSelection.Cancel(); gTraitSelection.Cancel(); return; } // coop: to the host
 	BOOLEAN result = pSoldier->OrderArtilleryStrike(usSector, sTraitsMenuTargetGridNo, (UINT8)(aVal));
 
 	// additional dialogue
@@ -747,6 +750,7 @@ ReinforcementNumber::Functions( UINT32 aVal )
 	if ( pSoldier == NULL || !pSoldier->CanUseSkill(SKILLS_RADIO_CALLREINFORCEMENTS) )
 		return;
 	
+	if ( coop::UISkill( pSoldier, coop::SKILL_REINFORCE, SKILLS_RADIO_CALLREINFORCEMENTS, NOWHERE, aVal, usSector ) ) { gReinforcementSector.Cancel(); gSkillSelection.Cancel(); gTraitSelection.Cancel(); return; } // coop: to the host
 	BOOLEAN result = pSoldier->RadioCallReinforcements(usSector, aVal);
 
 	// additional dialogue
@@ -829,6 +833,7 @@ SoldierSelection::Functions( UINT32 aVal )
 	if ( pSoldier == NULL )
 		return;
 
+	if ( coop::UISkill( pSoldier, coop::SKILL_USE, (UINT8)usSkill, sTraitsMenuTargetGridNo, aVal, 0 ) ) { gSkillSelection.Cancel(); gTraitSelection.Cancel(); return; } // coop: to the host
 	BOOLEAN result = pSoldier->UseSkill(usSkill, sTraitsMenuTargetGridNo, aVal);
 
 	// additional dialogue
@@ -887,7 +892,7 @@ DragSelection::Setup( UINT32 aVal )
 			swprintf( pStr, pSkillMenuStrings[SKILLMENU_CORPSES], pCorpse->name );
 
 			// we have to use an offset of NOBODY in order to differentiate between person and corpse
-			pOption = new POPUP_OPTION( std::wstring( pStr ), new popupCallbackFunction<void, UINT32>( &Wrapper_Function_DragSelection, (*it) + NOBODY ) );
+			pOption = new POPUP_OPTION( std::wstring( pStr ), new popupCallbackFunction<void, UINT32>( &Wrapper_Function_DragSelection, (UINT32)(*it) + TOTAL_SOLDIERS ) ); // not + NOBODY: a SoldierID stops at TOTAL_SOLDIERS, every corpse was corpse 0
 			
 			GetPopup( )->addOption( *pOption );
 		}
@@ -938,7 +943,7 @@ DragSelection::Functions( UINT32 aVal )
 
 	GetSoldier( &pSoldier, gusSelectedSoldier );
 
-	if ( pSoldier )
+	if ( pSoldier && !coop::UISkill( pSoldier, coop::SKILL_USE, (UINT8)usSkill, NOWHERE, aVal, 0 ) ) // coop: a client's choice goes to the host
 	{
 		BOOLEAN result = pSoldier->UseSkill( usSkill, NOWHERE, aVal );
 
@@ -958,7 +963,7 @@ DragSelection::FunctionsGridNo( INT32 aVal )
 
 	GetSoldier( &pSoldier, gusSelectedSoldier );
 
-	if ( pSoldier )
+	if ( pSoldier && !coop::UISkill( pSoldier, coop::SKILL_USE, (UINT8)usSkill, aVal, 0, 0 ) ) // coop: a client's choice goes to the host
 	{
 		BOOLEAN result = pSoldier->UseSkill( usSkill, aVal, 0 );
 

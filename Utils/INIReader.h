@@ -65,6 +65,8 @@ private:
 
 	UINT32 ReadUINT(const CHAR8* szSection, const CHAR8* szKey, UINT32 defaultValue, UINT32 minValue, UINT32 maxValue);
 	static std::set<vfs::Path, vfs::Path::Less> m_merge_files;
+public:
+	static bool IsMergedFile( vfs::Path const& filename ) { return m_merge_files.find( filename ) != m_merge_files.end(); } // coop: the join check
 };
 
 #endif//INIREADER_H

@@ -25,6 +25,8 @@
 #include "Quests.h"
 #include "SaveLoadMap.h"
 #include "renderworld.h"
+#include "Coop.h" // coop
+
 #include "qarray.h"
 #include "Soldier Init List.h"
 #include "End Game.h"
@@ -817,6 +819,7 @@ void StartFanBackUpAgain()
 
 void HandlePowerGenAlarm()
 {
+	if ( coop::ClientSkipsHostLogic() ) return; // coop
 	static UINT32 uiLastTime=0;
 	static UINT32 uiAlarmCounter=0;
 	UINT32 uiCurTime=0;

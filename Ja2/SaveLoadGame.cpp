@@ -117,6 +117,7 @@
 /////////////////////////////////////////////////////
 #include <language.hpp>
 #include "worldman.h"
+#include "Coop.h" // coop
 
 #ifdef JA2UB
 #include "Ja25 Strategic Ai.h"
@@ -1688,7 +1689,7 @@ BOOLEAN MERCPROFILESTRUCT::Load(HWFILE hFile, bool forceLoadOldVersion, bool for
 
 							for ( ; i < OPINION_FLAGMASKS_NUMBER; ++i )
 							{
-								this->usDynamicOpinionFlagmask[profile][i] = tmp[profile][i];
+								this->usDynamicOpinionFlagmask[profile][i] = 0;
 							}
 						}
 					}
@@ -1716,7 +1717,7 @@ BOOLEAN MERCPROFILESTRUCT::Load(HWFILE hFile, bool forceLoadOldVersion, bool for
 
 						for ( ; i < OPINION_FLAGMASKS_NUMBER; ++i )
 						{
-							this->usDynamicOpinionFlagmask[profile][i] = tmp[profile][i];
+							this->usDynamicOpinionFlagmask[profile][i] = 0;
 						}
 
 						sDynamicOpinionLongTerm[profile] = 0;
@@ -2154,7 +2155,7 @@ BOOLEAN MERCPROFILESTRUCT::Load(CHAR8 **ppBuffer, bool forceLoadOldVersion, bool
 
 							for ( ; i < OPINION_FLAGMASKS_NUMBER; ++i )
 							{
-								this->usDynamicOpinionFlagmask[profile][i] = tmp[profile][i];
+								this->usDynamicOpinionFlagmask[profile][i] = 0;
 							}
 						}
 					}
@@ -2176,7 +2177,7 @@ BOOLEAN MERCPROFILESTRUCT::Load(CHAR8 **ppBuffer, bool forceLoadOldVersion, bool
 
 						for ( ; i < OPINION_FLAGMASKS_NUMBER; ++i )
 						{
-							this->usDynamicOpinionFlagmask[profile][i] = tmp[profile][i];
+							this->usDynamicOpinionFlagmask[profile][i] = 0;
 						}
 
 						sDynamicOpinionLongTerm[profile] = 0;
@@ -4919,6 +4920,9 @@ BOOLEAN SaveGame( int ubSaveGameID, STR16 pGameDesc )
 	//UINT8		saveDir[100];
 	BOOLEAN	fPausedStateBeforeSaving = gfGamePaused;
 	BOOLEAN	fLockPauseStateBeforeSaving = gfLockPauseState;
+
+	if ( coop::ClientRefusesSave() ) return( FALSE ); // coop: a client does not save the host's game
+	coop::HostBeforeSave( ubSaveGameID ); // coop: a real save: the players' held items back into their mercs
 	INT32		iSaveLoadGameMessageBoxID = -1;
 	UINT16	usPosX, usActualWidth, usActualHeight;
 	BOOLEAN fWePausedIt = FALSE;
@@ -5128,7 +5132,7 @@ BOOLEAN SaveGame( int ubSaveGameID, STR16 pGameDesc )
 
 	if(gGameExternalOptions.fEnableInventoryPoolQ)//dnl ch51 081009
 		if(!SaveInventoryPoolQ(ubSaveGameID))
-			return(FALSE);
+			goto FAILED_TO_SAVE; // coop: not a bare return, it left the game paused
 
 	// create the save game file
 	hFile = FileOpen( zSaveGameName, FILE_ACCESS_WRITE | FILE_CREATE_ALWAYS, FALSE );
@@ -5967,7 +5971,9 @@ BOOLEAN SaveGame( int ubSaveGameID, STR16 pGameDesc )
 	FileClose( hFile );
 
 	// This defines, which savegame is highlighted in the load screen
-	if (ubSaveGameID == SAVE__END_TURN_NUM)
+	if ( coop::SaveSlotIsCoop( ubSaveGameID ) )
+		; // coop: its slots have no page in the load screen
+	else if (ubSaveGameID == SAVE__END_TURN_NUM)
 	{
 		if (guiLastSaveGameNum == 0)
 			gGameSettings.bLastSavedGameSlot = SAVE__END_TURN_NUM_1;
@@ -6174,7 +6180,7 @@ BOOLEAN LoadSavedGame( int ubSavedGameID )
 	//is it a valid save number
 	if( ubSavedGameID >=  SAVE__END_TURN_NUM ) //NUM_SLOT )
 	{
-		if( ubSavedGameID != SAVE__END_TURN_NUM )
+		if( ubSavedGameID != SAVE__END_TURN_NUM && !coop::SaveSlotIsCoop( ubSavedGameID ) ) // coop
 			return( FALSE );
 	}
 	else if( !gbSaveGameArray[ ubSavedGameID ] )
@@ -6420,10 +6426,12 @@ BOOLEAN LoadSavedGame( int ubSavedGameID )
 			//Load the sector
 			SetCurrentWorldSector( sLoadSectorX, sLoadSectorY, bLoadSectorZ );
 		}
+		else coop::SectorLoadStarts( 0, 0, -1 ); // coop: no sector to load: the clients get the game all the same
 	}
 	else
 	{ //By clearing these values, we can avoid "in sector" checks -- at least, that's the theory.
 		gWorldSectorX = gWorldSectorY = 0;
+		coop::SectorLoadStarts( 0, 0, -1 ); // coop: no sector to load: the clients get the game all the same
 
 		//Since there is no 
 		if( SaveGameHeader.sSectorX == -1 || SaveGameHeader.sSectorY == -1 || SaveGameHeader.bSectorZ == -1 )
@@ -7859,6 +7867,10 @@ BOOLEAN LoadSavedGame( int ubSavedGameID )
 	InitAI();
 
 	//Update the mercs in the sector with the new soldier info
+	// coop: not for a client's sync taken during the host's merc placement: the host has no merc in
+	// the world then (EnterSector skips PrepareLoadedSector), and putting one on a tile turns its edge code into
+	// INSERTION_CODE_GRIDNO (SetSoldierGridNo), which the placement screen cannot use
+	if ( !coop::PlacementAfterLoad() )
 	UpdateMercsInSector( gWorldSectorX, gWorldSectorY, gbWorldSectorZ );
 
 	//ReconnectSchedules();
@@ -7907,7 +7919,8 @@ BOOLEAN LoadSavedGame( int ubSavedGameID )
 #endif
 
 	//if we succesfully LOADED! the game, mark this entry as the last saved game file
-	gGameSettings.bLastSavedGameSlot		= ubSavedGameID;
+	if ( !coop::SaveSlotIsCoop( ubSavedGameID ) ) // coop: its slots have no page in the load screen
+		gGameSettings.bLastSavedGameSlot		= ubSavedGameID;
 
 	//Save the save game settings
 	SaveGameSettings();
@@ -9508,6 +9521,7 @@ BOOLEAN LoadWatchedLocsFromSavedGame(CHAR8** ppBuffer)
 
 void CreateSavedGameFileNameFromNumber( UINT8 ubSaveGameID, STR pzNewFileName )
 {
+	if ( coop::SaveFileName( ubSaveGameID, gSaveDir, pzNewFileName ) ) return; // coop
 	//if we are creating the QuickSave file
 	if( ubSaveGameID == 0 )
 	{

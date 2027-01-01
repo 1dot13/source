@@ -67,6 +67,10 @@ void	ApplyMapChangesToMapTempFile( BOOLEAN fAddToMap );
 
 BOOLEAN SaveModifiedMapStructToMapTempFile( MODIFY_MAP *pMap, INT16 sSectorX, INT16 sSectorY, INT8 bSectorZ );
 
+// One record applied to the loaded world as the load does; TRUE: saved back to the temp file (coop: a client applies
+// the host's live records with it).
+BOOLEAN ApplyMapChangeRecord( MODIFY_MAP *pMap );
+
 
 //Applies a change TO THE MAP TEMP file
 void AddStructToMapTempFile( INT32 iMapIndex, UINT16 usIndex );

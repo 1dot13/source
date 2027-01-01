@@ -16,6 +16,7 @@
 #include "email.h"
 #include "DynamicDialogue.h"
 #include "BufferMan.h"
+#include "Coop.h" // coop
 
 Campaign_Stats	gCampaignStats;
 Incident_Stats	gCurrentIncident;		// we might save during an incident, thus we have to store the ongoing incident
@@ -651,6 +652,7 @@ BOOLEAN Campaign_Stats::Load(CHAR8** ppBuffer)
 void
 Campaign_Stats::AddNewIncident(Incident_Stats arIncident)
 {
+	if ( coop::ClientSkipsHostLogicAt( "AddNewIncident" ) ) return; // coop: the host's records are mirrored
 	// make sure interest rating is up to date
 	arIncident.CalcInterestRating();
 
@@ -670,6 +672,7 @@ Campaign_Stats::AddNewIncident(Incident_Stats arIncident)
 void
 Campaign_Stats::AddMoneyEarned(UINT8 aType, INT32 aVal)
 {
+	if ( coop::ClientSkipsHostLogicAt( "AddMoneyEarned" ) ) return; // coop
 	if ( aType >= CAMPAIGN_MONEY_MAX )
 	{
 		ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, L"Error: Unknown money type!" );
@@ -682,6 +685,7 @@ Campaign_Stats::AddMoneyEarned(UINT8 aType, INT32 aVal)
 void
 Campaign_Stats::AddConsumption(UINT8 aType, FLOAT aVal)
 {
+	if ( coop::ClientSkipsHostLogicAt( "AddConsumption" ) ) return; // coop
 	if ( aType >= CAMPAIGN_CONSUMED_MAX )
 	{
 		ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, L"Error: Unknown consumption type!" );
@@ -723,6 +727,7 @@ void FinishIncident(INT16 sX, INT16 sY, INT8 sZ)
 	// due to odd coding, we do not know when an incident starts
 	// (checking for entering combat isn't enough, as we do that multiple times per battle)
 	// we thus set the relevant data when finishing an incident
+	if ( coop::ClientSkipsHostLogicAt( "FinishIncident" ) ) { gCurrentIncident.clear(); return; } // coop
 	gCampaignStats.usHighestID++;
 	
 	gCurrentIncident.usID = gCampaignStats.usHighestID;

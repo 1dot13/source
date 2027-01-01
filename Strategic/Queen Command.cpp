@@ -30,6 +30,7 @@
 	#include "Auto Resolve.h"
 	#include "Game Event Hook.h"
 	#include "Animation Data.h"
+	#include "Coop.h" // coop
 	#include "Game Clock.h"
 	#include "renderworld.h"
 	#include "Dialogue Control.h"
@@ -2939,6 +2940,7 @@ void EnemyCapturesPlayerSoldier( SOLDIERTYPE *pSoldier )
 		RemoveSoldierFromTacticalSector(pSoldier, TRUE);
 		RemovePlayerFromTeamSlotGivenMercID(pSoldier->ubID);
 		SelectNextAvailSoldier(pSoldier);
+		coop::MercCapturedHost( pSoldier ); // coop: the clients take the merc out of the sector too
 	}
 #endif 	
 }

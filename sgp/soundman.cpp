@@ -152,6 +152,8 @@ BOOLEAN		fDirectSound=TRUE;	// Using Direct Sound
 
 // Local module variables
 BOOLEAN		fSoundSystemInit=FALSE;		// Startup called T/F
+UINT32		guiSoundMuted=0;				// coop: how many were not played (the log's count)
+BOOLEAN		gfSoundMuteScope=FALSE;		// coop: the away host runs the loaded sector, its sounds are not played
 BOOLEAN		gfEnableStartup=TRUE;		// Allow hardware to starup
 
 // Struct definition for sample slots in the cache
@@ -325,6 +327,12 @@ UINT32 SoundPlay(STR pFilename, SOUNDPARMS *pParms)
 {
 	UINT32 uiSample, uiChannel;
 
+	if ( gfSoundMuteScope )
+	{
+		guiSoundMuted++;
+		return( SOUND_ERROR ); // coop: the away host
+	}
+
 	if (fSoundSystemInit)
 	{
 		if (!SoundPlayStreamed(pFilename))
@@ -399,6 +407,12 @@ UINT32	SoundPlayStreamedFile( STR pFilename, SOUNDPARMS *pParms )
 {
 	UINT32	uiChannel;
 	HWFILE	hFile;
+
+	if ( gfSoundMuteScope )
+	{
+		guiSoundMuted++;
+		return( SOUND_ERROR ); // coop: the away host
+	}
 
 	if( fSoundSystemInit )
 	{

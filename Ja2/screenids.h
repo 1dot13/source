@@ -44,6 +44,8 @@ enum ScreenTypes
 	QUEST_DEBUG_SCREEN,
 //#endif
 
+	COOP_SCREEN, // coop: join a co-op game (Coop/CoopScreen.cpp)
+
 	MAX_SCREENS
 };
 

@@ -43,6 +43,11 @@ void AddLightEffectToTile( INT8 bType, INT32 sGridNo );
 void RemoveLightEffectFromTile( INT32 sGridNo );
 
 INT32 NewLightEffect( INT32 sGridNo, UINT8 ubDuration, UINT8 ubStartRadius );
+// coop: declared for a client's copy of the host's lights (Coop/CoopEffects.cpp); both were in LightEffects.cpp only.
+INT32 NewLightEffectInternal( INT32 sGridNo, UINT8 ubDuration, UINT8 ubStartRadius );
+void UpdateLightingSprite( LIGHTEFFECT *pLight );
+extern LIGHTEFFECT gLightEffectData[];
+extern UINT32 guiNumLightEffects;
 
 
 BOOLEAN SaveLightEffectsToSaveGameFile( HWFILE hFile );

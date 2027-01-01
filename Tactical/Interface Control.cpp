@@ -47,6 +47,7 @@
 #ifdef JA2UB
 #include "Dialogue Control.h"
 #endif
+#include "Coop.h" // coop
 
 /*	I deleted here declaration of clock coords for tactical screen i will declare them
  *	in functions that Initialize coord for SMPanet and TEAMPanel
@@ -897,6 +898,8 @@ void RenderTopmostTacticalInterface( )
 
 	RenderTopmostMultiPurposeLocator( );
 
+	coop::RenderTacticalPings( ); // coop
+
 	RenderAccumulatedBurstLocations( );
 
 	// Loop through all mercs and make go
@@ -1166,7 +1169,7 @@ void EraseInterfaceMenus( BOOLEAN fIgnoreUIUnLock )
 {
 	// ATE: If we are currently talking, setup this flag so that the
 	// automatic handler in handledialogue doesn't adjust the UI setting
-	if ( ( gTacticalStatus.uiFlags & ENGAGED_IN_CONV ) && fIgnoreUIUnLock )
+	if ( coop::UIInConversation() && fIgnoreUIUnLock ) // coop: per player
 	{
 		gTacticalStatus.uiFlags |= IGNORE_ENGAGED_IN_CONV_UI_UNLOCK;
 	}
@@ -1186,7 +1189,7 @@ void EraseInterfaceMenus( BOOLEAN fIgnoreUIUnLock )
 
 BOOLEAN AreWeInAUIMenu( )
 {
-	if ( gfInMovementMenu || gfInOpenDoorMenu || gfInItemPickupMenu || gfInSectorExitMenu || gfInTalkPanel )
+	if ( gfInMovementMenu || gfInOpenDoorMenu || gfInItemPickupMenu || gfInSectorExitMenu || coop::TalkPanelShown() ) // coop: per player
 	{
 		return( TRUE );
 	}

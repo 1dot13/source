@@ -71,6 +71,8 @@
 #include <queue>
 #include "GameInitOptionsScreen.h"
 #include "Facilities.h"
+#include "Coop.h" // coop
+#include "Intelmarket.h" // coop
 
 //forward declarations of common classes to eliminate includes
 extern int POP_UP_BOX_X;
@@ -6716,6 +6718,7 @@ void HandleSpyAssignments()
 		CalcIntelInfoOfferings();
 
 		LaptopSaveInfo.usMapIntelFlags = 0;
+		IntelmarketStateChanged(); // coop: the page may be open, time runs on under it
 	}
 
 	std::vector<UINT16> vector_uncoveredmercs;
@@ -7091,6 +7094,7 @@ void HandleMiniEventAssignments()
 				pSoldier->ubStrategicInsertionCode = INSERTION_CODE_CENTER;
 				AssignmentDone(pSoldier, TRUE, FALSE);
 				AddCharacterToAnySquad(pSoldier);
+				coop::MercCameBack( pSoldier ); // coop
 			}
 		}
 	}
@@ -8525,6 +8529,7 @@ void CalcIntelInfoOfferings()
 
 void GetIntelInfoOfferings( int aInfo[] )
 {
+	if ( coop::IntelHostOffers( aInfo ) ) return; // coop: a client shows the host's
 	for ( int i = 0; i < INTELINFO_MAXNUMBER; ++i )
 	{
 		if ( LaptopSaveInfo.sIntelInfoForThisHour[i] >= 0 && intelarray[LaptopSaveInfo.sIntelInfoForThisHour[i]] > -1 )
@@ -9891,6 +9896,16 @@ void VehicleMenuBtnCallback( MOUSE_REGION * pRegion, INT32 iReason )
 		pSoldier = GetSelectedAssignSoldier( FALSE );
 		iVehicleID = MSYS_GetRegionUserData( pRegion, 1 );
 
+		if ( coop::AssignmentChoice( pSoldier, VEHICLE, iVehicleID, 0, 0 ) ) // coop: a client's choice goes to the host (SetSoldierAssignment's VEHICLE)
+		{
+			fShowAssignmentMenu = FALSE;
+			fTeamPanelDirty = TRUE;
+			fCharacterInfoPanelDirty = TRUE;
+			fMapScreenBottomDirty = TRUE;
+			giAssignHighLine = -1;
+			return;
+		}
+
 		// inaccessible vehicles shouldn't be listed in the menu!
 //		AssertT( IsThisVehicleAccessibleToSoldier( pSoldier, iVehicleID ) );
 
@@ -10276,6 +10291,16 @@ void RepairMenuBtnCallback( MOUSE_REGION * pRegion, INT32 iReason )
 
 	if ( pSoldier && pSoldier->bActive && ( iReason & MSYS_CALLBACK_REASON_LBUTTON_UP ) )
 	{
+		// coop: a client's choice goes to the host (SetSoldierAssignment's REPAIR parameters: SAM site, robot, vehicle)
+		BOOLEAN fCoopVehicle = ( iRepairWhat >= REPAIR_MENU_VEHICLE1 ) && ( iRepairWhat <= REPAIR_MENU_VEHICLE3 );
+		if ( ( fCoopVehicle || iRepairWhat == REPAIR_MENU_SAM_SITE || iRepairWhat == REPAIR_MENU_ROBOT || iRepairWhat == REPAIR_MENU_ITEMS ) &&
+			coop::AssignmentChoice( pSoldier, REPAIR, iRepairWhat == REPAIR_MENU_SAM_SITE, iRepairWhat == REPAIR_MENU_ROBOT, fCoopVehicle ? iRepairWhat : -1 ) )
+		{
+			fShowAssignmentMenu = FALSE; giAssignHighLine = -1;
+			fCharacterInfoPanelDirty = TRUE; fTeamPanelDirty = TRUE; fMapScreenBottomDirty = TRUE;
+			return;
+		}
+
 		if( ( iRepairWhat >= REPAIR_MENU_VEHICLE1 ) && ( iRepairWhat <= REPAIR_MENU_VEHICLE3 ) )
 		{
 			// repair VEHICLE
@@ -12641,6 +12666,7 @@ void RemoveMercMenuBtnCallback( MOUSE_REGION * pRegion, INT32 iReason )
 
 				break;
 			case( REMOVE_MERC ):
+				if ( coop::MapActionRefused( "removing a merc from the list" ) ) break; // coop
 				StrategicRemoveMerc( pSoldier );
 
 				// dirty region
@@ -12778,10 +12804,19 @@ static void BeginRemoveMercFromContract( SOLDIERTYPE *pSoldier )
 }
 
 
+// coop: MercDismissConfirmCallBack's "yes" for an explicit merc (a client's dismissal, run on the host)
+void DismissMercFromContract( SOLDIERTYPE *pSoldier )
+{
+	pSoldier->ubLeaveHistoryCode = HISTORY_MERC_FIRED;
+	BeginRemoveMercFromContract( pSoldier );
+}
+
 static void MercDismissConfirmCallBack( UINT8 bExitValue )
 {
 	if ( bExitValue == MSG_BOX_RETURN_YES )
 	{
+		if ( coop::DismissRequest( gpDismissSoldier ) ) return; // coop: a client's dismissal goes to the host
+
 		// Setup history code
 		gpDismissSoldier->ubLeaveHistoryCode = HISTORY_MERC_FIRED;
 
@@ -12796,6 +12831,8 @@ void ContractMenuBtnCallback( MOUSE_REGION * pRegion, INT32 iReason )
 	INT32 iValue = -1;
 	BOOLEAN fOkToClose = FALSE;
 	SOLDIERTYPE * pSoldier = NULL;
+
+	if ( coop::ContractMenuClick( pRegion, iReason ) ) return; // coop: the renewal menu of a client's merc is its owner's
 
 
 	if ( (guiTacticalInterfaceFlags & INTERFACE_MAPSCREEN ) )
@@ -13020,6 +13057,13 @@ void SquadMenuBtnCallback( MOUSE_REGION * pRegion, INT32 iReason )
 			fCharacterInfoPanelDirty = TRUE;
 			gfRenderPBInterface = TRUE;
 
+			return;
+		}
+
+		if ( coop::SquadChoice( pSoldier, ( INT8 )iValue ) ) // coop: a client's choice goes to the host
+		{
+			fShowAssignmentMenu = FALSE; giAssignHighLine = -1;
+			fTeamPanelDirty = TRUE; fMapScreenBottomDirty = TRUE; fCharacterInfoPanelDirty = TRUE; gfRenderPBInterface = TRUE;
 			return;
 		}
 
@@ -13317,6 +13361,12 @@ void TrainingMenuBtnCallback( MOUSE_REGION * pRegion, INT32 iReason )
 					// encountered at all.
 					break;
 				}
+
+				if ( coop::AssignmentChoice( pSoldier, TRAIN_WORKERS, 0, 0, 0 ) ) // coop: a client's choice goes to the host
+				{
+					fShowAssignmentMenu = FALSE; giAssignHighLine = -1;
+					break;
+				}
 				
 				pSoldier->bOldAssignment = pSoldier->bAssignment;
 
@@ -13422,6 +13472,12 @@ void AttributesMenuBtnCallback( MOUSE_REGION * pRegion, INT32 iReason )
 		}
 		else if( CanCharacterTrainStat( pSoldier, ( INT8 )( iValue ), ( BOOLEAN )( ( gbTrainingMode == TRAIN_SELF ) || ( gbTrainingMode == TRAIN_BY_OTHER ) ), ( BOOLEAN )( gbTrainingMode == TRAIN_TEAMMATE ) ) )
 		{
+			if ( coop::AssignmentChoice( pSoldier, gbTrainingMode, iValue, 0, 0 ) ) // coop: a client's choice goes to the host
+			{
+				fShowAttributeMenu = FALSE; fShowAssignmentMenu = FALSE; giAssignHighLine = -1;
+				gfRenderPBInterface = TRUE; fTeamPanelDirty = TRUE; fMapScreenBottomDirty = TRUE;
+				return;
+			}
 			pSoldier->bOldAssignment = pSoldier->bAssignment;
 
 			if( ( pSoldier->bAssignment != gbTrainingMode ) )
@@ -13527,6 +13583,10 @@ void SnitchToggleMenuBtnCallback( MOUSE_REGION * pRegion, INT32 iReason )
 			// unhighlight the training box
 			UnHighLightBox( ghSnitchToggleBox );
 		}
+		else if ( coop::SnitchChoice( pSoldier, iValue ) ) // coop: a client's choice goes to the host
+		{
+			fShowSnitchToggleMenu = FALSE; fShowAssignmentMenu = FALSE; giAssignHighLine = -1;
+		}
 		else if( iValue == SNITCH_MENU_TOGGLE_ON )
 		{
 			if ( pSoldier->usSoldierFlagMask2 & SOLDIER_SNITCHING_OFF )
@@ -13599,6 +13659,11 @@ void SnitchSectorMenuBtnCallback( MOUSE_REGION * pRegion, INT32 iReason )
 		{
 			if ( CanCharacterSpreadPropaganda( pSoldier ) )
 			{
+				if ( coop::AssignmentChoice( pSoldier, SNITCH_SPREAD_PROPAGANDA, 0, 0, 0 ) ) // coop: a client's choice goes to the host
+				{
+					fShowSnitchSectorMenu = FALSE; fShowAssignmentMenu = FALSE; giAssignHighLine = -1; fTeamPanelDirty = TRUE; fMapScreenBottomDirty = TRUE;
+					return;
+				}
 				// VR r2698 fix:  snitch assignments were not properly taking mercs out of vehicles
 				pSoldier->bOldAssignment = pSoldier->bAssignment;
 
@@ -13632,6 +13697,11 @@ void SnitchSectorMenuBtnCallback( MOUSE_REGION * pRegion, INT32 iReason )
 		{
 			if ( CanCharacterGatherInformation( pSoldier ) )
 			{
+				if ( coop::AssignmentChoice( pSoldier, SNITCH_GATHER_RUMOURS, 0, 0, 0 ) ) // coop: a client's choice goes to the host
+				{
+					fShowSnitchSectorMenu = FALSE; fShowAssignmentMenu = FALSE; giAssignHighLine = -1; fTeamPanelDirty = TRUE; fMapScreenBottomDirty = TRUE;
+					return;
+				}
 				// VR r2698 fix:  snitch assignments were not properly taking mercs out of vehicles
 				pSoldier->bOldAssignment = pSoldier->bAssignment;
 
@@ -13685,6 +13755,7 @@ void PrisonerMenuBtnCallback( MOUSE_REGION * pRegion, INT32 iReason )
 			// unhighlight the training box
 			UnHighLightBox( ghPrisonerBox );
 		}
+		else if ( iValue >= PRISONER_MENU_ADMIN && iValue <= PRISONER_MENU_CIVILIAN && coop::InterrogateChoice( pSoldier, SOLDIER_INTERROGATE_ADMIN << ( iValue - PRISONER_MENU_ADMIN ) ) ) return; // coop: a client's choice goes to the host
 		else if ( iValue == PRISONER_MENU_ADMIN )
 		{
 			pSoldier->usSoldierFlagMask2 &= ~SOLDIER_INTERROGATE_ALL;
@@ -13828,6 +13899,12 @@ void AssignmentMenuBtnCallback( MOUSE_REGION * pRegion, INT32 iReason )
 		}
 
 		UnHighLightBox( ghAssignmentBox );
+
+		if ( coop::AssignmentMenuClick( pSoldier, iValue, pSoldier->ubWhatKindOfMercAmI == MERC_TYPE__EPC ) ) // coop: a client's choice goes to the host
+		{
+			fShowAssignmentMenu = FALSE; giAssignHighLine = -1; fTeamPanelDirty = TRUE; fMapScreenBottomDirty = TRUE;
+			return;
+		}
 
 		if( pSoldier->ubWhatKindOfMercAmI == MERC_TYPE__EPC )
 		{
@@ -18334,6 +18411,8 @@ BOOLEAN HandleSelectedMercsBeingPutAsleep( BOOLEAN fWakeUp, BOOLEAN fDisplayWarn
 				continue;
 			}
 
+			if ( coop::KeySkipsMerc( pSoldier ) ) continue; // coop: each player's own mercs
+
 			// up the total number of soldiers
 			ubNumberOfSelectedSoldiers++;
 
@@ -21383,6 +21462,7 @@ static void PayFacilityDebtManuallyYesNoBoxCallback( UINT8 bExitValue )
 	// yes
 	if( bExitValue == MSG_BOX_RETURN_YES )
 	{
+		if ( coop::FacilityDebtPay( GetSelectedAssignSoldier( TRUE ) ) ) return; // coop: the host pays
 		// Pay total debt.
 		INT32 iToPay = giTotalOwedForFacilityOperationsToday;
 		AddTransactionToPlayersBook( FACILITY_OPERATIONS, 0, GetWorldTotalMin(), -( iToPay ) );
@@ -21760,6 +21840,7 @@ void FacilityAssignmentMenuBtnCallback ( MOUSE_REGION * pRegion, INT32 iReason )
 			}
 
 			// PASSED ALL TESTS - ALLOW SOLDIER TO WORK AT THIS FACILITY.
+			if ( coop::FacilityChoice( pSoldier, (UINT8)ubFacilityType, (UINT8)ubAssignmentType, ubVehicleID ) ) return; // coop: a client's choice goes to the host
 
 			fShowAssignmentMenu = FALSE;
 			giAssignHighLine = -1;
@@ -22686,6 +22767,11 @@ void MoveItemMenuBtnCallback( MOUSE_REGION * pRegion, INT32 iReason )
 	{
 		if ( iValue < MOVEITEM_MENU_CANCEL )
 		{
+			if ( coop::AssignmentChoice( pSoldier, MOVE_EQUIPMENT, usMoveItemSectors[iValue] - MOVEITEM_SECTOR_OFFSET, iValue >= MOVEITEM_MAX_SECTORS, 0 ) ) // coop: a client's choice goes to the host
+			{
+				fShowAssignmentMenu = FALSE; giAssignHighLine = -1; fTeamPanelDirty = TRUE; fMapScreenBottomDirty = TRUE;
+				return;
+			}
 			pSoldier->bOldAssignment = pSoldier->bAssignment;
 
 			if( pSoldier->bAssignment != MOVE_EQUIPMENT )
@@ -22959,6 +23045,11 @@ void DiseaseMenuBtnCallback( MOUSE_REGION * pRegion, INT32 iReason )
 	{
 		if ( iWhat < DISEASE_MENU_CANCEL )
 		{
+			if ( coop::AssignmentChoice( pSoldier, iWhat == DISEASE_MENU_SECTOR_TREATMENT ? DISEASE_DOCTOR_SECTOR : iWhat == DISEASE_MENU_BURIAL ? BURIAL : DISEASE_DIAGNOSE, 0, 0, 0 ) ) // coop: a client's choice goes to the host
+			{
+				fShowAssignmentMenu = FALSE; giAssignHighLine = -1; fTeamPanelDirty = TRUE; fMapScreenBottomDirty = TRUE;
+				return;
+			}
 			pSoldier->bOldAssignment = pSoldier->bAssignment;
 
 			INT8 newassignment = DISEASE_DIAGNOSE;
@@ -23196,6 +23287,11 @@ void SpyMenuBtnCallback( MOUSE_REGION * pRegion, INT32 iReason )
 	{
 		if ( iWhat < INTEL_MENU_CANCEL )
 		{
+			if ( coop::AssignmentChoice( pSoldier, CONCEALED + iWhat, 0, 0, 0 ) ) // coop: a client's choice goes to the host
+			{
+				fShowAssignmentMenu = FALSE; giAssignHighLine = -1; fTeamPanelDirty = TRUE; fMapScreenBottomDirty = TRUE;
+				return;
+			}
 			pSoldier->bOldAssignment = pSoldier->bAssignment;
 
 			INT8 newassignment = CONCEALED + iWhat;
@@ -23501,6 +23597,12 @@ void MilitiaMenuBtnCallback( MOUSE_REGION * pRegion, INT32 iReason )
 				break;
 			}
 
+			if ( coop::MilitiaTrainChoice( pSoldier ) ) // coop: a client shows the cost box, its "yes" goes to the host
+			{
+				fShowAssignmentMenu = FALSE; giAssignHighLine = -1; gfRenderPBInterface = TRUE;
+				break;
+			}
+
 			// PASSED ALL THE TESTS - ALLOW SOLDIER TO TRAIN MILITIA HERE
 
 			pSoldier->bOldAssignment = pSoldier->bAssignment;
@@ -23546,6 +23648,12 @@ void MilitiaMenuBtnCallback( MOUSE_REGION * pRegion, INT32 iReason )
 			{
 				break;
 			}
+
+			if ( coop::AssignmentChoice( pSoldier, DRILL_MILITIA, 0, 0, 0 ) ) // coop: a client's choice goes to the host
+			{
+				fShowAssignmentMenu = FALSE;
+				break;
+			}
 			
 			pSoldier->bOldAssignment = pSoldier->bAssignment;
 
@@ -23568,6 +23676,11 @@ void MilitiaMenuBtnCallback( MOUSE_REGION * pRegion, INT32 iReason )
 			break;
 
 		case MILITIA_MENU_DOCTOR:
+			if ( coop::AssignmentChoice( pSoldier, DOCTOR_MILITIA, 0, 0, 0 ) ) // coop: a client's choice goes to the host
+			{
+				fShowAssignmentMenu = FALSE;
+				break;
+			}
 			pSoldier->bOldAssignment = pSoldier->bAssignment;
 			
 			if ( pSoldier->bAssignment != DOCTOR_MILITIA )

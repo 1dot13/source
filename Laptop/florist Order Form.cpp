@@ -1,6 +1,7 @@
 	#include "laptop.h"
 	#include "florist.h"
 	#include "florist Order Form.h"
+#include "Coop.h" // coop
 	#include "WCheck.h"
 	#include "Utilities.h"
 	#include "WordWrap.h"
@@ -256,6 +257,8 @@ BOOLEAN gfFlowerInitialized = 0;
 extern UINT8 guiNumOfDisplayedCities;
 extern vector < PDestinationStruct > gDestinationTable;
 extern CPostalService gPostalService;
+UINT32 FlowerOrderPrice( UINT32 uiFlower, UINT16 usDestinationID, BOOLEAN fNextDay, UINT8 ubExtras ); // coop
+void FloristSendOrder( UINT32 uiFlowerPrice, UINT8 ubLocation, BOOLEAN fNextDay ); // coop
 
 //to select typing in the personal sentiment box
 //MOUSE_REGION	gSelectedFloristPersonalSentimentBoxRegion;
@@ -645,29 +648,10 @@ void BtnFlowerOrderSendButtonCallback(GUI_BUTTON *btn,INT32 reason)
 				InvalidateRegion(btn->Area.RegionTopLeftX, btn->Area.RegionTopLeftY, btn->Area.RegionBottomRightX, btn->Area.RegionBottomRightY);
 				return;
 			}
-
-			//add an entry in the finacial page for the medical deposit
-			AddTransactionToPlayersBook(	PURCHASED_FLOWERS, 0, GetWorldTotalMin(), -(INT32)(guiFlowerPrice) );
-
-			if ( gubCurrentlySelectedFlowerLocation == 7 )
-			{
-#ifdef JA2UB
-// no UB
-#else
-				// sent to meduna!
-				if ( gfFLoristCheckBox0Down )
-				{
-					HandleFlowersMeanwhileScene( 0 );
-				}
-				else
-				{
-					HandleFlowersMeanwhileScene( 1 );
-				}
-#endif
-			}
-
-			//increment the order number
-			LaptopSaveInfo.uiFlowerOrderNumber += ( 1 + Random( 2 ) );
+			// coop: a client's order goes to the host with the price shown; the order lines moved unchanged into FloristSendOrder
+			if ( !coop::FlowerOrderRequest( guiCurrentlySelectedFlower, gDestinationTable[gubCurrentlySelectedFlowerLocation]->usID, gfFLoristCheckBox0Down,
+				( gfFLoristCheckBox2Down ? 1 : 0 ) | ( gfFLoristCheckBox3Down ? 2 : 0 ) | ( gfFLoristCheckBox4Down ? 4 : 0 ) | ( gfFLoristCheckBox5Down ? 8 : 0 ), guiFlowerPrice ) )
+				FloristSendOrder( guiFlowerPrice, gubCurrentlySelectedFlowerLocation, gfFLoristCheckBox0Down );
 
 			guiCurrentLaptopMode = LAPTOP_MODE_FLORIST;
 			InitFloristOrderForm();
@@ -874,6 +858,79 @@ void SelectFloristCardGalleryLinkRegionCallBack(MOUSE_REGION * pRegion, INT32 iR
 }
 
 
+// coop: DisplayFlowerDynamicItems' price lines with explicit values instead of the form globals
+// (guiCurrentlySelectedFlower, the location's destination id, gfFLoristCheckBox0Down, the extras' boxes 2-5 as bits 0-3):
+// a co-op host recomputes a client's price with it.
+UINT32 FlowerOrderPrice( UINT32 uiFlower, UINT16 usDestinationID, BOOLEAN fNextDay, UINT8 ubExtras )
+{
+	UINT32	uiStartLoc=0;
+	CHAR16	sTemp[ 640 ];
+	UINT16	usPrice = 0;
+	UINT32	uiFlowerPrice;
+
+	sTemp[0] = 0;	// coop: the page's buffer held its earlier text; a failed read leaves this one empty
+	uiFlowerPrice = 0;
+	// the user selected crushed bouquet
+	if( ubExtras & 1 )
+		uiFlowerPrice += gubFlowerOrder_AdditioanalServicePrices[0];
+
+	// the user selected blak roses
+	if( ubExtras & 2 )
+		uiFlowerPrice += gubFlowerOrder_AdditioanalServicePrices[1];
+
+	// the user selected wilted bouquet
+	if( ubExtras & 4 )
+		uiFlowerPrice += gubFlowerOrder_AdditioanalServicePrices[2];
+
+	// the user selected fruit cake
+	if( ubExtras & 8 )
+		uiFlowerPrice += gubFlowerOrder_AdditioanalServicePrices[3];
+
+	//price
+	uiStartLoc = FLOR_GALLERY_TEXT_TOTAL_SIZE * uiFlower + FLOR_GALLERY_TEXT_TITLE_SIZE;
+	LoadEncryptedDataFromFile(FLOR_GALLERY_TEXT_FILE, sTemp, uiStartLoc, FLOR_GALLERY_TEXT_PRICE_SIZE);
+	swscanf( sTemp, L"%hu", &usPrice);
+
+	//if its the next day delivery
+	if( fNextDay )
+		//guiFlowerPrice += usPrice + FlowerOrderLocations[ gubCurrentlySelectedFlowerLocation ].ubNextDayDeliveryCost;
+		uiFlowerPrice += usPrice + gPostalService.GetDestinationFee(0, usDestinationID) / 2;
+	//else its the 'when it gets there' delivery
+	else
+		//guiFlowerPrice += usPrice + FlowerOrderLocations[ gubCurrentlySelectedFlowerLocation ].ubWhenItGetsThereCost;
+		uiFlowerPrice += usPrice + gPostalService.GetDestinationFee(1, usDestinationID) / 2;
+
+	return( uiFlowerPrice );
+}
+
+// coop: BtnFlowerOrderSendButtonCallback's order lines with explicit values (guiFlowerPrice,
+// gubCurrentlySelectedFlowerLocation, gfFLoristCheckBox0Down): a co-op host sends a client's flowers with it.
+void FloristSendOrder( UINT32 uiFlowerPrice, UINT8 ubLocation, BOOLEAN fNextDay )
+{
+			//add an entry in the finacial page for the medical deposit
+			AddTransactionToPlayersBook(	PURCHASED_FLOWERS, 0, GetWorldTotalMin(), -(INT32)(uiFlowerPrice) );
+
+			if ( ubLocation == 7 )
+			{
+#ifdef JA2UB
+// no UB
+#else
+				// sent to meduna!
+				if ( fNextDay )
+				{
+					HandleFlowersMeanwhileScene( 0 );
+				}
+				else
+				{
+					HandleFlowersMeanwhileScene( 1 );
+				}
+#endif
+			}
+
+			//increment the order number
+			LaptopSaveInfo.uiFlowerOrderNumber += ( 1 + Random( 2 ) );
+}
+
 //display the things that change on the screen
 void DisplayFlowerDynamicItems()
 {
@@ -881,7 +938,6 @@ void DisplayFlowerDynamicItems()
 	UINT16	usPosX;
 	CHAR16	sTemp[ 640 ];
 //	CHAR16	sText[ 640 ];
-	UINT16	usPrice;
 /*
 	//display the card saying
 	if( gbCurrentlySelectedCard != -1 )
@@ -902,37 +958,12 @@ void DisplayFlowerDynamicItems()
 	swprintf(sTemp, L"%d", LaptopSaveInfo.uiFlowerOrderNumber );
 	DrawTextToScreen( sTemp, usPosX, FLOWER_ORDER_ORDER_NUM_NAME_Y, 0, FLOWER_ORDER_SMALL_FONT, FLOWER_ORDER_SMALL_COLOR, FONT_MCOLOR_BLACK, FALSE, LEFT_JUSTIFIED );
 
-	guiFlowerPrice = 0;
-	// the user selected crushed bouquet
-	if( gfFLoristCheckBox2Down )
-		guiFlowerPrice += gubFlowerOrder_AdditioanalServicePrices[0];
-
-	// the user selected blak roses
-	if( gfFLoristCheckBox3Down )
-		guiFlowerPrice += gubFlowerOrder_AdditioanalServicePrices[1];
-
-	// the user selected wilted bouquet
-	if( gfFLoristCheckBox4Down )
-		guiFlowerPrice += gubFlowerOrder_AdditioanalServicePrices[2];
-
-	// the user selected fruit cake
-	if( gfFLoristCheckBox5Down )
-		guiFlowerPrice += gubFlowerOrder_AdditioanalServicePrices[3];
+	// coop: the price lines moved unchanged into FlowerOrderPrice (a co-op host checks a client's price with it)
+	guiFlowerPrice = FlowerOrderPrice( guiCurrentlySelectedFlower, gDestinationTable[gubCurrentlySelectedFlowerLocation]->usID, gfFLoristCheckBox0Down,
+		( gfFLoristCheckBox2Down ? 1 : 0 ) | ( gfFLoristCheckBox3Down ? 2 : 0 ) | ( gfFLoristCheckBox4Down ? 4 : 0 ) | ( gfFLoristCheckBox5Down ? 8 : 0 ) );
 
 	//price
 	usPosX = StringPixLength( sOrderFormText[FLORIST_ORDER_PRICE], FLOWER_ORDER_SMALL_FONT) + 5 + FLOWER_ORDER_BOUQUET_NAME_X;
-	uiStartLoc = FLOR_GALLERY_TEXT_TOTAL_SIZE * guiCurrentlySelectedFlower + FLOR_GALLERY_TEXT_TITLE_SIZE;
-	LoadEncryptedDataFromFile(FLOR_GALLERY_TEXT_FILE, sTemp, uiStartLoc, FLOR_GALLERY_TEXT_PRICE_SIZE);
-	swscanf( sTemp, L"%hu", &usPrice);
-
-	//if its the next day delivery
-	if( gfFLoristCheckBox0Down )
-		//guiFlowerPrice += usPrice + FlowerOrderLocations[ gubCurrentlySelectedFlowerLocation ].ubNextDayDeliveryCost;
-		guiFlowerPrice += usPrice + gPostalService.GetDestinationFee(0, gDestinationTable[gubCurrentlySelectedFlowerLocation]->usID) / 2;
-	//else its the 'when it gets there' delivery
-	else
-		//guiFlowerPrice += usPrice + FlowerOrderLocations[ gubCurrentlySelectedFlowerLocation ].ubWhenItGetsThereCost;
-		guiFlowerPrice += usPrice + gPostalService.GetDestinationFee(1, gDestinationTable[gubCurrentlySelectedFlowerLocation]->usID) / 2;
 
 	swprintf( sTemp, L"$%d.00 %s", guiFlowerPrice, pMessageStrings[ MSG_USDOLLAR_ABBREVIATION ] );
 	DrawTextToScreen( sTemp, usPosX, FLOWER_ORDER_BOUQUET_NAME_Y, 0, FLOWER_ORDER_SMALL_FONT, FLOWER_ORDER_SMALL_COLOR, FONT_MCOLOR_BLACK, FALSE, LEFT_JUSTIFIED );

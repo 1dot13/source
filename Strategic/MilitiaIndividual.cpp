@@ -17,6 +17,7 @@
 #include "message.h"
 #include "Auto Resolve.h"		// added for IndividualMilitiaInUse_AutoResolve(...)
 #include "BufferMan.h"
+#include "Coop.h" // coop
 
 // we use this to keep track of when we displayed a warning in order not to spam
 UINT32 gMIWarningTime = 0;
@@ -332,6 +333,7 @@ BOOLEAN GetMilitia( UINT32 aId, MILITIA* apMilitia )
 // update data
 void UpdateMilitia( MILITIA aMilitia )
 {
+	if ( coop::ClientSkipsHostLogicAt( "UpdateMilitia" ) ) return; // coop: the host's records are mirrored
 	if ( gGameExternalOptions.fIndividualMilitia && IsLegalMilitiaId( aMilitia.id ) )
 	{
 		gIndividualMilitiaVector[aMilitia.id - 1] = aMilitia;
@@ -543,6 +545,7 @@ UINT32 CreateRandomIndividualMilitia( UINT8 aMilitiaRank, UINT8 aOrigin, UINT8 a
 
 UINT32 CreateNewIndividualMilitia( UINT8 aMilitiaRank, UINT8 aOrigin, UINT8 aSector )
 {
+	if ( coop::ClientSkipsHostLogicAt( "CreateNewIndividualMilitia" ) ) return 0; // coop: the host's records are mirrored
 	if ( !gGameExternalOptions.fIndividualMilitia )
 		return 0;
 	
@@ -642,6 +645,7 @@ UINT32 CreateNewIndividualMilitia( UINT8 aMilitiaRank, UINT8 aOrigin, UINT8 aSec
 
 UINT32 CreateNewIndividualMilitiaFromSoldier( SOLDIERTYPE* pSoldier, UINT8 aOrigin )
 {
+	if ( coop::ClientSkipsHostLogicAt( "CreateNewIndividualMilitiaFromSoldier" ) ) return 0; // coop: the host's records are mirrored
 	if ( !gGameExternalOptions.fIndividualMilitia || !pSoldier )
 		return 0;
 
@@ -1244,6 +1248,7 @@ UINT32 GetDailyUpkeep_IndividualMilitia( UINT32& arNumGreen, UINT32& arNumRegula
 // if the player repositions militia in a town in strategic, we need to reposition militia as well
 void PickIndividualMilitia( UINT8 aSector, UINT8 ubType, UINT16 aNumber )
 {
+	if ( coop::ClientSkipsHostLogicAt( "PickIndividualMilitia" ) ) return; // coop: the host's records are mirrored
 	std::vector<MILITIA>::iterator itend = gIndividualMilitiaVector.end( );
 	for ( std::vector<MILITIA>::iterator it = gIndividualMilitiaVector.begin( ); it != itend; ++it )
 	{
@@ -1280,6 +1285,7 @@ void PickIndividualMilitia( UINT8 aSector, UINT8 ubType, UINT16 aNumber )
 
 void DropIndividualMilitia( UINT8 aSector, UINT8 ubType, UINT16 aNumber )
 {
+	if ( coop::ClientSkipsHostLogicAt( "DropIndividualMilitia" ) ) return; // coop: the host's records are mirrored
 	std::vector<MILITIA>::iterator itend = gIndividualMilitiaVector.end( );
 	for ( std::vector<MILITIA>::iterator it = gIndividualMilitiaVector.begin( ); it != itend; ++it )
 	{

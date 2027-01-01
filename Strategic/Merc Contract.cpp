@@ -33,6 +33,7 @@
 #include "GameSettings.h"
 #include "connect.h"
 #include "BufferMan.h"
+#include "Coop.h" // coop
 
 #ifdef JA2UB
 #include "ub_config.h"
@@ -179,6 +180,7 @@ void BeginContractRenewalSequence( )
 
 void HandleContractRenewalSequence( )
 {
+	if ( coop::ClientSkipsHostLogicAt( "HandleContractRenewalSequence" ) ) return; // coop: renewals are asked on the host
 	SOLDIERTYPE *pSoldier;
 
 	if ( gfContractRenewalSquenceOn )
@@ -308,6 +310,8 @@ void HandleMercIsNotWillingToRenew( SoldierID ubID )
 // This is used only to EXTEND the contract of an AIM merc already on the team
 BOOLEAN	MercContractHandling( SOLDIERTYPE	*pSoldier, UINT8 ubDesiredAction )
 {
+	if ( coop::ContractRequest( pSoldier, ubDesiredAction ) ) return( FALSE ); // coop: a client's extension goes to the host
+
 	INT32	iContractCharge=0;
 	INT32	iContractLength=0;
 	UINT8	ubHistoryContractType=0;

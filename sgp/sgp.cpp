@@ -10,6 +10,7 @@
 #include "FileMan.h"
 #include "input.h"
 #include "random.h"
+#include "Coop.h" // coop
 #include "gameloop.h"
 #include "soundman.h"
 #include "JA2 Splash.h"
@@ -118,6 +119,7 @@ void				CreateStandardGamingPlatform(HWND hWindow);
 void				SafeSGPExit(void);
 static bool			CallGameLoop(bool wait);
 static CRITICAL_SECTION gcsGameLoop;
+void				StopGameLoopForExit(void); // coop
 
 
 
@@ -341,17 +343,26 @@ INT32 FAR PASCAL WindowProcedure(HWND hWindow, UINT16 Message, WPARAM wParam, LP
 
 	case WM_SYSKEYUP:
 	case WM_KEYUP:
+		coop::DebugKey( Message, (UINT32)wParam, (UINT32)lParam ); // coop
+		// coop: Wine's Wayland driver sends VK_PROCESSKEY (229, an input method's key) before every real key; the game has
+		// no input method and translated 229 into "5" (coop-keys.log). The real key follows: skip this one.
+		if ( wParam == VK_PROCESSKEY )
+			break;
 		KeyUp(wParam, lParam);
 		break;
 
 	case WM_SYSKEYDOWN:
 	case WM_KEYDOWN:
+			coop::DebugKey( Message, (UINT32)wParam, (UINT32)lParam ); // coop
+			if ( wParam == VK_PROCESSKEY ) // coop: see WM_KEYUP
+				break;
 			KeyDown(wParam, lParam);
 			gfSGPInputReceived =	TRUE;
 			break;
 
 		case WM_CHAR:
 			{
+				coop::DebugKey( Message, (UINT32)wParam, (UINT32)lParam ); // coop
 				// WANNE: We disable this for now in multiplayer, because user could enter "\" for the file transfer path
 				if (!is_networked)
 				{
@@ -530,6 +541,22 @@ BOOLEAN InitializeStandardGamingPlatform(HINSTANCE hInstance, int sCommandShow)
 	gfGameInitialized = TRUE;
 
 	return TRUE;
+}
+
+// coop (the Alt+F4 crash in RenderTiles -> BodyType::GetLogicalSurfaceType): after WinMain returns, the
+// C runtime destroys the statics made after atexit( SafeSGPExit ) (the body type database among them) before that
+// handler runs, while the high-speed clock's timer thread still runs game frames (gfProgramIsRunning was still TRUE),
+// and a frame rendered from freed data. The loop stops here: no new frame (the flag, the callbacks), the frame under way
+// ends (the lock), and the lock stays with this thread (a late timer call's TryEnter fails; this thread may re-enter).
+void StopGameLoopForExit(void)
+{
+	static BOOLEAN fStopped = FALSE;
+	if ( fStopped )
+		return;
+	fStopped = TRUE;
+	gfProgramIsRunning = FALSE;
+	ClearTimerNotifyCallbacks();
+	EnterCriticalSection(&gcsGameLoop);
 }
 
 static void TimerActivatedCallback(INT32 timer, PTR state)
@@ -862,6 +889,7 @@ int PASCAL WinMain(HINSTANCE hInstance,	HINSTANCE hPrevInstance, LPSTR pCommandL
 			if (!GetMessage(&Message, NULL, 0, 0))
 			{
 				// It's quitting time
+				StopGameLoopForExit(); // coop
 				return Message.wParam;
 			}
 			// Ok, now that we have the message, let's handle it
@@ -902,6 +930,7 @@ int PASCAL WinMain(HINSTANCE hInstance,	HINSTANCE hPrevInstance, LPSTR pCommandL
 
 	// This is the normal exit point
 	FastDebugMsg("Exiting Game");
+	StopGameLoopForExit(); // coop
 	PostQuitMessage(0);
 
 	// SGPExit() will be called next through the atexit() mechanism...	This way we correctly process both normal exits and

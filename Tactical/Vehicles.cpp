@@ -35,6 +35,7 @@
 #include "Points.h"
 #include "Init.h"
 #include "BufferMan.h"
+#include "Coop.h" // coop
 
 //INT8 gubVehicleMovementGroups[ MAX_VEHICLES ];
 std::vector<INT8>	gubVehicleMovementGroups (MAX_VEHICLES, 0);
@@ -548,7 +549,7 @@ BOOLEAN AddSoldierToVehicle( SOLDIERTYPE *pSoldier, INT32 iId, UINT8 ubSeatIndex
 		UnSetUIBusy( pSoldier->ubID );
 
 		// can't call SelectSoldier in mapscreen, that will initialize interface panels!!!
-		if ( guiCurrentScreen == GAME_SCREEN && pSoldier->bTeam == gbPlayerNum )
+		if ( guiCurrentScreen == GAME_SCREEN && pSoldier->bTeam == gbPlayerNum && coop::MyView( pSoldier ) ) // coop: not for another player's merc
 		{
 			SelectSoldier( pVehicleSoldier->ubID, FALSE, TRUE );
 		}
@@ -682,7 +683,7 @@ BOOLEAN AddSoldierToVehicle( SOLDIERTYPE *pSoldier, INT32 iId, UINT8 ubSeatIndex
 				pSoldier->EVENT_StopMerc( pSoldier->sGridNo, pSoldier->ubDirection );
 
 				// can't call SetCurrentSquad OR SelectSoldier in mapscreen, that will initialize interface panels!!!
-				if ( pSoldier->bTeam == gbPlayerNum && guiCurrentScreen == GAME_SCREEN )
+				if ( pSoldier->bTeam == gbPlayerNum && guiCurrentScreen == GAME_SCREEN && coop::MyView( pSoldier ) ) // coop
 				{
 					SetCurrentSquad( pVehicleSoldier->bAssignment, TRUE );
 				}
@@ -1690,7 +1691,7 @@ BOOLEAN EnterVehicle( SOLDIERTYPE *pVehicle, SOLDIERTYPE *pSoldier, UINT8 ubSeat
 			if ( !AddSoldierToVehicle( pSoldier, pVehicle->bVehicleID, ubSeatIndex) )
 				return( FALSE);
 
-			if ( !(guiTacticalInterfaceFlags & INTERFACE_MAPSCREEN ) )
+			if ( !(guiTacticalInterfaceFlags & INTERFACE_MAPSCREEN ) && coop::MyView( pSoldier ) ) // coop
 			{
 				// Change to team panel if we are not already...
 				SetCurrentInterfacePanel( TEAM_PANEL );
@@ -1802,7 +1803,7 @@ BOOLEAN ExitVehicle( SOLDIERTYPE *pSoldier )
 		// can't call SetCurrentSquad OR SelectSoldier in mapscreen, that will initialize interface panels!!!
 		if ( guiCurrentScreen == GAME_SCREEN )
 		{
-			if( gGameExternalOptions.fPassengerLeavingSwitchToNewSquad )
+			if( gGameExternalOptions.fPassengerLeavingSwitchToNewSquad && coop::MyView( pSoldier ) ) // coop
 			{
 				SetCurrentSquad( pSoldier->bAssignment, TRUE );
 

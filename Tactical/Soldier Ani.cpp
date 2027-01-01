@@ -58,6 +58,7 @@
 #include "Civ Quotes.h"
 #include "connect.h"
 #include "fresh_header.h"
+#include "Coop.h" // coop
 
 #ifdef JA2UB
 #else
@@ -148,6 +149,7 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 	{
 		// Get new frame code
 		sNewAniFrame = gusAnimInst[ pSoldier->usAnimState ][ pSoldier->usAniCode ];
+		{ INT32 iCoop = coop::ScriptCode( pSoldier, sNewAniFrame ); if ( iCoop == coop::SCRIPT_HOLD ) return( TRUE ); if ( iCoop == coop::SCRIPT_NEXT ) { pSoldier->usAniCode++; continue; } } // coop: a client shows the host's animations
 
 		// Handle muzzle flashes
 		if ( pSoldier->bMuzFlashCount > 0 )
@@ -169,7 +171,7 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 
 		}
 
-		if ( pSoldier->bBreathCollapsed )
+		if ( pSoldier->bBreathCollapsed && !coop::ClientSkipsHostLogic() ) // coop: a collapse is the host's (ANIM)
 		{
 			// ATE: If we have fallen, and we can't get up... no
 			// really, if we were told to collapse but have been hit after, don't
@@ -3012,11 +3014,11 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 					// Flugente: play a little sound for melee attacks
 					if ( !usedWeapon || Item[usedWeapon].usItemClass & IC_PUNCH )
 					{
-						pSoldier->DoMercBattleSound( BATTLE_SOUND_PUNCH );
+						{ coop::LocalSound coopLocal; pSoldier->DoMercBattleSound( BATTLE_SOUND_PUNCH ); } // coop: local (an animation sound code a client runs too)
 					}
 					else if ( Item[usedWeapon].usItemClass & (IC_BLADE | IC_THROWING_KNIFE) )
 					{
-						pSoldier->DoMercBattleSound( BATTLE_SOUND_KNIFE );
+						{ coop::LocalSound coopLocal; pSoldier->DoMercBattleSound( BATTLE_SOUND_KNIFE ); } // coop: local (an animation sound code a client runs too)
 					}
 				}
 				break;
@@ -3048,7 +3050,7 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 			case 732:
 
 				// Play die sound
-				pSoldier->DoMercBattleSound( BATTLE_SOUND_DIE1 );
+				{ coop::LocalSound coopLocal; pSoldier->DoMercBattleSound( BATTLE_SOUND_DIE1 ); } // coop: local (an animation sound code a client runs too)
 				pSoldier->flags.fDeadSoundPlayed = TRUE;
 				break;
 
@@ -3264,7 +3266,7 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 				if ( Chance(gGameExternalOptions.iChanceSayAnnoyingPhrase) )
 				{
 					// Say COOL quote
-					pSoldier->DoMercBattleSound( BATTLE_SOUND_COOL1 );
+					{ coop::LocalSound coopLocal; pSoldier->DoMercBattleSound( BATTLE_SOUND_COOL1 ); } // coop: local (an animation sound code a client runs too)
 				}
 				break;
 
@@ -3909,6 +3911,7 @@ BOOLEAN HandleSoldierDeath( SOLDIERTYPE *pSoldier , BOOLEAN *pfMadeCorpse )
 
 	if ( pSoldier->stats.bLife == 0 && !( pSoldier->flags.uiStatusFlags & SOLDIER_DEAD )	)
 	{
+		coop::SoldierDied( pSoldier ); // coop
 		// Haydent/send death info
 		if (is_networked)
 		{			

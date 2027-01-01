@@ -16,6 +16,7 @@
 #include "Strategic Movement.h"
 //#include "Summary Info.h"
 #include "ub_config.h"
+#include "Coop.h" // coop
 #endif
 
 extern BOOLEAN sBadSectorsList[ WORLD_MAP_X ][ WORLD_MAP_X ];
@@ -6135,6 +6136,7 @@ void MakeBadSectorListFromMapsOnHardDrive( BOOLEAN fDisplayMessages )
 		}
 	}
 
+	coop::SectorScanBegin(); // coop: a client keeps the host's SECTORINFO (its own sBadSectorsList stays)
 	SetUpValidCampaignSectors( );
 
 	//loop through all the sectors
@@ -6148,6 +6150,7 @@ void MakeBadSectorListFromMapsOnHardDrive( BOOLEAN fDisplayMessages )
 	
 if ( gGameUBOptions.MakeStrategicMovementCosts == TRUE )
 	UpdateCustomMapMovementCosts();
+	coop::SectorScanEnd(); // coop
 }
 
 void UpdateCustomMapMovementCosts()

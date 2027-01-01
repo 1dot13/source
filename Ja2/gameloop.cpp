@@ -44,6 +44,8 @@
 
 //network headers
 #include "connect.h"
+#include "Game Init.h"
+#include "Coop.h" // coop
 
 UINT32 guiCurrentScreen;
 UINT32 guiPendingScreen = NO_PENDING_SCREEN;
@@ -143,6 +145,8 @@ BOOLEAN InitializeGame(void)
 	LoadGameUBOptions(); // JA25 UB
 #endif
 
+	coop::Init(); // coop
+
 	InitSightRange(); //lal
 
 	// Initlaize mouse subsystems
@@ -195,6 +199,8 @@ BOOLEAN InitializeGame(void)
 
 void ShutdownGame(void)
 {
+	coop::Shutdown(); // coop
+
 	// handle shutdown of game with respect to preloaded mapscreen graphics
 	HandleRemovalOfPreLoadedMapGraphics( );
 
@@ -359,6 +365,9 @@ void GameLoop(void)
 				if( guiPendingScreen != MSG_BOX_SCREEN && guiPendingScreen != MP_CHAT_SCREEN )
 				{
 					EndMapScreen( FALSE );
+					// MAP_EXIT_TO_MAINMENU: only now, as the mouse regions of the team list need the mercs
+					if( guiPendingScreen == MAINMENU_SCREEN )
+						ReStartingGame();
 				}
 				break;
 			case LAPTOP_SCREEN:
@@ -489,6 +498,7 @@ void GameLoop(void)
 		client_packet();
 		server_packet();
 	}
+	coop::Update(); // coop
 	//DebugMsg (TOPIC_JA2,DBG_LEVEL_3,"GameLoop done");
 }
 

@@ -21,6 +21,7 @@
 	#include "GameSettings.h"
 	#include "sgp_logger.h"
 #include "BufferMan.h"
+#include "Coop.h" // coop
 
 #include <language.hpp>
 typedef struct
@@ -665,6 +666,7 @@ void ScreenMsg( UINT16 usColor, UINT8 ubPriority, const CHAR16* pStringA, ...)
 		va_start(argptr, pStringA);
 		vswprintf(DestString, pStringA, argptr);
 		va_end(argptr);
+		if ( coop::ScreenMsgCaptured( usColor, ubPriority, DestString ) ) return; // coop: the line of a client's command goes to that player; a game event's line to every client
 
 		// pass onto tactical message and mapscreen message
 		DebugMsg (TOPIC_JA2,DBG_LEVEL_3,String("ScreenMsg start: %s", DestString));

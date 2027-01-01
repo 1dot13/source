@@ -37,6 +37,7 @@
 #include <Cheats.h>
 #include "LOS.h"  //ddd
 #include "BinaryHeap.hpp"
+#include "Coop.h" // coop
 #include "opplist.h"
 #include "Weapons.h"
 
@@ -2300,7 +2301,7 @@ if(!GridNoOnVisibleWorldTile(iDestination))
 
 	// anv: vehicles can drive through people and structures if shift is pressed 
 	// (or rather route through can be planned, actual driving through is dependent on SOLDIER_RAM_THROUGH_OBSTACLES flag set in Handle UI)
-	if ( _KeyDown( SHIFT ) && fPathingForPlayer && ( s->flags.uiStatusFlags & SOLDIER_VEHICLE ) )
+	if ( fPathingForPlayer && ( s->flags.uiStatusFlags & SOLDIER_VEHICLE ) && coop::VehicleRams( s ) ) // coop: the driver's key
 	{
 		fVehicleIgnoreObstacles = TRUE;
 	}
