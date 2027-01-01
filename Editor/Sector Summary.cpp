@@ -3,10 +3,13 @@
 
 
 	#include <stdio.h>
+	#include <deque>
+	#include <string>
 	#include "types.h"
 	#include "Sector Summary.h"
 	#include "Timer Control.h"
 	#include "vsurface.h"
+	#include "video.h"
 	#include "Button System.h"
 	#include "Font Control.h"
 	#include "Simple Render Utils.h"
@@ -2693,27 +2696,54 @@ void UpdateMasterProgress()
 	}
 }
 
-void ReportError( STR8 pSector, UINT8 ubLevel )
+static void ReportError( STR8 pSector, UINT8 ubLevel, std::deque<std::wstring>& errors )
 {
-	static INT32 yp = iScreenHeightOffset + 180;
-	CHAR16 str[40];
-	CHAR16 temp[10];
-
-	//Make sure the file exists... if not, then return false
-	swprintf( str, L"%S", pSector );
-	if( ubLevel % 4  )
+	// Use the same sector, basement and alternate suffixes as EvaluateWorld.
+	CHAR16 filename[40];
+	swprintf( filename, L"%S", pSector );
+	if( ubLevel % 4 )
 	{
-		swprintf( temp, L"_b%d.dat", ubLevel % 4 );
-		wcscat( str, temp );
+		CHAR16 basement[10];
+		swprintf( basement, L"_b%d", ubLevel % 4 );
+		wcscat( filename, basement );
 	}
-	mprintf( iScreenWidthOffset + 10, yp, pReportErrorText[0] , str );
-	InvalidateScreen();
-	yp++;
+	wcscat( filename, ubLevel >= 4 ? L"_a.dat" : L".dat" );
+
+	// Keep the newest lines between the progress bars and the taskbar.
+	const INT32 left = iScreenWidthOffset + 10;
+	const INT32 right = MAP_LEFT - 10;
+	const INT32 top = iScreenHeightOffset + 180;
+	const INT32 bottom = iScreenHeightOffset + 350;
+	const INT32 lineHeight = max( 12, GetFontHeight( FONT10ARIAL ) + 2 );
+	const size_t maxLines = max( 1, (bottom - top) / lineHeight );
+	errors.push_back( filename );
+	if( errors.size() > maxLines )
+		errors.pop_front();
+
+	ColorFillVideoSurfaceArea( FRAME_BUFFER, left, top, right, bottom, Get16BPPColor( FROMRGB( 65, 79, 94 ) ) );
+	SaveFontSettings();
+	SetFontDestBuffer( FRAME_BUFFER, left, top, right, bottom, FALSE );
+	SetFont( FONT10ARIAL );
+	SetFontForeground( FONT_YELLOW );
+	SetFontShadow( FONT_NEARBLACK );
+	SetFontBackground( 0 );
+	INT32 y = top;
+	for( const std::wstring& name : errors )
+	{
+		mprintf( left, y, pReportErrorText[0], name.c_str() );
+		y += lineHeight;
+	}
+	RestoreFontSettings();
+	InvalidateRegion( left, top, right, bottom );
+	ExecuteBaseDirtyRectQueue();
+	EndFrameBufferRender();
+	RefreshScreen( NULL );
 }
 
 
 void RegenerateSummaryInfoForAllOutdatedMaps()
 {
+	std::deque<std::wstring> errors;
 	INT32 x, y;
 	CHAR8 str[40];
 	SUMMARYFILE *pSF;
@@ -2738,56 +2768,56 @@ void RegenerateSummaryInfoForAllOutdatedMaps()
 			pSF = gpSectorSummary[x][y][0];
 			if( !pSF || pSF->ubSummaryVersion != GLOBAL_SUMMARY_VERSION )
 				if( !EvaluateWorld( str, 0 ) )
-					ReportError( str, 0 );
+					ReportError( str, 0, errors );
 		}
 		if( gbSectorLevels[x][y] & BASEMENT1_LEVEL_MASK )
 		{
 			pSF = gpSectorSummary[x][y][1];
 			if( !pSF || pSF->ubSummaryVersion != GLOBAL_SUMMARY_VERSION )
 				if( !EvaluateWorld( str, 1 ) )
-					ReportError( str, 1 );
+					ReportError( str, 1, errors );
 		}
 		if( gbSectorLevels[x][y] & BASEMENT2_LEVEL_MASK )
 		{
 			pSF = gpSectorSummary[x][y][2];
 			if( !pSF || pSF->ubSummaryVersion != GLOBAL_SUMMARY_VERSION )
 				if( !EvaluateWorld( str, 2 ) )
-					ReportError( str, 2 );
+					ReportError( str, 2, errors );
 		}
 		if( gbSectorLevels[x][y] & BASEMENT3_LEVEL_MASK )
 		{
 			pSF = gpSectorSummary[x][y][3];
 			if( !pSF || pSF->ubSummaryVersion != GLOBAL_SUMMARY_VERSION )
 				if( !EvaluateWorld( str, 3 ) )
-					ReportError( str, 3 );
+					ReportError( str, 3, errors );
 		}
 		if( gbSectorLevels[x][y] & ALTERNATE_GROUND_MASK )
 		{
 			pSF = gpSectorSummary[x][y][4];
 			if( !pSF || pSF->ubSummaryVersion != GLOBAL_SUMMARY_VERSION )
 				if( !EvaluateWorld( str, 4 ) )
-					ReportError( str, 4 );
+					ReportError( str, 4, errors );
 		}
 		if( gbSectorLevels[x][y] & ALTERNATE_B1_MASK )
 		{
 			pSF = gpSectorSummary[x][y][5];
 			if( !pSF || pSF->ubSummaryVersion != GLOBAL_SUMMARY_VERSION )
 				if( !EvaluateWorld( str, 5 ) )
-					ReportError( str, 5 );
+					ReportError( str, 5, errors );
 		}
 		if( gbSectorLevels[x][y] & ALTERNATE_B2_MASK )
 		{
 			pSF = gpSectorSummary[x][y][6];
 			if( !pSF || pSF->ubSummaryVersion != GLOBAL_SUMMARY_VERSION )
 				if( !EvaluateWorld( str, 6 ) )
-					ReportError( str, 6 );
+					ReportError( str, 6, errors );
 		}
 		if( gbSectorLevels[x][y] & ALTERNATE_B3_MASK )
 		{
 			pSF = gpSectorSummary[x][y][7];
 			if( !pSF || pSF->ubSummaryVersion != GLOBAL_SUMMARY_VERSION )
 				if( !EvaluateWorld( str, 7 ) )
-					ReportError( str, 7 );
+					ReportError( str, 7, errors );
 		}
 	}
 	RemoveProgressBar( 0 );
