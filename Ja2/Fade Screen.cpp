@@ -643,17 +643,40 @@ void FadeFrameBufferRealFade( )
 }
 
 
+static void ShadeFadeInFrame(INT32 passes)
+{
+	if (passes <= 0)
+		return;
+
+	if (passes == 1)
+	{
+		ShadowVideoSurfaceRectUsingLowPercentTable( FRAME_BUFFER, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT );
+		return;
+	}
+
+	// Compose the same 16-bit lookups so every pass keeps its original rounding.
+	static UINT16 fadeTable[_countof(IntensityTable)];
+	for (UINT32 color = 0; color < _countof(fadeTable); ++color)
+	{
+		UINT16 value = IntensityTable[color];
+		for (INT32 pass = 1; pass < passes; ++pass)
+			value = IntensityTable[value];
+		fadeTable[color] = value;
+	}
+
+	if (!FilterVideoSurfaceRect( FRAME_BUFFER, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, fadeTable ))
+	{
+		// If the first lock failed, still attempt the remaining passes.
+		for (INT32 pass = 1; pass < passes; ++pass)
+			ShadowVideoSurfaceRectUsingLowPercentTable( FRAME_BUFFER, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT );
+	}
+}
+
 void FadeInFrameBufferRealFade( )
 {
-	INT32 cnt;
-
 	if ( gsFadeRealCount != gsFadeCount )
 	{
-
-		for ( cnt = 0; cnt < ( gsFadeLimit - gsFadeCount ); cnt++ )
-		{
-			ShadowVideoSurfaceRectUsingLowPercentTable( FRAME_BUFFER, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT );
-		}
+		ShadeFadeInFrame( gsFadeLimit - gsFadeCount );
 
 		// Refresh Screen
 		RefreshScreen( NULL );

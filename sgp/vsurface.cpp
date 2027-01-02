@@ -2404,11 +2404,7 @@ BOOLEAN BltVSurfaceUsingDD( HVSURFACE hDestVSurface, HVSURFACE hSrcVSurface, UIN
 	return( TRUE );
 }
 
-BOOLEAN Blt16BPPBufferShadowRectAlternateTable(UINT16 *pBuffer, UINT32 uiDestPitchBYTES, SGPRect *area);
-
-
-
-BOOLEAN InternalShadowVideoSurfaceRect(  UINT32	uiDestVSurface, INT32 X1, INT32 Y1, INT32 X2, INT32 Y2, BOOLEAN fLowPercentShadeTable )
+BOOLEAN FilterVideoSurfaceRect(UINT32 uiDestVSurface, INT32 X1, INT32 Y1, INT32 X2, INT32 Y2, const UINT16 *filterTable)
 {
 	UINT16 *pBuffer;
 	UINT32 uiPitch;
@@ -2471,9 +2467,7 @@ BOOLEAN InternalShadowVideoSurfaceRect(  UINT32	uiDestVSurface, INT32 X1, INT32 
 		return( FALSE );
 	}
 
-	const BOOLEAN fResult = fLowPercentShadeTable
-		? Blt16BPPBufferShadowRectAlternateTable( pBuffer, uiPitch, &area )
-		: Blt16BPPBufferShadowRect( pBuffer, uiPitch, &area );
+	const BOOLEAN fResult = Blt16BPPBufferFilterRect( pBuffer, uiPitch, filterTable, &area );
 
 	UnLockVideoSurface( uiDestVSurface );
 	return fResult;
@@ -2482,13 +2476,13 @@ BOOLEAN InternalShadowVideoSurfaceRect(  UINT32	uiDestVSurface, INT32 X1, INT32 
 
 BOOLEAN ShadowVideoSurfaceRect(  UINT32	uiDestVSurface, INT32 X1, INT32 Y1, INT32 X2, INT32 Y2)
 {
-	return( InternalShadowVideoSurfaceRect( uiDestVSurface, X1, Y1, X2, Y2, FALSE ) );
+	return FilterVideoSurfaceRect( uiDestVSurface, X1, Y1, X2, Y2, ShadeTable );
 }
 
 
 BOOLEAN ShadowVideoSurfaceRectUsingLowPercentTable(  UINT32	uiDestVSurface, INT32 X1, INT32 Y1, INT32 X2, INT32 Y2)
 {
-	return( InternalShadowVideoSurfaceRect( uiDestVSurface, X1, Y1, X2, Y2, TRUE ) );
+	return FilterVideoSurfaceRect( uiDestVSurface, X1, Y1, X2, Y2, IntensityTable );
 }
 
 
