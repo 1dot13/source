@@ -3191,7 +3191,9 @@ BOOLEAN InternalHandleCompatibleAmmoUI( SOLDIERTYPE *pSoldier, OBJECTTYPE *pTest
 	//dont recalc when same item then before
 	if (pTestObject == previousObject && fOn)
 	{
-		return FALSE;//nothing to rerender
+		// A null object requests the usable items for the merc under the cursor.
+		if ( pTestObject != NULL )
+			return FALSE;
 	}
 	else if ( fOn )
 	{
@@ -3214,16 +3216,11 @@ BOOLEAN InternalHandleCompatibleAmmoUI( SOLDIERTYPE *pSoldier, OBJECTTYPE *pTest
 		{
 			pObject = &(pSoldier->inv[ cnt ]);
 
-			if ( CompatibleItemForApplyingOnMerc( pObject ) )
+			const BOOLEAN highlight = fOn && CompatibleItemForApplyingOnMerc( pObject );
+			if ( gbCompatibleAmmo[ cnt ] != highlight )
 			{
-				if ( fOn != gbCompatibleAmmo[ cnt ] )
-				{
-					fFound = TRUE;
-				}
-
-				// IT's an OK calibere ammo, do something!
-				// Render Item with specific color
-				gbCompatibleAmmo[ cnt ] = fOn;
+				gbCompatibleAmmo[ cnt ] = highlight;
+				fFound = TRUE;
 			}
 		}
 
