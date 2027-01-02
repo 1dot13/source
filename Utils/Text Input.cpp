@@ -163,6 +163,13 @@ static BOOLEAN HasSelectedText()
 //and special fields can be defined which will call a void functionName( UINT16 usFieldNum )
 void InitTextInputMode()
 {
+	// Reinitializing an empty mode replaces its colors without pushing a level.
+	if( !gpTextInputHead && pColors )
+	{
+		MemFree( pColors );
+		pColors = NULL;
+	}
+
 	if( gpTextInputHead )
 	{
 		//Instead of killing all of the currently existing text input fields, they will now (Jan16 '97)
@@ -202,8 +209,7 @@ void InitTextInputModeWithScheme( UINT8 ubSchemeID )
 void KillTextInputMode()
 {
 	TEXTINPUTNODE *curr;
-	if( !gpTextInputHead )
-//		AssertMsg( 0, "Called KillTextInputMode() without any text input mode defined.");
+	if( !gpTextInputHead && !pColors )
 		return;
 	curr = gpTextInputHead;
 	while( curr )
@@ -242,7 +248,7 @@ void KillTextInputMode()
 //just uses for it :(
 void KillAllTextInputModes()
 {
-	while( gpTextInputHead )
+	while( gpTextInputHead || pColors )
 		KillTextInputMode();
 }
 
