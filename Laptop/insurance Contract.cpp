@@ -109,10 +109,6 @@
 UINT32	guiInsOrderGridImage;
 UINT32	guiInsOrderBulletImage;
 
-INT16		gsForm1InsuranceLengthNumber;
-INT16		gsForm2InsuranceLengthNumber;
-INT16		gsForm3InsuranceLengthNumber;
-
 UINT8		gubMercIDForMercInForm1;
 UINT8		gubMercIDForMercInForm2;
 UINT8		gubMercIDForMercInForm3;
@@ -166,7 +162,7 @@ void			InsuranceContractUserTextFieldCallBack( UINT8 ubID, BOOLEAN fEntering );
 UINT16		CountInsurableMercs();
 void			DisableInsuranceContractNextPreviousbuttons();
 void			CreateDestroyInsuranceContractFormButtons( BOOLEAN fCreate);
-void			HandleAcceptButton( SoldierID ubSoldierID, UINT8 ubFormID );
+static void HandleAcceptButton( SoldierID ubSoldierID );
 FLOAT		DiffFromNormRatio( INT16 sThisValue, INT16 sNormalValue );
 void			InsContractNoMercsPopupCallBack( UINT8 bExitValue );
 void			BuildInsuranceArray();
@@ -523,19 +519,16 @@ BOOLEAN DisplayOrderGrid( UINT8 ubGridNumber, UINT8 ubMercID )
 		case 0:
 			usPosX = INS_CTRCT_ORDER_GRID1_X;
 			gubMercIDForMercInForm1 = ubMercID;
-			gsForm1InsuranceLengthNumber = (INT16) pSoldier->iTotalLengthOfInsuranceContract;
 			break;
 
 		case 1:
 			usPosX = INS_CTRCT_ORDER_GRID2_X;
 			gubMercIDForMercInForm2 = ubMercID;
-			gsForm2InsuranceLengthNumber = (INT16) pSoldier->iTotalLengthOfInsuranceContract;
 			break;
 
 		case 2:
 			usPosX = INS_CTRCT_ORDER_GRID3_X;
 			gubMercIDForMercInForm3 = ubMercID;
-			gsForm3InsuranceLengthNumber = (INT16) pSoldier->iTotalLengthOfInsuranceContract;
 			break;
 
 		default:
@@ -758,14 +751,7 @@ void BtnInsuranceAcceptClearForm1ButtonCallback(GUI_BUTTON *btn,INT32 reason)
 			//the accept button
 			if( ubButton == 0 )
 			{
-				//handle the accept button, (global to all accept button
-				HandleAcceptButton( ubSoldierID, 1 );
-
-				//specify the length of the insurance contract
-				ubSoldierID->iTotalLengthOfInsuranceContract = gsForm1InsuranceLengthNumber;
-
-				//reset the insurance length
-				gsForm1InsuranceLengthNumber = 0;
+				HandleAcceptButton( ubSoldierID );
 			}
 
 			//redraw the screen
@@ -802,14 +788,7 @@ void BtnInsuranceAcceptClearForm2ButtonCallback(GUI_BUTTON *btn,INT32 reason)
 			//the accept button
 			if( ubButton == 0 )
 			{
-				//handle the accept button, (global to all accept button
-				HandleAcceptButton( ubSoldierID, 2 );
-
-				//specify the length of the insurance contract
-				ubSoldierID->iTotalLengthOfInsuranceContract = gsForm2InsuranceLengthNumber;
-
-				//reset the insurance length
-				gsForm2InsuranceLengthNumber = 0;
+				HandleAcceptButton( ubSoldierID );
 			}
 
 			//redraw the screen
@@ -847,14 +826,7 @@ void BtnInsuranceAcceptClearForm3ButtonCallback(GUI_BUTTON *btn,INT32 reason)
 			//the accept button
 			if( ubButton == 0 )
 			{
-				//handle the accept button, (global to all accept button
-				HandleAcceptButton( ubSoldierID, 3 );
-
-				//specify the length of the insurance contract
-				ubSoldierID->iTotalLengthOfInsuranceContract = gsForm3InsuranceLengthNumber;
-
-				//reset the insurance length
-				gsForm3InsuranceLengthNumber = 0;
+				HandleAcceptButton( ubSoldierID );
 			}
 
 			//redraw the screen
@@ -1067,13 +1039,29 @@ void CreateDestroyInsuranceContractFormButtons( BOOLEAN fCreate)
 
 
 
-void HandleAcceptButton( SoldierID ubSoldierID, UINT8 ubFormID )
+static void HandleAcceptButton( SoldierID ubSoldierID )
 {
-	//passed in either 1,2,3 should be 0,1,2
-	ubFormID--;
+	if ( ubSoldierID == NOBODY )
+		return;
 
-	PurchaseOrExtendInsuranceForSoldier( ubSoldierID, CalculateSoldiersInsuranceContractLength( ubSoldierID ) );
+	SOLDIERTYPE *pSoldier = ubSoldierID;
+	const INT32 iLength = CalculateSoldiersInsuranceContractLength( pSoldier );
+	if ( iLength <= 0 )
+		return;
 
+	const INT32 iCost = CalculateInsuranceContractCost( iLength, pSoldier->ubProfile );
+	if ( iCost <= 0 )
+		return;
+
+	if ( iCost > LaptopSaveInfo.iCurrentBalance )
+	{
+		CHAR16 sText[800];
+		GetInsuranceText( INS_MLTI_NOT_ENOUGH_FUNDS, sText );
+		DoLapTopMessageBox( MSG_BOX_RED_ON_WHITE, sText, LAPTOP_SCREEN, MSG_BOX_FLAG_OK, NULL );
+		return;
+	}
+
+	PurchaseOrExtendInsuranceForSoldier( pSoldier, iLength );
 	RenderInsuranceContract();
 }
 
