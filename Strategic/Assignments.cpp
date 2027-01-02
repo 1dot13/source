@@ -2673,9 +2673,6 @@ BOOLEAN CanCharacterVehicle( SOLDIERTYPE *pSoldier )
 
 INT8 CanCharacterSquad( SOLDIERTYPE *pSoldier, INT8 bSquadValue )
 {
-	// can character join this squad?
-	INT16 sX, sY, sZ;
-
 	AssertLT( bSquadValue, ON_DUTY );
 	AssertNotNIL(pSoldier);
 
@@ -2717,17 +2714,12 @@ INT8 CanCharacterSquad( SOLDIERTYPE *pSoldier, INT8 bSquadValue )
 	}
 */
 
-	// see if the squad us at the same x,y,z
-	SectorSquadIsIn( bSquadValue, &sX, &sY, &sZ );
-
-	// check sector x y and z, if not same, cannot join squad
-	if( ( sX != pSoldier->sSectorX ) || ( sY != pSoldier->sSectorY ) || ( sZ != pSoldier->bSectorZ ) )
+	// An empty squad has no sector to compare.
+	INT16 sX, sY, sZ;
+	if ( SectorSquadIsIn( bSquadValue, &sX, &sY, &sZ ) &&
+		( sX != pSoldier->sSectorX || sY != pSoldier->sSectorY || sZ != pSoldier->bSectorZ ) )
 	{
-		// is there anyone on this squad?
-		if( NumberOfPeopleInSquad( bSquadValue ) > 0 )
-		{
-			return ( CHARACTER_CANT_JOIN_SQUAD_TOO_FAR );
-		}
+		return ( CHARACTER_CANT_JOIN_SQUAD_TOO_FAR );
 	}
 
 	if( IsThisSquadOnTheMove( bSquadValue ) == TRUE )
