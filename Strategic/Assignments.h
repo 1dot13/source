@@ -563,7 +563,7 @@ void BandageBleedingDyingPatientsBeingTreated( );
 void ReEvaluateEveryonesNothingToDo(BOOLEAN aDoExtensiveCheck = FALSE);
 
 // set assignment for list of characters
-void SetAssignmentForList( INT8 bAssignment, INT8 bParam );
+void SetAssignmentForList( INT8 bAssignment, INT8 bParam, BOOLEAN fMoveItemRestricted = FALSE );
 
 // is this area maxed out on militia?
 BOOLEAN IsMilitiaTrainableFromSoldiersSectorMaxed( SOLDIERTYPE *pSoldier, INT8 iMilitiaType );
