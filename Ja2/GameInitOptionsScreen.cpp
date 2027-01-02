@@ -23,6 +23,10 @@
 #include <vfs/Tools/vfs_property_container.h>
 
 
+// All selector rows use the same two frame pairs.
+static INT32 giGIOLeftArrowImage;
+static INT32 giGIORightArrowImage;
+
 #ifdef JA2UB
 #include "ub_config.h"
 
@@ -410,32 +414,26 @@ UINT32	MPguiGIOCancelButton;
 INT32		MPgiGIOCancelBtnImage;
 
 UINT32 giGIODifficultyButton[ 2 ];
-INT32 giGIODifficultyButtonImage[ 2 ];
 void BtnGIODifficultySelectionLeftCallback( GUI_BUTTON *btn,INT32 reason );
 void BtnGIODifficultySelectionRightCallback( GUI_BUTTON *btn,INT32 reason );
 
 UINT32 giGIOExtraDifficultySettingButton[ 2 ];
-INT32 giGIOExtraDifficultySettingButtonImage[ 2 ];
 void BtnGIOExtraDifficultySettingLeftCallback( GUI_BUTTON *btn,INT32 reason );
 void BtnGIOExtraDifficultySettingRightCallback( GUI_BUTTON *btn,INT32 reason );
 
 UINT32 giGIOBRQualitySettingButton[ 2 ];
-INT32 giGIOBRQualitySettingButtonImage[ 2 ];
 void BtnGIOBRQualitySettingLeftCallback( GUI_BUTTON *btn,INT32 reason );
 void BtnGIOBRQualitySettingRightCallback( GUI_BUTTON *btn,INT32 reason );
 
 UINT32 giGIOBRQuantitySettingButton[ 2 ];
-INT32 giGIOBRQuantitySettingButtonImage[ 2 ];
 void BtnGIOBRQuantitySettingLeftCallback( GUI_BUTTON *btn,INT32 reason );
 void BtnGIOBRQuantitySettingRightCallback( GUI_BUTTON *btn,INT32 reason );
 
 UINT32 giGIOProgressSettingButton[ 2 ];
-INT32 giGIOProgressSettingButtonImage[ 2 ];
 void BtnGIOProgressSettingLeftCallback( GUI_BUTTON *btn,INT32 reason );
 void BtnGIOProgressSettingRightCallback( GUI_BUTTON *btn,INT32 reason );
 
 UINT32 giGIOInventorySettingButton [ 2 ];
-INT32 giGIOInventorySettingButtonImage [ 2 ];
 void BtnGIOInventorySettingLeftCallback( GUI_BUTTON *btn,INT32 reason );
 void BtnGIOInventorySettingRightCallback( GUI_BUTTON *btn,INT32 reason );
 
@@ -472,7 +470,6 @@ void BtnGIOGunSettingReducedCallback(GUI_BUTTON *btn,INT32 reason);
 void BtnGIOGunSettingToGCallback(GUI_BUTTON *btn,INT32 reason);
 
 UINT32 giGIOSquadSizeButton[ 2 ];
-INT32 giGIOSquadSizeButtonImage[ 2 ];
 void BtnGIOSquadSizeSelectionLeftCallback( GUI_BUTTON *btn,INT32 reason );
 void BtnGIOSquadSizeSelectionRightCallback( GUI_BUTTON *btn,INT32 reason );
 
@@ -729,16 +726,15 @@ BOOLEAN		EnterGIOScreen()
 	///////////////////////////////////////////////////////////////////////////////////////////////////////
 	// DIFFICULTY SETTING
 
-	giGIODifficultyButtonImage[ 0 ]=	LoadButtonImage( "INTERFACE\\GIO_SELECTION_ARROWS.STI" ,-1,0,-1,1,-1 );
-	giGIODifficultyButtonImage[ 1 ]=	LoadButtonImage( "INTERFACE\\GIO_SELECTION_ARROWS.STI" ,-1,2,-1,3,-1 );
-
 	// left button - decrement difficulty level
-	giGIODifficultyButton[ 0 ] = QuickCreateButton( giGIODifficultyButtonImage[ 0 ], GIO_DIF_SETTING_X + 39, GIO_DIF_SETTING_Y ,
+	giGIOLeftArrowImage = LoadButtonImage( "INTERFACE\\GIO_SELECTION_ARROWS.STI", -1, 0, -1, 1, -1 );
+	giGIODifficultyButton[ 0 ] = QuickCreateButton( giGIOLeftArrowImage, GIO_DIF_SETTING_X + 39, GIO_DIF_SETTING_Y ,
 										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 										BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnGIODifficultySelectionLeftCallback );
 
 	// right button - increment difficulty level
-	giGIODifficultyButton[ 1 ] = QuickCreateButton( giGIODifficultyButtonImage[ 1 ], GIO_DIF_SETTING_X + 158, GIO_DIF_SETTING_Y ,
+	giGIORightArrowImage = UseLoadedButtonImage( giGIOLeftArrowImage, -1, 2, -1, 3, -1 );
+	giGIODifficultyButton[ 1 ] = QuickCreateButton( giGIORightArrowImage, GIO_DIF_SETTING_X + 158, GIO_DIF_SETTING_Y ,
 										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 										BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnGIODifficultySelectionRightCallback );
 	
@@ -836,16 +832,13 @@ BOOLEAN		EnterGIOScreen()
 	//else
 	//	ButtonList[ guiGameSaveToggles[ GIO_CAN_SAVE ] ]->uiFlags |= BUTTON_CLICKED_ON;	
 
-	giGIOExtraDifficultySettingButtonImage[ 0 ]=	UseLoadedButtonImage( giGIODifficultyButtonImage[ 0 ], -1,0,-1,1,-1 );
-	giGIOExtraDifficultySettingButtonImage[ 1 ]=	UseLoadedButtonImage( giGIODifficultyButtonImage[ 1 ], -1,2,-1,3,-1 );
-
 	// left button - decrement Extra Difficulty
-	giGIOExtraDifficultySettingButton[ 0 ] = QuickCreateButton( giGIOExtraDifficultySettingButtonImage[ 0 ], GIO_IRON_MAN_SETTING_X + 39, GIO_IRON_MAN_SETTING_Y ,
+	giGIOExtraDifficultySettingButton[ 0 ] = QuickCreateButton( giGIOLeftArrowImage, GIO_IRON_MAN_SETTING_X + 39, GIO_IRON_MAN_SETTING_Y ,
 										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 										BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnGIOExtraDifficultySettingLeftCallback );
 
 	// right button - increment Extra Difficulty
-	giGIOExtraDifficultySettingButton[ 1 ] = QuickCreateButton( giGIOExtraDifficultySettingButtonImage[ 1 ], GIO_IRON_MAN_SETTING_X + 158, GIO_IRON_MAN_SETTING_Y ,
+	giGIOExtraDifficultySettingButton[ 1 ] = QuickCreateButton( giGIORightArrowImage, GIO_IRON_MAN_SETTING_X + 158, GIO_IRON_MAN_SETTING_Y ,
 										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 										BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnGIOExtraDifficultySettingRightCallback );
 
@@ -887,30 +880,24 @@ BOOLEAN		EnterGIOScreen()
 	
 	///////////////////////////////////////////////////////////////////////////////////////////////////////
 	// BOBBY RAY SETTING
-	
-	giGIOBRQualitySettingButtonImage[ 0 ]=	UseLoadedButtonImage( giGIODifficultyButtonImage[ 0 ], -1,0,-1,1,-1 );
-	giGIOBRQualitySettingButtonImage[ 1 ]=	UseLoadedButtonImage( giGIODifficultyButtonImage[ 1 ], -1,2,-1,3,-1 );
 
 	// left button - decrement BR level
-	giGIOBRQualitySettingButton[ 0 ] = QuickCreateButton( giGIOBRQualitySettingButtonImage[ 0 ], GIO_BR_QUALITY_SETTING_X + 39, GIO_BR_QUALITY_SETTING_Y ,
+	giGIOBRQualitySettingButton[ 0 ] = QuickCreateButton( giGIOLeftArrowImage, GIO_BR_QUALITY_SETTING_X + 39, GIO_BR_QUALITY_SETTING_Y ,
 										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 										BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnGIOBRQualitySettingLeftCallback );
 
 	// right button - increment BR level
-	giGIOBRQualitySettingButton[ 1 ] = QuickCreateButton( giGIOBRQualitySettingButtonImage[ 1 ], GIO_BR_QUALITY_SETTING_X + 158, GIO_BR_QUALITY_SETTING_Y ,
+	giGIOBRQualitySettingButton[ 1 ] = QuickCreateButton( giGIORightArrowImage, GIO_BR_QUALITY_SETTING_X + 158, GIO_BR_QUALITY_SETTING_Y ,
 										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 										BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnGIOBRQualitySettingRightCallback );
 
-	giGIOBRQuantitySettingButtonImage[ 0 ]=	UseLoadedButtonImage( giGIODifficultyButtonImage[ 0 ], -1,0,-1,1,-1 );
-	giGIOBRQuantitySettingButtonImage[ 1 ]=	UseLoadedButtonImage( giGIODifficultyButtonImage[ 1 ], -1,2,-1,3,-1 );
-
 	// left button - decrement BR level
-	giGIOBRQuantitySettingButton[ 0 ] = QuickCreateButton( giGIOBRQuantitySettingButtonImage[ 0 ], GIO_BR_QUANTITY_SETTING_X + 39, GIO_BR_QUANTITY_SETTING_Y ,
+	giGIOBRQuantitySettingButton[ 0 ] = QuickCreateButton( giGIOLeftArrowImage, GIO_BR_QUANTITY_SETTING_X + 39, GIO_BR_QUANTITY_SETTING_Y ,
 										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 										BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnGIOBRQuantitySettingLeftCallback );
 
 	// right button - increment BR level
-	giGIOBRQuantitySettingButton[ 1 ] = QuickCreateButton( giGIOBRQuantitySettingButtonImage[ 1 ], GIO_BR_QUANTITY_SETTING_X + 158, GIO_BR_QUANTITY_SETTING_Y ,
+	giGIOBRQuantitySettingButton[ 1 ] = QuickCreateButton( giGIORightArrowImage, GIO_BR_QUANTITY_SETTING_X + 158, GIO_BR_QUANTITY_SETTING_Y ,
 										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 										BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnGIOBRQuantitySettingRightCallback );
 
@@ -926,17 +913,14 @@ BOOLEAN		EnterGIOScreen()
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////
 	// ITEM PROGRESS SETTING
-	
-	giGIOProgressSettingButtonImage[ 0 ]=	UseLoadedButtonImage( giGIODifficultyButtonImage[ 0 ], -1,0,-1,1,-1 );
-	giGIOProgressSettingButtonImage[ 1 ]=	UseLoadedButtonImage( giGIODifficultyButtonImage[ 1 ], -1,2,-1,3,-1 );
 
 	// left button - decrement BR level
-	giGIOProgressSettingButton[ 0 ] = QuickCreateButton( giGIOProgressSettingButtonImage[ 0 ], GIO_PROGRESS_SETTING_X + 39, GIO_PROGRESS_SETTING_Y ,
+	giGIOProgressSettingButton[ 0 ] = QuickCreateButton( giGIOLeftArrowImage, GIO_PROGRESS_SETTING_X + 39, GIO_PROGRESS_SETTING_Y ,
 										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 										BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnGIOProgressSettingLeftCallback );
 
 	// right button - increment BR level
-	giGIOProgressSettingButton[ 1 ] = QuickCreateButton( giGIOProgressSettingButtonImage[ 1 ], GIO_PROGRESS_SETTING_X + 158, GIO_PROGRESS_SETTING_Y ,
+	giGIOProgressSettingButton[ 1 ] = QuickCreateButton( giGIORightArrowImage, GIO_PROGRESS_SETTING_X + 158, GIO_PROGRESS_SETTING_Y ,
 										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 										BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnGIOProgressSettingRightCallback );
 
@@ -952,16 +936,14 @@ BOOLEAN		EnterGIOScreen()
 
 	if (IsNIVModeValid(true) == TRUE )
 	{		
-		giGIOInventorySettingButtonImage[ 0 ]=	UseLoadedButtonImage( giGIODifficultyButtonImage[ 0 ],-1,0,-1,1,-1 );
-		giGIOInventorySettingButtonImage[ 1 ]=	UseLoadedButtonImage( giGIODifficultyButtonImage[ 1 ],-1,2,-1,3,-1 );
 
 		// left button - decrement difficulty level
-		giGIOInventorySettingButton[ 0 ] = QuickCreateButton( giGIOInventorySettingButtonImage[ 0 ], GIO_INV_SETTING_X + 39, GIO_INV_SETTING_Y ,
+		giGIOInventorySettingButton[ 0 ] = QuickCreateButton( giGIOLeftArrowImage, GIO_INV_SETTING_X + 39, GIO_INV_SETTING_Y ,
 											BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 											BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnGIOInventorySettingLeftCallback );
 
 		// right button - increment difficulty level
-		giGIOInventorySettingButton[ 1 ] = QuickCreateButton( giGIOInventorySettingButtonImage[ 1 ], GIO_INV_SETTING_X + 158, GIO_INV_SETTING_Y ,
+		giGIOInventorySettingButton[ 1 ] = QuickCreateButton( giGIORightArrowImage, GIO_INV_SETTING_X + 158, GIO_INV_SETTING_Y ,
 											BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 											BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnGIOInventorySettingRightCallback );
 
@@ -1023,16 +1005,13 @@ BOOLEAN		EnterGIOScreen()
 	// SQUAD SIZE
 	if (iResolution > _640x480)
 	{
-		giGIOSquadSizeButtonImage[ 0 ]=	LoadButtonImage( "INTERFACE\\GIO_SELECTION_ARROWS.STI" ,-1,0,-1,1,-1 );
-		giGIOSquadSizeButtonImage[ 1 ]=	LoadButtonImage( "INTERFACE\\GIO_SELECTION_ARROWS.STI" ,-1,2,-1,3,-1 );
-
 		// left button - decrement difficulty level
-		giGIOSquadSizeButton[ 0 ] = QuickCreateButton( giGIOSquadSizeButtonImage[ 0 ], GIO_SQUAD_SIZE_SETTING_X + 39, GIO_SQUAD_SIZE_SETTING_Y ,
+		giGIOSquadSizeButton[ 0 ] = QuickCreateButton( giGIOLeftArrowImage, GIO_SQUAD_SIZE_SETTING_X + 39, GIO_SQUAD_SIZE_SETTING_Y ,
 											BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 											BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnGIOSquadSizeSelectionLeftCallback );
 
 		// right button - increment difficulty level
-		giGIOSquadSizeButton[ 1 ] = QuickCreateButton( giGIOSquadSizeButtonImage[ 1 ], GIO_SQUAD_SIZE_SETTING_X + 158, GIO_SQUAD_SIZE_SETTING_Y ,
+		giGIOSquadSizeButton[ 1 ] = QuickCreateButton( giGIORightArrowImage, GIO_SQUAD_SIZE_SETTING_X + 158, GIO_SQUAD_SIZE_SETTING_Y ,
 											BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 											BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnGIOSquadSizeSelectionRightCallback );
 		
@@ -1889,25 +1868,17 @@ BOOLEAN		ExitGIOScreen()
 	// Destroy Difficulty setting buttons
 	RemoveButton( giGIODifficultyButton[0] );
 	RemoveButton( giGIODifficultyButton[1] );
-	UnloadButtonImage( giGIODifficultyButtonImage[0] );
-	UnloadButtonImage( giGIODifficultyButtonImage[1] );
 	
 	// Destroy BR setting buttons
 	RemoveButton( giGIOBRQualitySettingButton[0] );
 	RemoveButton( giGIOBRQualitySettingButton[1] );
-	UnloadButtonImage( giGIOBRQualitySettingButtonImage[0] );
-	UnloadButtonImage( giGIOBRQualitySettingButtonImage[1] );
 
 	RemoveButton( giGIOBRQuantitySettingButton[0] );
 	RemoveButton( giGIOBRQuantitySettingButton[1] );
-	UnloadButtonImage( giGIOBRQuantitySettingButtonImage[0] );
-	UnloadButtonImage( giGIOBRQuantitySettingButtonImage[1] );
 
 	// Destroy Progress setting buttons
 	RemoveButton( giGIOProgressSettingButton[0] );
 	RemoveButton( giGIOProgressSettingButton[1] );
-	UnloadButtonImage( giGIOProgressSettingButtonImage[0] );
-	UnloadButtonImage( giGIOProgressSettingButtonImage[1] );
 	
 	// Destroy Traits setting buttons
 	for( cnt=0; cnt<NUM_TRAIT_OPTIONS; cnt++)
@@ -1931,8 +1902,6 @@ BOOLEAN		ExitGIOScreen()
 	//}
 	RemoveButton( giGIOExtraDifficultySettingButton[0] );
 	RemoveButton( giGIOExtraDifficultySettingButton[1] );
-	UnloadButtonImage( giGIOExtraDifficultySettingButtonImage[0] );
-	UnloadButtonImage( giGIOExtraDifficultySettingButtonImage[1] );
 
 	// Destroy Terrorists setting buttons
 	for( cnt=0; cnt<NUM_RPC_UB_OPTIONS; cnt++)
@@ -1947,8 +1916,6 @@ BOOLEAN		ExitGIOScreen()
 		// Destroy Inventory settings
 		RemoveButton( giGIOInventorySettingButton[0] );
 		RemoveButton( giGIOInventorySettingButton[1] );
-		UnloadButtonImage( giGIOInventorySettingButtonImage[0] );
-		UnloadButtonImage( giGIOInventorySettingButtonImage[1] );
 	}
 	
 	// Destroy Gun setting buttons
@@ -1963,10 +1930,11 @@ BOOLEAN		ExitGIOScreen()
 	{
 		RemoveButton( giGIOSquadSizeButton[0] );
 		RemoveButton( giGIOSquadSizeButton[1] );
-		UnloadButtonImage( giGIOSquadSizeButtonImage[0] );
-		UnloadButtonImage( giGIOSquadSizeButtonImage[1] );
 	}
 				
+	UnloadButtonImage( giGIORightArrowImage );
+	UnloadButtonImage( giGIOLeftArrowImage );
+
 	gfGIOButtonsAllocated = FALSE;
 
 	//If we are starting the game stop playing the music
@@ -2788,32 +2756,26 @@ UINT32	MPguiGIOCancelButton;
 INT32		MPgiGIOCancelBtnImage;
 
 UINT32 giGIODifficultyButton[ 2 ];
-INT32 giGIODifficultyButtonImage[ 2 ];
 void BtnGIODifficultySelectionLeftCallback( GUI_BUTTON *btn,INT32 reason );
 void BtnGIODifficultySelectionRightCallback( GUI_BUTTON *btn,INT32 reason );
 
 UINT32 giGIOExtraDifficultySettingButton[ 2 ];
-INT32 giGIOExtraDifficultySettingButtonImage[ 2 ];
 void BtnGIOExtraDifficultySettingLeftCallback( GUI_BUTTON *btn,INT32 reason );
 void BtnGIOExtraDifficultySettingRightCallback( GUI_BUTTON *btn,INT32 reason );
 
 UINT32 giGIOBRQualitySettingButton[ 2 ];
-INT32 giGIOBRQualitySettingButtonImage[ 2 ];
 void BtnGIOBRQualitySettingLeftCallback( GUI_BUTTON *btn,INT32 reason );
 void BtnGIOBRQualitySettingRightCallback( GUI_BUTTON *btn,INT32 reason );
 
 UINT32 giGIOBRQuantitySettingButton[ 2 ];
-INT32 giGIOBRQuantitySettingButtonImage[ 2 ];
 void BtnGIOBRQuantitySettingLeftCallback( GUI_BUTTON *btn,INT32 reason );
 void BtnGIOBRQuantitySettingRightCallback( GUI_BUTTON *btn,INT32 reason );
 
 UINT32 giGIOProgressSettingButton[ 2 ];
-INT32 giGIOProgressSettingButtonImage[ 2 ];
 void BtnGIOProgressSettingLeftCallback( GUI_BUTTON *btn,INT32 reason );
 void BtnGIOProgressSettingRightCallback( GUI_BUTTON *btn,INT32 reason );
 
 UINT32 giGIOInventorySettingButton [ 2 ];
-INT32 giGIOInventorySettingButtonImage [ 2 ];
 void BtnGIOInventorySettingLeftCallback( GUI_BUTTON *btn,INT32 reason );
 void BtnGIOInventorySettingRightCallback( GUI_BUTTON *btn,INT32 reason );
 
@@ -2842,7 +2804,6 @@ void BtnGIOGunSettingReducedCallback(GUI_BUTTON *btn,INT32 reason);
 void BtnGIOGunSettingToGCallback(GUI_BUTTON *btn,INT32 reason);
 
 UINT32 giGIOSquadSizeButton[ 2 ];
-INT32 giGIOSquadSizeButtonImage[ 2 ];
 void BtnGIOSquadSizeSelectionLeftCallback( GUI_BUTTON *btn,INT32 reason );
 void BtnGIOSquadSizeSelectionRightCallback( GUI_BUTTON *btn,INT32 reason );
 
@@ -3095,16 +3056,15 @@ BOOLEAN		EnterGIOScreen()
 	///////////////////////////////////////////////////////////////////////////////////////////////////////
 	// DIFFICULTY SETTING
 
-	giGIODifficultyButtonImage[ 0 ]=	LoadButtonImage( "INTERFACE\\GIO_SELECTION_ARROWS.STI" ,-1,0,-1,1,-1 );
-	giGIODifficultyButtonImage[ 1 ]=	LoadButtonImage( "INTERFACE\\GIO_SELECTION_ARROWS.STI" ,-1,2,-1,3,-1 );
-
 	// left button - decrement difficulty level
-	giGIODifficultyButton[ 0 ] = QuickCreateButton( giGIODifficultyButtonImage[ 0 ], GIO_DIF_SETTING_X + 39, GIO_DIF_SETTING_Y ,
+	giGIOLeftArrowImage = LoadButtonImage( "INTERFACE\\GIO_SELECTION_ARROWS.STI", -1, 0, -1, 1, -1 );
+	giGIODifficultyButton[ 0 ] = QuickCreateButton( giGIOLeftArrowImage, GIO_DIF_SETTING_X + 39, GIO_DIF_SETTING_Y ,
 										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 										BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnGIODifficultySelectionLeftCallback );
 
 	// right button - increment difficulty level
-	giGIODifficultyButton[ 1 ] = QuickCreateButton( giGIODifficultyButtonImage[ 1 ], GIO_DIF_SETTING_X + 158, GIO_DIF_SETTING_Y ,
+	giGIORightArrowImage = UseLoadedButtonImage( giGIOLeftArrowImage, -1, 2, -1, 3, -1 );
+	giGIODifficultyButton[ 1 ] = QuickCreateButton( giGIORightArrowImage, GIO_DIF_SETTING_X + 158, GIO_DIF_SETTING_Y ,
 										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 										BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnGIODifficultySelectionRightCallback );
 	
@@ -3201,16 +3161,13 @@ BOOLEAN		EnterGIOScreen()
 	//else
 	//	ButtonList[ guiGameSaveToggles[ GIO_CAN_SAVE ] ]->uiFlags |= BUTTON_CLICKED_ON;	
 
-	giGIOExtraDifficultySettingButtonImage[ 0 ]=	UseLoadedButtonImage( giGIODifficultyButtonImage[ 0 ], -1,0,-1,1,-1 );
-	giGIOExtraDifficultySettingButtonImage[ 1 ]=	UseLoadedButtonImage( giGIODifficultyButtonImage[ 1 ], -1,2,-1,3,-1 );
-
 	// left button - decrement Extra Difficulty
-	giGIOExtraDifficultySettingButton[ 0 ] = QuickCreateButton( giGIOExtraDifficultySettingButtonImage[ 0 ], GIO_IRON_MAN_SETTING_X + 39, GIO_IRON_MAN_SETTING_Y ,
+	giGIOExtraDifficultySettingButton[ 0 ] = QuickCreateButton( giGIOLeftArrowImage, GIO_IRON_MAN_SETTING_X + 39, GIO_IRON_MAN_SETTING_Y ,
 										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 										BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnGIOExtraDifficultySettingLeftCallback );
 
 	// right button - increment Extra Difficulty
-	giGIOExtraDifficultySettingButton[ 1 ] = QuickCreateButton( giGIOExtraDifficultySettingButtonImage[ 1 ], GIO_IRON_MAN_SETTING_X + 158, GIO_IRON_MAN_SETTING_Y ,
+	giGIOExtraDifficultySettingButton[ 1 ] = QuickCreateButton( giGIORightArrowImage, GIO_IRON_MAN_SETTING_X + 158, GIO_IRON_MAN_SETTING_Y ,
 										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 										BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnGIOExtraDifficultySettingRightCallback );
 
@@ -3222,30 +3179,24 @@ BOOLEAN		EnterGIOScreen()
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////
 	// BOBBY RAY SETTING
-	
-	giGIOBRQualitySettingButtonImage[ 0 ]=	UseLoadedButtonImage( giGIODifficultyButtonImage[ 0 ], -1,0,-1,1,-1 );
-	giGIOBRQualitySettingButtonImage[ 1 ]=	UseLoadedButtonImage( giGIODifficultyButtonImage[ 1 ], -1,2,-1,3,-1 );
 
 	// left button - decrement BR level
-	giGIOBRQualitySettingButton[ 0 ] = QuickCreateButton( giGIOBRQualitySettingButtonImage[ 0 ], GIO_BR_QUALITY_SETTING_X + 39, GIO_BR_QUALITY_SETTING_Y ,
+	giGIOBRQualitySettingButton[ 0 ] = QuickCreateButton( giGIOLeftArrowImage, GIO_BR_QUALITY_SETTING_X + 39, GIO_BR_QUALITY_SETTING_Y ,
 										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 										BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnGIOBRQualitySettingLeftCallback );
 
 	// right button - increment BR level
-	giGIOBRQualitySettingButton[ 1 ] = QuickCreateButton( giGIOBRQualitySettingButtonImage[ 1 ], GIO_BR_QUALITY_SETTING_X + 158, GIO_BR_QUALITY_SETTING_Y ,
+	giGIOBRQualitySettingButton[ 1 ] = QuickCreateButton( giGIORightArrowImage, GIO_BR_QUALITY_SETTING_X + 158, GIO_BR_QUALITY_SETTING_Y ,
 										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 										BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnGIOBRQualitySettingRightCallback );
 
-	giGIOBRQuantitySettingButtonImage[ 0 ]=	UseLoadedButtonImage( giGIODifficultyButtonImage[ 0 ], -1,0,-1,1,-1 );
-	giGIOBRQuantitySettingButtonImage[ 1 ]=	UseLoadedButtonImage( giGIODifficultyButtonImage[ 1 ], -1,2,-1,3,-1 );
-
 	// left button - decrement BR level
-	giGIOBRQuantitySettingButton[ 0 ] = QuickCreateButton( giGIOBRQuantitySettingButtonImage[ 0 ], GIO_BR_QUANTITY_SETTING_X + 39, GIO_BR_QUANTITY_SETTING_Y ,
+	giGIOBRQuantitySettingButton[ 0 ] = QuickCreateButton( giGIOLeftArrowImage, GIO_BR_QUANTITY_SETTING_X + 39, GIO_BR_QUANTITY_SETTING_Y ,
 										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 										BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnGIOBRQuantitySettingLeftCallback );
 
 	// right button - increment BR level
-	giGIOBRQuantitySettingButton[ 1 ] = QuickCreateButton( giGIOBRQuantitySettingButtonImage[ 1 ], GIO_BR_QUANTITY_SETTING_X + 158, GIO_BR_QUANTITY_SETTING_Y ,
+	giGIOBRQuantitySettingButton[ 1 ] = QuickCreateButton( giGIORightArrowImage, GIO_BR_QUANTITY_SETTING_X + 158, GIO_BR_QUANTITY_SETTING_Y ,
 										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 										BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnGIOBRQuantitySettingRightCallback );
 
@@ -3260,17 +3211,14 @@ BOOLEAN		EnterGIOScreen()
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////
 	// ITEM PROGRESS SETTING
-	
-	giGIOProgressSettingButtonImage[ 0 ]=	UseLoadedButtonImage( giGIODifficultyButtonImage[ 0 ], -1,0,-1,1,-1 );
-	giGIOProgressSettingButtonImage[ 1 ]=	UseLoadedButtonImage( giGIODifficultyButtonImage[ 1 ], -1,2,-1,3,-1 );
 
 	// left button - decrement BR level
-	giGIOProgressSettingButton[ 0 ] = QuickCreateButton( giGIOProgressSettingButtonImage[ 0 ], GIO_PROGRESS_SETTING_X + 39, GIO_PROGRESS_SETTING_Y ,
+	giGIOProgressSettingButton[ 0 ] = QuickCreateButton( giGIOLeftArrowImage, GIO_PROGRESS_SETTING_X + 39, GIO_PROGRESS_SETTING_Y ,
 										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 										BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnGIOProgressSettingLeftCallback );
 
 	// right button - increment BR level
-	giGIOProgressSettingButton[ 1 ] = QuickCreateButton( giGIOProgressSettingButtonImage[ 1 ], GIO_PROGRESS_SETTING_X + 158, GIO_PROGRESS_SETTING_Y ,
+	giGIOProgressSettingButton[ 1 ] = QuickCreateButton( giGIORightArrowImage, GIO_PROGRESS_SETTING_X + 158, GIO_PROGRESS_SETTING_Y ,
 										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 										BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnGIOProgressSettingRightCallback );
 
@@ -3286,16 +3234,14 @@ BOOLEAN		EnterGIOScreen()
 
 	if (IsNIVModeValid(true) == TRUE )
 	{		
-		giGIOInventorySettingButtonImage[ 0 ]=	UseLoadedButtonImage( giGIODifficultyButtonImage[ 0 ],-1,0,-1,1,-1 );
-		giGIOInventorySettingButtonImage[ 1 ]=	UseLoadedButtonImage( giGIODifficultyButtonImage[ 1 ],-1,2,-1,3,-1 );
 
 		// left button - decrement difficulty level
-		giGIOInventorySettingButton[ 0 ] = QuickCreateButton( giGIOInventorySettingButtonImage[ 0 ], GIO_INV_SETTING_X + 39, GIO_INV_SETTING_Y ,
+		giGIOInventorySettingButton[ 0 ] = QuickCreateButton( giGIOLeftArrowImage, GIO_INV_SETTING_X + 39, GIO_INV_SETTING_Y ,
 											BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 											BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnGIOInventorySettingLeftCallback );
 
 		// right button - increment difficulty level
-		giGIOInventorySettingButton[ 1 ] = QuickCreateButton( giGIOInventorySettingButtonImage[ 1 ], GIO_INV_SETTING_X + 158, GIO_INV_SETTING_Y ,
+		giGIOInventorySettingButton[ 1 ] = QuickCreateButton( giGIORightArrowImage, GIO_INV_SETTING_X + 158, GIO_INV_SETTING_Y ,
 											BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 											BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnGIOInventorySettingRightCallback );
 
@@ -3357,16 +3303,13 @@ BOOLEAN		EnterGIOScreen()
 	// SQUAD SIZE
 	if (iResolution > _640x480)
 	{
-		giGIOSquadSizeButtonImage[ 0 ]=	LoadButtonImage( "INTERFACE\\GIO_SELECTION_ARROWS.STI" ,-1,0,-1,1,-1 );
-		giGIOSquadSizeButtonImage[ 1 ]=	LoadButtonImage( "INTERFACE\\GIO_SELECTION_ARROWS.STI" ,-1,2,-1,3,-1 );
-
 		// left button - decrement difficulty level
-		giGIOSquadSizeButton[ 0 ] = QuickCreateButton( giGIOSquadSizeButtonImage[ 0 ], GIO_SQUAD_SIZE_SETTING_X + 39, GIO_SQUAD_SIZE_SETTING_Y ,
+		giGIOSquadSizeButton[ 0 ] = QuickCreateButton( giGIOLeftArrowImage, GIO_SQUAD_SIZE_SETTING_X + 39, GIO_SQUAD_SIZE_SETTING_Y ,
 											BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 											BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnGIOSquadSizeSelectionLeftCallback );
 
 		// right button - increment difficulty level
-		giGIOSquadSizeButton[ 1 ] = QuickCreateButton( giGIOSquadSizeButtonImage[ 1 ], GIO_SQUAD_SIZE_SETTING_X + 158, GIO_SQUAD_SIZE_SETTING_Y ,
+		giGIOSquadSizeButton[ 1 ] = QuickCreateButton( giGIORightArrowImage, GIO_SQUAD_SIZE_SETTING_X + 158, GIO_SQUAD_SIZE_SETTING_Y ,
 											BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 											BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnGIOSquadSizeSelectionRightCallback );
 		
@@ -4212,25 +4155,17 @@ BOOLEAN		ExitGIOScreen()
 	// Destroy Difficulty setting buttons
 	RemoveButton( giGIODifficultyButton[0] );
 	RemoveButton( giGIODifficultyButton[1] );
-	UnloadButtonImage( giGIODifficultyButtonImage[0] );
-	UnloadButtonImage( giGIODifficultyButtonImage[1] );
 	
 	// Destroy BR setting buttons
 	RemoveButton( giGIOBRQualitySettingButton[0] );
 	RemoveButton( giGIOBRQualitySettingButton[1] );
-	UnloadButtonImage( giGIOBRQualitySettingButtonImage[0] );
-	UnloadButtonImage( giGIOBRQualitySettingButtonImage[1] );
 
 	RemoveButton( giGIOBRQuantitySettingButton[0] );
 	RemoveButton( giGIOBRQuantitySettingButton[1] );
-	UnloadButtonImage( giGIOBRQuantitySettingButtonImage[0] );
-	UnloadButtonImage( giGIOBRQuantitySettingButtonImage[1] );
 
 	// Destroy Progress setting buttons
 	RemoveButton( giGIOProgressSettingButton[0] );
 	RemoveButton( giGIOProgressSettingButton[1] );
-	UnloadButtonImage( giGIOProgressSettingButtonImage[0] );
-	UnloadButtonImage( giGIOProgressSettingButtonImage[1] );
 	
 	// Destroy Traits setting buttons
 	for( cnt=0; cnt<NUM_TRAIT_OPTIONS; cnt++)
@@ -4254,8 +4189,6 @@ BOOLEAN		ExitGIOScreen()
 	//}
 	RemoveButton( giGIOExtraDifficultySettingButton[0] );
 	RemoveButton( giGIOExtraDifficultySettingButton[1] );
-	UnloadButtonImage( giGIOExtraDifficultySettingButtonImage[0] );
-	UnloadButtonImage( giGIOExtraDifficultySettingButtonImage[1] );
 
 	// Destroy Inventory setting buttons
 	if(IsNIVModeValid(true) == TRUE)
@@ -4263,8 +4196,6 @@ BOOLEAN		ExitGIOScreen()
 		// Destroy Inventory settings
 		RemoveButton( giGIOInventorySettingButton[0] );
 		RemoveButton( giGIOInventorySettingButton[1] );
-		UnloadButtonImage( giGIOInventorySettingButtonImage[0] );
-		UnloadButtonImage( giGIOInventorySettingButtonImage[1] );
 	}
 	
 	// Destroy Gun setting buttons
@@ -4279,10 +4210,11 @@ BOOLEAN		ExitGIOScreen()
 	{
 		RemoveButton( giGIOSquadSizeButton[0] );
 		RemoveButton( giGIOSquadSizeButton[1] );
-		UnloadButtonImage( giGIOSquadSizeButtonImage[0] );
-		UnloadButtonImage( giGIOSquadSizeButtonImage[1] );
 	}
 		
+	UnloadButtonImage( giGIORightArrowImage );
+	UnloadButtonImage( giGIOLeftArrowImage );
+
 	gfGIOButtonsAllocated = FALSE;
 
 	//If we are starting the game stop playing the music
