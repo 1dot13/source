@@ -187,11 +187,20 @@ UINT32	Handle()
 		InvalidateRegion(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
 	}
 
+	// Restoring a saved rectangle can cover the panel or an option label.
+	const SGPRect screen = { 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT };
+	const BOOLEAN fRestoring = HasPendingBackgroundRestore(screen);
 	RestoreBackgroundRects();
 
 	GetUserInput();
 
-	RenderScreen();
+	// The background region owns the mouse only outside the buttons and labels.
+	const bool idle = (gSelectedToggleBoxAreaRegion.uiFlags & MSYS_MOUSE_IN_AREA) &&
+		gbHighLightedOptionText == -1 && !gfFeaturesScreenEntry && !gfFeaturesScreenExit && !gfExitFeaturesDueToMessageBox;
+	if (gfRedrawFeaturesScreen || fRestoring || !idle)
+		RenderScreen();
+	else
+		SetToggleBoxes();
 
 	HandleScreen();
 
@@ -1536,6 +1545,7 @@ void SelectedToggleBoxAreaRegionMovementCallBack(MOUSE_REGION* pRegion, INT32 re
 		}
 
 		gbHighLightedOptionText = -1;
+		gfRedrawFeaturesScreen = TRUE;
 
 		InvalidateRegion(pRegion->RegionTopLeftX, pRegion->RegionTopLeftY,
 			pRegion->RegionBottomRightX, pRegion->RegionBottomRightY);
