@@ -5050,29 +5050,11 @@ BOOLEAN AllOtherSoldiersInListAreSelected( void )
 
 BOOLEAN IsThisSquadInThisSector( INT16 sSectorX, INT16 sSectorY, INT8 bSectorZ, INT8 bSquadValue )
 {
-	INT16 sX = 0, sY = 0;
-	INT8 bZ = 0;
-
-	// check if the squad is empty
-	if( SquadIsEmpty( bSquadValue ) == FALSE )
-	{
-		// now grab the squad location
-		GetLocationOfSquad( &sX, &sY, &bZ, bSquadValue );
-
-		// check if this non-empty squad is in this sector
-		if( ( sX == sSectorX ) && ( sY == sSectorY ) && ( bSectorZ == bZ ) )
-		{
-			// a squad that's between sectors isn't *in* this sector
-			if( !IsThisSquadOnTheMove( bSquadValue ) )
-			{
-				// yep
-				return( TRUE );
-			}
-		}
-	}
-
-	// nope
-	return( FALSE );
+	INT16 sX, sY;
+	INT8 bZ;
+	return GetLocationOfSquad( &sX, &sY, &bZ, bSquadValue ) &&
+		sX == sSectorX && sY == sSectorY && bZ == bSectorZ &&
+		!IsThisSquadOnTheMove( bSquadValue );
 }
 
 
