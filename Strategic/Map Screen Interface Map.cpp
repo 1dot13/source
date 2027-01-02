@@ -4388,7 +4388,10 @@ void DisplayDistancesForHelicopter( void )
 
 	// show distance to the nearest refuel site
 	mprintf(UI_MAP.HeliETA.PopupBox.x + 5, sYPosition + 5 + 7 * GetFontHeight( MAP_FONT ), pHelicopterEtaStrings[ STR_HELI_ETA_DISTANCE_TO_REFUEL_SITE ] );
-	swprintf( sString, L"%d", sDistToRefuelSite );
+	if ( sDistToRefuelSite == NO_REFUEL_ROUTE_DISTANCE )
+		wcscpy( sString, L"--" );
+	else
+		swprintf( sString, L"%d", sDistToRefuelSite );
 	FindFontRightCoordinates(UI_MAP.HeliETA.PopupBox.x + 5, ( INT16 ) (UI_MAP.HeliETA.PopupBox.y + 5 + 7 * GetFontHeight( MAP_FONT ) ), UI_MAP.HeliETA.PopupBox.width, 0,  sString, MAP_FONT,  &sX, &sY );
 	if( sRemainingFuel < sDistToRefuelSite )
 		SetFontForeground( FONT_LTRED );
