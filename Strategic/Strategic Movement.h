@@ -135,7 +135,7 @@ typedef struct GROUP
 	UINT32 uiArrivalTime;					//the arrival time in world minutes that the group will arrive at the next sector.
 	UINT32 uiTraverseTime;				//the total traversal time from the previous sector to the next sector.
 	BOOLEAN fRestAtNight;					//set when the group is permitted to rest between 2200 and 0600 when moving
-	BOOLEAN fWaypointsCancelled;	//set when groups waypoints have been removed.
+	BOOLEAN fWaypointsCancelled;	// Unused. Keep this byte in the saved group layout.
 	WAYPOINT *pWaypoints;					//a list of all of the waypoints in the groups movement.
 	UINT8 ubTransportationMask;		//the mask combining all of the groups transportation methods.
 	UINT32 uiFlags;								//various conditions that apply to the group
@@ -188,13 +188,10 @@ UINT8 CreateNewVehicleGroupDepartingFromSector( UINT8 ubSectorX, UINT8 ubSectorY
 
 //Appends a waypoint to the end of the list.	Waypoint MUST be on the
 //same horizontal xor vertical level as the last waypoint added.
-BOOLEAN AddWaypointToGroup( UINT8 ubGroupID, UINT8 ubSectorX, UINT8 ubSectorY );
 BOOLEAN AddWaypointToPGroup( GROUP *pGroup, UINT8 ubSectorX, UINT8 ubSectorY );
 //Same, but uses a plain sectorID (0-255)
-BOOLEAN AddWaypointIDToGroup( UINT8 ubGroupID, UINT8 ubSectorID );
 BOOLEAN AddWaypointIDToPGroup( GROUP *pGroup, UINT8 ubSectorID );
 //Same, but uses a strategic sectorID
-BOOLEAN AddWaypointStrategicIDToGroup( UINT8 ubGroupID, UINT32 uiSectorID );
 BOOLEAN AddWaypointStrategicIDToPGroup( GROUP *pGroup, UINT32 uiSectorID );
 
 //Allows you to change any group's orders based on movement type, and when to rest
@@ -253,9 +250,6 @@ INT32 GetTravelTimeForGroup( UINT8 ubSector, UINT8 ubDirection, UINT8 ubGroup );
 
 // get number of mercs between sectors
 BOOLEAN PlayersBetweenTheseSectors( INT16 sSource, INT16 sDest, INT32 *iCountEnter, INT32 *iCountExit, BOOLEAN *fAboutToArriveEnter );
-
-// set this groups waypoints as cancelled
-void SetWayPointsAsCanceled( UINT8 ubGroupID );
 
 void SetGroupPrevSectors( UINT8 ubGroupID, UINT8 ubX, UINT8 ubY );
 

@@ -670,21 +670,6 @@ BOOLEAN AddWaypointToPGroup( GROUP* pGroup, UINT8 ubSectorX, UINT8 ubSectorY ) /
 	return TRUE;
 }
 
-BOOLEAN AddWaypointToGroup( UINT8 ubGroupID, UINT8 ubSectorX, UINT8 ubSectorY )
-{
-	GROUP *pGroup;
-	pGroup = GetGroup( ubGroupID );
-	return AddWaypointToPGroup( pGroup, ubSectorX, ubSectorY );
-}
-
-// NOTE: This does NOT expect a strategic sector ID
-BOOLEAN AddWaypointIDToGroup( UINT8 ubGroupID, UINT8 ubSectorID )
-{
-	GROUP *pGroup;
-	pGroup = GetGroup( ubGroupID );
-	return AddWaypointIDToPGroup( pGroup, ubSectorID );
-}
-
 // NOTE: This does NOT expect a strategic sector ID
 BOOLEAN AddWaypointIDToPGroup( GROUP *pGroup, UINT8 ubSectorID )
 {
@@ -692,13 +677,6 @@ BOOLEAN AddWaypointIDToPGroup( GROUP *pGroup, UINT8 ubSectorID )
 	ubSectorX = SECTORX( ubSectorID );
 	ubSectorY = SECTORY( ubSectorID );
 	return AddWaypointToPGroup( pGroup, ubSectorX, ubSectorY );
-}
-
-BOOLEAN AddWaypointStrategicIDToGroup( UINT8 ubGroupID, UINT32 uiSectorID )
-{
-	GROUP *pGroup;
-	pGroup = GetGroup( ubGroupID );
-	return AddWaypointStrategicIDToPGroup( pGroup, uiSectorID );
 }
 
 BOOLEAN AddWaypointStrategicIDToPGroup( GROUP *pGroup, UINT32 uiSectorID )
@@ -1456,15 +1434,6 @@ void CalculateNextMoveIntention( GROUP *pGroup )
 	{
 		return;
 	}
-
-	//If the waypoints have been cancelled, then stop moving.
-	/*
-	if( pGroup->fWaypointsCancelled )
-	{
-		DeployGroupToSector( pGroup );
-		return;
-	}
-	*/
 
 	//Determine if we are at a waypoint.
 	wp = GetWaypointAtIndex( pGroup->pWaypoints, pGroup->ubNextWaypointID );
@@ -3030,8 +2999,6 @@ void RemoveGroupWaypoints( UINT8 ubGroupID )
 void RemovePGroupWaypoints( GROUP *pGroup )
 {
 	WAYPOINT* wp;
-	//if there aren't any waypoints to delete, then return. This also avoids setting
-	//the fWaypointsCancelled flag.
 	if( !pGroup->pWaypoints )
 		return;
 	//remove all of the waypoints.
@@ -3042,24 +3009,6 @@ void RemovePGroupWaypoints( GROUP *pGroup )
 		MemFree( wp );
 	}
 	pGroup->ubNextWaypointID = 0;
-	pGroup->pWaypoints = NULL;
-
-	//By setting this flag, it acknowledges the possibility that the group is currently between sectors,
-	//and will continue moving until it reaches the next sector. If the user decides to change directions,
-	//during this process, the arrival event must be modified to send the group back.
-	//pGroup->fWaypointsCancelled = TRUE;
-}
-
-
-
-// set groups waypoints as cancelled
-void SetWayPointsAsCanceled( UINT8 ubGroupID )
-{
-	GROUP *pGroup;
-	pGroup = GetGroup( ubGroupID );
-	Assert( pGroup );
-
-	//pGroup->fWaypointsCancelled = TRUE;
 }
 
 
@@ -3229,7 +3178,6 @@ void SetEnemyGroupSector( GROUP *pGroup, UINT8 ubSectorID )
 	pGroup->ubSectorY = pGroup->ubNextY = (UINT8)SECTORY( ubSectorID );
 	pGroup->ubSectorZ = 0;
 	pGroup->fBetweenSectors = FALSE;
-	//pGroup->fWaypointsCancelled = FALSE;
 }
 
 

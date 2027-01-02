@@ -2437,9 +2437,6 @@ DebugMsg (TOPIC_JA2,DBG_LEVEL_3,"Strategic5");
 							AddWaypointIDToPGroup( pGroup, gPatrolGroup[ i ].ubSectorID[ 3 ] );
 					}
 
-					//Otherwise, the engine assumes they are being deployed.
-					//pGroup->fWaypointsCancelled = FALSE;
-
 					#ifdef JA2BETAVERSION
 						LogStrategicEvent( "%d soldiers have arrived to patrol area near sector %c%d",
 										   pGroup->pEnemyGroup->ubNumTroops + pGroup->pEnemyGroup->ubNumElites + pGroup->pEnemyGroup->ubNumAdmins + pGroup->pEnemyGroup->ubNumTanks + pGroup->pEnemyGroup->ubNumJeeps + pGroup->pEnemyGroup->ubNumRobots,
