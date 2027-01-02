@@ -561,6 +561,17 @@ void SortSoldierInitList()
 
 }
 
+static BOOLEAN CanPlaceProfileInCurrentSector( UINT8 ubProfile )
+{
+	if ( ubProfile == NO_PROFILE || gfEditMode )
+		return TRUE;
+
+	const MERCPROFILESTRUCT& profile = gMercProfiles[ ubProfile ];
+	return profile.sSectorX == gWorldSectorX && profile.sSectorY == gWorldSectorY && profile.bSectorZ == gbWorldSectorZ &&
+		!( profile.ubMiscFlags & (PROFILE_MISC_FLAG_RECRUITED | PROFILE_MISC_FLAG_EPCACTIVE) ) &&
+		profile.bLife && !profile.fUseProfileInsertionInfo;
+}
+
 extern FLOAT gAmbushRadiusModifier;
 BOOLEAN AddPlacementToWorld( SOLDIERINITNODE *curr, GROUP *pGroup = NULL )
 {
@@ -596,20 +607,9 @@ BOOLEAN AddPlacementToWorld( SOLDIERINITNODE *curr, GROUP *pGroup = NULL )
 		DebugMsg(TOPIC_JA2,DBG_LEVEL_3,String("AddPlacementToWorld: already have detailed placement"));
 		ubProfile = curr->pDetailedPlacement->ubProfile;
 
-		if( ubProfile != NO_PROFILE && !gfEditMode )
-		{
-			if( gMercProfiles[ ubProfile ].sSectorX != gWorldSectorX ||
-				gMercProfiles[ ubProfile ].sSectorY != gWorldSectorY ||
-				gMercProfiles[ ubProfile ].bSectorZ != gbWorldSectorZ ||
-				gMercProfiles[ ubProfile ].ubMiscFlags & (PROFILE_MISC_FLAG_RECRUITED | PROFILE_MISC_FLAG_EPCACTIVE) ||
-				//				gMercProfiles[ ubProfile ].ubMiscFlags2 & PROFILE_MISC_FLAG2_DONT_ADD_TO_SECTOR ||
-				!gMercProfiles[ ubProfile ].bLife	||
-				gMercProfiles[ ubProfile ].fUseProfileInsertionInfo 
-				)
-			{
-				return FALSE;
-			}
-		}
+		if ( !CanPlaceProfileInCurrentSector( ubProfile ) )
+			return FALSE;
+
 		//Special case code when adding icecream truck.
 		if( !gfEditMode )
 		{
@@ -887,6 +887,25 @@ UINT16 AddSoldierInitListTeamToWorld( INT8 bTeam, UINT16 ubMaxNum )
 		}
 	}
 
+	// Restored civilians get priority placements. If the team cannot fit everyone,
+	// give map profiles first choice of the free slots, in the usual priority order.
+	bool placedProfilesFirst = false;
+	if ( bTeam == CIV_TEAM && !gfEditMode )
+	{
+		const UINT16 capacity = gTacticalStatus.Team[CIV_TEAM].bLastID - gTacticalStatus.Team[CIV_TEAM].bFirstID + 1;
+		UINT16 civilians = 0;
+		for ( curr = gSoldierInitHead; curr; curr = curr->next )
+		{
+			if ( curr->pBasicPlacement->bTeam == CIV_TEAM &&
+				( curr->pSoldier || !curr->pDetailedPlacement || CanPlaceProfileInCurrentSector( curr->pDetailedPlacement->ubProfile ) ) )
+				++civilians;
+		}
+
+		placedProfilesFirst = civilians > capacity && ubMaxNum >= capacity;
+		if ( placedProfilesFirst )
+			AddProfilesNotUsingProfileInsertionData();
+	}
+
 	//Count the current number of soldiers of the specified team
 	curr = gSoldierInitHead;
 	while( curr )
@@ -896,7 +915,16 @@ UINT16 AddSoldierInitListTeamToWorld( INT8 bTeam, UINT16 ubMaxNum )
 		curr = curr->next;
 	}
 
-	curr = gSoldierInitHead;
+	// Only the extra profile pass can leave newly occupied nodes between free
+	// placements. Keep the original sorted traversal for every other team.
+	const auto skipPlacedProfiles = [placedProfilesFirst]( SOLDIERINITNODE *node )
+	{
+		while ( placedProfilesFirst && node && node->pSoldier )
+			node = node->next;
+
+		return node;
+	};
+	curr = skipPlacedProfiles( gSoldierInitHead );
 
 	//First fill up all of the priority existance slots...
 	while( curr && curr->pBasicPlacement->fPriorityExistance && ubNumAdded < ubMaxNum )
@@ -909,7 +937,7 @@ UINT16 AddSoldierInitListTeamToWorld( INT8 bTeam, UINT16 ubMaxNum )
 				ubNumAdded++;
 			}
 		}
-		curr = curr->next;
+		curr = skipPlacedProfiles( curr->next );
 	}
 	if( ubNumAdded == ubMaxNum )
 		return ubNumAdded;
@@ -924,7 +952,7 @@ UINT16 AddSoldierInitListTeamToWorld( INT8 bTeam, UINT16 ubMaxNum )
 	{
 		if( curr->pBasicPlacement->bTeam == bTeam )
 			ubSlotsAvailable++;
-		curr = curr->next;
+		curr = skipPlacedProfiles( curr->next );
 	}
 
 	//we now have the number, so compared it to the num we can add, and determine how we will
@@ -998,7 +1026,7 @@ UINT16 AddSoldierInitListTeamToWorld( INT8 bTeam, UINT16 ubMaxNum )
 			//With the decrementing of the slot vars in this manner, the chances increase so that all slots
 			//will be full by the time the end of the list comes up.
 		}
-		curr = curr->next;
+		curr = skipPlacedProfiles( curr->next );
 	}
 
 	// Flugente: decide wether to spawn enemy assassins in this sector (not kingpin's hitmen, they are handled elsewhere)
