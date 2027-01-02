@@ -6786,7 +6786,6 @@ void RenderItemDescriptionBox( )
 
 	static CHAR16		pStr[ 100 ];
 	INT32				cnt;
-	FLOAT				fWeight;
 	INT16				usX, usY;
 	INT16				sAttackAPs;
 	INT16				sProsConsIndent;
@@ -7398,7 +7397,8 @@ void RenderItemDescriptionBox( )
 					mprintf( gODBItemDescRegions[1][0].sLeft, gODBItemDescRegions[1][0].sTop, gWeaponStatsDesc[1] );
 				}
 				// Calculate total weight of item and attachments
-				fWeight = gpItemDescObject->GetWeightOfObjectInStack(gubItemDescStatusIndex) / 10.0f;
+				const UINT16 usWeight = gpItemDescObject->GetWeightOfObjectInStack(gubItemDescStatusIndex);
+				FLOAT fWeight = usWeight / 10.0f;
 				if ( !gGameSettings.fOptions[ TOPTION_USE_METRIC_SYSTEM ] ) // metric units not enabled
 				{
 					fWeight = fWeight * 2.2f;
@@ -7408,7 +7408,7 @@ void RenderItemDescriptionBox( )
 					fWeight = 0.1f;
 				}
 				// Change value colors
-				if (fWeight <= (EXCEPTIONAL_WEIGHT / 10) && Item[ gpItemDescObject->usItem ].usItemClass & IC_WEAPON )
+				if (usWeight <= EXCEPTIONAL_WEIGHT && (Item[ gpItemDescObject->usItem ].usItemClass & IC_WEAPON))
 				{
 					SetFontForeground( ITEMDESC_FONTHIGHLIGHT );
 				}
