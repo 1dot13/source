@@ -257,6 +257,7 @@ void SetFastHelpDelay( INT16 sFastHelpDelay );
 void EnableMouseFastHelp( void );
 void DisableMouseFastHelp( void );
 
+BOOLEAN MSYS_IsRegionClicked( const MOUSE_REGION *region );
 void ResetClickedMode(void);
 void ResetWheelState( MOUSE_REGION *region );
 #ifdef _JA2_RENDER_DIRTY
