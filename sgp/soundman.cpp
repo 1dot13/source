@@ -461,9 +461,8 @@ UINT32 SoundPlayFromBuffer(const char *name, const void *soundData, UINT32 size,
 //	SOUND_PARMS_DEFAULT will be set by the system. Only the uiTimeMin entry may
 //	NOT be defaulted.
 //
-//	* Samples designated "random" are ALWAYS loaded into the cache, and locked
-//	in place. They are never double-buffered, and this call will fail if they
-//	cannot be loaded. *
+//	Random samples stay in the cache while scheduled, including between plays.
+//	They are never double-buffered, and this call fails if they cannot be loaded.
 //
 //	Returns:	If successful, it returns the sample index it is loaded to, else
 //						SOUND_ERROR is returned.
@@ -473,18 +472,19 @@ UINT32 SoundPlayRandom(STR pFilename, RANDOMPARMS *pParms)
 {
 	UINT32 uiSample;
 
+	// Reject an incomplete schedule before loading or pinning a cache entry.
+	if ( !pParms || pParms->uiTimeMin == SOUND_PARMS_DEFAULT )
+		return SOUND_ERROR;
+
 	if(fSoundSystemInit)
 	{
 		if((uiSample=SoundLoadSample(pFilename))!=NO_SAMPLE)
 		{
-			// Sample loaded - marking slot
-			pSampleList[uiSample].uiFlags|=(SAMPLE_RANDOM|SAMPLE_LOCKED);
+			// A channel can release SAMPLE_LOCKED when it stops. The schedule has its own lifetime.
+			pSampleList[uiSample].uiFlags |= SAMPLE_RANDOM;
 
 			// Setup time intervals
-			if(pParms->uiTimeMin==SOUND_PARMS_DEFAULT)
-				return(SOUND_ERROR);
-			else
-				pSampleList[uiSample].uiTimeMin=pParms->uiTimeMin;
+			pSampleList[uiSample].uiTimeMin=pParms->uiTimeMin;
 
 			if(pParms->uiTimeMax==SOUND_PARMS_DEFAULT)
 				pSampleList[uiSample].uiTimeMax=pParms->uiTimeMin;
@@ -952,12 +952,11 @@ UINT32 uiChannel, uiSample;
 		}
 	}
 
-	// Unlock all random sounds so they can be dumped from the cache, and
-	// take the random flag off so they won't be serviced/played
+	// Clearing the schedule also removes its protection from eviction.
 	for(uiSample=0; uiSample < SOUND_MAX_CACHED; uiSample++)
 	{
 		if(pSampleList[uiSample].uiFlags & SAMPLE_RANDOM)
-			pSampleList[uiSample].uiFlags &= (~(SAMPLE_RANDOM | SAMPLE_LOCKED));
+			pSampleList[uiSample].uiFlags &= ~SAMPLE_RANDOM;
 	}
 
 	return(TRUE);
@@ -1346,7 +1345,7 @@ UINT32 uiCount, uiLowestHits=NO_SAMPLE, uiLowestHitsCount=0;
 	for(uiCount=0; uiCount < SOUND_MAX_CACHED; uiCount++)
 	{
 		if((pSampleList[uiCount].uiFlags&SAMPLE_ALLOCATED) &&
-			!(pSampleList[uiCount].uiFlags&SAMPLE_LOCKED))
+			!(pSampleList[uiCount].uiFlags & (SAMPLE_LOCKED | SAMPLE_RANDOM)))
 		{
 			if((uiLowestHits==NO_SAMPLE) || (uiLowestHitsCount > pSampleList[uiCount].uiCacheHits))
 			{
