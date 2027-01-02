@@ -973,8 +973,6 @@ void moveCurrentSectorItemsToVehicle(SOLDIERTYPE *pSoldier);
 bool placeItemInVehicle(SOLDIERTYPE *pSoldier, WORLDITEM &worldItem);
 bool placeItemInVehicle(SOLDIERTYPE *pSoldier, OBJECTTYPE &item);
 
-extern BOOLEAN CanRedistributeMilitiaInSector( INT16 sClickedSectorX, INT16 sClickedSectorY, INT8 bClickedTownId );
-
 extern INT32 GetNumberOfMercsInUpdateList( void );
 extern INT32 SellItem( OBJECTTYPE& object, BOOLEAN fAll, BOOLEAN useModifier = TRUE );
 #ifdef INVFIX_Moa//dnl ch85 050214
@@ -16391,7 +16389,7 @@ void HandleMilitiaRedistributionClick( void )
 				fMapPanelDirty = TRUE;
 
 				// check if there's combat in any of the town's sectors
-				if ( CanRedistributeMilitiaInSector( sSelMapX, sSelMapY, bTownId ) )
+				if ( CanRedistributeMilitiaInTown( bTownId ) )
 				{
 					// Nope, ok, set selected militia town
 					sSelectedMilitiaTown = bTownId;

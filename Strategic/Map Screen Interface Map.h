@@ -226,6 +226,7 @@ void CreateDestroyMilitiaPopUPRegions( void );
 
 // draw the militia box
 BOOLEAN DrawMilitiaPopUpBox( void );
+BOOLEAN CanRedistributeMilitiaInTown( INT8 bTownId );
 
 
 //Returns true if the player knows how many enemies are in the sector if that number is greater than 0.	
