@@ -1111,29 +1111,36 @@ BOOLEAN	PhysicsCheckForCollisions( REAL_OBJECT *pObject, INT32 *piCollisionID )
 					AniParams.sStartFrame					= 0;
 					AniParams.uiFlags							= ANITILE_FORWARD;
 
-					// sevenfm: explosion animation only for normal, stun and flashbang type explosives
-					if (pObject->ubActionCode == THROW_ARM_ITEM &&
+					pNode = CreateAnimationTile( &AniParams );
+					if ( pNode )
+					{
+						pNode->pLevelNode->uiFlags |= LEVELNODE_USEABSOLUTEPOS;
+						pNode->pLevelNode->sRelativeX = (INT16)pObject->Position.x;
+						pNode->pLevelNode->sRelativeY = (INT16)pObject->Position.y;
+						pNode->pLevelNode->sRelativeZ = (INT16)CONVERT_HEIGHTUNITS_TO_PIXELS( (INT16)pObject->Position.z );
+					}
+
+					// Only arm a water explosion if the ripple will reach its trigger frame.
+					const UINT8 detonationFrame = 11;
+					const bool detonate = pObject->ubActionCode == THROW_ARM_ITEM &&
 						(Item[pObject->Obj.usItem].usItemClass & IC_EXPLOSV) &&
 						(Explosive[Item[pObject->Obj.usItem].ubClassIndex].ubType == EXPLOSV_NORMAL ||
 						Explosive[Item[pObject->Obj.usItem].ubClassIndex].ubType == EXPLOSV_STUN ||
-						Explosive[Item[pObject->Obj.usItem].ubClassIndex].ubType == EXPLOSV_FLASHBANG))
+						Explosive[Item[pObject->Obj.usItem].ubClassIndex].ubType == EXPLOSV_FLASHBANG);
+					if ( detonate && pNode && pNode->usNumFrames > detonationFrame )
 					{
 						gTacticalStatus.ubAttackBusyCount++;
 						DebugAttackBusy( String( "Incrementing attack busy because of delayed water explosion. Now %d\n", gTacticalStatus.ubAttackBusyCount ) );
-						AniParams.ubKeyFrame1				= 11;
-						AniParams.uiKeyFrame1Code			= ANI_KEYFRAME_CHAIN_WATER_EXPLOSION;
-						AniParams.uiUserData					= pObject->Obj.usItem;
-						AniParams.ubUserData2				= pObject->ubOwner;
+						pNode->ubKeyFrame1 = detonationFrame;
+						pNode->uiKeyFrame1Code = ANI_KEYFRAME_CHAIN_WATER_EXPLOSION;
+						pNode->uiUserData = pObject->Obj.usItem;
+						pNode->ubUserData2 = pObject->ubOwner;
 					}
-
-					pNode = CreateAnimationTile( &AniParams );
-
-					// Adjust for absolute positioning
-					pNode->pLevelNode->uiFlags |= LEVELNODE_USEABSOLUTEPOS;
-
-					pNode->pLevelNode->sRelativeX	= (INT16)pObject->Position.x;
-					pNode->pLevelNode->sRelativeY	= (INT16)pObject->Position.y;
-					pNode->pLevelNode->sRelativeZ	= (INT16)CONVERT_HEIGHTUNITS_TO_PIXELS( (INT16)pObject->Position.z );
+					else if ( detonate )
+					{
+						IgniteExplosion( pObject->ubOwner, (INT16)pObject->Position.x, (INT16)pObject->Position.y,
+							0, sGridNo, pObject->Obj.usItem, 0 );
+					}
 
 					// sevenfm: also play sound
 					UINT16 usItem = pObject->Obj.usItem;

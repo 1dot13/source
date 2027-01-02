@@ -40,7 +40,6 @@ extern INT8 gbMercIsNewInThisSector[ MAX_NUM_SOLDIERS ];
 
 
 BOOLEAN InternalIsPerceivedDifferentThanReality( DOOR_STATUS *pDoorStatus );
-void InternalUpdateDoorGraphicFromStatus( DOOR_STATUS *pDoorStatus, BOOLEAN fUsePerceivedStatus, BOOLEAN fDirty );
 void InternalUpdateDoorsPerceivedValue( DOOR_STATUS *pDoorStatus );
 BOOLEAN	InternalSetDoorPerceivedOpenStatus( DOOR_STATUS *pDoorStatus, BOOLEAN fPerceivedOpen );
 

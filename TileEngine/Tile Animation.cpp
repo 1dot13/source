@@ -27,7 +27,7 @@ ANITILE *CreateAnimationTile( ANITILE_PARAMS *pAniParams )
 	INT32 sGridNo;
 	UINT8			ubLevel;
 	INT16			usTileType;
-	INT16			usTileIndex;
+	UINT16		usTileIndex;
 	INT16			sDelay;
 	INT16			sStartFrame=-1;
 	UINT32		uiFlags;
@@ -48,6 +48,24 @@ ANITILE *CreateAnimationTile( ANITILE_PARAMS *pAniParams )
 	sY					= pAniParams->sY;
 	sZ					= pAniParams->sZ;
 
+
+	// Check database animations before attaching to a door or creating a new world node.
+	// Cached animations get their frames from gpTileCache instead.
+	if ( !( uiFlags & ANITILE_CACHEDTILE ) )
+	{
+		if ( usTileIndex >= gTileDatabaseSize )
+		{
+			DebugMsg( TOPIC_JA2, DBG_LEVEL_3, String( "CreateAnimationTile: tile index out of range for tile %u at grid %d", usTileIndex, sGridNo ) );
+			return NULL;
+		}
+
+		const TILE_ANIMATION_DATA* anim = gTileDatabase[usTileIndex].pAnimData;
+		if ( !anim || !anim->pusFrames || !anim->ubNumFrames )
+		{
+			DebugMsg( TOPIC_JA2, DBG_LEVEL_3, String( "CreateAnimationTile: missing animation frames for tile %u at grid %d", usTileIndex, sGridNo ) );
+			return NULL;
+		}
+	}
 
 	pAniNode = pAniTileHead;
 
@@ -242,7 +260,6 @@ ANITILE *CreateAnimationTile( ANITILE_PARAMS *pAniParams )
 	}
 	else
 	{
-		Assert( gTileDatabase[ usTileIndex ].pAnimData != NULL );
 		pNewAniNode->usNumFrames			= gTileDatabase[ usTileIndex ].pAnimData->ubNumFrames;
 	}
 
