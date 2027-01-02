@@ -84,7 +84,11 @@ enum{
 
 	MAP_SHADE_MIX_RED_GREEN_BLUE_YELLOW,
 
-	MAP_SHADE_MAX,
+	// Keep the range of scripted map colours unchanged.
+	MAP_SHADE_INTEL_MAX,
+	MAP_SHADE_SAM_MINT = MAP_SHADE_INTEL_MAX,
+	MAP_SHADE_SAM_EXTRA,
+	MAP_SHADE_MAX = MAP_SHADE_SAM_EXTRA + 28, // Sites 5-32 in the coverage mask
 };
 
 extern MINERALS_VALUES MineralsName[255];
