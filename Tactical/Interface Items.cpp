@@ -252,7 +252,7 @@ extern UINT32			guiItemInfoAdvancedIcon;	// added here by Flugente
 UINT32			guiItemInfoMoveItemDisplay;			// added here by Flugente. We need a second name, otherwise the two displays in Strategic Inventory and UDB will interfere with each other
 
 UINT32			guiItemGraphic;
-UINT32			guiMoneyGraphicsForDescBox;
+UINT32			guiMoneyGraphicsForDescBox = 0;
 UINT32			guiBullet;
 // HEADROCK HAM 5: Icon indicating a transformation is available.
 UINT32			guiTransformIconGraphic;
@@ -8359,6 +8359,11 @@ void DeleteItemDescriptionBox( )
 	DeleteEnhancedDescBox( guiCurrentItemDescriptionScreen );
 	// Delete item graphic
 	DeleteVideoObjectFromIndex( guiItemGraphic );
+	if ( guiMoneyGraphicsForDescBox != 0 )
+	{
+		DeleteVideoObjectFromIndex( guiMoneyGraphicsForDescBox );
+		guiMoneyGraphicsForDescBox = 0;
+	}
 
 	gfInItemDescBox = FALSE;
 
