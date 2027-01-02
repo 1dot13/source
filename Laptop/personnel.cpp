@@ -243,13 +243,8 @@ INT32 giPersonnelATMStartButtonImage[PERSONNEL_NUM_BTN];
 INT32 giPersonnelATMButton;
 INT32 giPersonnelATMButtonImage;
 
-// WDS - make number of mercenaries, etc. be configurable
-// For the active mercenary screen...
-// the id of currently displayed merc in right half of screen
+// Selection within the visible page of departed mercs
 INT32 iCurrentPersonSelectedId = -1;
-
-// For the departed screen...
-INT32 iCurPortraitId = 0;
 INT32 giCurrentUpperLeftPortraitNumber = 0;
 
 // which mode are we showing?..current team?...or deadly departed?
@@ -334,7 +329,12 @@ void DepartedDownCallBack(GUI_BUTTON *btn,INT32 reason);
 void DepartedUpCallBack(GUI_BUTTON *btn,INT32 reason);
 void DisplayPastMercsPortraits( void );
 void DisplayPortraitOfPastMerc( INT32 iId , INT32 iCounter, BOOLEAN fDead, BOOLEAN fFired, BOOLEAN fOther );
-INT32 GetIdOfPastMercInSlot( INT32 iSlot );
+struct PastMercInfo
+{
+	INT32 profile;
+	INT32 state;
+};
+static INT32 GetPastMercPage( PastMercInfo (&page)[MAX_MERCS_ON_SCREEN] );
 void DisplayDepartedCharStats(INT32 iId, INT32 iSlot, INT32 iState);
 void EnableDisableDeparturesButtons( void );
 void DisplayDepartedCharName( INT32 iId, INT32 iSlot, INT32 iState );
@@ -368,12 +368,6 @@ void DisplayEmploymentinformation( SoldierID iId, INT32 iSlot );
 // IMP merc:	Returns the amount of time the merc has worked
 // else:			returns -1
 INT32 CalcTimeLeftOnMercContract( SOLDIERTYPE *pSoldier );
-
-
-// what state is the past merc in?
-BOOLEAN IsPastMercDead( INT32 iId );
-BOOLEAN IsPastMercFired( INT32 iId );
-BOOLEAN IsPastMercOther( INT32 iId );
 
 
 // display box around currently selected merc
@@ -507,6 +501,26 @@ void InitVariables(void)
 	pPersonnelScreenPoints[25].y = iScreenHeightOffset + 405+PrsnlOffSetY;
 }
 
+static void SelectPastMerc( INT32 index )
+{
+	const INT32 count = GetNumberOfPastMercsOnPlayersTeam();
+	if (count == 0)
+	{
+		giCurrentUpperLeftPortraitNumber = 0;
+		iCurrentPersonSelectedId = -1;
+		return;
+	}
+
+	if (index < 0)
+		index = count - 1;
+	else if (index >= count)
+		index = 0;
+
+	iCurrentPersonSelectedId = index % MAX_MERCS_ON_SCREEN;
+	giCurrentUpperLeftPortraitNumber = index - iCurrentPersonSelectedId;
+	fReDrawScreenFlag = TRUE;
+}
+
 void EnterPersonnel( void )
 {
 	InitVariables();
@@ -547,8 +561,8 @@ void EnterPersonnel( void )
 	uiCurrentInventoryIndex = 0;
 	guiSliderPosition = 0;
 
-	iCurrentPersonSelectedId = -1;
-	iCurPortraitId = 0;
+	if (!fCurrentTeamMode)
+		SelectPastMerc(0);
 
 	// load graphics for screen
 	LoadPersonnelGraphics( );
@@ -896,25 +910,7 @@ static BOOLEAN NextPersonnelFace( void )
 		}
 		++currentTeamIndex;
 	} else {
-		// Anyone to display?
-		if (iCurPortraitId == -1) {
-			return TRUE;
-		}
-
-		if ( ( ( iCurPortraitId + 1) == ( GetNumberOfDeadOnPastTeam( ) + GetNumberOfLeftOnPastTeam( ) + GetNumberOfOtherOnPastTeam( ) ) - giCurrentUpperLeftPortraitNumber ) ) {
-			// about to go off the end
-			giCurrentUpperLeftPortraitNumber = 0;
-			iCurPortraitId = 0;
-		} else if(	iCurPortraitId == MAX_MERCS_ON_SCREEN-1 ) {
-			giCurrentUpperLeftPortraitNumber += MAX_MERCS_ON_SCREEN;
-			iCurPortraitId = 0;
-		} else {
-			iCurPortraitId++;
-		}
-		// get of this merc in this slot
-
-		iCurrentPersonSelectedId =	iCurPortraitId;
-		fReDrawScreenFlag = TRUE;
+		SelectPastMerc(giCurrentUpperLeftPortraitNumber + iCurrentPersonSelectedId + 1);
 	}
 
 	return TRUE;
@@ -945,32 +941,7 @@ static BOOLEAN PrevPersonnelFace( void )
 	}
 	else
 	{
-		// Anyone to display?
-		if (iCurPortraitId == -1) {
-			return TRUE;
-		}
-
-		if	( ( iCurPortraitId == 0 ) && ( giCurrentUpperLeftPortraitNumber == 0 ) )
-		{
-			// about to go off the end
-			giCurrentUpperLeftPortraitNumber = ( GetNumberOfDeadOnPastTeam( ) + GetNumberOfLeftOnPastTeam( ) + GetNumberOfOtherOnPastTeam( ) ) - ( GetNumberOfDeadOnPastTeam( ) + GetNumberOfLeftOnPastTeam( ) + GetNumberOfOtherOnPastTeam( ) ) % MAX_MERCS_ON_SCREEN;
-			iCurPortraitId = ( GetNumberOfDeadOnPastTeam( ) + GetNumberOfLeftOnPastTeam( ) + GetNumberOfOtherOnPastTeam( ) ) % MAX_MERCS_ON_SCREEN ;
-			iCurPortraitId--;
-
-		}
-		else if(	iCurPortraitId == 0 )
-		{
-			giCurrentUpperLeftPortraitNumber -= MAX_MERCS_ON_SCREEN;
-			iCurPortraitId = MAX_MERCS_ON_SCREEN-1;
-		}
-		else
-		{
-			iCurPortraitId--;
-		}
-		// get of this merc in this slot
-
-		iCurrentPersonSelectedId =	iCurPortraitId;
-		fReDrawScreenFlag = TRUE;
+		SelectPastMerc(giCurrentUpperLeftPortraitNumber + iCurrentPersonSelectedId - 1);
 	}
 
 	return TRUE;
@@ -1000,27 +971,7 @@ static BOOLEAN NextPersonnelFacePage(void)
 		}
 	}
 	else {
-		// Anyone to display?
-		if (iCurPortraitId == -1) {
-			return TRUE;
-		}
-
-		iCurPortraitId += MAX_MERCS_ON_SCREEN;
-		if (iCurPortraitId >= (GetNumberOfDeadOnPastTeam() + GetNumberOfLeftOnPastTeam() + GetNumberOfOtherOnPastTeam()) - giCurrentUpperLeftPortraitNumber)
-		{
-			// about to go off the end
-			giCurrentUpperLeftPortraitNumber = 0;
-			iCurPortraitId = 0;
-		}
-		else
-		{
-			giCurrentUpperLeftPortraitNumber += MAX_MERCS_ON_SCREEN;
-			iCurPortraitId = 0;
-		}
-
-		// get of this merc in this slot
-		iCurrentPersonSelectedId = iCurPortraitId;
-		fReDrawScreenFlag = TRUE;
+		SelectPastMerc(giCurrentUpperLeftPortraitNumber + MAX_MERCS_ON_SCREEN);
 	}
 
 	return TRUE;
@@ -1050,28 +1001,7 @@ static BOOLEAN PrevPersonnelFacePage(void)
 	}
 	else
 	{
-		// Anyone to display?
-		if (iCurPortraitId == -1) {
-			return TRUE;
-		}
-
-		iCurPortraitId -= MAX_MERCS_ON_SCREEN;
-
-		if ((iCurPortraitId <= 0) && (giCurrentUpperLeftPortraitNumber == 0))
-		{
-			// about to go off the end
-			giCurrentUpperLeftPortraitNumber = (GetNumberOfDeadOnPastTeam() + GetNumberOfLeftOnPastTeam() + GetNumberOfOtherOnPastTeam()) - (GetNumberOfDeadOnPastTeam() + GetNumberOfLeftOnPastTeam() + GetNumberOfOtherOnPastTeam()) % MAX_MERCS_ON_SCREEN;
-			iCurPortraitId = (GetNumberOfDeadOnPastTeam() + GetNumberOfLeftOnPastTeam() + GetNumberOfOtherOnPastTeam()) % MAX_MERCS_ON_SCREEN;
-		}
-		else
-		{
-			giCurrentUpperLeftPortraitNumber -= MAX_MERCS_ON_SCREEN;
-			iCurPortraitId = MAX_MERCS_ON_SCREEN - 1;
-		}
-		// get of this merc in this slot
-
-		iCurrentPersonSelectedId = iCurPortraitId;
-		fReDrawScreenFlag = TRUE;
+		SelectPastMerc(giCurrentUpperLeftPortraitNumber - 1);
 	}
 
 	return TRUE;
@@ -2347,41 +2277,17 @@ void DisplayCharPersonality(SoldierID iId, INT32 iSlot)
 
 void SetPersonnelButtonStates( void )
 {
-	// this function will look at what page we are viewing, enable and disable buttons as needed
-
-	if( ! PrevPersonnelFace( ) )
+	const bool canCycle = fCurrentTeamMode ? maxCurrentTeamIndex > 0 : GetNumberOfPastMercsOnPlayersTeam() > 1;
+	if ( canCycle )
 	{
-		// first page, disable left buttons
-
-//		DisableButton( 	giPersonnelButton[ 2 ] );
-		DisableButton( 	giPersonnelButton[ 0 ] );
-	}
-	else
-	{
-		// enable buttons
-	NextPersonnelFace( );
-
-		// enable buttons
-//		EnableButton( giPersonnelButton[ 2 ] );
 		EnableButton( giPersonnelButton[ 0 ] );
-	}
-
-	if( ! NextPersonnelFace( ) )
-	{
-
-//		DisableButton( 	giPersonnelButton[ 3 ] );
-		DisableButton( 	giPersonnelButton[ 1 ] );
-	}
-	else
-	{
-	// decrement page
-	PrevPersonnelFace( );
-			// enable buttons
-//		EnableButton( giPersonnelButton[ 3 ] );
 		EnableButton( giPersonnelButton[ 1 ] );
 	}
-
-	return;
+	else
+	{
+		DisableButton( giPersonnelButton[ 0 ] );
+		DisableButton( giPersonnelButton[ 1 ] );
+	}
 }
 
 
@@ -2586,13 +2492,12 @@ void PersonnelPortraitCallback( MOUSE_REGION * pRegion, INT32 iReason )
 				gubPersonnelInfoState = PERSONNEL_STAT_BTN;
 			}
 		} else {
-			if (iPortraitId >= GetNumberOfPastMercsOnPlayersTeam()) {
+			if (giCurrentUpperLeftPortraitNumber + iPortraitId >= GetNumberOfPastMercsOnPlayersTeam()) {
 				return;
 			}
 			iOldPortraitId = iCurrentPersonSelectedId;
 			iCurrentPersonSelectedId = iPortraitId;
 			fReDrawScreenFlag = TRUE;
-			iCurPortraitId = iPortraitId;
 		}
 
 		if( iOldPortraitId != iPortraitId ) {
@@ -2655,24 +2560,17 @@ void DisplayFaceOfDisplayedMerc( )
 	} 
 	else 
 	{
-		if (iCurrentPersonSelectedId == -1) 
-		{
+		PastMercInfo page[MAX_MERCS_ON_SCREEN];
+		if (iCurrentPersonSelectedId < 0 || iCurrentPersonSelectedId >= GetPastMercPage(page))
 			return;
-		}
 
+		const PastMercInfo& merc = page[iCurrentPersonSelectedId];
 		DisplayHighLightBox();
+		RenderPersonnelFace(merc.profile, 0, merc.state == DEPARTED_DEAD, merc.state == DEPARTED_FIRED, merc.state == DEPARTED_OTHER);
+		DisplayDepartedCharName(merc.profile, 0, merc.state);
 
-		// Hier dürfte der Aufruf falsch sein
-
-		RenderPersonnelFace(	GetIdOfPastMercInSlot( iCurrentPersonSelectedId ), 0, IsPastMercDead( iCurrentPersonSelectedId ), IsPastMercFired( iCurrentPersonSelectedId ), IsPastMercOther( iCurrentPersonSelectedId ) );
-		DisplayDepartedCharName(	GetIdOfPastMercInSlot( iCurrentPersonSelectedId ), 0, GetTheStateOfDepartedMerc( GetIdOfPastMercInSlot( iCurrentPersonSelectedId	) ) );
-		
-		if ( gubPersonnelInfoState == PERSONNEL_INV_BTN )
-		{
-			return;
-		}
-		
-		DisplayDepartedCharStats( GetIdOfPastMercInSlot( iCurrentPersonSelectedId ), 0, GetTheStateOfDepartedMerc( GetIdOfPastMercInSlot( iCurrentPersonSelectedId	) ) );
+		if (gubPersonnelInfoState != PERSONNEL_INV_BTN)
+			DisplayDepartedCharStats(merc.profile, 0, merc.state);
 	}
 }
 
@@ -2688,7 +2586,8 @@ void DisplayInventoryForSelectedChar( void )
 	if (fCurrentTeamMode) {
 		RenderInventoryForCharacter (currentTeamList[currentTeamIndex], 0 );
 	} else {
-		RenderInventoryForCharacter (GetIdOfPastMercInSlot(iCurrentPersonSelectedId), 0 );
+		// Departed mercs have no inventory. Only the empty panel is drawn.
+		RenderInventoryForCharacter(NOBODY, 0);
 	}
 }
 
@@ -4625,6 +4524,7 @@ void PersonnelCurrentTeamCallback( MOUSE_REGION * pRegion, INT32 iReason ) {
 			currentTeamIndex = -1;
 		} // else
 		fReDrawScreenFlag = TRUE;
+		SetPersonnelButtonStates( );
 	} // if
 }
 
@@ -4632,15 +4532,11 @@ void PersonnelCurrentTeamCallback( MOUSE_REGION * pRegion, INT32 iReason ) {
 void PersonnelDepartedTeamCallback( MOUSE_REGION * pRegion, INT32 iReason ) {
 	if (iReason & MSYS_CALLBACK_REASON_LBUTTON_UP) {
 		fCurrentTeamMode = FALSE;
-		// how many departed people?
-		if (GetNumberOfPastMercsOnPlayersTeam() > 0) {
-			iCurrentPersonSelectedId = 0;
-		} else {
-			iCurrentPersonSelectedId = -1;
-		}
+		SelectPastMerc(0);
 		//Switch the panel on the right to be the stat panel
 		gubPersonnelInfoState = PERSONNEL_STAT_BTN;
 		fReDrawScreenFlag = TRUE;
+		SetPersonnelButtonStates( );
 	}
 }
 
@@ -4726,9 +4622,12 @@ void DepartedDownCallBack(GUI_BUTTON *btn,INT32 reason)
 		if(btn->uiFlags & BUTTON_CLICKED_ON)
 		{
 			btn->uiFlags&=~(BUTTON_CLICKED_ON);
-			if( ( giCurrentUpperLeftPortraitNumber + MAX_MERCS_ON_SCREEN ) < ( GetNumberOfDeadOnPastTeam( ) + GetNumberOfLeftOnPastTeam( ) + GetNumberOfOtherOnPastTeam( ) ) )
+			const INT32 count = GetNumberOfPastMercsOnPlayersTeam();
+			if (giCurrentUpperLeftPortraitNumber + MAX_MERCS_ON_SCREEN < count)
 			{
-				giCurrentUpperLeftPortraitNumber+=MAX_MERCS_ON_SCREEN;
+				giCurrentUpperLeftPortraitNumber += MAX_MERCS_ON_SCREEN;
+				if (iCurrentPersonSelectedId >= count - giCurrentUpperLeftPortraitNumber)
+					iCurrentPersonSelectedId = count - giCurrentUpperLeftPortraitNumber - 1;
 				fReDrawScreenFlag = TRUE;
 			}
 		}
@@ -4736,147 +4635,49 @@ void DepartedDownCallBack(GUI_BUTTON *btn,INT32 reason)
 }
 
 
-// display past mercs portraits, starting at giCurrentUpperLeftPortraitNumber and going up MAX_MERCS_ON_SCREEN mercs
-// start at dead mercs, then fired, then other
-void DisplayPastMercsPortraits( void )
+// Count occupied entries across all three lists so the portraits and details agree.
+static INT32 GetPastMercPage( PastMercInfo (&page)[MAX_MERCS_ON_SCREEN] )
 {
-	// not time to display
-	if (fCurrentTeamMode) {
-		return;
-	}
-
-	INT32 iCounter = 0;
-	INT32 iStartArray = 0; // 0 = dead list, 1 = fired list, 2 = other list
-
-	// go through dead list
-	for( INT32 iCounterA = 0; ( iCounter < giCurrentUpperLeftPortraitNumber ); iCounterA++ ) {
-		if( LaptopSaveInfo.ubDeadCharactersList[ iCounterA ] != -1 )
-			iCounter++;
-	}
-
-	if( iCounter < giCurrentUpperLeftPortraitNumber) {
-		// now the fired list
-		for( INT32 iCounterA = 0; ( ( iCounter < giCurrentUpperLeftPortraitNumber ) ); iCounterA++ ) {
-			if( LaptopSaveInfo.ubLeftCharactersList[ iCounterA ] != -1 ) {
-				iCounter++;
+	INT32 skip = giCurrentUpperLeftPortraitNumber;
+	INT32 count = 0;
+	const auto append = [&](const auto& list, INT32 state)
+	{
+		for (const INT16 profile : list)
+		{
+			if (profile == -1)
+				continue;
+			if (skip > 0)
+			{
+				--skip;
+				continue;
 			}
+			page[count++] = { profile, state };
+			if (count == MAX_MERCS_ON_SCREEN)
+				return true;
 		}
+		return false;
+	};
 
-		if( iCounter < MAX_MERCS_ON_SCREEN ) {
-			iStartArray = 0;
-		} else {
-			iStartArray = 1;
-		}
-	} else {
-		iStartArray = 0;
-	}
-
-	if( ( iCounter < giCurrentUpperLeftPortraitNumber ) && ( iStartArray != 0 ) ) {
-		// now the fired list
-		for( INT32 iCounterA = 0; ( iCounter < giCurrentUpperLeftPortraitNumber ); iCounterA++ ) {
-			if( LaptopSaveInfo.ubOtherCharactersList[ iCounterA ] != -1 )
-				iCounter++;
-		}
-
-		if( iCounter < MAX_MERCS_ON_SCREEN ) {
-			iStartArray = 1;
-		} else {
-			iStartArray = 2;
-		}
-	} else if( iStartArray != 0 ) {
-		iStartArray = 1;
-	}
-
-	//; we now have the array to start in, the position
-
-	iCounter = 0;
-	INT32 iCounterA = 0;
-
-	if( iStartArray == 0 ) {
-	// run through list and display
-		for( iCounterA ; iCounter < MAX_MERCS_ON_SCREEN && iCounterA < 256; iCounterA++ ) {
-			// show dead pictures
-			if( LaptopSaveInfo.ubDeadCharactersList[ iCounterA ] != -1 ) {
-				DisplayPortraitOfPastMerc( LaptopSaveInfo.ubDeadCharactersList[ iCounterA ], iCounter, TRUE, FALSE, FALSE );
-				iCounter++;
-			}
-		}
-
-		// reset counter A for the next array, if applicable
-		iCounterA = 0;
-	}
-	if( iStartArray <= 1 ) {
-		for( iCounterA ; ( iCounter < MAX_MERCS_ON_SCREEN	&& iCounterA < 256 ); iCounterA++) {
-			// show fired pics
-			if( LaptopSaveInfo.ubLeftCharactersList[ iCounterA ] != -1 ) {
-				DisplayPortraitOfPastMerc( LaptopSaveInfo.ubLeftCharactersList[ iCounterA ], iCounter, FALSE, TRUE, FALSE );
-				iCounter++;
-			}
-		}
-		// reset counter A for the next array, if applicable
-		iCounterA = 0;
-	}
-
-	for( iCounterA ; ( iCounter < MAX_MERCS_ON_SCREEN	&& iCounterA < 256 ); iCounterA++ ) {
-		// show other pics
-		if( LaptopSaveInfo.ubOtherCharactersList[ iCounterA ] != -1 ) {
-			DisplayPortraitOfPastMerc( LaptopSaveInfo.ubOtherCharactersList[ iCounterA ], iCounter, FALSE, FALSE, TRUE );
-			iCounter++;
-		}
-	}
+	if (append(LaptopSaveInfo.ubDeadCharactersList, DEPARTED_DEAD))
+		return count;
+	if (append(LaptopSaveInfo.ubLeftCharactersList, DEPARTED_FIRED))
+		return count;
+	append(LaptopSaveInfo.ubOtherCharactersList, DEPARTED_OTHER);
+	return count;
 }
 
-
-// returns ID of Merc in this slot
-INT32 GetIdOfPastMercInSlot( INT32 iSlot )
+void DisplayPastMercsPortraits( void )
 {
-	// not time to display
-	if (fCurrentTeamMode) {
-		return -1;
-	}
+	if (fCurrentTeamMode)
+		return;
 
-	INT32 iCounter =-1;
-	INT32 iCounterA =0;
-	if( iSlot > ( ( GetNumberOfDeadOnPastTeam( ) + GetNumberOfLeftOnPastTeam( ) + GetNumberOfOtherOnPastTeam( ) ) - giCurrentUpperLeftPortraitNumber ) )
+	PastMercInfo page[MAX_MERCS_ON_SCREEN];
+	const INT32 count = GetPastMercPage(page);
+	for (INT32 i = 0; i < count; ++i)
 	{
-		// invalid slot
-		return iCurrentPersonSelectedId;
+		const PastMercInfo& merc = page[i];
+		DisplayPortraitOfPastMerc(merc.profile, i, merc.state == DEPARTED_DEAD, merc.state == DEPARTED_FIRED, merc.state == DEPARTED_OTHER);
 	}
-	// go through dead list
-	for( iCounterA = 0; ( ( iCounter ) < iSlot + giCurrentUpperLeftPortraitNumber);	iCounterA++ )
-	{
-		if( LaptopSaveInfo.ubDeadCharactersList[ iCounterA ] != -1 )
-			iCounter++;
-	}
-
-	if( iSlot + giCurrentUpperLeftPortraitNumber == iCounter)
-	{
-		return	( LaptopSaveInfo.ubDeadCharactersList[ iCounterA - 1] );
-	}
-
-	// now the fired list
-	iCounterA =0;
-	for( iCounterA = 0; ( ( ( iCounter	)< iSlot + giCurrentUpperLeftPortraitNumber) ); iCounterA++ )
-	{
-		if( LaptopSaveInfo.ubLeftCharactersList[ iCounterA ] != -1 )
-			iCounter++;
-	}
-
-	if( iSlot + giCurrentUpperLeftPortraitNumber == iCounter)
-	{
-		return	( LaptopSaveInfo.ubLeftCharactersList[ iCounterA	- 1 ] );
-	}
-
-
-	// now the fired list
-	iCounterA =0;
-	for( iCounterA = 0; ( ( ( iCounter ) < ( iSlot + giCurrentUpperLeftPortraitNumber ) ) ); iCounterA++ )
-	{
-		if( LaptopSaveInfo.ubOtherCharactersList[ iCounterA ] != -1 )
-			++iCounter;
-	}
-
-	return( LaptopSaveInfo.ubOtherCharactersList[ iCounterA	- 1] );
 }
 
 
@@ -5217,7 +5018,7 @@ void EnableDisableDeparturesButtons( void )
 		// enable up button
 		EnableButton( giPersonnelButton[ 4 ] );
 	}
-	if( ( GetNumberOfDeadOnPastTeam( ) + GetNumberOfLeftOnPastTeam( ) + GetNumberOfOtherOnPastTeam( ) ) - giCurrentUpperLeftPortraitNumber	>= MAX_MERCS_ON_SCREEN ) {
+	if (giCurrentUpperLeftPortraitNumber + MAX_MERCS_ON_SCREEN < GetNumberOfPastMercsOnPlayersTeam()) {
 		// enable down button
 		EnableButton( giPersonnelButton[ 5 ] );
 	}
@@ -5880,17 +5681,13 @@ void HandlePersonnelKeyboard( void )
 					else
 					{
 						fCurrentTeamMode = FALSE;
-						// how many departed people?
-						if (GetNumberOfPastMercsOnPlayersTeam() > 0) {
-							iCurrentPersonSelectedId = 0;
-						} else {
-							iCurrentPersonSelectedId = -1;
-						}
+						SelectPastMerc(0);
 						//Switch the panel on the right to be the stat panel
 						gubPersonnelInfoState = PERSONNEL_STAT_BTN;
 					}
 					fReDrawScreenFlag = TRUE;
 					fPausedReDrawScreenFlag = TRUE;
+					SetPersonnelButtonStates( );
 				break;
 				default:
 					HandleKeyBoardShortCutsForLapTop( InputEvent.usEvent, InputEvent.usParam, InputEvent.usKeyState );
@@ -5918,42 +5715,6 @@ void HandlePersonnelKeyboard( void )
 				break;
 			}
 		}
-	}
-}
-
-BOOLEAN IsPastMercDead( INT32 iId )
-{
-	if( GetTheStateOfDepartedMerc( GetIdOfPastMercInSlot( iId ) ) == DEPARTED_DEAD )
-	{
-		return( TRUE );
-	}
-	else
-	{
-		return( FALSE );
-	}
-}
-
-BOOLEAN IsPastMercFired( INT32 iId )
-{
-	if( GetTheStateOfDepartedMerc( GetIdOfPastMercInSlot( iId )	) == DEPARTED_FIRED )
-	{
-		return( TRUE );
-	}
-	else
-	{
-		return( FALSE );
-	}
-}
-
-BOOLEAN IsPastMercOther( INT32 iId )
-{
-	if( GetTheStateOfDepartedMerc( GetIdOfPastMercInSlot( iId )	) == DEPARTED_OTHER )
-	{
-		return( TRUE );
-	}
-	else
-	{
-		return( FALSE );
 	}
 }
 
