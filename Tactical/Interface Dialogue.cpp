@@ -176,7 +176,7 @@ void PerformJerryMiloAction301();
 void PerformJerryMiloAction302();
 void DelayedMercQuote( UINT16 usProfileID, UINT32 uiQuoteNum, UINT32 uiTimeTillQuoteSaid );
 void DelayedSayingOfMercQuote( UINT32 uiParam );
-void HandleSpecificQuoteWhenLeavingNpcTalkMenu();
+void HandleSpecificQuoteWhenLeavingNpcTalkMenu( UINT8 ubProfile );
 void HaveQualifiedMercSayQuoteAboutNpcWhenLeavingTalkScreen( UINT8 ubNpcProfileID, UINT32 uiQuoteNum );
 void CheckForValidQuotesWhenLeavingDealer( UINT8 ubProfile );
 BOOLEAN IsMineEntranceInSectorI13AtThisGridNo( UINT32 sGridNo );
@@ -565,6 +565,10 @@ BOOLEAN InternalInitTalkingMenu( UINT8 ubCharacterNum, INT16 sX, INT16 sY )
 	// Render once!
 	RenderAutoFace( gTalkPanel.iFaceIndex );
 
+#ifdef JA2UB
+	// A request belongs to one talk panel, even when the next NPC is the same.
+	SetFactFalse( FACT_MERC_SAY_QUOTE_WHEN_TALK_MENU_CLOSES );
+#endif
 	gfInTalkPanel = TRUE;
 
 	gfIgnoreScrolling = TRUE;
@@ -594,7 +598,7 @@ void DoneTalkingButtonClickCallback(GUI_BUTTON *btn, INT32 reason )
 }
 
 
-void DeleteTalkingMenu( )
+static void CloseTalkingMenu( BOOLEAN fEnteringShop )
 {
 	INT32 cnt;
 
@@ -711,8 +715,19 @@ void DeleteTalkingMenu( )
 	iInterfaceDialogueBox = -1;
 	}
 
+#ifdef JA2UB
+	// Opening trade continues the same conversation until the shop closes.
+	if ( !fEnteringShop )
+		CheckForValidQuotesWhenLeavingDealer( gTalkPanel.ubCharNum );
+#endif
+
 	// Save time for give item
 	gTacticalStatus.uiTimeCounterForGiveItemSrc = GetJA2Clock( );
+}
+
+void DeleteTalkingMenu( )
+{
+	CloseTalkingMenu( FALSE );
 }
 
 void RenderTalkingMenu( )
@@ -986,7 +1001,7 @@ void TalkPanelClickCallback( MOUSE_REGION * pRegion, INT32 iReason )
 					}
 					else
 					{
-						DeleteTalkingMenu( );
+						CloseTalkingMenu( TRUE );
 
 						//Enter the shopkeeper interface
 						EnterShopKeeperInterfaceScreen( gTalkPanel.ubCharNum );
@@ -3921,7 +3936,7 @@ void HandleNPCDoAction( UINT8 ubTargetNPC, UINT16 usActionCode, UINT8 ubQuoteNum
 				// check if this is a shopkeeper who has been shutdown
 				if( HandleShopKeepHasBeenShutDown( gTalkPanel.ubCharNum ) == FALSE )
 				{
-					DeleteTalkingMenu( );
+					CloseTalkingMenu( TRUE );
 
 					EnterShopKeeperInterfaceScreen( gTalkPanel.ubCharNum );
 				}
@@ -4431,7 +4446,7 @@ void HandleNPCDoAction( UINT8 ubTargetNPC, UINT16 usActionCode, UINT8 ubQuoteNum
 				break;
 
 			case NPC_ACTION_LEAVING_NPC_TALK_MENU:
-				HandleSpecificQuoteWhenLeavingNpcTalkMenu();
+				HandleSpecificQuoteWhenLeavingNpcTalkMenu( ubTargetNPC );
 				break;
 
 			case NPC_ACTION_RAUL_BLOWS_HIMSELF_UP:
@@ -5350,16 +5365,17 @@ void DelayedSayingOfMercQuote( UINT32 uiParam )
 	}
 }
 
-void HandleSpecificQuoteWhenLeavingNpcTalkMenu()
+void HandleSpecificQuoteWhenLeavingNpcTalkMenu( UINT8 ubProfile )
 {
-	SetFactTrue( FACT_MERC_SAY_QUOTE_WHEN_TALK_MENU_CLOSES );
+	if ( gfInTalkPanel && ubProfile == gTalkPanel.ubCharNum )
+		SetFactTrue( FACT_MERC_SAY_QUOTE_WHEN_TALK_MENU_CLOSES );
 }
 
 void HaveQualifiedMercSayQuoteAboutNpcWhenLeavingTalkScreen( UINT8 ubNpcProfileID, UINT32 uiQuoteNum )
 {
 	UINT8		usNumMercsPresent;
-	SoldierID	SoldierIdArray[NUM_MERCS_WITH_NEW_QUOTES];
-	SoldierID	ValidSoldierIdArray[NUM_MERCS_WITH_NEW_QUOTES] = {0};
+	SoldierID	SoldierIdArray[CODE_MAXIMUM_NUMBER_OF_PLAYER_SLOTS];
+	SoldierID	ValidSoldierIdArray[CODE_MAXIMUM_NUMBER_OF_PLAYER_SLOTS] = {0};
 	UINT8		ubNumValidSoldiers=0;
 	UINT8		ubCnt;
 	SOLDIERTYPE *pSoldier=NULL;
@@ -5387,7 +5403,7 @@ void HaveQualifiedMercSayQuoteAboutNpcWhenLeavingTalkScreen( UINT8 ubNpcProfileI
 
 		// Add guy if he's a candidate...
 		if ( OK_INSECTOR_MERC( pSoldier ) && PythSpacesAway( pNPC->sGridNo, pSoldier->sGridNo ) < 10 && !AM_AN_EPC( pSoldier ) && !( pSoldier->flags.uiStatusFlags & SOLDIER_GASSED ) && !(AM_A_ROBOT( pSoldier )) && !pSoldier->flags.fMercAsleep &&
-			SoldierTo3DLocationLineOfSightTest( pSoldier, pNPC->sGridNo, 0, 0, (UINT8)MaxDistanceVisible(), TRUE ) )
+			SoldierTo3DLocationLineOfSightTest( pSoldier, pNPC->sGridNo, pNPC->pathing.bLevel, 0, TRUE ) )
 		{
 			ValidSoldierIdArray[ ubNumValidSoldiers ] = pSoldier->ubID;
 			++ubNumValidSoldiers;
@@ -5400,41 +5416,25 @@ void HaveQualifiedMercSayQuoteAboutNpcWhenLeavingTalkScreen( UINT8 ubNpcProfileI
 		UINT8 ubChosenMerc = (UINT8)Random( ubNumValidSoldiers );
 		TacticalCharacterDialogue( MercPtrs[ ValidSoldierIdArray[ ubChosenMerc ] ], (UINT16)uiQuoteNum );
 	}
-
-	SetFactFalse( FACT_MERC_SAY_QUOTE_WHEN_TALK_MENU_CLOSES );
 }
 
 void CheckForValidQuotesWhenLeavingDealer( UINT8 ubProfile )
 {
-	//if the user is going to the dealer
-	if( gTalkPanel.bCurSelect != -1 && ubTalkMenuApproachIDs[ gTalkPanel.bCurSelect ] == APPROACH_BUYSELL )
-	{
+	if ( !CheckFact( FACT_MERC_SAY_QUOTE_WHEN_TALK_MENU_CLOSES, 0 ) )
 		return;
-	} 
 
-	//if their scripting event going on, leave
-	if( gTacticalStatus.uiFlags & ENGAGED_IN_CONV )
-	{
+	// This is the final exit. Never carry a skipped reaction into another conversation.
+	SetFactFalse( FACT_MERC_SAY_QUOTE_WHEN_TALK_MENU_CLOSES );
+	if ( ubProfile != gTalkPanel.ubCharNum || (gTacticalStatus.uiFlags & ENGAGED_IN_CONV) ||
+		 gfWaitingForTriggerTimer || !DialogueQueueIsEmpty() )
 		return;
-	}
 
-
-	if( CheckFact( FACT_MERC_SAY_QUOTE_WHEN_TALK_MENU_CLOSES, 0 ) )
-	{
-		if ( ubProfile == BETTY_UB ) 
-			HaveQualifiedMercSayQuoteAboutNpcWhenLeavingTalkScreen( ubProfile, QUOTE_JOINING_CAUSE_BUDDY_1_ON_TEAM );
-		else if ( ubProfile == RAUL_UB )
-		{
-				//if the Raul is about to blow himself up
-				if( !IsJa25GeneralFlagSet( JA_GF__RAUL_BLOW_HIMSELF_UP ) )
-				{
-					//we can say the quote
-					HaveQualifiedMercSayQuoteAboutNpcWhenLeavingTalkScreen( ubProfile, QUOTE_JOINING_CAUSE_BUDDY_2_ON_TEAM );
-				}
-			}
-		else if ( ubProfile == RUDY_UB )
-				HaveQualifiedMercSayQuoteAboutNpcWhenLeavingTalkScreen( ubProfile, QUOTE_REFUSAL_RENEW_DUE_TO_MORALE );
-	}
+	if ( ubProfile == BETTY_UB )
+		HaveQualifiedMercSayQuoteAboutNpcWhenLeavingTalkScreen( ubProfile, QUOTE_JOINING_CAUSE_BUDDY_1_ON_TEAM );
+	else if ( ubProfile == RAUL_UB && !IsJa25GeneralFlagSet( JA_GF__RAUL_BLOW_HIMSELF_UP ) )
+		HaveQualifiedMercSayQuoteAboutNpcWhenLeavingTalkScreen( ubProfile, QUOTE_JOINING_CAUSE_BUDDY_2_ON_TEAM );
+	else if ( ubProfile == RUDY_UB )
+		HaveQualifiedMercSayQuoteAboutNpcWhenLeavingTalkScreen( ubProfile, QUOTE_REFUSAL_RENEW_DUE_TO_MORALE );
 }
 
 
@@ -5712,7 +5712,7 @@ void DisplayJerryBreakingLaptopTransmitterPopup()
 
 void HaveNpcOpenUpDealerScreen( UINT8 ubProfileID )
 {
-	DeleteTalkingMenu( );
+	CloseTalkingMenu( TRUE );
 
 	//Enter the shopkeeper interface
 	EnterShopKeeperInterfaceScreen( gTalkPanel.ubCharNum );
