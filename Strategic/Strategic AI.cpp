@@ -7070,8 +7070,9 @@ void InitializeGroup( const GROUP_TYPE groupType, const UINT16 groupSize, UINT16
 
 		if ( troopCount > 0 && gGameExternalOptions.fASDAssignsRobots && ASDSoldierUpgradeToRobot() )
 		{
-			// Limit amount of robots, if randomized difficulty bonus would cause us to go over the troopCount amount
-			const int numRobots = min( (1 + Random(difficultyMod)), troopCount); 
+			// Roll once. The Windows min macro can evaluate its first argument twice.
+			const int requestedRobots = 1 + Random( difficultyMod );
+			const int numRobots = min( requestedRobots, troopCount );
 			troopCount -= numRobots;
 			robotCount += numRobots;
 		}
