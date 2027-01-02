@@ -3883,6 +3883,7 @@ UINT8 CalcChanceToGetThrough( BULLET * pBullet )
 		qWindowTopHeight = gqStandardWindowTopHeight + qLandHeight;
 
 		// Assemble list of structures we might hit!
+		BOOLEAN fPassedWindow[MAX_LOCAL_STRUCTURES];
 		iNumLocalStructures = 0;
 		pStructure = pMapElement->pStructureHead;
 		// calculate chance of hitting each structure
@@ -3914,6 +3915,7 @@ UINT8 CalcChanceToGetThrough( BULLET * pBullet )
 		DebugLOS(String("CalcChanceToGetThrough: while pStructure"));
 		while ( pStructure && iNumLocalStructures < MAX_LOCAL_STRUCTURES - 1 )
 		{
+			fPassedWindow[iNumLocalStructures] = FALSE;
 			if (pStructure->fFlags & ALWAYS_CONSIDER_HIT)
 			{
 				// ALWAYS add walls
@@ -4148,7 +4150,7 @@ UINT8 CalcChanceToGetThrough( BULLET * pBullet )
 					for ( iStructureLoop = 0; iStructureLoop < iNumLocalStructures; iStructureLoop++)
 					{
 						pStructure = gpLocalStructure[iStructureLoop];
-						if (pStructure && pStructure->sCubeOffset == sDesiredLevel)
+						if (!fPassedWindow[iStructureLoop] && pStructure && pStructure->sCubeOffset == sDesiredLevel)
 						{
 							if (((*(pStructure->pShape))[pBullet->bLOSIndexX][pBullet->bLOSIndexY] & AtHeight[iCurrCubesAboveLevelZ]) > 0)
 							{
@@ -4176,6 +4178,12 @@ UINT8 CalcChanceToGetThrough( BULLET * pBullet )
 										if (pBullet->usFlags & BULLET_FLAG_KNIFE)
 										{
 											gubLocalStructureNumTimesHit[iStructureLoop]++;
+										}
+										else
+										{
+											// Like MoveBullet, skip this window for the rest of the tile.
+											// Keep its pointer to account for earlier hits on the sill.
+											fPassedWindow[iStructureLoop] = TRUE;
 										}
 									}
 								}
