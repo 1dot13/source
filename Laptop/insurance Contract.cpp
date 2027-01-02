@@ -159,7 +159,7 @@ UINT32	guiInsuranceAcceptClearForm3Button;
 //
 //	Function Prototypes
 //
-BOOLEAN		DisplayOrderGrid( UINT8 ubGridNumber, UINT8 ubMercID );
+static BOOLEAN DisplayOrderGrid( UINT8 ubGridNumber, SOLDIERTYPE *pSoldier );
 INT8			GetNumberOfHireMercsStartingFromID( UINT8 ubStartMercID );
 //INT32			CalculateInsuranceCost( SOLDIERTYPE *pSoldier, BOOLEAN fHaveInsurance );
 void			InsuranceContractUserTextFieldCallBack( UINT8 ubID, BOOLEAN fEntering );
@@ -337,7 +337,6 @@ void RenderInsuranceContract()
 	INT16			sMercID;
 	INT16			sNextMercID;
 	UINT16		usPosX;
-	SOLDIERTYPE *pSoldier = NULL;
 
 
 	SetFontShadow( INS_FONT_SHADOW );
@@ -398,7 +397,7 @@ void RenderInsuranceContract()
 		{
 			if( ( sMercID != -1 ) && MercIsInsurable( ID ) )
 			{
-				DisplayOrderGrid( ubCount, (UINT8)sMercID );
+				DisplayOrderGrid( ubCount, ID );
 				ubCount++;
 			}
 		}
@@ -498,7 +497,7 @@ void BtnInsContractNextButtonCallBack(GUI_BUTTON *btn,INT32 reason)
 
 
 
-BOOLEAN DisplayOrderGrid( UINT8 ubGridNumber, UINT8 ubMercID )
+static BOOLEAN DisplayOrderGrid( UINT8 ubGridNumber, SOLDIERTYPE *pSoldier )
 {
 	VOBJECT_DESC		VObjectDesc;
 	HVOBJECT			hPixHandle;
@@ -508,14 +507,7 @@ BOOLEAN DisplayOrderGrid( UINT8 ubGridNumber, UINT8 ubMercID )
 	char				sTemp[100];
 	CHAR16			sText[800];
 	BOOLEAN			fDisplayMercContractStateTextColorInRed = FALSE;
-	SoldierID		usID = GetSoldierIDFromMercID( ubMercID );
-
-	if ( usID == NOBODY )
-	{
-		return(FALSE);
-	}
-
-	SOLDIERTYPE	*pSoldier = usID;
+	const UINT8 ubMercID = pSoldier->ubProfile;
 	usPosX=usPosY=0;
 
 	switch( ubGridNumber )
@@ -558,8 +550,11 @@ BOOLEAN DisplayOrderGrid( UINT8 ubGridNumber, UINT8 ubMercID )
 	//Get the merc's face
 	GetVideoObject(&hPixHandle, uiInsMercFaceImage );
 
+	const BOOLEAN fDead = IsMercDead( ubMercID );
+	const INT32 iInsuranceLength = CalculateSoldiersInsuranceContractLength( pSoldier );
+
 	//if the merc is dead, shade the face red
-	if( IsMercDead( pSoldier->ubProfile ) )
+	if( fDead )
 	{
 		//if the merc is dead
 		//shade the face red, (to signify that he is dead)
@@ -579,7 +574,7 @@ BOOLEAN DisplayOrderGrid( UINT8 ubGridNumber, UINT8 ubMercID )
 	DrawTextToScreen(gMercProfiles[ ubMercID ].zNickname, (UINT16)(usPosX + INS_CTRCT_OG_NICK_NAME_OFFSET_X), INS_CTRCT_ORDER_GRID1_Y + INS_CTRCT_OG_NICK_NAME_OFFSET_Y, 0, INS_FONT_MED, INS_FONT_COLOR, FONT_MCOLOR_BLACK, FALSE, LEFT_JUSTIFIED	);
 
 	//Get the text to display the mercs current insurance contract status
-	if( IsMercDead( pSoldier->ubProfile ) )
+	if( fDead )
 	{
 		//if the merc has a contract
 		if( pSoldier->usLifeInsurance )
@@ -600,7 +595,7 @@ BOOLEAN DisplayOrderGrid( UINT8 ubGridNumber, UINT8 ubMercID )
 		if( pSoldier->usLifeInsurance )
 		{
 			//if the soldier can extend their insurance
-			if( CanSoldierExtendInsuranceContract( pSoldier ) )
+			if( iInsuranceLength != 0 )
 			{
 				//Display the contract text
 				GetInsuranceText( INS_SNGL_PARTIALLY_INSURED, sText );
@@ -646,7 +641,7 @@ BOOLEAN DisplayOrderGrid( UINT8 ubGridNumber, UINT8 ubMercID )
 
 
 	//display the amount of time the merc has left on their Regular contract
-	if( IsMercDead( pSoldier->ubProfile ) )
+	if( fDead )
 		swprintf( sText, L"%s", pMessageStrings[ MSG_LOWERCASE_NA ] );
 	else
 		swprintf( sText, L"%d", GetTimeRemainingOnSoldiersContract( pSoldier ) );
@@ -672,7 +667,7 @@ BOOLEAN DisplayOrderGrid( UINT8 ubGridNumber, UINT8 ubMercID )
 	//
 
 	//if the soldier has insurance, disply the length of time the merc has left
-	if( IsMercDead( pSoldier->ubProfile ) )
+	if( fDead )
 		swprintf( sText, L"%s", pMessageStrings[ MSG_LOWERCASE_NA ] );
 
 	else if( pSoldier->usLifeInsurance != 0 )
@@ -689,9 +684,9 @@ BOOLEAN DisplayOrderGrid( UINT8 ubGridNumber, UINT8 ubMercID )
 	//
 
 	//if the soldier can get insurance, calculate a new cost
-	if( CanSoldierExtendInsuranceContract( pSoldier ) )
+	if( iInsuranceLength != 0 )
 	{
-		iCostOfContract =CalculateInsuranceContractCost( CalculateSoldiersInsuranceContractLength( pSoldier ), pSoldier->ubProfile );
+		iCostOfContract = CalculateInsuranceContractCost( iInsuranceLength, ubMercID );
 	}
 
 	else
@@ -716,7 +711,7 @@ BOOLEAN DisplayOrderGrid( UINT8 ubGridNumber, UINT8 ubMercID )
 	}
 
 
-	if( IsMercDead( ubMercID ) )
+	if( fDead )
 	{
 		amountRefund = L"$0";
 	}
@@ -728,7 +723,7 @@ BOOLEAN DisplayOrderGrid( UINT8 ubGridNumber, UINT8 ubMercID )
 	//
 	// Get the insurance contract length for the merc
 	//
-	swprintf( sText, L"%d", CalculateSoldiersInsuranceContractLength( pSoldier ) );
+	swprintf( sText, L"%d", iInsuranceLength );
 
 
 	//Display the length of time the player can get for the insurance contract
