@@ -76,6 +76,7 @@
 #include "Interface Items.h"
 #include "Civ Quotes.h"
 #include "Scheduling.h"
+#include "Animation Control.h"
 #include "Animation Data.h"
 #include "Game Init.h"
 #include "Cheats.h"
@@ -7887,8 +7888,7 @@ BOOLEAN LoadSavedGame( int ubSavedGameID )
 
 	ReportLoadProgress( L"Final Checks...", 1 );
 
-	//if the UI was locked in the saved game file
-	if( gTacticalStatus.ubAttackBusyCount > 1 )
+	if ( ShouldLockForLoadedAttack() )
 	{
 		//Lock the ui
 		SetUIBusy( gusSelectedSoldier );
@@ -7942,7 +7942,7 @@ BOOLEAN LoadSavedGame( int ubSavedGameID )
 #ifdef DEBUG_ATTACKBUSY
 		OutputDebugString( "Resetting attack busy due to load game.\n");
 #endif
-		gTacticalStatus.ubAttackBusyCount = 0;
+		ResetAttackBusyCountAfterLoad();
 		gfPendingNonPlayerTeam[ENEMY_TEAM] = CheckPendingNonPlayerTeam( ENEMY_TEAM );
 		gfPendingNonPlayerTeam[MILITIA_TEAM] = CheckPendingNonPlayerTeam( MILITIA_TEAM );
 	}
@@ -8095,7 +8095,7 @@ BOOLEAN LoadSavedGame( int ubSavedGameID )
 	{
 		// fix lingering attack busy count problem on loading saved game by resetting a.b.c
 		// if we're not in combat.
-		gTacticalStatus.ubAttackBusyCount = 0;
+		ResetAttackBusyCountAfterLoad();
 #ifdef DEBUG_ATTACKBUSY
 		OutputDebugString( "Resetting attack busy due to load game.\n");
 #endif
@@ -8387,6 +8387,15 @@ BOOLEAN LoadSoldierStructure(CHAR8** ppBuffer)
 
 			if ( !TacticalCreateSoldier(&CreateStruct, &ubId) )
 				return(FALSE);
+
+			// Dead mercs can stay in the sector in a terminal ANIM_ATTACK state.
+			if (ubId->bInSector && !(ubId->flags.uiStatusFlags & SOLDIER_DEAD))
+			{
+				if (ubId->usAnimState < NUMANIMATIONSTATES && (gAnimControl[ubId->usAnimState].uiFlags & ANIM_ATTACK))
+					BeginAttackWait( AttackWait::Animation, MercPtrs[ubId], ubId.i, ubId->usAnimState, true );
+				if (ubId->flags.fChangingStanceDueToSuppression)
+					BeginAttackWait( AttackWait::Suppression, MercPtrs[ubId], ubId.i, ubId->usAnimState, true );
+			}
 
 			// Load the pMercPath
 			if ( !LoadMercPathToSoldierStructBuffer(ppBuffer, ubId) )
@@ -9077,6 +9086,7 @@ BOOLEAN LoadTacticalStatusFromSavedGame(CHAR8** ppBuffer)
 	INT32	numBytesRead = 0;
 	UINT8	filler = 0;
 
+	ResetAttackBusyCount();
 	//Read the gTacticalStatus to the saved game file
 	numBytesRead = ReadFieldByFieldFromBuffer(ppBuffer, &gTacticalStatus.uiFlags, sizeof(gTacticalStatus.uiFlags), sizeof(UINT32), numBytesRead);
 	numBytesRead = ReadFieldByFieldFromBuffer(ppBuffer, &gTacticalStatus.Team, sizeof(gTacticalStatus.Team), sizeof(UINT8), numBytesRead);

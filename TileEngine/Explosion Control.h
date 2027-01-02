@@ -100,7 +100,7 @@ void IgniteExplosion( SoldierID ubOwner, INT16 sX, INT16 sY, INT16 sZ, INT32 sGr
 void InternalIgniteExplosion( SoldierID ubOwner, INT16 sX, INT16 sY, INT16 sZ, INT32 sGridNo, UINT16 usItem, BOOLEAN fLocate, INT8 bLevel, UINT8 ubDirection = DIRECTION_IRRELEVANT, OBJECTTYPE * pObj =NULL );
 
 
-void GenerateExplosion( EXPLOSION_PARAMS *pExpParams );
+BOOLEAN GenerateExplosion( EXPLOSION_PARAMS *pExpParams );
 
 // Flugente: show warnings around armed timebombs both in map and inventories
 void HandleExplosionWarningAnimations( );

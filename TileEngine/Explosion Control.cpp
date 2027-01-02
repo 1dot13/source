@@ -309,21 +309,6 @@ void InternalIgniteExplosion( SoldierID ubOwner, INT16 sX, INT16 sY, INT16 sZ, I
 		}
 	}
 
-	// Increment attack counter...
-	if (gubElementsOnExplosionQueue == 0)
-	{
-		// single explosion, disable sight until the end, and set flag
-		// to check sight at end of attack
-
-		gTacticalStatus.uiFlags |= (DISALLOW_SIGHT | CHECK_SIGHT_AT_END_OF_ATTACK);
-	}
-
-
-	// gTacticalStatus.ubAttackBusyCount++;
-	DebugMsg( TOPIC_JA2, DBG_LEVEL_3, String("Incrementing Attack: Explosion gone off, COunt now %d", gTacticalStatus.ubAttackBusyCount ) );
-
-
-	// OK, go on!
 	ExpParams.uiFlags	= EXPLOSION_FLAG_USEABSPOS;
 	ExpParams.ubOwner	= ubOwner;
 
@@ -357,7 +342,9 @@ void InternalIgniteExplosion( SoldierID ubOwner, INT16 sX, INT16 sY, INT16 sZ, I
 	ExpParams.fLocate	= fLocate;
 	ExpParams.bLevel	= bLevel;
 
-	GenerateExplosion( &ExpParams );
+	// Without a tile there is no animation exit to restore sight.
+	if (GenerateExplosion( &ExpParams ) && gubElementsOnExplosionQueue == 0)
+		gTacticalStatus.uiFlags |= (DISALLOW_SIGHT | CHECK_SIGHT_AT_END_OF_ATTACK);
 
 	// Only blast effects can apply structural damage in ExpAffect.
 	UINT16 tmp;
@@ -411,7 +398,7 @@ void IgniteExplosion( SoldierID ubOwner, INT16 sX, INT16 sY, INT16 sZ, INT32 sGr
 	InternalIgniteExplosion( ubOwner, sX, sY, sZ, sGridNo, usItem, TRUE, bLevel, ubDirection,  pObj );
 }
 
-void GenerateExplosion( EXPLOSION_PARAMS *pExpParams )
+BOOLEAN GenerateExplosion( EXPLOSION_PARAMS *pExpParams )
 {
 	EXPLOSIONTYPE	*pExplosion;
 	UINT32		uiFlags;
@@ -443,7 +430,7 @@ void GenerateExplosion( EXPLOSION_PARAMS *pExpParams )
 
 		if ( iIndex == -1 )
 		{
-			return;
+			return FALSE;
 		}
 
 		// OK, get pointer...
@@ -457,6 +444,8 @@ void GenerateExplosion( EXPLOSION_PARAMS *pExpParams )
 		pExplosion->iID = iIndex;
 
 		GenerateExplosionFromExplosionPointer( pExplosion );
+		if (!pExplosion->fAllocated)
+			return FALSE;
 	}
 
 	// ATE: Locate to explosion....
@@ -464,6 +453,7 @@ void GenerateExplosion( EXPLOSION_PARAMS *pExpParams )
 	{
 		LocateGridNo( sGridNo );
 	}
+	return TRUE;
 }
 
 
@@ -552,13 +542,13 @@ void GenerateExplosionFromExplosionPointer( EXPLOSIONTYPE *pExplosion )
 
 	strcpy( AniParams.zCachedFile, gExpAniData[ ubTypeID ].zBlastFilename ); // Lesh: edit this line
 
-	// A little safety here, for just in case.	If it fails to create an explosion tile, don't increase the attack busy count.
-	// But if it succeeds, do it here.	Don't futz with the count in other locations when it can be centralized!
-	if (CreateAnimationTile( &AniParams ) )
+	ANITILE* tile = CreateAnimationTile( &AniParams );
+	if (!tile)
 	{
-		gTacticalStatus.ubAttackBusyCount++;
-		DebugAttackBusy( String( "Explosion started.	Incrementing attack busy, now %d\n", gTacticalStatus.ubAttackBusyCount ) );
+		pExplosion->fAllocated = FALSE;
+		return;
 	}
+	BeginAttackWait( AttackWait::Explosion, tile, ubOwner.i, pExplosion->iID );
 
 	//	set light source for flashbangs.... or...
 	if ( pExplosion->Params.ubTypeID == FLASHBANG_EXP )
@@ -3997,7 +3987,6 @@ void CheckAndFireTripwireGun( OBJECTTYPE* pObj, INT32 sGridNo, INT8 bLevel, Sold
 	// if the gun has ammo and is not jammed, fire it
 	if ( (*pObj)[0]->data.gun.ubGunShotsLeft > 0 && (*pObj)[0]->data.gun.bGunAmmoStatus > 0 )
 	{
-		// Increment attack counter...
 		if (gubElementsOnExplosionQueue == 0)
 		{
 			// single explosion, disable sight until the end, and set flag
@@ -4008,8 +3997,10 @@ void CheckAndFireTripwireGun( OBJECTTYPE* pObj, INT32 sGridNo, INT8 bLevel, Sold
 
 		FireFragmentsTrapGun( ubId, sGridNo, 0, pObj, ubDirection );
 
-		// this is important... if not set, the game will remain in a loop
-		gTacticalStatus.ubAttackBusyCount = 0;
+		// Single-player trap shots never acquire a bullet wait. Other
+		// attacks (including the triggering explosion) can still be active.
+		if (is_networked)
+			ResetAttackBusyCount();
 	}
 				
 	// add this gun to the floor

@@ -481,6 +481,11 @@ void HandleSoldierAI( SOLDIERTYPE *pSoldier ) // FIXME - this function is named 
 		//#endif
 	}
 
+#ifdef DEBUG_ATTACKBUSY
+	if (pSoldier->flags.fGettingHit)
+		TraceBlockedAttack( pSoldier, true );
+#endif
+
 	if ( pSoldier->aiData.fAIFlags & AI_HANDLE_EVERY_FRAME ) // if set to handle every frame, ignore delay!
 	{
 		if (pSoldier->ubQuoteActionID != QUOTE_ACTION_ID_TURNTOWARDSPLAYER)
@@ -713,6 +718,9 @@ void HandleSoldierAI( SOLDIERTYPE *pSoldier ) // FIXME - this function is named 
 	// when a gun is fired in real-time and an enemy sees it.  Delay the AI until that action is done.
 	if ( gTacticalStatus.ubAttackBusyCount > 0 )
 	{
+#ifdef DEBUG_ATTACKBUSY
+		TraceBlockedAttack( pSoldier, false );
+#endif
 		return;
 	}
 
@@ -979,7 +987,7 @@ void EndAIDeadlock(void)
 				DebugMsg( TOPIC_JA2, DBG_LEVEL_3, String( "Number of bullets in the air is %ld", guiNumBullets ) );
 
 				DebugMsg( TOPIC_JA2, DBG_LEVEL_3, String("Setting attack busy count to 0 from deadlock break" ) );
-				gTacticalStatus.ubAttackBusyCount = 0;
+				ResetAttackBusyCount();
 
 				EndAIGuysTurn(pSoldier);
 				bFound = TRUE;
