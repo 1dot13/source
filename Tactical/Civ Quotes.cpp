@@ -362,9 +362,47 @@ void QuoteOverlayClickCallback( MOUSE_REGION * pRegion, INT32 iReason )
 }
 
 
+static void DisplayCivQuoteOverlay( STR16 text, INT16 sX, INT16 sY )
+{
+	VIDEO_OVERLAY_DESC VideoOverlayDesc;
+	memset( &VideoOverlayDesc, 0, sizeof( VIDEO_OVERLAY_DESC ) );
+
+	gCivQuoteData.iDialogueBox = PrepareMercPopupBox( gCivQuoteData.iDialogueBox, BASIC_MERC_POPUP_BACKGROUND,
+		BASIC_MERC_POPUP_BORDER, text, DIALOGUE_DEFAULT_WIDTH, 0, 0, 0, &gusCivQuoteBoxWidth, &gusCivQuoteBoxHeight );
+
+	// Center the box, then keep it inside the tactical viewport.
+	sX -= gusCivQuoteBoxWidth / 2;
+	sY -= gusCivQuoteBoxHeight / 2;
+	if ( sX < 0 )
+		sX = 0;
+	if ( sX + gusCivQuoteBoxWidth > SCREEN_WIDTH )
+		sX = SCREEN_WIDTH - gusCivQuoteBoxWidth;
+
+	if ( sY < gsVIEWPORT_WINDOW_START_Y )
+		sY = gsVIEWPORT_WINDOW_START_Y;
+	if ( sY + gusCivQuoteBoxHeight > SCREEN_HEIGHT - INV_INTERFACE_HEIGHT )
+		sY = SCREEN_HEIGHT - INV_INTERFACE_HEIGHT - gusCivQuoteBoxHeight;
+
+	VideoOverlayDesc.sLeft = sX;
+	VideoOverlayDesc.sTop = sY;
+	VideoOverlayDesc.sRight = VideoOverlayDesc.sLeft + gusCivQuoteBoxWidth;
+	VideoOverlayDesc.sBottom = VideoOverlayDesc.sTop + gusCivQuoteBoxHeight;
+	VideoOverlayDesc.sX = VideoOverlayDesc.sLeft;
+	VideoOverlayDesc.sY = VideoOverlayDesc.sTop;
+	VideoOverlayDesc.BltCallback = RenderCivQuoteBoxOverlay;
+
+	gCivQuoteData.iVideoOverlay = RegisterVideoOverlay( 0, &VideoOverlayDesc );
+
+	MSYS_DefineRegion( &gCivQuoteData.MouseRegion, VideoOverlayDesc.sLeft, VideoOverlayDesc.sTop,
+		VideoOverlayDesc.sRight, VideoOverlayDesc.sBottom, MSYS_PRIORITY_HIGHEST,
+		CURSOR_NORMAL, MSYS_NO_CALLBACK, QuoteOverlayClickCallback );
+
+	gCivQuoteData.bActive = TRUE;
+	gCivQuoteData.uiTimeOfCreation = GetJA2Clock();
+}
+
 void BeginCivQuote( SOLDIERTYPE *pCiv, UINT16 ubCivQuoteID, UINT16 ubEntryID, INT16 sX, INT16 sY )
 {
-	VIDEO_OVERLAY_DESC		VideoOverlayDesc;
 	CHAR16					zQuote[ 320 ];	
 	
 	// OK, do we have another on?
@@ -387,65 +425,7 @@ void BeginCivQuote( SOLDIERTYPE *pCiv, UINT16 ubCivQuoteID, UINT16 ubEntryID, IN
 		MapScreenMessage( FONT_MCOLOR_WHITE, MSG_DIALOG, L"%s",	gzCivQuote );
 	}
 
-	// Create video oeverlay....
-	memset( &VideoOverlayDesc, 0, sizeof( VIDEO_OVERLAY_DESC ) );
-
-	//never use it anymore
-	//SET_USE_WINFONTS( TRUE );
-	//SET_WINFONT( giSubTitleWinFont );
-	// Prepare text box
-	gCivQuoteData.iDialogueBox = PrepareMercPopupBox( gCivQuoteData.iDialogueBox , BASIC_MERC_POPUP_BACKGROUND, BASIC_MERC_POPUP_BORDER, gzCivQuote, DIALOGUE_DEFAULT_WIDTH, 0, 0, 0, &gusCivQuoteBoxWidth, &gusCivQuoteBoxHeight );
-	//SET_USE_WINFONTS( FALSE );
-	
-	// OK, find center for box......
-	sX = sX - ( gusCivQuoteBoxWidth / 2 );
-	sY = sY - ( gusCivQuoteBoxHeight / 2 );
-
-	// OK, limit to screen......
-	{
-		if ( sX < 0 )
-		{
-			sX = 0;
-		}
-
-		// CHECK FOR LEFT/RIGHT
-		if ( ( sX + gusCivQuoteBoxWidth ) > SCREEN_WIDTH )
-		{
-			sX = SCREEN_WIDTH - gusCivQuoteBoxWidth;
-		}
-
-		// Now check for top
-		if ( sY < gsVIEWPORT_WINDOW_START_Y )
-		{
-			sY = gsVIEWPORT_WINDOW_START_Y;
-		}
-
-		// Check for bottom
-		if ( ( sY + gusCivQuoteBoxHeight ) > (SCREEN_HEIGHT - INV_INTERFACE_HEIGHT))
-		{
-			sY = (SCREEN_HEIGHT - INV_INTERFACE_HEIGHT) - gusCivQuoteBoxHeight;
-		}
-	}
-
-	VideoOverlayDesc.sLeft			= sX;
-	VideoOverlayDesc.sTop				= sY;
-	VideoOverlayDesc.sRight			= VideoOverlayDesc.sLeft + gusCivQuoteBoxWidth;
-	VideoOverlayDesc.sBottom		= VideoOverlayDesc.sTop + gusCivQuoteBoxHeight;
-	VideoOverlayDesc.sX					= VideoOverlayDesc.sLeft;
-	VideoOverlayDesc.sY					= VideoOverlayDesc.sTop;
-	VideoOverlayDesc.BltCallback = RenderCivQuoteBoxOverlay;
-
-	gCivQuoteData.iVideoOverlay =	RegisterVideoOverlay( 0, &VideoOverlayDesc );
-
-
-	//Define main region
-	MSYS_DefineRegion( &(gCivQuoteData.MouseRegion), VideoOverlayDesc.sLeft, VideoOverlayDesc.sTop,	VideoOverlayDesc.sRight, VideoOverlayDesc.sBottom, MSYS_PRIORITY_HIGHEST,
-						CURSOR_NORMAL, MSYS_NO_CALLBACK, QuoteOverlayClickCallback );
-	
-	gCivQuoteData.bActive = TRUE;
-
-	gCivQuoteData.uiTimeOfCreation = GetJA2Clock( );
-
+	DisplayCivQuoteOverlay( gzCivQuote, sX, sY );
 	gCivQuoteData.uiDelayTime = FindDelayForString( gzCivQuote ) + 500;
 
 	gCivQuoteData.pCiv = pCiv;
@@ -453,8 +433,6 @@ void BeginCivQuote( SOLDIERTYPE *pCiv, UINT16 ubCivQuoteID, UINT16 ubEntryID, IN
 
 void BeginChatQuote( SOLDIERTYPE *pCiv, INT16 sX, INT16 sY )
 {
-	VIDEO_OVERLAY_DESC		VideoOverlayDesc;
-
 	// OK, do we have another on?
 	if ( gCivQuoteData.bActive )
 	{
@@ -467,63 +445,8 @@ void BeginChatQuote( SOLDIERTYPE *pCiv, INT16 sX, INT16 sY )
 	else
 		swprintf( gzCivQuote, L"\"%s\"", szChatTextEnemy[Random( 24 )] );
 	
-	// Create video oeverlay....
-	memset( &VideoOverlayDesc, 0, sizeof( VIDEO_OVERLAY_DESC ) );
-
-	// Prepare text box
-	gCivQuoteData.iDialogueBox = PrepareMercPopupBox( gCivQuoteData.iDialogueBox, BASIC_MERC_POPUP_BACKGROUND, BASIC_MERC_POPUP_BORDER, gzCivQuote, DIALOGUE_DEFAULT_WIDTH, 0, 0, 0, &gusCivQuoteBoxWidth, &gusCivQuoteBoxHeight );
-	
-	// Flugente: have the box appear a bit above the soldier. Otherwise it will obstruct us from aiming at him, which is annoying if it happens very often
-	sY -= 30;
-
-	// OK, find center for box......
-	sX = sX - ( gusCivQuoteBoxWidth / 2 );
-	sY = sY - ( gusCivQuoteBoxHeight / 2 );
-
-	// OK, limit to screen......
-	{
-		if ( sX < 0 )
-		{
-			sX = 0;
-		}
-
-		// CHECK FOR LEFT/RIGHT
-		if ( ( sX + gusCivQuoteBoxWidth ) > SCREEN_WIDTH )
-		{
-			sX = SCREEN_WIDTH - gusCivQuoteBoxWidth;
-		}
-
-		// Now check for top
-		if ( sY < gsVIEWPORT_WINDOW_START_Y )
-		{
-			sY = gsVIEWPORT_WINDOW_START_Y;
-		}
-
-		// Check for bottom
-		if ( ( sY + gusCivQuoteBoxHeight ) > ( SCREEN_HEIGHT - INV_INTERFACE_HEIGHT ) )
-		{
-			sY = ( SCREEN_HEIGHT - INV_INTERFACE_HEIGHT ) - gusCivQuoteBoxHeight;
-		}
-	}
-
-	VideoOverlayDesc.sLeft = sX;
-	VideoOverlayDesc.sTop = sY;
-	VideoOverlayDesc.sRight = VideoOverlayDesc.sLeft + gusCivQuoteBoxWidth;
-	VideoOverlayDesc.sBottom = VideoOverlayDesc.sTop + gusCivQuoteBoxHeight;
-	VideoOverlayDesc.sX = VideoOverlayDesc.sLeft;
-	VideoOverlayDesc.sY = VideoOverlayDesc.sTop;
-	VideoOverlayDesc.BltCallback = RenderCivQuoteBoxOverlay;
-
-	gCivQuoteData.iVideoOverlay = RegisterVideoOverlay( 0, &VideoOverlayDesc );
-	
-	//Define main region
-	MSYS_DefineRegion( &( gCivQuoteData.MouseRegion ), VideoOverlayDesc.sLeft, VideoOverlayDesc.sTop, VideoOverlayDesc.sRight, VideoOverlayDesc.sBottom, MSYS_PRIORITY_HIGHEST,
-		CURSOR_NORMAL, MSYS_NO_CALLBACK, QuoteOverlayClickCallback );
-
-	gCivQuoteData.bActive = TRUE;
-
-	gCivQuoteData.uiTimeOfCreation = GetJA2Clock();
-
+	// Keep chat above the soldier so it does not obstruct aiming.
+	DisplayCivQuoteOverlay( gzCivQuote, sX, sY - 30 );
 	gCivQuoteData.uiDelayTime = FindDelayForString( gzCivQuote ) + 500;
 
 	gCivQuoteData.pCiv = pCiv;
@@ -1983,7 +1906,6 @@ void ShowTauntPopupBox( SOLDIERTYPE *pCiv, STR16 gzTauntQuote )
 {
 	INT16	sX, sY;
 	INT16	sScreenX, sScreenY;
-	VIDEO_OVERLAY_DESC		VideoOverlayDesc;
 
 	// stop if other civ quote is already being shown 
 	if( gCivQuoteData.bActive == TRUE )
@@ -1998,60 +1920,7 @@ void ShowTauntPopupBox( SOLDIERTYPE *pCiv, STR16 gzTauntQuote )
 	// Flugente: have the box appear a bit above the soldier. Otherwise it will obstruct us from aiming at him, which is annoying if it happens very often
 	sY = sScreenY - 40;
 
-	// Create video oeverlay....
-	memset( &VideoOverlayDesc, 0, sizeof( VIDEO_OVERLAY_DESC ) );
-
-	// Prepare text box
-	gCivQuoteData.iDialogueBox = PrepareMercPopupBox( gCivQuoteData.iDialogueBox , BASIC_MERC_POPUP_BACKGROUND, BASIC_MERC_POPUP_BORDER, gzTauntQuote, DIALOGUE_DEFAULT_WIDTH, 0, 0, 0, &gusCivQuoteBoxWidth, &gusCivQuoteBoxHeight );
-
-	// OK, find center for box......
-	sX = sX - ( gusCivQuoteBoxWidth / 2 );
-	sY = sY - ( gusCivQuoteBoxHeight / 2 );
-
-	// OK, limit to screen......
-	{
-		if ( sX < 0 )
-		{
-			sX = 0;
-		}
-
-		// CHECK FOR LEFT/RIGHT
-		if ( ( sX + gusCivQuoteBoxWidth ) > SCREEN_WIDTH )
-		{
-			sX = SCREEN_WIDTH - gusCivQuoteBoxWidth;
-		}
-
-		// Now check for top
-		if ( sY < gsVIEWPORT_WINDOW_START_Y )
-		{
-			sY = gsVIEWPORT_WINDOW_START_Y;
-		}
-
-		// Check for bottom
-		if ( ( sY + gusCivQuoteBoxHeight ) > (SCREEN_HEIGHT - INV_INTERFACE_HEIGHT))
-		{
-			sY = (SCREEN_HEIGHT - INV_INTERFACE_HEIGHT) - gusCivQuoteBoxHeight;
-		}
-	}
-
-	VideoOverlayDesc.sLeft			= sX;
-	VideoOverlayDesc.sTop				= sY;
-	VideoOverlayDesc.sRight			= VideoOverlayDesc.sLeft + gusCivQuoteBoxWidth;
-	VideoOverlayDesc.sBottom		= VideoOverlayDesc.sTop + gusCivQuoteBoxHeight;
-	VideoOverlayDesc.sX					= VideoOverlayDesc.sLeft;
-	VideoOverlayDesc.sY					= VideoOverlayDesc.sTop;
-	VideoOverlayDesc.BltCallback = RenderCivQuoteBoxOverlay;
-
-	gCivQuoteData.iVideoOverlay =	RegisterVideoOverlay( 0, &VideoOverlayDesc );
-
-	//Define main region
-	MSYS_DefineRegion( &(gCivQuoteData.MouseRegion), VideoOverlayDesc.sLeft, VideoOverlayDesc.sTop,	VideoOverlayDesc.sRight, VideoOverlayDesc.sBottom, MSYS_PRIORITY_HIGHEST,
-						CURSOR_NORMAL, MSYS_NO_CALLBACK, QuoteOverlayClickCallback );
-
-	gCivQuoteData.bActive = TRUE;
-
-	gCivQuoteData.uiTimeOfCreation = GetJA2Clock( );
-	
+	DisplayCivQuoteOverlay( gzTauntQuote, sX, sY );
 	gCivQuoteData.uiDelayTime = min( gTauntsSettings.sMaxDelay , max( gTauntsSettings.sMinDelay, FindDelayForString( gzTauntQuote ) + gTauntsSettings.sModDelay ) );
 
 	gCivQuoteData.pCiv = pCiv;
