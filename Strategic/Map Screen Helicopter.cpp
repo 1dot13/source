@@ -2890,9 +2890,6 @@ void PayOffSkyriderDebtIfAny( )
 
 void MakeHeliReturnToBase( UINT8 ubReturnReason )
 {
-	INT32 iLocation = 0;
-
-
 	// if already at a refueling point
 	if ( CheckForArrivalAtRefuelPoint() )
 	{
@@ -2901,17 +2898,19 @@ void MakeHeliReturnToBase( UINT8 ubReturnReason )
 	else
 	{
 		// choose destination (closest refueling sector)
-		iLocation = LocationOfNearestRefuelPoint( TRUE, ubReturnReason, pVehicleList[ iHelicopterVehicleId ].sSectorX, pVehicleList[ iHelicopterVehicleId ].sSectorY );
+		VEHICLETYPE& helicopter = pVehicleList[ iHelicopterVehicleId ];
+		const INT32 iLocation = LocationOfNearestRefuelPoint( TRUE, ubReturnReason, helicopter.sSectorX, helicopter.sSectorY );
 
 		// null out path
-		pVehicleList[ iHelicopterVehicleId ].pMercPath = ClearStrategicPathList( pVehicleList[ iHelicopterVehicleId ].pMercPath, pVehicleList[ iHelicopterVehicleId ].ubMovementGroup );
+		helicopter.pMercPath = ClearStrategicPathList( helicopter.pMercPath, helicopter.ubMovementGroup );
 
-		// plot path to that sector
-		pVehicleList[ iHelicopterVehicleId ].pMercPath = AppendStrategicPath( MoveToBeginningOfPathList( BuildAStrategicPath( NULL, GetLastSectorIdInVehiclePath( iHelicopterVehicleId ) , ( INT16 )( CALCULATE_STRATEGIC_INDEX( sRefuelSectorX[ iLocation ], sRefuelSectorY[ iLocation ] ) ) , pVehicleList[ iHelicopterVehicleId ].ubMovementGroup, FALSE /*, FALSE */ ) ), pVehicleList[ iHelicopterVehicleId ].pMercPath );
-		pVehicleList[ iHelicopterVehicleId ].pMercPath = MoveToBeginningOfPathList( pVehicleList[ iHelicopterVehicleId ].pMercPath );
-
-		// rebuild the movement waypoints
-		RebuildWayPointsForGroupPath( pVehicleList[ iHelicopterVehicleId ].pMercPath, pVehicleList[ iHelicopterVehicleId ].ubMovementGroup );
+		// The return trip starts at the helicopter's current sector.
+		const INT16 start = VehicleIdIsValid( iHelicopterVehicleId )
+			? CALCULATE_STRATEGIC_INDEX( helicopter.sSectorX, helicopter.sSectorY ) : -1;
+		const INT16 destination = CALCULATE_STRATEGIC_INDEX( sRefuelSectorX[ iLocation ], sRefuelSectorY[ iLocation ] );
+		helicopter.pMercPath = MoveToBeginningOfPathList(
+			BuildAStrategicPath( NULL, start, destination, helicopter.ubMovementGroup, FALSE ) );
+		RebuildWayPointsForGroupPath( helicopter.pMercPath, helicopter.ubMovementGroup );
 
 		fHeliReturnStraightToBase = TRUE;
 		fHoveringHelicopter = FALSE;
