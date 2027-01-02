@@ -3012,6 +3012,7 @@ STR16 pSnitchPrisonExposedStrings[] =
 STR16 pSnitchGatheringRumoursResultStrings[] =
 {
 	L"%s heard rumours about enemy activity in %d sectors.",
+	L"%s riferisce che i corpi rimasti insepolti hanno ridotto la lealtà a %s.",
 
 };
 // /TODO.Translate

@@ -3018,6 +3018,7 @@ STR16 pSnitchPrisonExposedStrings[] =
 STR16 pSnitchGatheringRumoursResultStrings[] =
 {
 	L"%s słyszał pogłoski o aktywnośći wroga w %d sektorach.",
+	L"%s donosi, że niepochowane ciała obniżyły lojalność w mieście %s.",
 
 };
 

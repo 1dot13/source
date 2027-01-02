@@ -3015,6 +3015,7 @@ STR16 pSnitchPrisonExposedStrings[] =
 STR16 pSnitchGatheringRumoursResultStrings[] =
 {
 	L"%s听到了在%d分区有敌军活动的谣言。",
+	L"据%s报告，未掩埋的尸体导致%s的忠诚度下降。",
 
 };
 
