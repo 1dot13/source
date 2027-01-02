@@ -1439,34 +1439,33 @@ BOOLEAN GetDialogue( UINT8 ubCharacterNum, UINT16 usQuoteNum, UINT32 iDataSize, 
 
 BOOLEAN GetSnitchDialogue( UINT8 ubCharacterNum, UINT16 usQuoteNum, UINT32 iDataSize, STR16 zDialogueText, UINT32 *puiSound1ID, UINT32 *puiSound2ID, UINT32 *puiSound3ID, CHAR8 zSoundFiles[][64], UINT8 ubTargetProfile, UINT8 ubSecondaryTargetProfile );
 
+static BOOLEAN CanSayTacticalQuote( const SOLDIERTYPE *pSoldier, UINT16 usQuoteNum )
+{
+	if ( pSoldier->stats.bLife < CONSCIOUSNESS )
+		return FALSE;
+
+	if ( pSoldier->stats.bLife < OKLIFE && usQuoteNum != QUOTE_SERIOUSLY_WOUNDED )
+		return FALSE;
+
+	if ( pSoldier->usSkillCooldown[SOLDIER_COOLDOWN_CRYO] ||
+		 ( pSoldier->flags.uiStatusFlags & SOLDIER_GASSED ) || AM_A_ROBOT( pSoldier ) )
+		return FALSE;
+
+	if ( pSoldier->bAssignment == ASSIGNMENT_POW ||
+		 pSoldier->bAssignment == ASSIGNMENT_MINIEVENT ||
+		 pSoldier->bAssignment == ASSIGNMENT_REBELCOMMAND )
+		return FALSE;
+
+	return TRUE;
+}
+
 BOOLEAN DelayedTacticalCharacterDialogue( SOLDIERTYPE *pSoldier, UINT16 usQuoteNum )
 {
 	if ( pSoldier->ubProfile == NO_PROFILE )
 		return( FALSE );
 
-	if (pSoldier->stats.bLife < CONSCIOUSNESS )
-		return( FALSE );
-
-	if ( pSoldier->usSkillCooldown[SOLDIER_COOLDOWN_CRYO] )
+	if ( !CanSayTacticalQuote( pSoldier, usQuoteNum ) )
 		return FALSE;
-
-	if ( pSoldier->flags.uiStatusFlags & SOLDIER_GASSED )
-		return( FALSE );
-
-	if ( (AM_A_ROBOT( pSoldier )) )
-		return( FALSE );
-
-	if (pSoldier->stats.bLife < OKLIFE && usQuoteNum != QUOTE_SERIOUSLY_WOUNDED )
-		return( FALSE );
-
-	if( pSoldier->bAssignment == ASSIGNMENT_POW )
-		return( FALSE );
-
-	if( pSoldier->bAssignment == ASSIGNMENT_MINIEVENT )
-		return( FALSE );
-
-	if( pSoldier->bAssignment == ASSIGNMENT_REBELCOMMAND)
-		return( FALSE );
 
 	return( CharacterDialogue( pSoldier->ubProfile, usQuoteNum, pSoldier->iFaceIndex, DIALOGUE_TACTICAL_UI, TRUE, TRUE ) );
 }
@@ -1503,33 +1502,8 @@ BOOLEAN TacticalCharacterDialogueWithSpecialEventEx( SOLDIERTYPE *pSoldier, UINT
 
 	if ( uiFlag != DIALOGUE_SPECIAL_EVENT_DO_BATTLE_SND && uiData1 != BATTLE_SOUND_DIE1 )
 	{
-		if (pSoldier->stats.bLife < CONSCIOUSNESS )
-			return( FALSE );
-
-		if ( pSoldier->usSkillCooldown[SOLDIER_COOLDOWN_CRYO] )
+		if ( !CanSayTacticalQuote( pSoldier, usQuoteNum ) )
 			return FALSE;
-
-		if ( pSoldier->flags.uiStatusFlags & SOLDIER_GASSED )
-			return( FALSE );
-
-		if ( (AM_A_ROBOT( pSoldier )) )
-		{
-			return( FALSE );
-		}
-
-		if (pSoldier->stats.bLife < OKLIFE && usQuoteNum != QUOTE_SERIOUSLY_WOUNDED )
-		return( FALSE );
-
-		if( pSoldier->bAssignment == ASSIGNMENT_POW )
-		{
-			return( FALSE );
-		}
-
-		if( pSoldier->bAssignment == ASSIGNMENT_MINIEVENT )
-			return( FALSE );
-
-		if( pSoldier->bAssignment == ASSIGNMENT_REBELCOMMAND)
-			return( FALSE );
 	}
 
 	return( CharacterDialogueWithSpecialEventEx( pSoldier->ubProfile, usQuoteNum, pSoldier->iFaceIndex, DIALOGUE_TACTICAL_UI, TRUE, FALSE, uiFlag, uiData1, uiData2, uiData3 ) );
@@ -1556,33 +1530,8 @@ BOOLEAN TacticalCharacterDialogue( SOLDIERTYPE *pSoldier, UINT16 usQuoteNum )
 		return( FALSE );
 	}
 #endif
-	if (pSoldier->stats.bLife < CONSCIOUSNESS )
-		return( FALSE );
-
-	if ( pSoldier->usSkillCooldown[SOLDIER_COOLDOWN_CRYO] )
+	if ( !CanSayTacticalQuote( pSoldier, usQuoteNum ) )
 		return FALSE;
-
-	if (pSoldier->stats.bLife < OKLIFE && usQuoteNum != QUOTE_SERIOUSLY_WOUNDED )
-		return( FALSE );
-
-	if ( pSoldier->flags.uiStatusFlags & SOLDIER_GASSED )
-		return( FALSE );
-
-	if ( (AM_A_ROBOT( pSoldier )) )
-	{
-		return( FALSE );
-	}
-
-	if( pSoldier->bAssignment == ASSIGNMENT_POW )
-	{
-		return( FALSE );
-	}
-
-	if( pSoldier->bAssignment == ASSIGNMENT_MINIEVENT )
-		return( FALSE );
-
-	if( pSoldier->bAssignment == ASSIGNMENT_REBELCOMMAND)
-		return( FALSE );
 
 	// OK, let's check if this is the exact one we just played, if so, skip.
 	if ( pSoldier->ubProfile == gTacticalStatus.ubLastQuoteProfileNUm &&
@@ -1651,33 +1600,8 @@ BOOLEAN SnitchTacticalCharacterDialogue( SOLDIERTYPE *pSoldier, UINT16 usQuoteNu
 		return( FALSE );
 	}
 #endif
-	if (pSoldier->stats.bLife < CONSCIOUSNESS )
-		return( FALSE );
-
-	if ( pSoldier->usSkillCooldown[SOLDIER_COOLDOWN_CRYO] )
+	if ( !CanSayTacticalQuote( pSoldier, usQuoteNum ) )
 		return FALSE;
-
-	if (pSoldier->stats.bLife < OKLIFE && usQuoteNum != QUOTE_SERIOUSLY_WOUNDED )
-		return( FALSE );
-
-	if ( pSoldier->flags.uiStatusFlags & SOLDIER_GASSED )
-		return( FALSE );
-
-	if ( (AM_A_ROBOT( pSoldier )) )
-	{
-		return( FALSE );
-	}
-
-	if( pSoldier->bAssignment == ASSIGNMENT_POW )
-	{
-		return( FALSE );
-	}
-
-	if( pSoldier->bAssignment == ASSIGNMENT_MINIEVENT )
-		return( FALSE );
-
-	if( pSoldier->bAssignment == ASSIGNMENT_REBELCOMMAND)
-		return( FALSE );
 
 	// OK, let's check if this is the exact one we just played, if so, skip.
 	//if ( pSoldier->ubProfile == gTacticalStatus.ubLastQuoteProfileNUm &&
@@ -2009,38 +1933,8 @@ BOOLEAN ExecuteCharacterDialogue( UINT8 ubCharacterNum, UINT16 usQuoteNum, INT32
 		usQuoteNum == QUOTE_ANSWERING_MACHINE_MSG;
 	if ( pSoldier != NULL && !isRecording )
 	{
-		// Check vital stats
-		if (pSoldier->stats.bLife < CONSCIOUSNESS )
-		{
-			return( FALSE );
-		}
-
-		if ( pSoldier->usSkillCooldown[SOLDIER_COOLDOWN_CRYO] )
+		if ( !CanSayTacticalQuote( pSoldier, usQuoteNum ) )
 			return FALSE;
-
-		if ( pSoldier->flags.uiStatusFlags & SOLDIER_GASSED )
-			return( FALSE );
-
-		if ( (AM_A_ROBOT( pSoldier )) )
-		{
-			return( FALSE );
-		}
-
-		if (pSoldier->stats.bLife < OKLIFE && usQuoteNum != QUOTE_SERIOUSLY_WOUNDED )
-		{
-			return( FALSE );
-		}
-
-		if( pSoldier->bAssignment == ASSIGNMENT_POW )
-		{
-			return( FALSE );
-		}
-
-		if( pSoldier->bAssignment == ASSIGNMENT_MINIEVENT )
-			return( FALSE );
-
-		if( pSoldier->bAssignment == ASSIGNMENT_REBELCOMMAND)
-			return( FALSE );
 
 		// sleeping guys don't talk.. go to standby to talk
 		if( pSoldier->flags.fMercAsleep == TRUE )
