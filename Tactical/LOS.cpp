@@ -3845,6 +3845,9 @@ UINT8 CalcChanceToGetThrough( BULLET * pBullet )
 	STRUCTURE *			pRoofStructure = NULL;
 
 	FIXEDPT					qLastZ;
+	const FIXEDPT qInitialIncrZ = pBullet->qIncrZ;
+	const INT32 iRoofLookback = 10;
+	INT32 iLastRoofExit = -iRoofLookback;
 
 	BOOLEAN					fIntended;
 	INT8						bOldLOSIndexX;
@@ -3888,7 +3891,10 @@ UINT8 CalcChanceToGetThrough( BULLET * pBullet )
 		// calculate chance of hitting each structure
 		uiChanceOfHit = ChanceOfBulletHittingStructure( pBullet->iLoop, pBullet->iDistanceLimit, 0 );
 
-		// reset roof structure pointer each tile
+		if (pRoofStructure)
+		{
+			iLastRoofExit = pBullet->iLoop;
+		}
 		pRoofStructure = NULL;
 
 		if (iGridNo == (INT32) pBullet->sTargetGridNo)
@@ -3948,27 +3954,32 @@ UINT8 CalcChanceToGetThrough( BULLET * pBullet )
 			}
 			else if (pStructure->fFlags & STRUCTURE_ROOF)
 			{
-				// only consider roofs if the flag is set; don't add them to the array since they are a special case
-				// sevenfm: always check roof
-				//if (pBullet->fCheckForRoof)
+				// Always check roofs, even if the endpoints are on the same level.
+				pRoofStructure = pStructure;
+				// Keep the full lookback at the muzzle, near another roof, or after bullet drop.
+				INT32 iStepsBack = iRoofLookback;
+				const bool fOpenApproach = pBullet->iLoop > 1 && pBullet->iLoop - iLastRoofExit >= iRoofLookback;
+				if (fOpenApproach && pBullet->qIncrZ == qInitialIncrZ && !pBullet->fFragment &&
+					!(pBullet->usFlags & (BULLET_FLAG_FLAME | BULLET_FLAG_WHITESMOKE)) &&
+					// MoveBullet can start dropping by tile distance before the estimate does.
+					(!UsingNewCTHSystem() || (pBullet->pFirer &&
+						PythSpacesAway( pBullet->pFirer->sGridNo, iGridNo ) * CELL_X_SIZE <= pBullet->iRange * gGameCTHConstants.RANGE_COEFFICIENT)))
 				{
-					pRoofStructure = pStructure;
-
-					if ( pRoofStructure )
+					// Only the step entering this roof can hit it. An empty tile can
+					// fast-forward one extra step past a sample exactly on the edge.
+					iStepsBack = 1;
+					if (FIXEDPT_TO_TILE_NUM( pBullet->qCurrX - pBullet->qIncrX ) == pBullet->iCurrTileX &&
+						FIXEDPT_TO_TILE_NUM( pBullet->qCurrY - pBullet->qIncrY ) == pBullet->iCurrTileY)
 					{
-						// sevenfm: improved check to catch roof crossing
-						//qLastZ = pBullet->qCurrZ - pBullet->qIncrZ;
-						qLastZ = pBullet->qCurrZ - pBullet->qIncrZ * 10;
-
-						// if just on going to next tile we cross boundary, then roof stops bullet here!
-						if ( (qLastZ > qWallHeight && pBullet->qCurrZ <= qWallHeight) || (qLastZ < qWallHeight && pBullet->qCurrZ >= qWallHeight))
-						{
-							// hit a roof
-							DebugLOS(String("ChanceChanceToGetThrough done hit roof #1" ));
-
-							return( 0 );
-						}
+						iStepsBack = 2;
 					}
+				}
+				qLastZ = pBullet->qCurrZ - pBullet->qIncrZ * iStepsBack;
+
+				if ( (qLastZ > qWallHeight && pBullet->qCurrZ <= qWallHeight) || (qLastZ < qWallHeight && pBullet->qCurrZ >= qWallHeight))
+				{
+					DebugLOS(String("ChanceChanceToGetThrough done hit roof #1" ));
+					return( 0 );
 				}
 			}
 			else if (pStructure->fFlags & STRUCTURE_PERSON)
