@@ -308,17 +308,15 @@ BOOLEAN SetThisSectorAsPlayerControlled( INT16 sMapX, INT16 sMapY, INT8 bMapZ, B
 			}
 
 			// if it's a mine that's still worth something
-			if ( IsThereAMineInThisSector( sMapX, sMapY ) )
+			UINT8 ubMineIndex;
+			if ( GetMineIndexForSector( sMapX, sMapY, ubMineIndex ) && GetTotalLeftInMine( ubMineIndex ) > 0 )
 			{
-				if ( GetTotalLeftInMine( GetMineIndexForSector( sMapX, sMapY ) ) > 0)
-				{
-					HandleMoraleEvent( NULL, MORALE_MINE_LIBERATED, sMapX, sMapY, bMapZ );
+				HandleMoraleEvent( NULL, MORALE_MINE_LIBERATED, sMapX, sMapY, bMapZ );
 #ifdef JA2UB
 // Ja25:	no loyalty
 #else
-					HandleGlobalLoyaltyEvent( GLOBAL_LOYALTY_GAIN_MINE, sMapX, sMapY, bMapZ );
+				HandleGlobalLoyaltyEvent( GLOBAL_LOYALTY_GAIN_MINE, sMapX, sMapY, bMapZ );
 #endif
-				}
 			}
 
 			// if it's a SAM site sector
@@ -495,15 +493,12 @@ BOOLEAN SetThisSectorAsEnemyControlled( INT16 sMapX, INT16 sMapY, INT8 bMapZ, BO
 			}
 
 			// if the sector has a mine which is still worth something
-			if ( IsThereAMineInThisSector( sMapX, sMapY ) )
+			UINT8 ubMineIndex;
+			if ( GetMineIndexForSector( sMapX, sMapY, ubMineIndex ) && GetTotalLeftInMine( ubMineIndex ) > 0 )
 			{
-				// if it isn't empty
-				if ( GetTotalLeftInMine( GetMineIndexForSector( sMapX, sMapY ) ) > 0)
-				{
-					QueenHasRegainedMineSector(GetMineIndexForSector (sMapX, sMapY));
-					HandleMoraleEvent( NULL, MORALE_MINE_LOST, sMapX, sMapY, bMapZ );
-					HandleGlobalLoyaltyEvent( GLOBAL_LOYALTY_LOSE_MINE, sMapX, sMapY, bMapZ );
-				}
+				QueenHasRegainedMineSector( ubMineIndex );
+				HandleMoraleEvent( NULL, MORALE_MINE_LOST, sMapX, sMapY, bMapZ );
+				HandleGlobalLoyaltyEvent( GLOBAL_LOYALTY_LOSE_MINE, sMapX, sMapY, bMapZ );
 			}
 
 			// if it's a SAM site sector
