@@ -1326,126 +1326,66 @@ DOOR_STATUS	*GetDoorStatus( INT32 sGridNo )
 }
 
 
-BOOLEAN AllMercsLookForDoor( INT32 sGridNo, BOOLEAN fUpdateValue )
+static BOOLEAN CanSeeDoorOrAdjacentTile( SOLDIERTYPE *pSoldier, INT32 sGridNo )
 {
-	INT32		cnt2;
-	INT8			bDirs[ 8 ] = { NORTH, SOUTH, EAST, WEST, NORTHEAST, NORTHWEST, SOUTHEAST, SOUTHWEST };
-	SOLDIERTYPE	*pSoldier;
-	DOOR_STATUS	*pDoorStatus;
-	INT32		usNewGridNo;
-
-	// Get door
-	pDoorStatus = GetDoorStatus( sGridNo );
-
-	if ( pDoorStatus == NULL )
+	if ( SoldierTo3DLocationLineOfSightTest( pSoldier, sGridNo, 0, 0, TRUE, CALC_FROM_ALL_DIRS ) )
 	{
-		return( FALSE );
+		return TRUE;
 	}
 
-	// IF IT'S THE SELECTED GUY, MAKE ANOTHER SELECTED!
-	SoldierID cnt = gTacticalStatus.Team[ gbPlayerNum ].bFirstID;
-
-	// look for all mercs on the same team,
-	for ( ; cnt <= gTacticalStatus.Team[ gbPlayerNum ].bLastID; ++cnt )
+	static const INT8 bDirs[] = { NORTH, SOUTH, EAST, WEST, NORTHEAST, NORTHWEST, SOUTHEAST, SOUTHWEST };
+	for ( INT8 bDir : bDirs )
 	{
-		pSoldier = cnt;
-		// ATE: Ok, lets check for some basic things here!		
-		if ( pSoldier->stats.bLife >= OKLIFE && !TileIsOutOfBounds(pSoldier->sGridNo) && pSoldier->bActive && pSoldier->bInSector )
+		const INT32 sAdjacentGridNo = NewGridNo( sGridNo, DirectionInc( bDir ) );
+		if ( SoldierTo3DLocationLineOfSightTest( pSoldier, sAdjacentGridNo, 0, 0, TRUE, CALC_FROM_ALL_DIRS ) )
 		{
-			// and we can trace a line of sight to his x,y coordinates?
-			// (taking into account we are definitely aware of this guy now)
-			if ( SoldierTo3DLocationLineOfSightTest( pSoldier, sGridNo, 0, 0, TRUE, CALC_FROM_ALL_DIRS ) )
-			{
-				// Update status...
-				if ( fUpdateValue )
-				{
-					InternalUpdateDoorsPerceivedValue( pDoorStatus );
-				}
-				return( TRUE );
-			}
-
-			// Now try other adjacent gridnos...
-			for ( cnt2 = 0; cnt2 < NUM_WORLD_DIRECTIONS; ++cnt2 )
-			{
-				usNewGridNo = NewGridNo( sGridNo, DirectionInc( bDirs[ cnt2 ] ) );
-				// and we can trace a line of sight to his x,y coordinates?
-				// (taking into account we are definitely aware of this guy now)
-				if ( SoldierTo3DLocationLineOfSightTest( pSoldier, usNewGridNo, 0, 0, TRUE, CALC_FROM_ALL_DIRS ) )
-				{
-					// Update status...
-					if ( fUpdateValue )
-					{
-						InternalUpdateDoorsPerceivedValue( pDoorStatus );
-					}
-					return( TRUE );
-				}
-			}
+			return TRUE;
 		}
 	}
-
-	return( FALSE );
+	return FALSE;
 }
 
-
-BOOLEAN MercLooksForDoors( SOLDIERTYPE *pSoldier, BOOLEAN fUpdateValue )
+BOOLEAN AllMercsLookForDoor( INT32 sGridNo, BOOLEAN fUpdateValue )
 {
-	INT32					cnt, cnt2;
-	INT32 sGridNo;
-	DOOR_STATUS							*pDoorStatus;
-	INT8										bDirs[ 8 ] = { NORTH, SOUTH, EAST, WEST, NORTHEAST, NORTHWEST, SOUTHEAST, SOUTHWEST };
-	INT32										 usNewGridNo;
-
-
-
-	// Loop through all corpses....
-	for ( cnt = 0; cnt < gubNumDoorStatus; cnt++ )
+	DOOR_STATUS *pDoorStatus = GetDoorStatus( sGridNo );
+	if ( !pDoorStatus )
 	{
-		pDoorStatus = &( gpDoorStatus[ cnt ] );
+		return FALSE;
+	}
 
-		if ( !InternalIsPerceivedDifferentThanReality( pDoorStatus ) )
+	for ( SoldierID cnt = gTacticalStatus.Team[ gbPlayerNum ].bFirstID; cnt <= gTacticalStatus.Team[ gbPlayerNum ].bLastID; ++cnt )
+	{
+		SOLDIERTYPE *pSoldier = cnt;
+		if ( pSoldier->stats.bLife >= OKLIFE && !TileIsOutOfBounds(pSoldier->sGridNo) && pSoldier->bActive && pSoldier->bInSector &&
+			CanSeeDoorOrAdjacentTile( pSoldier, sGridNo ) )
 		{
-			continue;
-		}
-
-		sGridNo = pDoorStatus->sGridNo;
-		// and we can trace a line of sight to his x,y coordinates?
-		// (taking into account we are definitely aware of this guy now)
-		if ( SoldierTo3DLocationLineOfSightTest( pSoldier, sGridNo, 0, 0, TRUE, CALC_FROM_ALL_DIRS ) )
-		{
-			// OK, here... update perceived value....
 			if ( fUpdateValue )
 			{
 				InternalUpdateDoorsPerceivedValue( pDoorStatus );
-
-				// Update graphic....
-				InternalUpdateDoorGraphicFromStatus( pDoorStatus, TRUE, TRUE );
 			}
-			return( TRUE );
-		}
-
-		// Now try other adjacent gridnos...
-		for ( cnt2 = 0; cnt2 < NUM_WORLD_DIRECTIONS; ++cnt2 )
-		{
-			usNewGridNo = NewGridNo( sGridNo, DirectionInc( bDirs[ cnt2 ] ) );
-			// and we can trace a line of sight to his x,y coordinates?
-			// (taking into account we are definitely aware of this guy now)
-			if ( SoldierTo3DLocationLineOfSightTest( pSoldier, usNewGridNo, 0, 0, TRUE, CALC_FROM_ALL_DIRS ) )
-			{
-				// Update status...
-				if ( fUpdateValue )
-				{
-					InternalUpdateDoorsPerceivedValue( pDoorStatus );
-
-					// Update graphic....
-					InternalUpdateDoorGraphicFromStatus( pDoorStatus, TRUE, TRUE );
-
-				}
-				return( TRUE );
-			}
+			return TRUE;
 		}
 	}
+	return FALSE;
+}
 
-	return( FALSE );
+BOOLEAN MercLooksForDoors( SOLDIERTYPE *pSoldier, BOOLEAN fUpdateValue )
+{
+	for ( INT32 cnt = 0; cnt < gubNumDoorStatus; ++cnt )
+	{
+		DOOR_STATUS *pDoorStatus = &gpDoorStatus[ cnt ];
+		if ( InternalIsPerceivedDifferentThanReality( pDoorStatus ) &&
+			CanSeeDoorOrAdjacentTile( pSoldier, pDoorStatus->sGridNo ) )
+		{
+			if ( fUpdateValue )
+			{
+				InternalUpdateDoorsPerceivedValue( pDoorStatus );
+				InternalUpdateDoorGraphicFromStatus( pDoorStatus, TRUE, TRUE );
+			}
+			return TRUE;
+		}
+	}
+	return FALSE;
 }
 
 void SyncronizeDoorStatusToStructureData( DOOR_STATUS *pDoorStatus )
