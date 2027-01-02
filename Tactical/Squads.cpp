@@ -1262,24 +1262,16 @@ BOOLEAN IsThisSquadOnTheMove( INT8 bSquadValue )
 // rebuild this squad after someone has been removed, to 'squeeze' together any empty spots
 void RebuildSquad( INT8 bSquadValue )
 {
-	INT32 iCounter = 0, iCounterB = 0;
-
-	for( iCounterB = 0; iCounterB <NUMBER_OF_SOLDIERS_PER_SQUAD - 1; iCounterB++ )
+	auto& squad = Squad[bSquadValue];
+	INT32 next = 0;
+	for ( SOLDIERTYPE* member : squad )
 	{
-		for( iCounter = 0 ;iCounter < NUMBER_OF_SOLDIERS_PER_SQUAD - 1; iCounter++ )
-		{
-			if( Squad[ bSquadValue ][ iCounter ] == NULL )
-			{
-				if( Squad[ bSquadValue ][ iCounter + 1 ] != NULL )
-				{
-					Squad[ bSquadValue ][ iCounter ] = Squad[ bSquadValue ][ iCounter + 1 ];
-					Squad[ bSquadValue ][ iCounter + 1 ] = NULL;
-				}
-			}
-		}
+		if ( member )
+			squad[next++] = member;
 	}
 
-	return;
+	while ( next < NUMBER_OF_SOLDIERS_PER_SQUAD )
+		squad[next++] = NULL;
 }
 
 void UpdateCurrentlySelectedMerc( SOLDIERTYPE *pSoldier, INT8 bSquadValue )
