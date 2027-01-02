@@ -19,6 +19,7 @@
 	#include "PostalService.h"
 
 #include "Meanwhile.h"
+#include <vector>
 
 
 #define		FLOWER_ORDER_TINY_FONT					FONT10ARIAL
@@ -201,8 +202,8 @@ UINT8	gubFlowerDestDropDownMode;
 UINT8	gubCurrentlySelectedFlowerLocation;
 
 
-CHAR16		gsSentimentTextField[ FLOWER_ORDER_PERSONEL_SENTIMENT_NUM_CHARS ] = {0} ;
-CHAR16		gsNameTextField[ FLOWER_ORDER_NAME_FIELD_NUM_CHARS ] = {0};
+CHAR16		gsSentimentTextField[ FLOWER_ORDER_PERSONEL_SENTIMENT_NUM_CHARS + 1 ] = {0};
+CHAR16		gsNameTextField[ FLOWER_ORDER_NAME_FIELD_NUM_CHARS + 1 ] = {0};
 
 
 //buttons
@@ -246,8 +247,8 @@ void SelectFloristDisableDropDownRegionCallBack(MOUSE_REGION * pRegion, INT32 iR
 
 
 //mouse region for the drop down city location area
-//MOUSE_REGION	gSelectedFlowerDropDownRegion[ FLOWER_ORDER_NUMBER_OF_DROP_DOWN_LOCATIONS ];
-MOUSE_REGION	*gSelectedFlowerDropDownRegion;
+static std::vector<MOUSE_REGION> gSelectedFlowerDropDownRegion;
+static BOOLEAN gfFlowerDestRegionsCreated = FALSE;
 void SelectFlowerDropDownRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason );
 void SelectFlowerDropDownMovementCallBack(MOUSE_REGION * pRegion, INT32 iReason );
 
@@ -443,6 +444,14 @@ void InitFloristOrderFormVariables()
 }
 
 
+static void RemoveFlowerOrderDestRegions()
+{
+	for (MOUSE_REGION& region : gSelectedFlowerDropDownRegion)
+		MSYS_RemoveRegion(&region);
+
+	gfFlowerDestRegionsCreated = FALSE;
+}
+
 void ExitFloristOrderForm()
 {
 	UINT8	i;
@@ -481,13 +490,13 @@ void ExitFloristOrderForm()
 	RemoveButton( guiFlowerOrderClearButton );
 	RemoveButton( guiFlowerOrderGalleryButton );
 
-	//Store the text fields
-	Get16BitStringFromField( 1, gsSentimentTextField, 75 );
-	Get16BitStringFromField( 2, gsNameTextField, 35 );
 	gbCurrentlySelectedCard = -1;
+	if (gfFlowerDestRegionsCreated)
+		RemoveFlowerOrderDestRegions();
+	else
+		DestroyFlowerOrderTextInputBoxes();
 
-
-	DestroyFlowerOrderTextInputBoxes();
+	gubFlowerDestDropDownMode = FLOWER_ORDER_DROP_DOWN_NO_ACTION;
 }
 
 void HandleFloristOrderForm()
@@ -1014,7 +1023,6 @@ void SelectFlowerDropDownMovementCallBack(MOUSE_REGION * pRegion, INT32 reason )
 BOOLEAN CreateDestroyFlowerOrderDestDropDown( UINT8 ubDropDownMode )
 {
 	static UINT16 usHeight;
-	static BOOLEAN fMouseRegionsCreated=FALSE;
 
 	switch( ubDropDownMode )
 	{
@@ -1026,46 +1034,24 @@ BOOLEAN CreateDestroyFlowerOrderDestDropDown( UINT8 ubDropDownMode )
 
 		case 	FLOWER_ORDER_DROP_DOWN_CREATE:
 		{
-			UINT8 i;
 			UINT16 usPosX, usPosY;
 			UINT16 usTemp;
 			UINT16 usFontHeight = GetFontHeight( FLOWER_ORDER_DROP_DOWN_FONT );
-			UINT8 ubTextFieldID;
 
-			if( fMouseRegionsCreated )
-			{
-				return(FALSE);
-				break;
-			}
-
-//Get the current text from the text box
-			ubTextFieldID = (UINT8) GetActiveFieldID();
-
-			//if its the personel sentiment field
-			if( ubTextFieldID == 1 )
-			{
-				Get16BitStringFromField( ubTextFieldID, gsSentimentTextField, 75 );
-			}
-			else if( ubTextFieldID == 2 )
-			{
-				//else its the name field
-				Get16BitStringFromField( ubTextFieldID, gsNameTextField, 35 );
-			}
+			if (gfFlowerDestRegionsCreated)
+				return FALSE;
 
 			SetActiveField(0);
-
-
-
-			fMouseRegionsCreated = TRUE;
+			gSelectedFlowerDropDownRegion.resize(gPostalService.LookupDestinationList().size());
+			gfFlowerDestRegionsCreated = TRUE;
 
 			usPosX = FLOWER_ORDER_DROP_DOWN_CITY_START_X;
 			usPosY = FLOWER_ORDER_DROP_DOWN_CITY_START_Y;
-			//for( i=0; i< FLOWER_ORDER_NUMBER_OF_DROP_DOWN_LOCATIONS; i++)
-			for( i=0; i< gPostalService.LookupDestinationList().size(); i++)
+			for (size_t i = 0; i < gSelectedFlowerDropDownRegion.size(); ++i)
 			{
 				MSYS_DefineRegion( &gSelectedFlowerDropDownRegion[i], usPosX, (UINT16)(usPosY+4), (UINT16)(usPosX+FLOWER_ORDER_DROP_DOWN_LOCATION_WIDTH), (UINT16)(usPosY+usFontHeight), MSYS_PRIORITY_HIGH+3,
 										CURSOR_WWW, SelectFlowerDropDownMovementCallBack, SelectFlowerDropDownRegionCallBack);
-				MSYS_SetRegionUserData( &gSelectedFlowerDropDownRegion[ i ], 0, i);
+				MSYS_SetRegionUserData( &gSelectedFlowerDropDownRegion[ i ], 0, static_cast<INT32>(i));
 
 				usPosY += usFontHeight + 2;
 			}
@@ -1074,28 +1060,17 @@ BOOLEAN CreateDestroyFlowerOrderDestDropDown( UINT8 ubDropDownMode )
 
 
 			gubFlowerDestDropDownMode = FLOWER_ORDER_DROP_DOWN_DISPLAY;
-		MSYS_EnableRegion(&gSelectedFloristDisableDropDownRegion);
-
-
-			//disable the text entry fields
-//			DisableAllTextFields();
-				Get16BitStringFromField( 1, gsSentimentTextField, 75 );
-				KillTextInputMode();
-
-			//disable the clear order and accept order buttons, (their rendering interferes with the drop down graphics)
+			MSYS_EnableRegion(&gSelectedFloristDisableDropDownRegion);
+			DestroyFlowerOrderTextInputBoxes();
 		}
 		break;
 
 		case 	FLOWER_ORDER_DROP_DOWN_DESTROY:
 		{
-			UINT8 i;
-
-			if( !fMouseRegionsCreated )
+			if (!gfFlowerDestRegionsCreated)
 				break;
 
-			//for( i=0; i< FLOWER_ORDER_NUMBER_OF_DROP_DOWN_LOCATIONS; i++)
-			for( i=0; i< gPostalService.LookupDestinationList().size(); i++)
-			MSYS_RemoveRegion( &gSelectedFlowerDropDownRegion[i]);
+			RemoveFlowerOrderDestRegions();
 
 			//display the name on the title bar
 			ColorFillVideoSurfaceArea( FRAME_BUFFER, FLOWER_ORDER_DROP_DOWN_LOCATION_X+3, FLOWER_ORDER_DELIVERY_LOCATION_Y+3, FLOWER_ORDER_DROP_DOWN_LOCATION_X+FLOWER_ORDER_DROP_DOWN_LOCATION_WIDTH,	FLOWER_ORDER_DELIVERY_LOCATION_Y+FLOWER_ORDER_DELIVERY_LOCATION_HEIGHT-2, Get16BPPColor( FROMRGB( 0, 0, 0 ) ) );
@@ -1106,7 +1081,6 @@ BOOLEAN CreateDestroyFlowerOrderDestDropDown( UINT8 ubDropDownMode )
 		MSYS_DisableRegion(&gSelectedFloristDisableDropDownRegion);
 
 			fPausedReDrawScreenFlag = TRUE;
-			fMouseRegionsCreated	= FALSE;
 			gubFlowerDestDropDownMode = FLOWER_ORDER_DROP_DOWN_NO_ACTION;
 
 			//enable the text entry fields
@@ -1116,7 +1090,7 @@ BOOLEAN CreateDestroyFlowerOrderDestDropDown( UINT8 ubDropDownMode )
 
 		case 	FLOWER_ORDER_DROP_DOWN_DISPLAY:
 		{
-			UINT8 i;
+			INT32 i;
 			UINT16 usPosY, usPosX;
 			UINT16 usFontHeight = GetFontHeight( FLOWER_ORDER_DROP_DOWN_FONT );
 			HVOBJECT	hImageHandle;
@@ -1163,10 +1137,10 @@ BOOLEAN CreateDestroyFlowerOrderDestDropDown( UINT8 ubDropDownMode )
 			//Display the list of cities
 			usPosY = FLOWER_ORDER_DROP_DOWN_CITY_START_Y + 3;
 			//for( i=0; i< FLOWER_ORDER_NUMBER_OF_DROP_DOWN_LOCATIONS; i++)
-			for( i=0; i< gPostalService.LookupDestinationList().size(); i++)
+			for( size_t city = 0; city < gPostalService.LookupDestinationList().size(); ++city )
 			{
 				//DrawTextToScreen( *(FlowerOrderLocations[i].psCityLoc), FLOWER_ORDER_DROP_DOWN_CITY_START_X+6, usPosY, 0, FLOWER_ORDER_DROP_DOWN_FONT, FLOWER_ORDER_DROP_DOWN_COLOR, FONT_MCOLOR_BLACK, FALSE, LEFT_JUSTIFIED	);
-				DrawTextToScreen( (STR16)gDestinationTable[i]->wstrName.c_str(), FLOWER_ORDER_DROP_DOWN_CITY_START_X+6, usPosY, 0, FLOWER_ORDER_DROP_DOWN_FONT, FLOWER_ORDER_DROP_DOWN_COLOR, FONT_MCOLOR_BLACK, FALSE, LEFT_JUSTIFIED	);
+				DrawTextToScreen( (STR16)gDestinationTable[city]->wstrName.c_str(), FLOWER_ORDER_DROP_DOWN_CITY_START_X+6, usPosY, 0, FLOWER_ORDER_DROP_DOWN_FONT, FLOWER_ORDER_DROP_DOWN_COLOR, FONT_MCOLOR_BLACK, FALSE, LEFT_JUSTIFIED	);
 				usPosY += usFontHeight + 2;
 			}
 
@@ -1236,15 +1210,9 @@ void InitFlowerOrderTextInputBoxes()
 		LoadEncryptedDataFromFile( FLOR_CARD_TEXT_FILE, sTemp, uiStartLoc, FLOR_CARD_TEXT_TITLE_SIZE);
 		CleanOutControlCodesFromString(sTemp, sText);
 
-		wcsncpy( gsSentimentTextField, sText, FLOWER_ORDER_PERSONEL_SENTIMENT_NUM_CHARS - 1 );
-
+		wcsncpy( gsSentimentTextField, sText, FLOWER_ORDER_PERSONEL_SENTIMENT_NUM_CHARS );
+		gsSentimentTextField[ FLOWER_ORDER_PERSONEL_SENTIMENT_NUM_CHARS ] = L'\0';
 		gbCurrentlySelectedCard = -1;
-
-	}
-
-	if( wcslen( gsSentimentTextField ) >= FLOWER_ORDER_PERSONEL_SENTIMENT_NUM_CHARS - 2 )
-	{
-		gsSentimentTextField[ FLOWER_ORDER_PERSONEL_SENTIMENT_NUM_CHARS - 1] = L'\0';
 	}
 
 	//personal sentiment box
@@ -1256,6 +1224,12 @@ void InitFlowerOrderTextInputBoxes()
 
 void DestroyFlowerOrderTextInputBoxes()
 {
+	if (!TextInputMode())
+		return;
+
+	// Opening the destination list removes both fields, even the one without focus.
+	Get16BitStringFromField( 1, gsSentimentTextField, FLOWER_ORDER_PERSONEL_SENTIMENT_NUM_CHARS + 1 );
+	Get16BitStringFromField( 2, gsNameTextField, FLOWER_ORDER_NAME_FIELD_NUM_CHARS + 1 );
 	KillTextInputMode();
 }
 
@@ -1268,25 +1242,10 @@ void HandleFloristOrderKeyBoardInput()
 	{
 		if( !HandleTextInput( &InputEvent ) && InputEvent.usEvent == KEY_DOWN )
 		{
-			UINT8 ubTextFieldID;
 			switch (InputEvent.usParam)
 			{
 				case ENTER:
 				case 'e':
-
-					ubTextFieldID = (UINT8) GetActiveFieldID();
-
-					//if its the personel sentiment field
-					if( ubTextFieldID == 1 )
-					{
-						Get16BitStringFromField( ubTextFieldID, gsSentimentTextField, 75 );
-					}
-					else if( ubTextFieldID == 2 )
-					{
-						//else its the name field
-						Get16BitStringFromField( ubTextFieldID, gsNameTextField, 35 );
-					}
-
 					SetActiveField(0);
 					break;
 
@@ -1356,7 +1315,6 @@ void InitFloristOrderForm()
 	if (!gfFlowerInitialized)
 	{
 		gfFlowerInitialized = TRUE;
-		gSelectedFlowerDropDownRegion = new MOUSE_REGION[gPostalService.LookupDestinationList().size()];
 		int x = gPostalService.LookupDestinationList().size();
 		guiNumOfDisplayedCities = (x < 10) ? x : 10;
 		//gDestinationTable.resize(gPostalService.LookupDestinationList().size());
