@@ -318,6 +318,7 @@ BOOLEAN InitializeFaceGearGraphics()
 
 BOOLEAN InitializeTacticalPortraits(	)
 {
+	const UINT32 oldPortraitIcons = guiPORTRAITICONS;
 	VOBJECT_DESC	VObjectDesc;
 
 	VObjectDesc.fCreateFlags = VOBJECT_CREATE_FROMFILE;
@@ -365,11 +366,16 @@ BOOLEAN InitializeTacticalPortraits(	)
 			AssertMsg(0, "Missing INTERFACE\\portraiticons.sti" );
 	}
 
-	// Flugente: icons for assignments
-	FilenameForBPP("INTERFACE\\AssignmentIcons.sti", VObjectDesc.ImageFile);
+	if ( oldPortraitIcons != 0 && oldPortraitIcons != guiPORTRAITICONS )
+		DeleteVideoObjectFromIndex( oldPortraitIcons );
 
-	if( !AddVideoObject( &VObjectDesc, &guiASSIGNMENTICONS ) )
-		AssertMsg(0, "Missing INTERFACE\\AssignmentIcons.sti" );
+	// Assignment icons are independent of the selected portrait style.
+	if ( guiASSIGNMENTICONS == 0 )
+	{
+		FilenameForBPP("INTERFACE\\AssignmentIcons.sti", VObjectDesc.ImageFile);
+		if( !AddVideoObject( &VObjectDesc, &guiASSIGNMENTICONS ) )
+			AssertMsg(0, "Missing INTERFACE\\AssignmentIcons.sti" );
+	}
 
 	return ( TRUE );
 }
