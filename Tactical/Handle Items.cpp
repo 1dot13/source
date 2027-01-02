@@ -759,16 +759,8 @@ INT32 HandleItem( SOLDIERTYPE *pSoldier, INT32 sGridNo, INT8 bLevel, UINT16 usHa
 
 			}
 
-			// Deduct points if our target is different!
-			// if attacking a new target (or if the specific target is uncertain)
-
-			// DEF:	Made into an event
-			//		pSoldier->EVENT_FireSoldierWeapon( sTargetGridNo );
-			if (fFromUI)
-			{
-				// set the target level; if the AI calls this it will have set the level already...
-				pSoldier->bTargetLevel = (INT8) gsInterfaceLevel;
-			}
+			// Return fire passes the attacker's level without changing the interface level.
+			pSoldier->bTargetLevel = fFromUI ? (INT8) gsInterfaceLevel : bLevel;
 
 			if ( Item[ usHandItem ].usItemClass != IC_THROWING_KNIFE )
 			{
