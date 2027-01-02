@@ -1341,11 +1341,19 @@ void RenderActiveTextField()
 			}
 		}
 		scrollCursorPos = gubCursorPos - gubParkingPos; // set the relative cursor position (for drawing only)
-		//dnl ch39 190909
-		scrollStrLen = gpActive->ubStrLen;
-		while(scrollStrLen > gubParkingPos && SubstringPixLength(gpActive->szString, gubParkingPos, scrollStrLen, pColors->usFont) > (gpActive->region.RegionBottomRightX-gpActive->region.RegionTopLeftX))
-			--scrollStrLen;
-		scrollStrLen -= gubParkingPos;
+		if (gubParkingPos < gpActive->ubStrLen)
+		{
+			const HVOBJECT font = GetFontObject(pColors->usFont);
+			const INT32 fieldWidth = gpActive->region.RegionBottomRightX - gpActive->region.RegionTopLeftX;
+			INT16 width = 0;
+			// Match SubstringPixLength's inclusive end, including the check at the terminator.
+			for (UINT16 i = gubParkingPos; i <= gpActive->ubStrLen; ++i)
+			{
+				width += GetWidth(font, GetIndex(gpActive->szString[i]));
+				if (width <= fieldWidth)
+					scrollStrLen = i - gubParkingPos;
+			}
+		}
 		while(gubCursorPos > (gubParkingPos + scrollStrLen))
 			++scrollStrLen;
 		memcpy(scrollStr,&gpActive->szString[gubParkingPos], scrollStrLen*sizeof(CHAR16));
