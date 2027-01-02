@@ -4,6 +4,8 @@
 	#include "Tile Surface.h"
 	#include "DEBUG.H"
 
+#include <cstring>
+#include <utility>
 #include <vfs/Core/vfs.h>
 #include <vfs/Core/vfs_file_raii.h>
 #include "XML_TileSet.hpp"
@@ -23,7 +25,73 @@ UINT8 gubNumSets = MAX_TILESETS;
 
 TILESET	gTilesets[ MAX_TILESETS ];
 
-//extern bool g_bUseXML_Tilesets;
+namespace
+{
+	// Both direct loading and first-run XML export use the same JA2SET.DAT layout.
+	struct BinaryTilesetReader
+	{
+		HWFILE file = FileOpen( "BINARYDATA\\JA2SET.DAT", FILE_ACCESS_READ, FALSE );
+		UINT8 numSets;
+		UINT32 numFiles;
+		CHAR8 name[32];
+		UINT8 ambientID;
+		CHAR8 files[NUMBEROFTILETYPES][32];
+
+		BinaryTilesetReader() = default;
+		BinaryTilesetReader( const BinaryTilesetReader& ) = delete;
+		BinaryTilesetReader& operator=( const BinaryTilesetReader& ) = delete;
+
+		void Close()
+		{
+			// FileClose can throw. Never retry a failed close during unwinding.
+			if ( file )
+				FileClose( std::exchange( file, 0 ) );
+		}
+
+		~BinaryTilesetReader() noexcept
+		{
+			// Early exit after a load error. Preserve the original failure.
+			try
+			{
+				Close();
+			}
+			catch ( ... )
+			{
+				DebugMsg( TOPIC_JA2, DBG_LEVEL_3, "Cannot close tileset data after a load error" );
+			}
+		}
+
+		bool ReadHeader()
+		{
+			return FileRead( file, &numSets, sizeof( numSets ), NULL ) &&
+				FileRead( file, &numFiles, sizeof( numFiles ), NULL );
+		}
+
+		bool HasExpectedSlots() const
+		{
+			return numFiles == giNumberOfTileTypes && numFiles <= NUMBEROFTILETYPES;
+		}
+
+		bool ReadSet()
+		{
+			// Slot names are consecutive fixed-width fields, including empty slots.
+			if ( !FileRead( file, name, sizeof( name ), NULL ) ||
+				!FileRead( file, &ambientID, sizeof( ambientID ), NULL ) ||
+				!FileRead( file, files, numFiles * sizeof( files[0] ), NULL ) )
+				return false;
+
+			if ( !memchr( name, '\0', sizeof( name ) ) )
+				return false;
+			for ( UINT32 i = 0; i < numFiles; ++i )
+			{
+				if ( !memchr( files[i], '\0', sizeof( files[i] ) ) )
+					return false;
+			}
+			return true;
+		}
+	};
+}
+
 void InitEngineTilesets( )
 {
 	if(gGameExternalOptions.fUseXmlTileSets)
@@ -45,65 +113,38 @@ void InitEngineTilesets( )
 	}
 	else
 	{
-		UINT32		cnt, cnt2, uiNumFiles;
-		//FILE		*hfile;
-		HWFILE		hfile;
-		CHAR8		zName[32];
-		UINT32		uiNumBytesRead;
-
-		//OPEN FILE
-		hfile = FileOpen( "BINARYDATA\\JA2SET.DAT", FILE_ACCESS_READ, FALSE );
-		if ( !hfile	)
+		BinaryTilesetReader input;
+		if ( !input.file )
 		{
 			SET_ERROR( "Cannot open tileset data file" );
 			return;
 		}
-
-		// READ # TILESETS and compare
-		FileRead( hfile, &gubNumSets, sizeof( gubNumSets ), &uiNumBytesRead );
-		// CHECK
-		if ( gubNumSets > MAX_TILESETS )
+		if ( !input.ReadHeader() )
 		{
-			// Report error
-			SET_ERROR( "Too many tilesets in the data file" );
+			SET_ERROR( "Cannot read tileset header" );
+			return;
+		}
+		if ( !input.HasExpectedSlots() )
+		{
+			SET_ERROR( "Number of tileset slots in code does not match data file" );
 			return;
 		}
 
-		// READ #files
-		FileRead( hfile, &uiNumFiles, sizeof( uiNumFiles ), &uiNumBytesRead );
-
-		// COMPARE
-		if ( uiNumFiles != giNumberOfTileTypes )
+		for ( UINT32 i = 0; i < input.numSets; ++i )
 		{
-			// Report error
-			SET_ERROR( "Number of tilesets slots in code does not match data file" );
-			return;
-		}
-
-		// Loop through each tileset, load name then files
-		for ( cnt = 0; cnt < gubNumSets; cnt++ )
-		{
-			//Read name
-			FileRead( hfile, &zName, sizeof( zName ), &uiNumBytesRead );
-
-			// Read ambience value
-			FileRead( hfile, &(gTilesets[ cnt ].ubAmbientID), sizeof( UINT8 ), &uiNumBytesRead );
-
-			// Set into tileset
-			swprintf( gTilesets[ cnt ].zName, L"%S", zName );
-
-			// Loop for files
-			for ( cnt2 = 0; cnt2 < uiNumFiles; cnt2++ )
+			if ( !input.ReadSet() )
 			{
-				// Read file name
-				FileRead( hfile, &zName, sizeof( zName ), &uiNumBytesRead );
-
-				// Set into database
-				strcpy( gTilesets[ cnt ].TileSurfaceFilenames[ cnt2 ], zName );
+				SET_ERROR( "Cannot read tileset %u", i );
+				return;
 			}
+			TILESET& set = gTilesets[i];
+			swprintf( set.zName, L"%S", input.name );
+			set.ubAmbientID = input.ambientID;
+			for ( UINT32 slot = 0; slot < input.numFiles; ++slot )
+				strcpy( set.TileSurfaceFilenames[slot], input.files[slot] );
 		}
-
-		FileClose( hfile );
+		input.Close();
+		gubNumSets = input.numSets;
 	}
 
 	#ifdef JA2UBMAPS
@@ -139,81 +180,43 @@ void InitEngineTilesets( )
 
 void ExportTilesets(vfs::Path const& filename)
 {
-	UINT32	uiNumBytesRead = 0;
-	CHAR8	zName[32];
-
-	//OPEN FILE
-	HWFILE hfile = FileOpen( "BINARYDATA\\JA2SET.DAT", FILE_ACCESS_READ, FALSE );
-	SGP_THROW_IFFALSE(hfile, L"Cannot open tileset data file" );
+	BinaryTilesetReader input;
+	SGP_THROW_IFFALSE( input.file, L"Cannot open tileset data file" );
+	SGP_THROW_IFFALSE( input.ReadHeader(), L"Cannot read tileset header" );
+	SGP_THROW_IFFALSE( input.HasExpectedSlots(), L"Number of tileset slots in code does not match data file" );
 
 	XMLWriter xmlw;
-	xmlw.openNode("JA2SET");
+	xmlw.openNode( "JA2SET" );
+	xmlw.addAttributeToNextValue( "numTilesets", (int)input.numSets );
+	xmlw.addAttributeToNextValue( "numFiles", (int)input.numFiles );
+	xmlw.openNode( "tilesets" );
 
-	// READ # TILESETS and compare
-	UINT8 numSets = 0;
-	FileRead( hfile, &numSets, sizeof( numSets ), &uiNumBytesRead );
-	
-	// CHECK
-	SGP_THROW_IFFALSE( numSets <= MAX_TILESETS, L"Too many tilesets in the data file" );
-	xmlw.addAttributeToNextValue("numTilesets",(int)numSets);
-
-	// READ #files
-	UINT32 numFiles;
-	FileRead( hfile, &numFiles, sizeof( numFiles ), &uiNumBytesRead );
-
-	// COMPARE
-	SGP_THROW_IFFALSE( numFiles == giNumberOfTileTypes,
-		L"Number of tilesets slots in code does not match data file" );
-
-	xmlw.addAttributeToNextValue("numFiles",(int)numFiles);
-	xmlw.openNode("tilesets");
-	// Loop through each tileset, load name then files
-	for ( UINT8 cnt = 0; cnt < numSets; cnt++ )
+	for ( UINT32 i = 0; i < input.numSets; ++i )
 	{
-		xmlw.addAttributeToNextValue("index",(int)cnt);
-		xmlw.openNode("Tileset");
+		SGP_THROW_IFFALSE( input.ReadSet(), L"Cannot read tileset" );
+		xmlw.addAttributeToNextValue( "index", (int)i );
+		xmlw.openNode( "Tileset" );
+		xmlw.addValue( "Name", std::string( input.name ) );
+		xmlw.addValue( "AmbientID", (int)input.ambientID );
+		xmlw.openNode( "Files" );
 
-		//Read name
-		FileRead( hfile, &zName, sizeof( zName ), &uiNumBytesRead );
-		xmlw.addValue("Name",std::string(zName));
-
-		// Read ambience value
-		UINT8 ambientID = 0;
-		FileRead( hfile, &ambientID, sizeof( UINT8 ), &uiNumBytesRead );
-		xmlw.addValue("AmbientID",(int)ambientID);
-
-		xmlw.openNode("Files");
-		// Loop for files
-		for ( UINT32 cnt2 = 0; cnt2 < numFiles; cnt2++ )
+		for ( UINT32 slot = 0; slot < input.numFiles; ++slot )
 		{
-			// Read file name
-			FileRead( hfile, &zName, sizeof( zName ), &uiNumBytesRead );
-			if(!std::string(zName).empty())
+			const CHAR8* name = input.files[slot];
+			if ( name[0] != '\0' )
 			{
-				xmlw.addAttributeToNextValue("index",(int)cnt2);
-				xmlw.addValue("file",std::string(zName));
+				xmlw.addAttributeToNextValue( "index", (int)slot );
+				xmlw.addValue( "file", std::string( name ) );
 			}
-
-			// Set into database
-			strcpy( gTilesets[ cnt ].TileSurfaceFilenames[ cnt2 ], zName );
-//ddd{ add trench to index 250
-//		if((cnt==0)&&(cnt2+1 == uiNumFiles))
-//		{ strcpy( gTilesets[ cnt ].TileSurfaceFilenames[ 151 ], "okop.sti" );
-//				xmlw.AddAttributeToNextValue("index",(int)151); //for exp in xml
-//				xmlw.AddValue("file",std::string("okop.sti"));
-//		}
-//ddd}
-			
+			strcpy( gTilesets[i].TileSurfaceFilenames[slot], name );
 		}
 		xmlw.closeNode(); // Files
-		xmlw.closeNode(); // tileset
+		xmlw.closeNode(); // Tileset
 	}
-	xmlw.closeNode();
-
-	FileClose( hfile );
-
-	xmlw.closeNode();
-	xmlw.writeToFile(filename);
+	xmlw.closeNode(); // tilesets
+	xmlw.closeNode(); // JA2SET
+	input.Close();
+	xmlw.writeToFile( filename );
 }
 
 void SetTilesetOneTerrainValues( )
