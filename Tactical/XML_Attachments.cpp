@@ -130,6 +130,9 @@ attachmentEndElementHandle(void *userData, const XML_Char *name)
 
 static void MapAttachments()
 {
+	// Hosting or joining a multiplayer game can load a different Attachments.xml.
+	AttachmentBackmap.clear();
+
 	std::list<AttachmentStruct> stdList;
 	std::list<AttachmentStruct>::iterator it;
 	UINT32 i = 0;
