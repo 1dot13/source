@@ -1641,31 +1641,21 @@ void DisplayEmailList()
 
 void LookForUnread()
 {
-	BOOLEAN fStatusOfNewEmailFlag = fUnReadMailFlag;
-
-	// simply runrs through list of messages, if any unread, set unread flag
-
-	EmailPtr pA=pEmailList;
-
-	// reset unread flag
-	fUnReadMailFlag=FALSE;
-
-	// look for unread mail
-	while(pA)
+	BOOLEAN anyUnread = FALSE;
+	for (const Email* mail = pEmailList; mail; mail = mail->Next)
 	{
-		// unread mail found, set flag
-		if(!(pA->fRead))
-	 fUnReadMailFlag=TRUE;
-		pA=pA->Next;
+		if (mail->fRead)
+			continue;
+
+		anyUnread = TRUE;
+		break;
 	}
 
-	if( fStatusOfNewEmailFlag != fUnReadMailFlag )
-	{
-		//Since there is no new email, get rid of the hepl text
-		CreateFileAndNewEmailIconFastHelpText( LAPTOP_BN_HLP_TXT_YOU_HAVE_NEW_MAIL, (BOOLEAN )!fUnReadMailFlag );
-	}
+	if (fUnReadMailFlag == anyUnread)
+		return;
 
-	return;
+	fUnReadMailFlag = anyUnread;
+	CreateFileAndNewEmailIconFastHelpText( LAPTOP_BN_HLP_TXT_YOU_HAVE_NEW_MAIL, (BOOLEAN)!fUnReadMailFlag );
 }
 
 void EmailBtnCallBack(MOUSE_REGION * pRegion, INT32 iReason )

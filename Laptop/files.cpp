@@ -2152,30 +2152,21 @@ void OpenFirstUnreadFile( void )
 
 void CheckForUnreadFiles( void )
 {
-	BOOLEAN	fStatusOfNewFileFlag = fNewFilesInFileViewer;
-
-	// willc heck for any unread files and set flag if any
-	FilesUnitPtr pFilesList=pFilesListHead;
-
-	fNewFilesInFileViewer = FALSE;
-
-
-	while( pFilesList )
+	BOOLEAN anyUnread = FALSE;
+	for (const FilesUnit* file = pFilesListHead; file; file = file->Next)
 	{
-		// unread?...if so, set flag
-		if( pFilesList->fRead == FALSE )
-		{
-			fNewFilesInFileViewer = TRUE;
-		}
-		// next element in list
-		pFilesList = pFilesList->Next;
+		if (file->fRead)
+			continue;
+
+		anyUnread = TRUE;
+		break;
 	}
 
-	//if the old flag and the new flag arent the same, either create or destory the fast help region
-	if( fNewFilesInFileViewer != fStatusOfNewFileFlag )
-	{
-		CreateFileAndNewEmailIconFastHelpText( LAPTOP_BN_HLP_TXT_YOU_HAVE_NEW_FILE, (BOOLEAN)!fNewFilesInFileViewer );
-	}
+	if (fNewFilesInFileViewer == anyUnread)
+		return;
+
+	fNewFilesInFileViewer = anyUnread;
+	CreateFileAndNewEmailIconFastHelpText( LAPTOP_BN_HLP_TXT_YOU_HAVE_NEW_FILE, (BOOLEAN)!fNewFilesInFileViewer );
 }
 
 BOOLEAN HandleSpecialTerroristFile( INT32 iFileNumber, STR sPictureName )
