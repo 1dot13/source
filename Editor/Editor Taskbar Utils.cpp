@@ -169,6 +169,8 @@ void DeleteEditorImages()
 	//The merc inventory panel
 	DeleteVideoObjectFromIndex( guiMercInventoryPanel );
 	DeleteVideoObjectFromIndex( guiOmertaMap );
+	DeleteVideoObjectFromIndex( guiExclamation );
+	DeleteVideoObjectFromIndex( guiKeyImage );
 	//The merc directional buttons
 	UnloadGenericButtonIcon( (INT16)giEditMercDirectionIcons[0] );
 	UnloadGenericButtonIcon( (INT16)giEditMercDirectionIcons[1] );
