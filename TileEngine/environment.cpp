@@ -156,26 +156,55 @@ UINT8		gubGlobalTemperature = 0;
 // local prototypes
 void EnvDoLightning(void);
 
+static void StopRainLoop()
+{
+	if ( guiRainLoop != NO_SAMPLE )
+	{
+		SoundStop( guiRainLoop );
+		guiRainLoop = NO_SAMPLE;
+	}
+}
+
+static void UpdateRainLoop( UINT32 weather )
+{
+	// Weather can change while the rain graphics are paused, e.g. in the overhead map.
+	static UINT32 loopWeather = WEATHER_FORECAST_NORMAL;
+	if ( guiRainLoop != NO_SAMPLE )
+	{
+		if ( loopWeather == weather )
+			return;
+		StopRainLoop();
+	}
+
+	switch ( weather )
+	{
+	case WEATHER_FORECAST_RAIN:
+		guiRainLoop = PlayJA2Ambient( RAIN_1, 70, 0 );
+		break;
+	case WEATHER_FORECAST_THUNDERSHOWERS:
+		guiRainLoop = PlayJA2Ambient( RAIN_1, 140, 0 );
+		break;
+	case WEATHER_FORECAST_SANDSTORM:
+		guiRainLoop = PlayJA2Ambient( WIND, 105, 0 );
+		break;
+	default:
+		return;
+	}
+	loopWeather = weather;
+}
+
 // polled by the game to handle time/atmosphere changes from gamescreen
 void EnvironmentController( BOOLEAN fCheckForLights )
 {
 	UINT32			uiOldWorldHour;
 	UINT8			ubLightAdjustFromWeather = 0;
 	
-	// do none of this stuff in the basement or caves
-	if( gfBasement || gfCaves )
-	{
-		if (gGameSettings.fOptions[ TOPTION_RAIN_SOUND ] == TRUE)
-		{
-			if ( guiRainLoop != NO_SAMPLE )
-			{
-				SoundStop( guiRainLoop );
-				guiRainLoop = NO_SAMPLE;
-			}
-		}
+	const bool underground = gfBasement || gfCaves;
+	if ( underground || !gGameSettings.fOptions[ TOPTION_RAIN_SOUND ] )
+		StopRainLoop();
 
+	if ( underground )
 		return;
-	}
 
 	if(fTimeOfDayControls )
 	{
@@ -190,51 +219,12 @@ void EnvironmentController( BOOLEAN fCheckForLights )
 
 		//ExecuteStrategicEventsUntilTimeStamp( (UINT16)GetWorldTotalMin( ) );
 
-		// Polled weather stuff...
-		// ONly do indooors
-		if( !gfBasement && !gfCaves )
-		{
-			if ( SectorInfo[SECTOR( gWorldSectorX, gWorldSectorY )].usWeather == WEATHER_FORECAST_RAIN 
-				 || SectorInfo[SECTOR( gWorldSectorX, gWorldSectorY )].usWeather == WEATHER_FORECAST_THUNDERSHOWERS 
-				 || SectorInfo[SECTOR( gWorldSectorX, gWorldSectorY )].usWeather == WEATHER_FORECAST_SANDSTORM )
-			{
-				if (gGameSettings.fOptions[ TOPTION_RAIN_SOUND ] == TRUE)
-				{
-					if ( guiRainLoop == NO_SAMPLE )
-					{
-						if ( SectorInfo[SECTOR( gWorldSectorX, gWorldSectorY )].usWeather == WEATHER_FORECAST_THUNDERSHOWERS )
-						{
-							guiRainLoop	= PlayJA2Ambient( RAIN_1, 140, 0 );
-						}
-						else if ( SectorInfo[SECTOR( gWorldSectorX, gWorldSectorY )].usWeather == WEATHER_FORECAST_SANDSTORM )
-						{
-							guiRainLoop = PlayJA2Ambient( WIND, 105, 0 );
-						}
-						else
-						{
-							guiRainLoop	= PlayJA2Ambient( RAIN_1, 70, 0 );
-						}
-					}
-				}
+		const UINT32 weather = SectorInfo[SECTOR( gWorldSectorX, gWorldSectorY )].usWeather;
+		if ( gGameSettings.fOptions[ TOPTION_RAIN_SOUND ] )
+			UpdateRainLoop( weather );
 
-				// Do lightning if we want...
-				if ( SectorInfo[SECTOR( gWorldSectorX, gWorldSectorY )].usWeather == WEATHER_FORECAST_THUNDERSHOWERS )
-				{
-					EnvDoLightning( );
-				}
-			}
-			else
-			{
-				if (gGameSettings.fOptions[ TOPTION_RAIN_SOUND ] == TRUE)
-				{
-					if ( guiRainLoop != NO_SAMPLE )
-					{
-						SoundStop( guiRainLoop );
-						guiRainLoop = NO_SAMPLE;
-					}
-				}
-			}
-		}
+		if ( weather == WEATHER_FORECAST_THUNDERSHOWERS )
+			EnvDoLightning();
 
 		if ( gfDoLighting && fCheckForLights )
 		{
@@ -361,18 +351,7 @@ void BuildDayAmbientSounds( )
 		}
 	}
 
-	//guiRainLoop = NO_SAMPLE;
-
-	//rain
-	if (gGameSettings.fOptions[ TOPTION_RAIN_SOUND ] == TRUE)
-	{
-		if ( guiRainLoop != NO_SAMPLE )
-		{
-			SoundStop( guiRainLoop );
-			guiRainLoop = NO_SAMPLE;
-		}
-	}
-	//end rain
+	StopRainLoop();
 }
 
 // Flugente: weather can now be localized, meaning that different sectors can have different types of weather at the same time

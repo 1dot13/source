@@ -422,9 +422,6 @@ void RenderRainOnSurface()
 	UnLockVideoSurface( guiRainRenderSurface );
 }
 
-extern UINT32 guiRainLoop;
-
-
 void GenerateRainMaximums()
 {
 	if ( GetWeatherInCurrentSector( ) == WEATHER_FORECAST_THUNDERSHOWERS )
@@ -492,13 +489,6 @@ void GenerateRainMaximums()
 		break;
 	}
 
-	// haxx
-	if ( guiRainLoop != NO_SAMPLE )
-	{
-		SoundStop( guiRainLoop );
-		guiRainLoop = NO_SAMPLE;
-	}
-		
 	fpMaxDropSpeed = fpMinDropSpeed + DROP_SPEED_RANGE;
 
 	fpCurrDropSpeed = fpMinDropSpeed + Random( (UINT32)(fpMaxDropSpeed - fpMinDropSpeed) );
