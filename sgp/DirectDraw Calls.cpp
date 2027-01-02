@@ -481,13 +481,8 @@ HRESULT BltDDSurfaceUsingSoftware( LPDIRECTDRAWSURFACE2 pDestSurface, LPRECT pDe
 
 		return( DD_OK );
 	}
-	else if ( (pSrcRect != nullptr) && (uiFlags == DDBLT_WAIT) )
+	else if ((pSrcSurface != nullptr) && (pSrcRect != nullptr) && (uiFlags == DDBLT_WAIT))
 	{
-		// Lock surfaces
-		DDLockSurface( (LPDIRECTDRAWSURFACE2)pSrcSurface, NULL, &SurfaceDescription, 0, NULL);
-		uiSrcPitchBYTES = SurfaceDescription.lPitch;
-		pSrcBuf				= (UINT8 *) SurfaceDescription.lpSurface;
-
 		Blt16BPPTo16BPP( (UINT16 *)pDestBuf, uiDestPitchBYTES,
 					(UINT16 *)pSrcBuf, uiSrcPitchBYTES,
 					pDestRect->left , pDestRect->top,
