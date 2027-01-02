@@ -131,125 +131,71 @@ INT16 FindCacheStructDataIndex( STR8 cFilename )
 
 INT32 GetCachedTile( const STR8 cFilename )
 {
-	UINT32			cnt;
-	UINT32			ubLowestIndex = 0;
-	INT16		sMostHits = (INT16)15000;
-
-	// Check to see if surface exists already
-	for ( cnt = 0; cnt < guiCurTileCacheSize; cnt++ )
+	// Remember the first hole, but a matching tile can still follow it.
+	UINT32 slot = guiCurTileCacheSize;
+	for ( UINT32 i = 0; i < guiCurTileCacheSize; ++i )
 	{
-		if ( gpTileCache[ cnt ].pImagery != NULL )
+		TILE_CACHE_ELEMENT& entry = gpTileCache[i];
+		if ( !entry.pImagery )
 		{
-			if ( _stricmp( gpTileCache[ cnt ].zName, cFilename ) == 0 )
-			{
-				// Found surface, return
-				gpTileCache[ cnt ].sHits++;
-				return( (INT32)cnt );
-			}
+			if ( slot == guiCurTileCacheSize )
+				slot = i;
+		}
+		else if ( _stricmp( entry.zName, cFilename ) == 0 )
+		{
+			++entry.sHits;
+			return i;
 		}
 	}
 
-	// Check if max size has been reached
-	if ( guiCurTileCacheSize == guiMaxTileCacheSize )
+	if ( slot == guiMaxTileCacheSize )
 	{
-		// cache out least used file
-		for ( cnt = 0; cnt < guiCurTileCacheSize; cnt++ )
+		// All slots are occupied. Keep the existing least-used eviction policy.
+		slot = 0;
+		for ( UINT32 i = 1; i < guiCurTileCacheSize; ++i )
 		{
-			if ( gpTileCache[ cnt ].sHits < sMostHits )
-			{
-					sMostHits = gpTileCache[ cnt ].sHits;
-					ubLowestIndex = cnt;
-			}
-		}
-
-		// Bump off lowest index
-		DeleteTileSurface( gpTileCache[ ubLowestIndex ].pImagery );
-
-		// Decrement
-		gpTileCache[ ubLowestIndex ].sHits = 0;
-		gpTileCache[ ubLowestIndex ].pImagery = NULL;
-		gpTileCache[ ubLowestIndex ].sStructRefID = -1;
-	}
-
-	// If here, Insert at an empty slot
-	// Find an empty slot
-	for ( cnt = 0; cnt < guiMaxTileCacheSize; cnt++ )
-	{
-		if ( gpTileCache[ cnt ].pImagery == NULL )
-		{
-			// Insert here
-			gpTileCache[ cnt ].pImagery = LoadTileSurface( cFilename );
-
-			if ( gpTileCache[ cnt ].pImagery == NULL )
-			{
-				return( -1 );
-			}
-
-			strcpy( gpTileCache[ cnt ].zName, cFilename );
-			gpTileCache[ cnt ].sHits = 1;
-
-			// Get root name
-			GetRootName( gpTileCache[ cnt ].zRootName, cFilename );
-
-			gpTileCache[ cnt ].sStructRefID = FindCacheStructDataIndex( gpTileCache[ cnt ].zRootName );
-
-			// ATE: Add z-strip info
-			if ( gpTileCache[ cnt ].sStructRefID != -1 )
-			{
-				AddZStripInfoToVObject( gpTileCache[ cnt ].pImagery->vo, gpTileCacheStructInfo[	gpTileCache[ cnt ].sStructRefID ].pStructureFileRef, TRUE, 0 );
-			}
-
-			if ( gpTileCache[ cnt ].pImagery->pAuxData != NULL )
-			{
-				gpTileCache[ cnt ].ubNumFrames = gpTileCache[ cnt ].pImagery->	pAuxData->ubNumberOfFrames;
-			}
-			else
-			{
-				gpTileCache[ cnt ].ubNumFrames = 1;
-			}
-
-			// Has our cache size increased?
-			if ( cnt >= guiCurTileCacheSize )
-			{
-				guiCurTileCacheSize = cnt + 1;;
-			}
-
-			return( cnt );
+			if ( gpTileCache[i].sHits < gpTileCache[slot].sHits )
+				slot = i;
 		}
 	}
 
-	// Can't find one!
-	return( -1 );
+	TILE_IMAGERY *imagery = LoadTileSurface( cFilename );
+	if ( !imagery )
+		return -1;
+
+	TILE_CACHE_ELEMENT& entry = gpTileCache[slot];
+	if ( entry.pImagery )
+		DeleteTileSurface( entry.pImagery );
+
+	entry.pImagery = imagery;
+	strcpy( entry.zName, cFilename );
+	entry.sHits = 1;
+	GetRootName( entry.zRootName, cFilename );
+	entry.sStructRefID = FindCacheStructDataIndex( entry.zRootName );
+	if ( entry.sStructRefID != -1 )
+	{
+		AddZStripInfoToVObject( imagery->vo, gpTileCacheStructInfo[entry.sStructRefID].pStructureFileRef, TRUE, 0 );
+	}
+	entry.ubNumFrames = imagery->pAuxData ? imagery->pAuxData->ubNumberOfFrames : 1;
+
+	if ( slot == guiCurTileCacheSize )
+		++guiCurTileCacheSize;
+	return slot;
 }
-
 
 BOOLEAN RemoveCachedTile( INT32 iCachedTile )
 {
-	UINT32			cnt;
+	if ( (UINT32)iCachedTile >= guiCurTileCacheSize )
+		return FALSE;
 
-	// Find tile
-	for ( cnt = 0; cnt < guiCurTileCacheSize; cnt++ )
-	{
-		if ( gpTileCache[ cnt ].pImagery != NULL )
-		{
-			if ( cnt == (UINT32)iCachedTile )
-			{
-				// Found surface, decrement hits
-				gpTileCache[ cnt ].sHits--;
+	TILE_CACHE_ELEMENT& entry = gpTileCache[iCachedTile];
+	if ( !entry.pImagery || --entry.sHits != 0 )
+		return FALSE;
 
-				// Are we at zero?
-				if ( gpTileCache[ cnt ].sHits == 0 )
-				{
-						DeleteTileSurface( gpTileCache[ cnt ].pImagery );
-						gpTileCache[ cnt ].pImagery = NULL;
-						gpTileCache[ cnt ].sStructRefID = -1;
-						return( TRUE );;
-				}
-			}
-		}
-	}
-
-	return( FALSE );
+	DeleteTileSurface( entry.pImagery );
+	entry.pImagery = NULL;
+	entry.sStructRefID = -1;
+	return TRUE;
 }
 
 
