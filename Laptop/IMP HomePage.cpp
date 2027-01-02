@@ -111,12 +111,6 @@ void RenderImpHomePage( void )
 	// the second button image
 	RenderButton2Image( 134, 314);
 
-	// render the indents
-
-	//activation indents
-	RenderActivationIndent( 257, 328 );
-
-	// the two font page indents
 	RenderFrontPageIndent( 3, 64 );
 	RenderFrontPageIndent( 396,64 );
 

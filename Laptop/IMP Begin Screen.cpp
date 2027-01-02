@@ -97,9 +97,7 @@ void DisplayPlayerNickNameString( void );
 void CopyFirstNameIntoNickName( void );
 void IncrementTextEnterMode( void );
 void DisplayMaleGlowCursor( void );
-void RenderMaleGenderIcon( void );
 void DisplayFemaleGlowCursor( void );
-void RenderFemaleGenderIcon( void );
 void CreateIMPBeginScreenMouseRegions( void );
 void DestroyIMPBeginScreenMouseRegions( void );
 void RenderGender( void );
@@ -195,29 +193,10 @@ void RenderIMPBeginScreen( void )
 	// the begin screen indents
 	RenderBeginIndent( 105, 58);
 
-	// full name indent
-	RenderNameIndent( 194, 132);
-
-	// nick name
-	RenderNickNameIndent( 194, 192);
-
-
-	// gender indents
-	RenderGenderIndent( 192, 252 );
-	RenderGenderIndent( 302, 252 );
-
-	// render warning string
 	Print8CharacterOnlyString( );
 
-
-
-	// display player name
 	DisplayPlayerFullNameString( );
 	DisplayPlayerNickNameString( );
-	RenderMaleGenderIcon( );
-	RenderFemaleGenderIcon( );
-
-	// the gender itself
 	RenderGender( );
 
 	return;
@@ -274,14 +253,9 @@ void HandleIMPBeginScreen( void )
 
 	if( fNewCharInString )
 	{
-		// display strings
-	DisplayPlayerFullNameString( );
-	DisplayPlayerNickNameString( );
-		RenderMaleGenderIcon( );
-		RenderFemaleGenderIcon( );
-
-		// the gender itself
-	RenderGender( );
+		DisplayPlayerFullNameString( );
+		DisplayPlayerNickNameString( );
+		RenderGender( );
 	}
 
 	return;
@@ -1064,39 +1038,6 @@ void DecrementTextEnterMode( void )
 
 }
 
-void RenderMaleGenderIcon( void )
-{
-	// this function displays a filled box in the IMP_MALE gender box if IMP_MALE has been selected
-
-	// re render indent
-	RenderGenderIndent( 192, 252 );
-
-	// IMP_MALE selected draw box
-	if( bGenderFlag == IMP_MALE )
-	{
-
-	}
-
-
-}
-
-void RenderFemaleGenderIcon( void )
-{
-	// this function displays a filled box in the IMP_MALE gender box if IMP_MALE has been selected
-
-	// re render indent
-	RenderGenderIndent( 302, 252 );
-
-	// IMP_FEMALE selected draw box
-	if( bGenderFlag == IMP_FEMALE )
-	{
-
-	}
-
-
-}
-
-
 // mouse regions
 
 void CreateIMPBeginScreenMouseRegions( void )
@@ -1251,14 +1192,11 @@ void MvtOnMaleRegionCallBack(MOUSE_REGION * pRegion, INT32 iReason )
 
 void RenderGender( void )
 {
-	// this procedure will render the gender of the character int he appropriate box
+	RenderGenderIndent( 192, 252 );
+	RenderGenderIndent( 302, 252 );
 
-	// check to see if gender has been in fact set
 	if( bGenderFlag == -1 )
-	{
-		// nope, leave
 		return;
-	}
 
 	SetFontBackground( FONT_BLACK );
 	SetFontForeground( 184 );
