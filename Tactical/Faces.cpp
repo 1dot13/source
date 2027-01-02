@@ -150,6 +150,13 @@ INT32	InitFace( UINT8 usMercProfileID, SoldierID ubSoldierID, UINT32 uiInitFlags
 
 void SetPalettes(HVOBJECT *hVObject, UINT32 uiIndex)
 {
+	// The palette of an image does not change after loading, so its shade tables are created only once. Face gear
+	// comes here on every redraw of a portrait, and new tables would overwrite the only pointers to the old ones.
+	if ((*hVObject)->pShades[FLASH_PORTRAIT_NOSHADE] != NULL)
+	{
+		return;
+	}
+
 	SGPPaletteEntry	Pal[256];
 
 	// Build a grayscale palette! ( for testing different looks )
