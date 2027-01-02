@@ -1,3 +1,4 @@
+	#include <utility>
 	#include "sgp.h"
 	#include "popup_class.h"
 	#include "popup_definition.h"
@@ -35,39 +36,35 @@ namespace POPUP_PARSE {
 }
 
 
-struct
+struct pocketPopupParseData
 {
 	POPUP_PARSE::POPUP_PARSE_STAGE	curElement;
-	UINT8		curSubPopupLevel;
-
 	CHAR8		szCharData[MAX_CHAR_DATA_LENGTH+1];
 
-	// popupDef and its pocket number
 	UINT8			curPocketId;
-	popupDef		*curPocketPopup;
+	popupDef		curPocketPopup;
+	std::vector<std::unique_ptr<popupDefSubPopupOption>> subMenus;
 
-	// for reading in options to popups and subPopups
-	//popupDefOption	*curPocketPopupOption;	// not really used
 	WCHAR			curPocketPopupOptionName[128];
 	UINT16			curPocketPopupOptionCallback;
 	UINT16			curPocketPopupOptionAvail;
-
-	// for reading in subPopups
-	popupDefSubPopupOption *curPocketSubPopupOption[POPUP_MAX_SUB_POPUPS];
-	WCHAR			curPocketSubPopupOptionName[POPUP_MAX_SUB_POPUPS][128];
-
-	// for reading in content generator references
-	popupDefContentGenerator	*curPocketPopupGenerator;	// not really used
 	UINT16			curPocketPopupGeneratorId;
 
-	popupDef *	curArray;
-
-	UINT32			maxArraySize;
-	UINT32			curIndex;
 	UINT32			currentDepth;
 	UINT32			maxReadDepth;
-}
-typedef pocketPopupParseData;
+
+	popupDef& returnToParent()
+	{
+		if (subMenus.empty())
+		{
+			curElement = POPUP_PARSE::POPUP;
+			return curPocketPopup;
+		}
+
+		curElement = POPUP_PARSE::SUBMENU;
+		return subMenus.back()->getSubDef();
+	}
+};
 
 // maps generator name strings found in XML to generator IDs used by the function that binds them
 static UINT16 mapGeneratorNameToId( CHAR8 * name ){
@@ -138,8 +135,7 @@ pocketPopupStartElementHandle(void *userData, const XML_Char *name, const XML_Ch
 			pData->curElement = POPUP_PARSE::POCKET;
 
 			pData->maxReadDepth++; //we are not skipping this element
-			// TODO: assert if there's no dangling subpopup here, broken XML might cause trouble
-			pData->curSubPopupLevel = 0; // we're in a new pocket now, so reset the subpopup level
+			pData->subMenus.clear();
 		}
 		else if(pData->curElement == POPUP_PARSE::POCKET &&
 			   (strcmp(name, "pIndex") == 0 ))
@@ -154,7 +150,7 @@ pocketPopupStartElementHandle(void *userData, const XML_Char *name, const XML_Ch
 			pData->curElement = POPUP_PARSE::POPUP;
 
 			pData->maxReadDepth++; //we are not skipping this element
-			pData->curPocketPopup = new popupDef();
+			pData->curPocketPopup = popupDef{};
 		}
 		else if(pData->curElement == POPUP_PARSE::POPUP &&		// popup options (not in submenu)
 			   (strcmp(name, "option") == 0 ))
@@ -186,25 +182,11 @@ pocketPopupStartElementHandle(void *userData, const XML_Char *name, const XML_Ch
 
 			pData->maxReadDepth++; //we are not skipping this element
 		}
-		else if(pData->curElement == POPUP_PARSE::POPUP &&		// submenu (first)
-			   (strcmp(name, "subMenu") == 0 ))
+		else if((pData->curElement == POPUP_PARSE::POPUP || pData->curElement == POPUP_PARSE::SUBMENU) &&
+			   strcmp(name, "subMenu") == 0)
 		{
 			pData->curElement = POPUP_PARSE::SUBMENU;
-
-			// TODO: assert that this is the first submenu
-			pData->curSubPopupLevel = 1; // we're still at popup level so this must be the first subpopup
-			pData->curPocketSubPopupOption[ pData->curSubPopupLevel-1 ] = new popupDefSubPopupOption();
-
-			pData->maxReadDepth++; //we are not skipping this element
-		}
-		else if(pData->curElement == POPUP_PARSE::SUBMENU &&	// submenu (deep)
-			   (strcmp(name, "subMenu") == 0 ))
-		{
-			pData->curElement = POPUP_PARSE::SUBMENU;
-
-			pData->curSubPopupLevel++;
-			pData->curPocketSubPopupOption[ pData->curSubPopupLevel-1 ] = new popupDefSubPopupOption();
-
+			pData->subMenus.push_back(std::make_unique<popupDefSubPopupOption>());
 			pData->maxReadDepth++; //we are not skipping this element
 		}
 		else if(pData->curElement == POPUP_PARSE::SUBMENU &&		// submenu attributes
@@ -293,53 +275,23 @@ pocketPopupEndElementHandle(void *userData, const XML_Char *name)
 		else if(strcmp(name, "popup") == 0)
 		{
 			pData->curElement = POPUP_PARSE::POCKET;
-			// done with the popup definition
-			LBEPocketPopup[ pData->curPocketId ] = *pData->curPocketPopup;	// place the popup definition in pocket popup index
+			// Replace the previous definition only when the whole popup has been read.
+			LBEPocketPopup[pData->curPocketId] = std::move(pData->curPocketPopup);
 		}
 		else if(strcmp(name, "subMenu") == 0)
 		{
-			
-			// done with the subpopup definition
-
-			// rename the current option, we should've collected a name for it by now
-			pData->curPocketSubPopupOption[ pData->curSubPopupLevel-1 ]->rename( new std::wstring( pData->curPocketSubPopupOptionName[ pData->curSubPopupLevel-1 ] ) );
-
-			if( pData->curSubPopupLevel == 1 ){	// at first submenu level, add the current menu to the base popup
-				pData->curElement = POPUP_PARSE::POPUP;
-
-				pData->curPocketPopup->addSubPopup( pData->curPocketSubPopupOption[ pData->curSubPopupLevel-1 ] );
-				pData->curSubPopupLevel = 0;
-			} else {	// deep in submenu tree, add the current submenu to the one above
-				pData->curElement = POPUP_PARSE::SUBMENU;
-
-				pData->curPocketSubPopupOption[ pData->curSubPopupLevel - 2 ]->getSubDef()->addSubPopup( pData->curPocketSubPopupOption[ pData->curSubPopupLevel-1 ] );
-				pData->curSubPopupLevel--;
-			}
-
+			auto sub = std::move(pData->subMenus.back());
+			pData->subMenus.pop_back();
+			pData->returnToParent().addSubPopup(std::move(sub));
 		}
-		else if( pData->curElement == POPUP_PARSE::OPTION && strcmp(name, "option") == 0)	// option (popup)
+		else if(strcmp(name, "option") == 0)
 		{
-			pData->curElement = POPUP_PARSE::POPUP;
-			// done with the option
-			pData->curPocketPopup->addOption( new std::wstring( pData->curPocketPopupOptionName ), pData->curPocketPopupOptionCallback, pData->curPocketPopupOptionAvail );
+			pData->returnToParent().addOption(pData->curPocketPopupOptionName,
+				pData->curPocketPopupOptionCallback, pData->curPocketPopupOptionAvail);
 		}
-		else if( pData->curElement == POPUP_PARSE::SUBMENU_OPTION && strcmp(name, "option") == 0)	// option (sub-popup)
+		else if(strcmp(name, "generator") == 0)
 		{
-			pData->curElement = POPUP_PARSE::SUBMENU;
-			// done with the option
-			pData->curPocketSubPopupOption[ pData->curSubPopupLevel-1 ]->getSubDef()->addOption( new std::wstring( pData->curPocketPopupOptionName ), pData->curPocketPopupOptionCallback, pData->curPocketPopupOptionAvail );
-		}
-		else if( pData->curElement == POPUP_PARSE::GENERATOR && strcmp(name, "generator") == 0)	// generator (popup)
-		{
-			pData->curElement = POPUP_PARSE::POPUP;
-			// done with the generator
-			pData->curPocketPopup->addGenerator( pData->curPocketPopupGeneratorId );
-		}
-		else if( pData->curElement == POPUP_PARSE::SUBMENU_GENERATOR && strcmp(name, "generator") == 0)	// generator (sub-popup)
-		{
-			pData->curElement = POPUP_PARSE::SUBMENU;
-			// done with the generator
-			pData->curPocketSubPopupOption[ pData->curSubPopupLevel-1 ]->getSubDef()->addGenerator( pData->curPocketPopupGeneratorId );
+			pData->returnToParent().addGenerator(pData->curPocketPopupGeneratorId);
 		}
 		else if(strcmp(name, "name") == 0)
 		{
@@ -361,12 +313,14 @@ pocketPopupEndElementHandle(void *userData, const XML_Char *name)
 				break;
 
 			case POPUP_PARSE::SUBMENU_PROPERTY:
+			{
 				pData->curElement = POPUP_PARSE::SUBMENU;
-
-				MultiByteToWideChar( CP_UTF8, 0, pData->szCharData, -1, pData->curPocketSubPopupOptionName[pData->curSubPopupLevel-1], sizeof(pData->curPocketSubPopupOptionName[pData->curSubPopupLevel-1])/sizeof(pData->curPocketSubPopupOptionName[pData->curSubPopupLevel-1][0]) );
-				pData->curPocketSubPopupOptionName[pData->curSubPopupLevel-1][sizeof(pData->curPocketSubPopupOptionName[pData->curSubPopupLevel-1])/sizeof(pData->curPocketSubPopupOptionName[pData->curSubPopupLevel-1][0]) - 1] = '\0';
-
+				WCHAR subMenuName[128] = {};
+				MultiByteToWideChar(CP_UTF8, 0, pData->szCharData, -1, subMenuName, _countof(subMenuName));
+				subMenuName[_countof(subMenuName) - 1] = 0;
+				pData->subMenus.back()->rename(subMenuName);
 				break;
+			}
 
 			}
 		}
@@ -425,9 +379,7 @@ BOOLEAN ReadInLBEPocketPopups(STR fileName)
 	UINT32		uiBytesRead;
 	UINT32		uiFSize;
 	CHAR8 *		lpcBuffer;
-	XML_Parser	parser = XML_ParserCreate(NULL);
-	
-	pocketPopupParseData pData;
+	pocketPopupParseData pData{};
 
 	DebugMsg(TOPIC_JA2, DBG_LEVEL_3, "Loading pocketPopups.xml" );
 
@@ -441,6 +393,7 @@ BOOLEAN ReadInLBEPocketPopups(STR fileName)
 	//Read in block
 	if ( !FileRead( hFile, lpcBuffer, uiFSize, &uiBytesRead ) )
 	{
+		FileClose(hFile);
 		MemFree(lpcBuffer);
 		return( FALSE );
 	}
@@ -449,43 +402,27 @@ BOOLEAN ReadInLBEPocketPopups(STR fileName)
 
 	FileClose( hFile );
 
-	
-	XML_SetElementHandler(parser, pocketPopupStartElementHandle, pocketPopupEndElementHandle);
-	XML_SetCharacterDataHandler(parser, pocketPopupCharacterDataHandle);
-
-	
-	memset(&pData,0,sizeof(pData));
-	XML_SetUserData(parser, &pData);
-	
-	XML_SetUserData(parser, &pData);
-
-	if(!XML_Parse(parser, lpcBuffer, uiFSize, TRUE))
+	XML_Parser parser = XML_ParserCreate(NULL);
+	if (!parser)
 	{
-		CHAR8 errorBuf[511];
-
-		sprintf(errorBuf, "XML Parser Error in Pocket.xml: %s at line %d", XML_ErrorString(XML_GetErrorCode(parser)), XML_GetCurrentLineNumber(parser));
-		LiveMessage(errorBuf);
-
 		MemFree(lpcBuffer);
 		return FALSE;
 	}
 
-	/*
-	// dummy popup
+	XML_SetElementHandler(parser, pocketPopupStartElementHandle, pocketPopupEndElementHandle);
+	XML_SetCharacterDataHandler(parser, pocketPopupCharacterDataHandle);
+	XML_SetUserData(parser, &pData);
 
-	 popupDef* popup = new popupDef();
-	 popup->addOption(new std::wstring(L"Option one"),NULL,NULL);
-	 popup->addOption(new std::wstring(L"Option two"),NULL,NULL);
-	 popup->addOption(new std::wstring(L"Option three"),NULL,NULL);
+	const BOOLEAN success = XML_Parse(parser, lpcBuffer, uiFSize, TRUE) == XML_STATUS_OK;
+	if (!success)
+	{
+		CHAR8 errorBuf[511];
 
-	LBEPocketPopup[5] = *popup;
-	*/
-
-	MemFree(lpcBuffer);
-
+		sprintf(errorBuf, "XML Parser Error in PocketPopups.xml: %s at line %d", XML_ErrorString(XML_GetErrorCode(parser)), XML_GetCurrentLineNumber(parser));
+		LiveMessage(errorBuf);
+	}
 
 	XML_ParserFree(parser);
-
-
-	return( TRUE );
+	MemFree(lpcBuffer);
+	return success;
 }

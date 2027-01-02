@@ -1,3 +1,4 @@
+	#include <utility>
 	#include "popup_class.h"
 	#include "popup_callback.h"
 	#include "sgp.h"
@@ -14,63 +15,29 @@
 //	popupDef
 //////////////////////////////////////
 
-	popupDef::popupDef(){}
-
-	popupDef::~popupDef(){
-		for(std::vector<popupDefContent*>::iterator content=this->content.begin(); content != this->content.end(); ++content)
-		{
-			delete *content;
-		}
-	}
-
 	BOOL popupDef::applyToBox(POPUP* popup){
-		for(std::vector<popupDefContent*>::iterator content=this->content.begin(); content != this->content.end(); ++content)
+		for (const auto& entry : content)
 		{
-			if ( (*content)->addToBox( popup ) != TRUE ) return FALSE;
+			if (!entry->addToBox(popup)) return FALSE;
 		}
 
 		return TRUE;
 	}
 
-	BOOL popupDef::addOption(std::wstring* name, UINT16 callbackId, UINT16 availId){
-		// TODO: check for vaid callbacl/avail ID
-		
-		this->content.push_back( new popupDefOption(name,callbackId,availId) );
-
-		return TRUE;
+	void popupDef::addOption(const std::wstring& name, UINT16 callbackId, UINT16 availId){
+		// TODO: check for valid callback/avail ID
+		content.push_back(std::make_unique<popupDefOption>(name, callbackId, availId));
 	}
 
-	popupDef * popupDef::addSubPopup(std::wstring* name){
-
-		popupDefSubPopupOption * sub = new popupDefSubPopupOption(name);
-
-		this->content.push_back( sub );
-	
-		return sub->getSubDef();
-	}
-
-	BOOL popupDef::addSubPopup(popupDefSubPopupOption* sub){
+	void popupDef::addSubPopup(std::unique_ptr<popupDefSubPopupOption> sub){
 		// TODO: add check for max options
-		this->content.push_back( sub );
-
-		return TRUE;
-	};
-
-	BOOL popupDef::addGenerator(UINT16 id){
-		// TODO: check for valid generator id
-
-		this->content.push_back( new popupDefContentGenerator(id) );
-
-		return TRUE;
+		content.push_back(std::move(sub));
 	}
 
-
-//////////////////////////////////////
-//	popupDefContent
-//////////////////////////////////////
-
-	popupDefContent::popupDefContent(){}
-	popupDefContent::~popupDefContent(){}
+	void popupDef::addGenerator(UINT16 id){
+		// TODO: check for valid generator id
+		content.push_back(std::make_unique<popupDefContentGenerator>(id));
+	}
 
 
 //////////////////////////////////////
@@ -98,17 +65,11 @@
 //////////////////////////////////////
 //	popupDefOption
 //////////////////////////////////////
-	/* defined in header file
-	popupDefOption::popupDefOption(){}
-	popupDefOption::popupDefOption( std::wstring* name, UINT16 callbackId, UINT16 availId ){}
-
-	~popupDefOption::popupDefOption(){}
-	*/
 	BOOL popupDefOption::addToBox(POPUP * popup){
 	
 		POPUP_OPTION * opt = new POPUP_OPTION();
 
-		opt->setName( *this->name );
+		opt->setName( this->name );
 		if (	!setPopupDefCallback(opt, this->callbackId) 
 			||	!setPopupDefAvail(opt, this->availId) )
 		{
@@ -124,17 +85,11 @@
 //////////////////////////////////////
 //	popupDefSubPopupOption
 //////////////////////////////////////
-	/* defined in header file
-	popupDefSubPopupOption::popupDefSubPopupOption(){}
-	popupDefSubPopupOption::popupDefSubPopupOption( std::wstring* name ){}
-	
-	popupDefSubPopupOption::~popupDefSubPopupOption(){}
-	*/
 	BOOL popupDefSubPopupOption::addToBox(POPUP * popup){
 	
-		POPUP_SUB_POPUP_OPTION * sub = new POPUP_SUB_POPUP_OPTION( *this->name );
+		POPUP_SUB_POPUP_OPTION * sub = new POPUP_SUB_POPUP_OPTION( this->name );
 
-		if( !this->content->applyToBox( sub->subPopup ) ){
+		if( !this->content.applyToBox( sub->subPopup ) ){
 			delete sub;
 			return false;
 		}
@@ -220,12 +175,6 @@
 //////////////////////////////////////
 //	popupDefContentGenerator
 //////////////////////////////////////
-	/* defined in header file
-	popupDefContentGenerator::popupDefContentGenerator(){}
-	popupDefContentGenerator::popupDefContentGenerator( UINT16 generatorId ){}
-	
-	popupDefContentGenerator::~popupDefContentGenerator(){}
-	*/
 
 	BOOL popupDefContentGenerator::addToBox(POPUP * popup){
 	
