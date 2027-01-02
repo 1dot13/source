@@ -811,47 +811,13 @@ void DisplayFloristCheckBox()
 {
 	HVOBJECT hPixHandle;
 
-	//check box
 	GetVideoObject(&hPixHandle, guiFlowerOrderCheckBoxButtonImage);
-	if( gfFLoristCheckBox0Down )
-		BltVideoObject(FRAME_BUFFER, hPixHandle, 1,	FLOWER_ORDER_CHECK_BOX_0_X, FLOWER_ORDER_CHECK_BOX_0_Y, VO_BLT_SRCTRANSPARENCY,NULL);
-	else
-		BltVideoObject(FRAME_BUFFER, hPixHandle, 0,	FLOWER_ORDER_CHECK_BOX_0_X, FLOWER_ORDER_CHECK_BOX_0_Y, VO_BLT_SRCTRANSPARENCY,NULL);
-
-	//first check box
-	GetVideoObject(&hPixHandle, guiFlowerOrderCheckBoxButtonImage);
-	if( gfFLoristCheckBox1Down )
-		BltVideoObject(FRAME_BUFFER, hPixHandle, 1,	FLOWER_ORDER_CHECK_BOX_1_X, FLOWER_ORDER_CHECK_BOX_1_Y, VO_BLT_SRCTRANSPARENCY,NULL);
-	else
-		BltVideoObject(FRAME_BUFFER, hPixHandle, 0,	FLOWER_ORDER_CHECK_BOX_1_X,	FLOWER_ORDER_CHECK_BOX_1_Y, VO_BLT_SRCTRANSPARENCY,NULL);
-
-	//second check box
-	GetVideoObject(&hPixHandle, guiFlowerOrderCheckBoxButtonImage);
-	if( gfFLoristCheckBox2Down )
-		BltVideoObject(FRAME_BUFFER, hPixHandle, 1,	FLOWER_ORDER_CHECK_BOX_2_X,	FLOWER_ORDER_CHECK_BOX_2_Y, VO_BLT_SRCTRANSPARENCY,NULL);
-	else
-		BltVideoObject(FRAME_BUFFER, hPixHandle, 0,	FLOWER_ORDER_CHECK_BOX_2_X,	FLOWER_ORDER_CHECK_BOX_2_Y, VO_BLT_SRCTRANSPARENCY,NULL);
-
-	//third check box
-	GetVideoObject(&hPixHandle, guiFlowerOrderCheckBoxButtonImage);
-	if( gfFLoristCheckBox3Down )
-		BltVideoObject(FRAME_BUFFER, hPixHandle, 1,	FLOWER_ORDER_CHECK_BOX_3_X,	FLOWER_ORDER_CHECK_BOX_3_Y, VO_BLT_SRCTRANSPARENCY,NULL);
-	else
-		BltVideoObject(FRAME_BUFFER, hPixHandle, 0,	FLOWER_ORDER_CHECK_BOX_3_X,	FLOWER_ORDER_CHECK_BOX_3_Y, VO_BLT_SRCTRANSPARENCY,NULL);
-
-	//fourth check box
-	GetVideoObject(&hPixHandle, guiFlowerOrderCheckBoxButtonImage);
-	if( gfFLoristCheckBox4Down )
-		BltVideoObject(FRAME_BUFFER, hPixHandle, 1,	FLOWER_ORDER_CHECK_BOX_4_X,	FLOWER_ORDER_CHECK_BOX_4_Y, VO_BLT_SRCTRANSPARENCY,NULL);
-	else
-		BltVideoObject(FRAME_BUFFER, hPixHandle, 0,	FLOWER_ORDER_CHECK_BOX_4_X,	FLOWER_ORDER_CHECK_BOX_4_Y, VO_BLT_SRCTRANSPARENCY,NULL);
-
-	//fifth check box
-	GetVideoObject(&hPixHandle, guiFlowerOrderCheckBoxButtonImage);
-	if( gfFLoristCheckBox5Down )
-		BltVideoObject(FRAME_BUFFER, hPixHandle, 1,	FLOWER_ORDER_CHECK_BOX_5_X,	FLOWER_ORDER_CHECK_BOX_5_Y, VO_BLT_SRCTRANSPARENCY,NULL);
-	else
-		BltVideoObject(FRAME_BUFFER, hPixHandle, 0,	FLOWER_ORDER_CHECK_BOX_5_X,	FLOWER_ORDER_CHECK_BOX_5_Y, VO_BLT_SRCTRANSPARENCY,NULL);
+	BltVideoObject(FRAME_BUFFER, hPixHandle, gfFLoristCheckBox0Down ? 1 : 0, FLOWER_ORDER_CHECK_BOX_0_X, FLOWER_ORDER_CHECK_BOX_0_Y, VO_BLT_SRCTRANSPARENCY, NULL);
+	BltVideoObject(FRAME_BUFFER, hPixHandle, gfFLoristCheckBox1Down ? 1 : 0, FLOWER_ORDER_CHECK_BOX_1_X, FLOWER_ORDER_CHECK_BOX_1_Y, VO_BLT_SRCTRANSPARENCY, NULL);
+	BltVideoObject(FRAME_BUFFER, hPixHandle, gfFLoristCheckBox2Down ? 1 : 0, FLOWER_ORDER_CHECK_BOX_2_X, FLOWER_ORDER_CHECK_BOX_2_Y, VO_BLT_SRCTRANSPARENCY, NULL);
+	BltVideoObject(FRAME_BUFFER, hPixHandle, gfFLoristCheckBox3Down ? 1 : 0, FLOWER_ORDER_CHECK_BOX_3_X, FLOWER_ORDER_CHECK_BOX_3_Y, VO_BLT_SRCTRANSPARENCY, NULL);
+	BltVideoObject(FRAME_BUFFER, hPixHandle, gfFLoristCheckBox4Down ? 1 : 0, FLOWER_ORDER_CHECK_BOX_4_X, FLOWER_ORDER_CHECK_BOX_4_Y, VO_BLT_SRCTRANSPARENCY, NULL);
+	BltVideoObject(FRAME_BUFFER, hPixHandle, gfFLoristCheckBox5Down ? 1 : 0, FLOWER_ORDER_CHECK_BOX_5_X, FLOWER_ORDER_CHECK_BOX_5_Y, VO_BLT_SRCTRANSPARENCY, NULL);
 
 	InvalidateRegion(LAPTOP_SCREEN_UL_X,LAPTOP_SCREEN_WEB_UL_Y,LAPTOP_SCREEN_LR_X,LAPTOP_SCREEN_WEB_LR_Y);
 }
