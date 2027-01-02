@@ -39,6 +39,7 @@
 #include "Vehicles.h"
 #include "Map Screen Helicopter.h" 
 #include "gameloop.h" // anv: transition to save screen in extreme iron man mode
+#include <algorithm>
 #include <random> // anv: shuffle drug items in hourly update
 
 void HourlyQuestUpdate();
@@ -366,16 +367,33 @@ UINT16	LarryItems[ NUM_LARRY_ITEMS ][ 3 ] =
 
 #define LARRY_FALLS_OFF_WAGON 8*/
 
+static UINT8 SnitchPreventionChance( SOLDIERTYPE *pSnitch, SOLDIERTYPE *pTarget )
+{
+	// Stealth can outweigh leadership. Keep the result signed until the limits are applied.
+	INT32 chance = EffectiveLeadership( pSnitch ) + EffectiveExpLevel( pSnitch, FALSE ) / 2;
+	if ( gGameOptions.fNewTraitSystem )
+	{
+		chance += 25 * NUM_SKILL_TRAITS( pSnitch, SQUADLEADER_NT );
+		chance -= 25 * NUM_SKILL_TRAITS( pTarget, STEALTHY_NT );
+	}
+	else
+	{
+		chance -= 25 * NUM_SKILL_TRAITS( pTarget, STEALTHY_OT );
+	}
+
+	return static_cast<UINT8>( std::clamp<INT32>( chance, gSkillTraitValues.ubSNTMinPreventionChance, 99 ) );
+}
+
+static void HandlePreventedMisbehaviour( SOLDIERTYPE *pSnitch, SOLDIERTYPE *pTarget )
+{
+	HandleMoraleEvent( pTarget, MORALE_PREVENTED_MISBEHAVIOUR, pTarget->sSectorX, pTarget->sSectorY, pTarget->bSectorZ );
+	AddOpinionEvent( pTarget->ubProfile, pSnitch->ubProfile, OPINIONEVENT_SNITCHINTERFERENCE );
+}
+
 void HourlyLarryUpdate()
 {
 	SOLDIERTYPE *pSoldier = NULL;
 	SOLDIERTYPE *pOtherSoldier = NULL;
-	INT8			bSlot = NO_SLOT, bBoozeSlot;
-	UINT16		usTemptation = 0;
-	UINT16		usCashAmount;
-	BOOLEAN		fBar = FALSE;
-	OBJECTTYPE*	pObj = NULL;
-	BOOLEAN		fTookDrugs = FALSE;
 
 	for( SoldierID id = gTacticalStatus.Team[ OUR_TEAM ].bFirstID; id <= gTacticalStatus.Team[ OUR_TEAM ].bLastID; ++id )
 	{
@@ -383,13 +401,17 @@ void HourlyLarryUpdate()
 
 		if ( pSoldier && pSoldier->bActive && !pSoldier->flags.fMercAsleep && ( pSoldier->ubProfile == LARRY_NORMAL || pSoldier->ubProfile == LARRY_DRUNK || pSoldier->HasBackgroundFlag( BACKGROUND_DRUGUSE ) ) )
 		{
-			fTookDrugs = FALSE;
+			BOOLEAN fTookDrugs = FALSE;
+			UINT16 usTemptation = 0;
 
 			const std::vector<INT16> drugItems = pSoldier->GetBackgroundValueVector(BackgroundVectorTypes::BG_DRUGUSE_ITEMS);
 			const std::vector<INT16> drugTypes = pSoldier->GetBackgroundValueVector(BackgroundVectorTypes::BG_DRUGUSE_TYPES);
 
 			if ( pSoldier->bAssignment < ON_DUTY && !pSoldier->flags.fBetweenSectors && !( gTacticalStatus.fEnemyInSector || guiCurrentScreen == GAME_SCREEN ) )
 			{
+				OBJECTTYPE *pObj = NULL;
+				BOOLEAN fBar = FALSE;
+
 				// Flugente: reworked this for the new drug system. We now loop over our entire inventory
 				INT8 invsize = (INT8)pSoldier->inv.size();										// remember inventorysize, so we don't call size() repeatedly
 				for ( INT8 bLoop = 0; bLoop < invsize; ++bLoop)									// ... for all items in our inventory ...
@@ -501,28 +523,10 @@ void HourlyLarryUpdate()
 							{
 								if( pSoldier->sSectorX == pOtherSoldier->sSectorX && pSoldier->sSectorY == pOtherSoldier->sSectorY && pSoldier->bSectorZ == pOtherSoldier->bSectorZ )
 								{
-									UINT16 bPreventChance = ( EffectiveLeadership( pOtherSoldier ) + EffectiveExpLevel( pOtherSoldier, FALSE) / 2);
-									if (gGameOptions.fNewTraitSystem)
+									if ( SnitchPreventionChance( pOtherSoldier, pSoldier ) > PreRandom( 100 ) )
 									{
-										bPreventChance += 25 * NUM_SKILL_TRAITS( pOtherSoldier, SQUADLEADER_NT );
-										bPreventChance -= 25 * NUM_SKILL_TRAITS( pSoldier, STEALTHY_NT );
-									}
-									else
-									{
-										bPreventChance -= 25 * NUM_SKILL_TRAITS( pSoldier, STEALTHY_OT );
-									}
-									// keep 1% chance no matter what
-									bPreventChance = max( 0, min( 99, bPreventChance ) );
-									if( bPreventChance > PreRandom( 100 ) )
-									{
-										// merc is not amused by being prevented
-										HandleMoraleEvent( pSoldier, MORALE_PREVENTED_MISBEHAVIOUR, pSoldier->sSectorX, pSoldier->sSectorX, pSoldier->bSectorZ );
-										// also here would be a place for dynamic relationship decrease between them
-										// Flugente: then lets do that, shall we?
-										AddOpinionEvent( pSoldier->ubProfile, pOtherSoldier->ubProfile, OPINIONEVENT_SNITCHINTERFERENCE );
-
+										HandlePreventedMisbehaviour( pOtherSoldier, pSoldier );
 										fSnitchStoppedBehaviour = TRUE;
-										continue;
 									}
 								}
 							}
@@ -543,13 +547,13 @@ void HourlyLarryUpdate()
 						{
 							// give Larry some booze and set slot etc values appropriately
 							// CHRISL: Change final parameter to allow dynamic control of inventory slots
-							bBoozeSlot = FindEmptySlotWithin( pSoldier, HANDPOS, NUM_INV_SLOTS );
+							const INT8 bBoozeSlot = FindEmptySlotWithin( pSoldier, HANDPOS, NUM_INV_SLOTS );
 							if ( bBoozeSlot != NO_SLOT )
 							{
 								INVTYPE drugItem = Item[sBarDrugItemId];
 								// take $ from player's account
 								// silversurfer: changed the price to reflect the changed amount of 25% below
-								usCashAmount = (UINT16)(drugItem.usPrice / 4.0f);
+								const UINT16 usCashAmount = (UINT16)(drugItem.usPrice / 4.0f);
 								AddTransactionToPlayersBook ( TRANSFER_FUNDS_TO_MERC, pSoldier->ubProfile, GetWorldTotalMin(), -( usCashAmount ) );
 
 								// give Larry booze here
@@ -682,29 +686,10 @@ void HourlyDisabilityUpdate( )
 							{
 								if ( pSoldier->sSectorX == pOtherSoldier->sSectorX && pSoldier->sSectorY == pOtherSoldier->sSectorY && pSoldier->bSectorZ == pOtherSoldier->bSectorZ )
 								{
-									UINT16 bPreventChance = (EffectiveLeadership( pOtherSoldier ) + EffectiveExpLevel( pOtherSoldier, FALSE) / 2);
-									if ( gGameOptions.fNewTraitSystem )
+									if ( Chance( SnitchPreventionChance( pOtherSoldier, pSoldier ) ) )
 									{
-										bPreventChance += 25 * NUM_SKILL_TRAITS( pOtherSoldier, SQUADLEADER_NT );
-										bPreventChance -= 25 * NUM_SKILL_TRAITS( pSoldier, STEALTHY_NT );
-									}
-									else
-									{
-										bPreventChance -= 25 * NUM_SKILL_TRAITS( pSoldier, STEALTHY_OT );
-									}
-
-									// keep 1% chance no matter what
-									bPreventChance = max( 0, min( 99, bPreventChance ) );
-									if ( Chance( bPreventChance ) )
-									{
-										// merc is not amused by being prevented
-										HandleMoraleEvent( pSoldier, MORALE_PREVENTED_MISBEHAVIOUR, pSoldier->sSectorX, pSoldier->sSectorX, pSoldier->bSectorZ );
-										// also here would be a place for dynamic relationship decrease between them
-										// Flugente: then lets do that, shall we?
-										AddOpinionEvent( pSoldier->ubProfile, pOtherSoldier->ubProfile, OPINIONEVENT_SNITCHINTERFERENCE );
-
+										HandlePreventedMisbehaviour( pOtherSoldier, pSoldier );
 										fSnitchStoppedBehaviour = TRUE;
-										continue;
 									}
 								}
 							}
@@ -821,30 +806,10 @@ void HourlyStealUpdate()
 					{
 						if ( pSoldier->sSectorX == pOtherSoldier->sSectorX && pSoldier->sSectorY == pOtherSoldier->sSectorY && sectorz == pOtherSoldier->bSectorZ )
 						{
-							UINT16 bPreventChance = ( EffectiveLeadership( pOtherSoldier ) + EffectiveExpLevel( pOtherSoldier, FALSE ) / 2 );
-							if ( gGameOptions.fNewTraitSystem )
+							if ( SnitchPreventionChance( pOtherSoldier, pSoldier ) > PreRandom( 100 ) )
 							{
-								bPreventChance += 25 * NUM_SKILL_TRAITS( pOtherSoldier, SQUADLEADER_NT );
-								bPreventChance -= 25 * NUM_SKILL_TRAITS( pSoldier, STEALTHY_NT );
-							}
-							else
-							{
-								bPreventChance -= 25 * NUM_SKILL_TRAITS( pSoldier, STEALTHY_OT );
-							}
-
-							// keep 1% chance no matter what
-							bPreventChance = max( 0, min( 99, bPreventChance ) );
-							if ( bPreventChance > PreRandom( 100 ) )
-							{
-								// merc is not amused by being prevented
-								HandleMoraleEvent( pSoldier, MORALE_PREVENTED_MISBEHAVIOUR, pSoldier->sSectorX, pSoldier->sSectorX, pSoldier->bSectorZ );
-								// also here would be a place for dynamic relationship decrease between them
-								// Flugente: then lets do that, shall we?
-								AddOpinionEvent( pSoldier->ubProfile, pOtherSoldier->ubProfile, OPINIONEVENT_SNITCHINTERFERENCE );
-
+								HandlePreventedMisbehaviour( pOtherSoldier, pSoldier );
 								fSnitchStoppedBehaviour = TRUE;
-
-								continue;
 							}
 						}
 					}

@@ -2302,6 +2302,7 @@ typedef struct
 	
 	// SNITCH
 	UINT8 ubSNTBaseChance;						// Base chance that snitch will inform about certain event (in percents)
+	UINT8 ubSNTMinPreventionChance;				// Minimum chance to prevent misbehaviour (in percent)
 	FLOAT fSNTMercOpinionAboutSnitchBonusModifier;	// How much chance is influenced by relation between snitch and target
 	FLOAT fSNTSnitchOpinionAboutMercBonusModifier;	// How much chance is influenced by relation between snitch and target
 	FLOAT fSNTSnitchLeadershipBonusModifer;	// How much chance is influenced by snitch's leadership
