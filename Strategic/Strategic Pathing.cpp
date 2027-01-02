@@ -25,9 +25,7 @@ void AddSectorToFrontOfMercPath( PathStPtr *ppMercPath, UINT8 ubSectorX, UINT8 u
 //#define FOOT_MVT_MODIFIER 2
 
 
-UINT16 gusPlottedPath[256];
-UINT16 gusMapPathingData[256];
-UINT16 gusPathDataSize;
+static UINT16 gusMapPathingData[256];
 BOOLEAN gfPlotToAvoidPlayerInfuencedSectors = FALSE;
 
 //UINT16 gusEndPlotGridNo;
@@ -221,16 +219,9 @@ INT32 FindStratPath(INT16 sStart, INT16 sDestination, INT16 sMvtGroupNumber, BOO
 
 	queRequests = 2;
 
-	//initialize the ai data structures
-	memset(trailStratTreeB,0,sizeof(trailStratTreeB));
+	// Queue and trail entries are written before use. Only the returned
+	// number of directions in gusMapPathingData is read by BuildAStrategicPath.
 	memset(trailCostB,255,sizeof(trailCostB));
-
-	//memset(trailCostB,255*PATHFACTOR,MAP_LENGTH);
-	memset(pathQB,0,sizeof(pathQB));
-
-	// FOLLOWING LINE COMMENTED OUT ON MARCH 7/97 BY IC
-	memset(gusMapPathingData,((UINT16)sStart), sizeof(gusMapPathingData));
-	trailStratTreedxB=0;
 
 	//set up common info
 	sOrigination = sStart;
@@ -246,6 +237,7 @@ INT32 FindStratPath(INT16 sStart, INT16 sDestination, INT16 sMvtGroupNumber, BOO
 
 
 	//setup Q
+	pathQB[QHEADNDX].pathNdx	= 0;
 	pathQB[QHEADNDX].location	= sOrigination;
 	pathQB[QHEADNDX].nextLink	= 1;
 	pathQB[QHEADNDX].prevLink	= 1;
@@ -455,9 +447,6 @@ INT32 FindStratPath(INT16 sStart, INT16 sDestination, INT16 sMvtGroupNumber, BOO
 
 			z = trailStratTreeB[z].nextLink;
 		}
-
-		gusPathDataSize = (UINT16) iCnt;
-
 
 		// return path length : serves as a "successful" flag and a path length counter
 		return(iCnt);
