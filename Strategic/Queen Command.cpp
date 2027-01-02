@@ -2533,6 +2533,9 @@ void AddMilitiaToBattle( GROUP *pGroup, UINT8 ubStrategicInsertionCode, UINT16 u
 			if ( ubCurrSlot < MapEdgepointInfo.ubNumPoints )
 			{ //using an edgepoint
 				pSoldier->ubStrategicInsertionCode = INSERTION_CODE_GRIDNO;
+				// Exact-grid placement uses ubDirection instead of ubInsertionDirection.
+				if ( ubStrategicInsertionCode != INSERTION_CODE_GRIDNO )
+					pSoldier->ubDirection = bDesiredDirection;
 				pSoldier->usStrategicInsertionData = MapEdgepointInfo.sGridNo[ubCurrSlot++];
 			}
 			else
@@ -2556,6 +2559,8 @@ void AddMilitiaToBattle( GROUP *pGroup, UINT8 ubStrategicInsertionCode, UINT16 u
 			if ( ubCurrSlot < MapEdgepointInfo.ubNumPoints )
 			{ //using an edgepoint
 				pSoldier->ubStrategicInsertionCode = INSERTION_CODE_GRIDNO;
+				if ( ubStrategicInsertionCode != INSERTION_CODE_GRIDNO )
+					pSoldier->ubDirection = bDesiredDirection;
 				pSoldier->usStrategicInsertionData = MapEdgepointInfo.sGridNo[ubCurrSlot++];
 			}
 			else
@@ -2579,6 +2584,8 @@ void AddMilitiaToBattle( GROUP *pGroup, UINT8 ubStrategicInsertionCode, UINT16 u
 			if ( ubCurrSlot < MapEdgepointInfo.ubNumPoints )
 			{ //using an edgepoint
 				pSoldier->ubStrategicInsertionCode = INSERTION_CODE_GRIDNO;
+				if ( ubStrategicInsertionCode != INSERTION_CODE_GRIDNO )
+					pSoldier->ubDirection = bDesiredDirection;
 				pSoldier->usStrategicInsertionData = MapEdgepointInfo.sGridNo[ubCurrSlot++];
 			}
 			else
