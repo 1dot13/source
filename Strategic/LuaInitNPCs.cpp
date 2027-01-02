@@ -8286,7 +8286,10 @@ static int l_SoldierGiveItem(lua_State* L)
 
 			AssertMsg(bInvPos != NO_SLOT, "Interface Dialogue.C:	Gift item does not exist in NPC.");
 
-			SoldierGiveItem(pSoldier, pSoldier2, &(pSoldier->inv[bInvPos]), bInvPos);
+			if (bInvPos != NO_SLOT)
+			{
+				SoldierGiveItem(pSoldier, pSoldier2, &(pSoldier->inv[bInvPos]), bInvPos, TRUE);
+			}
 		}
 	}
 

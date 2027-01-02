@@ -2255,7 +2255,54 @@ void HandleSoldierThrowItem( SOLDIERTYPE *pSoldier, INT32 sGridNo )
 }
 
 
-void SoldierGiveItem( SOLDIERTYPE *pSoldier, SOLDIERTYPE *pTargetSoldier, OBJECTTYPE *pObject, INT8 bInvPos )
+void DropNPCGift( SOLDIERTYPE *pNPC, INT8 bInvPos, BOOLEAN fFromAnimation )
+{
+	// A scripted gift stays in the NPC's inventory until the handoff succeeds.
+	if ( bInvPos >= INV_START_POS && bInvPos < NUM_INV_SLOTS && pNPC->inv[bInvPos].exists() )
+	{
+		OBJECTTYPE *pGift = &pNPC->inv[bInvPos];
+		const UINT16 usItem = pGift->usItem;
+		if ( AddItemToPool( pNPC->sGridNo, pGift, TRUE, pNPC->pathing.bLevel, 0, -1 ) )
+		{
+			DeleteObj( pGift );
+			ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, TacticalStr[ ITEM_HAS_BEEN_PLACED_ON_GROUND_STR ], ShortItemNames[usItem] );
+		}
+	}
+
+	// The give animation normally triggers the next dialogue record itself.
+	if ( !fFromAnimation )
+	{
+		TriggerNPCWithGivenApproach( pNPC->ubProfile, APPROACH_DONE_GIVING_ITEM, TRUE );
+	}
+}
+
+static void CancelGiveItem( SOLDIERTYPE *pSoldier, BOOLEAN fFromAnimation )
+{
+	SoldierID ubTargetMercID = pSoldier->aiData.uiPendingActionData4;
+	pSoldier->aiData.ubPendingAction = NO_PENDING_ACTION;
+	pSoldier->flags.uiStatusFlags &= ~SOLDIER_ENGAGEDINACTION;
+	if ( ubTargetMercID != NOBODY )
+	{
+		ubTargetMercID->flags.uiStatusFlags &= ~SOLDIER_ENGAGEDINACTION;
+	}
+
+	if ( pSoldier->aiData.uiPendingActionData1 == APPROACH_DONE_GIVING_ITEM )
+	{
+		pSoldier->aiData.uiPendingActionData1 = 0;
+		const INT8 bInvPos = pSoldier->bPendingActionData5;
+		const BOOLEAN fHasGift = bInvPos >= INV_START_POS && bInvPos < NUM_INV_SLOTS &&
+			pSoldier->pTempObject && pSoldier->inv[bInvPos].usItem == pSoldier->pTempObject->usItem;
+		DropNPCGift( pSoldier, fHasGift ? bInvPos : NO_SLOT, fFromAnimation );
+	}
+	else if ( pSoldier->pTempObject )
+	{
+		AddItemToPool( pSoldier->sGridNo, pSoldier->pTempObject, 1, pSoldier->pathing.bLevel, 0, -1 );
+		ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, TacticalStr[ ITEM_HAS_BEEN_PLACED_ON_GROUND_STR ], ShortItemNames[ pSoldier->pTempObject->usItem ] );
+	}
+	OBJECTTYPE::DeleteMe( &pSoldier->pTempObject );
+}
+
+void SoldierGiveItem( SOLDIERTYPE *pSoldier, SOLDIERTYPE *pTargetSoldier, OBJECTTYPE *pObject, INT8 bInvPos, BOOLEAN fFromDialogue )
 {
 	INT32 sActionGridNo, sAdjustedGridNo;
 	UINT8	ubDirection;
@@ -2263,12 +2310,21 @@ void SoldierGiveItem( SOLDIERTYPE *pSoldier, SOLDIERTYPE *pTargetSoldier, OBJECT
 	// Remove any previous actions
 	pSoldier->aiData.ubPendingAction		= NO_PENDING_ACTION;
 
-	// See if we can get there to stab
 	sActionGridNo =	FindAdjacentGridEx( pSoldier, pTargetSoldier->sGridNo, &ubDirection, &sAdjustedGridNo, TRUE, FALSE );
 	if ( sActionGridNo != -1 )
 	{
 		// SEND PENDING ACTION
 		pSoldier->aiData.ubPendingAction = MERC_GIVEITEM;
+		// Only dialogue gifts need a follow-up record if the give animation never starts.
+		pSoldier->aiData.uiPendingActionData1 = fFromDialogue ? APPROACH_DONE_GIVING_ITEM : 0;
+
+		// Hold the recipient on the tile the NPC is walking to. Preserve other pending actions.
+		if ( fFromDialogue && pTargetSoldier->bTeam == gbPlayerNum &&
+			pTargetSoldier->aiData.ubPendingAction == NO_PENDING_ACTION &&
+			( gAnimControl[pTargetSoldier->usAnimState].uiFlags & ( ANIM_MOVING | ANIM_NONINTERRUPT ) ) == ANIM_MOVING )
+		{
+			pTargetSoldier->EVENT_StopMerc( pTargetSoldier->sGridNo, pTargetSoldier->ubDirection );
+		}
 
 		pSoldier->bPendingActionData5 = bInvPos;
 		// Copy temp object
@@ -2279,14 +2335,17 @@ void SoldierGiveItem( SOLDIERTYPE *pSoldier, SOLDIERTYPE *pTargetSoldier, OBJECT
 		pSoldier->aiData.uiPendingActionData4 = pTargetSoldier->ubID;
 		pSoldier->aiData.ubPendingActionAnimCount = 0;
 
-		// Set soldier as engaged!
 		pSoldier->flags.uiStatusFlags |= SOLDIER_ENGAGEDINACTION;
+		pTargetSoldier->flags.uiStatusFlags |= SOLDIER_ENGAGEDINACTION;
 
 		// CHECK IF WE ARE AT THIS GRIDNO NOW
 		if ( pSoldier->sGridNo != sActionGridNo )
 		{
 			// WALK UP TO DEST FIRST
-			pSoldier->EVENT_InternalGetNewSoldierPath( sActionGridNo, pSoldier->usUIMovementMode, FALSE, TRUE );
+			if ( !pSoldier->EVENT_InternalGetNewSoldierPath( sActionGridNo, pSoldier->usUIMovementMode, FALSE, TRUE ) && fFromDialogue )
+			{
+				CancelGiveItem( pSoldier, FALSE );
+			}
 		}
 		else
 		{
@@ -2294,15 +2353,10 @@ void SoldierGiveItem( SOLDIERTYPE *pSoldier, SOLDIERTYPE *pTargetSoldier, OBJECT
 			// CHANGE DIRECTION OF TARGET TO OPPOSIDE DIRECTION!
 			pSoldier->EVENT_SetSoldierDesiredDirection( ubDirection );
 		}
-
-		// Set target as engaged!
-		pTargetSoldier->flags.uiStatusFlags |= SOLDIER_ENGAGEDINACTION;
-
-		return;
 	}
-	else
+	else if ( fFromDialogue )
 	{
-		return;
+		DropNPCGift( pSoldier, bInvPos );
 	}
 }
 
@@ -4801,86 +4855,38 @@ void RenderTopmostFlashingItems( )
 
 
 
-BOOLEAN VerifyGiveItem( SOLDIERTYPE *pSoldier, SOLDIERTYPE **ppTargetSoldier )
+BOOLEAN VerifyGiveItem( SOLDIERTYPE *pSoldier, SOLDIERTYPE **ppTargetSoldier, BOOLEAN fFromAnimation )
 {
-	SOLDIERTYPE *pTSoldier;
-	SoldierID usSoldierIndex;
-	OBJECTTYPE	*pObject;
-
-	INT32 sGridNo;
-	UINT8 ubDirection;
-	SoldierID ubTargetMercID;
-
-	// DO SOME CHECKS IF WE CAN DO ANIMATION.....
-
-	// Get items from pending data
-	pObject = pSoldier->pTempObject;
-
-	sGridNo		= pSoldier->aiData.sPendingActionData2;
-	ubDirection = pSoldier->aiData.bPendingActionData3;
-	ubTargetMercID = static_cast<UINT16>( pSoldier->aiData.uiPendingActionData4 );
-
-	usSoldierIndex = WhoIsThere2( sGridNo, pSoldier->pathing.bLevel );
-
-	// See if our target is still available
-	if ( usSoldierIndex != NOBODY )
+	const SoldierID ubTargetMercID = pSoldier->aiData.uiPendingActionData4;
+	if ( pSoldier->pTempObject && ubTargetMercID != NOBODY &&
+		WhoIsThere2( pSoldier->aiData.sPendingActionData2, pSoldier->pathing.bLevel ) == ubTargetMercID &&
+		GetSoldier( ppTargetSoldier, ubTargetMercID ) )
 	{
-		// Check if it's the same merc!
-		if ( usSoldierIndex != ubTargetMercID )
-		{
-			return( FALSE );
-		}
-
-		// Get soldier
-		GetSoldier( &pTSoldier, usSoldierIndex );
-
-		// Look for item in hand....
-
-		(*ppTargetSoldier) = pTSoldier;
-
-		return( TRUE );
-	}
-	else
-	{
-		if ( pSoldier->pTempObject != NULL )
-		{
-			AddItemToPool( pSoldier->sGridNo, pSoldier->pTempObject, 1, pSoldier->pathing.bLevel, 0, -1 );
-
-			// Place it on the ground!
-			ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, TacticalStr[ ITEM_HAS_BEEN_PLACED_ON_GROUND_STR ], ShortItemNames[ pSoldier->pTempObject->usItem ] );
-
-			// OK, disengage buddy
-			pSoldier->flags.uiStatusFlags &= (~SOLDIER_ENGAGEDINACTION );
-
-			if ( ubTargetMercID != NOBODY )
-			{
-				ubTargetMercID->flags.uiStatusFlags &= (~SOLDIER_ENGAGEDINACTION );
-			}
-
-			OBJECTTYPE::DeleteMe( &pSoldier->pTempObject );
-
-		}
+		return TRUE;
 	}
 
-	return( FALSE );
+	CancelGiveItem( pSoldier, fFromAnimation );
+	return FALSE;
 }
 
 
 void SoldierGiveItemFromAnimation( SOLDIERTYPE *pSoldier )
 {
 	SOLDIERTYPE *pTSoldier;
-	INT8				bInvPos;
-	UINT8				ubProfile;
+	INT8 bInvPos;
+	UINT8 ubProfile;
+	UINT16 usItemNum;
+	BOOLEAN fToTargetPlayer = FALSE;
 
-	INT32 sGridNo;
-	UINT8				ubDirection;
-	UINT16				ubTargetMercID;
-	UINT16			usItemNum;
-	BOOLEAN			fToTargetPlayer = FALSE;
+	// The target can leave after the animation starts. Check before consuming the item.
+	if ( !VerifyGiveItem( pSoldier, &pTSoldier, TRUE ) )
+	{
+		UnSetEngagedInConvFromPCAction( pSoldier );
+		return;
+	}
 
-	// Get items from pending data
-
-	// Get objectype and delete
+	pSoldier->aiData.ubPendingAction = NO_PENDING_ACTION;
+	pSoldier->aiData.uiPendingActionData1 = 0;
 	pSoldier->pTempObject->MoveThisObjectTo(gTempObject);
 	OBJECTTYPE::DeleteMe( &pSoldier->pTempObject );
 
@@ -4901,14 +4907,9 @@ void SoldierGiveItemFromAnimation( SOLDIERTYPE *pSoldier )
 		}
 	}
 
-	sGridNo		= pSoldier->aiData.sPendingActionData2;
-	ubDirection = pSoldier->aiData.bPendingActionData3;
-	ubTargetMercID = (UINT16)pSoldier->aiData.uiPendingActionData4;
-
 	// ATE: Deduct APs!
 	DeductPoints( pSoldier, GetBasicAPsToPickupItem( pSoldier ), 0 ); // SANDRO
 
-	if ( VerifyGiveItem( pSoldier, &pTSoldier ) )
 	{
 		// DAVE! - put stuff here to bring up shopkeeper.......
 

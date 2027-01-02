@@ -1455,17 +1455,10 @@ void HandleNPCItemGiven( UINT8 ubNPC, OBJECTTYPE *pObject, INT8 bInvPos )
 	// OK< if the timer is < 5000, use who was last in the talk panel box.
 	if ( !SourceSoldierPointerIsValidAndReachableForGive( gpDestSoldier ) )
 	{
-		// just drop it
-
-		// have to walk up to the merc closest to ubNPC
-
-		SOLDIERTYPE *		pNPC;
-
-		pNPC = FindSoldierByProfileID( ubNPC, FALSE );
+		SOLDIERTYPE *pNPC = FindSoldierByProfileID( ubNPC, FALSE );
 		if ( pNPC )
 		{
-			AddItemToPool( pNPC->sGridNo, &(pNPC->inv[bInvPos]), TRUE, 0, 0, 0 );
-			TriggerNPCWithGivenApproach( ubNPC, APPROACH_DONE_GIVING_ITEM, TRUE );
+			DropNPCGift( pNPC, bInvPos );
 		}
 	}
 	else
@@ -1474,7 +1467,7 @@ void HandleNPCItemGiven( UINT8 ubNPC, OBJECTTYPE *pObject, INT8 bInvPos )
 		DeleteTalkingMenu( );
 
 		// Give this to buddy!
-		SoldierGiveItem( gpDestSoldier, gpSrcSoldier, pObject, bInvPos );
+		SoldierGiveItem( gpDestSoldier, gpSrcSoldier, pObject, bInvPos, TRUE );
 	}
 
 }
@@ -1929,7 +1922,10 @@ void HandleNPCDoAction( UINT8 ubTargetNPC, UINT16 usActionCode, UINT8 ubQuoteNum
 
 					AssertMsg( bInvPos != NO_SLOT, "Interface Dialogue.C:	Gift item does not exist in NPC." );
 
-					SoldierGiveItem( pSoldier, pSoldier2, &(pSoldier->inv[ bInvPos ] ), bInvPos );
+					if ( bInvPos != NO_SLOT )
+					{
+						SoldierGiveItem( pSoldier, pSoldier2, &(pSoldier->inv[ bInvPos ] ), bInvPos, TRUE );
+					}
 				}
 				break;
 
@@ -3233,11 +3229,11 @@ void HandleNPCDoAction( UINT8 ubTargetNPC, UINT16 usActionCode, UINT8 ubQuoteNum
 							{
 								// move main stash to later in inventory!
 								SwapObjs( pSoldier, bEmptySlot, bMoneySlot, TRUE );
-								SoldierGiveItem( pSoldier, pSoldier2, &(pSoldier->inv[ bMoneySlot ] ), bMoneySlot );
+								SoldierGiveItem( pSoldier, pSoldier2, &(pSoldier->inv[ bMoneySlot ] ), bMoneySlot, TRUE );
 							}
 							else
 							{
-								SoldierGiveItem( pSoldier, pSoldier2, &(pSoldier->inv[ bEmptySlot ] ), bEmptySlot );
+								SoldierGiveItem( pSoldier, pSoldier2, &(pSoldier->inv[ bEmptySlot ] ), bEmptySlot, TRUE );
 							}
 						}
 					}
