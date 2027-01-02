@@ -225,37 +225,38 @@ BOOLEAN CreateButtonsForMapBorder( void )
 	// HEADROCK HAM 4: Button X/Y coordinates are now INIT'ed separately.
 
 	// towns
-	giMapBorderButtonsImage[ MAP_BORDER_TOWN_BTN ] = LoadButtonImage( "INTERFACE\\map_border_buttons.sti" ,-1,5,-1,14,-1 );
+	const INT32 iBorderImage = LoadButtonImage( "INTERFACE\\map_border_buttons.sti", -1, 5, -1, 14, -1 );
+	giMapBorderButtonsImage[ MAP_BORDER_TOWN_BTN ] = iBorderImage;
 	giMapBorderButtons[ MAP_BORDER_TOWN_BTN ] = QuickCreateButton( giMapBorderButtonsImage[ MAP_BORDER_TOWN_BTN ], UI_MAP.Button.Town.iX, UI_MAP.Button.Town.iY,
 										BUTTON_NO_TOGGLE, MSYS_PRIORITY_HIGH,
 										(GUI_CALLBACK)MSYS_NO_CALLBACK, (GUI_CALLBACK)BtnTownCallback);
 	
 	// mines
-	giMapBorderButtonsImage[ MAP_BORDER_MINE_BTN ] = LoadButtonImage( "INTERFACE\\map_border_buttons.sti" ,-1,4,-1,13,-1 );
+	giMapBorderButtonsImage[ MAP_BORDER_MINE_BTN ] = UseLoadedButtonImage( iBorderImage, -1, 4, -1, 13, -1 );
 	giMapBorderButtons[ MAP_BORDER_MINE_BTN ] = QuickCreateButton( giMapBorderButtonsImage[ MAP_BORDER_MINE_BTN ], UI_MAP.Button.Mine.iX, UI_MAP.Button.Mine.iY,
 										BUTTON_NO_TOGGLE, MSYS_PRIORITY_HIGH,
 										(GUI_CALLBACK)MSYS_NO_CALLBACK, (GUI_CALLBACK)BtnMineCallback);
 
 	// people
-	giMapBorderButtonsImage[ MAP_BORDER_TEAMS_BTN ] = LoadButtonImage( "INTERFACE\\map_border_buttons.sti" ,-1,3,-1,12,-1 );
+	giMapBorderButtonsImage[ MAP_BORDER_TEAMS_BTN ] = UseLoadedButtonImage( iBorderImage, -1, 3, -1, 12, -1 );
 	giMapBorderButtons[ MAP_BORDER_TEAMS_BTN ] = QuickCreateButton( giMapBorderButtonsImage[ MAP_BORDER_TEAMS_BTN ], UI_MAP.Button.Teams.iX, UI_MAP.Button.Teams.iY,
 										BUTTON_NO_TOGGLE, MSYS_PRIORITY_HIGH,
 										(GUI_CALLBACK)MSYS_NO_CALLBACK, (GUI_CALLBACK)BtnTeamCallback);
 
 	// militia
-	giMapBorderButtonsImage[ MAP_BORDER_MILITIA_BTN ] = LoadButtonImage( "INTERFACE\\map_border_buttons.sti" ,-1,8,-1,17,-1 );
+	giMapBorderButtonsImage[ MAP_BORDER_MILITIA_BTN ] = UseLoadedButtonImage( iBorderImage, -1, 8, -1, 17, -1 );
 	giMapBorderButtons[ MAP_BORDER_MILITIA_BTN ] = QuickCreateButton( giMapBorderButtonsImage[ MAP_BORDER_MILITIA_BTN ], UI_MAP.Button.Militia.iX, UI_MAP.Button.Militia.iY,
 										BUTTON_NO_TOGGLE, MSYS_PRIORITY_HIGH,
 										(GUI_CALLBACK)MSYS_NO_CALLBACK, (GUI_CALLBACK)BtnMilitiaCallback);
 
 	// airspace
-	giMapBorderButtonsImage[ MAP_BORDER_AIRSPACE_BTN ] = LoadButtonImage( "INTERFACE\\map_border_buttons.sti" ,-1,2,-1,11,-1 );
+	giMapBorderButtonsImage[ MAP_BORDER_AIRSPACE_BTN ] = UseLoadedButtonImage( iBorderImage, -1, 2, -1, 11, -1 );
 	giMapBorderButtons[ MAP_BORDER_AIRSPACE_BTN ] = QuickCreateButton( giMapBorderButtonsImage[ MAP_BORDER_AIRSPACE_BTN ], UI_MAP.Button.Airspace.iX, UI_MAP.Button.Airspace.iY,
 										BUTTON_NO_TOGGLE, MSYS_PRIORITY_HIGH,
 										(GUI_CALLBACK)MSYS_NO_CALLBACK, (GUI_CALLBACK)BtnAircraftCallback);
 
 	// items
-	giMapBorderButtonsImage[ MAP_BORDER_ITEM_BTN ] = LoadButtonImage( "INTERFACE\\map_border_buttons.sti" ,-1,1,-1,10,-1 );
+	giMapBorderButtonsImage[ MAP_BORDER_ITEM_BTN ] = UseLoadedButtonImage( iBorderImage, -1, 1, -1, 10, -1 );
 	giMapBorderButtons[ MAP_BORDER_ITEM_BTN ] = QuickCreateButton( giMapBorderButtonsImage[ MAP_BORDER_ITEM_BTN ], UI_MAP.Button.Inventory.iX, UI_MAP.Button.Inventory.iY,
 										BUTTON_NO_TOGGLE, MSYS_PRIORITY_HIGH,
 										(GUI_CALLBACK)MSYS_NO_CALLBACK, (GUI_CALLBACK)BtnItemCallback);
@@ -282,7 +283,7 @@ BOOLEAN CreateButtonsForMapBorder( void )
 	{
 		nextButtonX += 43;
 
-		giMapBorderButtonsImage[MAP_BORDER_DISEASE_BTN] = LoadButtonImage( "INTERFACE\\map_border_buttons.sti", -1, 31, -1, 32, -1 );
+		giMapBorderButtonsImage[MAP_BORDER_DISEASE_BTN] = UseLoadedButtonImage( iBorderImage, -1, 31, -1, 32, -1 );
 
 		// if the button image cannot be created, this is likely to a custom sti replacement that isn't up to date to this feature - just use some other images then
 		if ( giMapBorderButtonsImage[MAP_BORDER_DISEASE_BTN] < 0 )
@@ -302,7 +303,7 @@ BOOLEAN CreateButtonsForMapBorder( void )
 	{
 		nextButtonX += 43;
 
-		giMapBorderButtonsImage[MAP_BORDER_WEATHER_BTN] = LoadButtonImage( "INTERFACE\\map_border_buttons.sti", -1, 37, -1, 38, -1 );
+		giMapBorderButtonsImage[MAP_BORDER_WEATHER_BTN] = UseLoadedButtonImage( iBorderImage, -1, 37, -1, 38, -1 );
 
 		// if the button image cannot be created, this is likely to a custom sti replacement that isn't up to date to this feature - just use some other images then
 		if ( giMapBorderButtonsImage[MAP_BORDER_WEATHER_BTN] < 0 )
@@ -328,7 +329,7 @@ BOOLEAN CreateButtonsForMapBorder( void )
 	{
 		nextButtonX += 43;
 
-		giMapBorderButtonsImage[MAP_BORDER_INTEL_BTN] = LoadButtonImage( "INTERFACE\\map_border_buttons.sti", -1, 39, -1, 40, -1 );
+		giMapBorderButtonsImage[MAP_BORDER_INTEL_BTN] = UseLoadedButtonImage( iBorderImage, -1, 39, -1, 40, -1 );
 
 		// if the button image cannot be created, this is likely to a custom sti replacement that isn't up to date to this feature - just use some other images then
 		if ( giMapBorderButtonsImage[MAP_BORDER_INTEL_BTN] < 0 )
