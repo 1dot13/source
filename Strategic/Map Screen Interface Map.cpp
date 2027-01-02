@@ -6106,164 +6106,118 @@ void HandleRemovalOfAllTroopsAmongstSectors( void )
 }
 
 // Flugente: evening out distributes all militia evenly across town sectors. Note that militia in groups are not affected - they are in a sector, but do not get redistributed
-void HandleEveningOutOfTroopsAmongstSectors( void )
+struct MilitiaDestination
 {
-	INT32 iMaxMilitiaPerSector = gGameExternalOptions.iMaxMilitiaPerSector;
-DebugMsg (TOPIC_JA2,DBG_LEVEL_3,"Map Screen4");
-	// even out troops among the town
-	INT32 iCounter = 0, iNumberUnderControl = 0, iNumberOfGreens = 0, iNumberOfRegulars = 0, iNumberOfElites = 0, iTotalNumberOfTroops = 0;
-	INT32 iNumberLeftOverGreen = 0, iNumberLeftOverRegular = 0, iNumberLeftOverElite = 0;
-	INT16 sBaseSectorValue = 0, sCurrentSectorValue = 0;
-	INT16 sSectorX = 0, sSectorY = 0;
-	INT16 sTotalSoFar = 0;
-	UINT8 usSector = 0;
+	UINT8 sector;
+	INT32 room;
+	UINT16 count[MAX_MILITIA_LEVELS];
+};
 
-	// how many sectors in the selected town do we control?
-	iNumberUnderControl = GetTownSectorsUnderControl( ( INT8 ) sSelectedMilitiaTown );
+// Plan first so a town that cannot fit everyone keeps its current roster and cursor.
+static bool PlanMilitiaDistribution( std::vector<MilitiaDestination>& destinations )
+{
+	INT32 remaining[MAX_MILITIA_LEVELS] = { sGreensOnCursor, sRegularsOnCursor, sElitesOnCursor };
+	INT32 capacity = 0;
 
-	// if none, there's nothing to be done!
-	if( !iNumberUnderControl )
+	// Use the same peaceful sectors for collection, division and placement.
+	for ( INT32 i = 0; i < MAX_TOWN_SECTORS && pTownNamesList[i] != BLANK_SECTOR; ++i )
 	{
-		return;
-	}
-
-	// get the sector value for the upper left corner
-	sBaseSectorValue = GetBaseSectorForCurrentTown( );
-
-	// render icons for map
-	for( iCounter = 0; iCounter < MILITIA_BOXREGIONS; ++iCounter )
-	{
-		// grab current sector value
-		sCurrentSectorValue = sBaseSectorValue + ( ( iCounter % MILITIA_BOX_ROWS ) + ( iCounter / MILITIA_BOX_ROWS ) * ( 16 ) );
-		
-		// skip sectors that's beyond sector P16
-		if( sCurrentSectorValue > SEC_P16 )
-		{
+		if ( pTownNamesList[i] != sSelectedMilitiaTown )
 			continue;
-		}
 
-		sSectorX = SECTORX( sCurrentSectorValue );
-		sSectorY = SECTORY( sCurrentSectorValue );
-
-		// skip sectors not in the selected town (nearby other towns or wilderness SAM Sites)
-		if( GetTownIdForSector( sSectorX, sSectorY ) != sSelectedMilitiaTown )
-		{
+		const INT16 x = GET_X_FROM_STRATEGIC_INDEX( pTownLocationsList[i] );
+		const INT16 y = GET_Y_FROM_STRATEGIC_INDEX( pTownLocationsList[i] );
+		if ( !SectorOursAndPeaceful( x, y, 0 ) )
 			continue;
-		}
 
-		if( !StrategicMap[ CALCULATE_STRATEGIC_INDEX( sSectorX, sSectorY ) ].fEnemyControlled )
+		MilitiaDestination dest = {};
+		dest.sector = SECTOR( x, y );
+		INT32 mobile = NumNonPlayerTeamMembersInSector( x, y, MILITIA_TEAM );
+		for ( UINT8 rank = 0; rank < MAX_MILITIA_LEVELS; ++rank )
 		{
-			// get number of each
-			UINT8 green = MilitiaInSectorOfRankStationary( sSectorX, sSectorY, GREEN_MILITIA );
-			UINT8 regular = MilitiaInSectorOfRankStationary( sSectorX, sSectorY, REGULAR_MILITIA );
-			UINT8 elite = MilitiaInSectorOfRankStationary( sSectorX, sSectorY, ELITE_MILITIA );
+			const UINT16 stationary = MilitiaInSectorOfRankStationary( x, y, rank );
+			remaining[rank] += stationary;
+			mobile -= stationary;
+		}
+		dest.room = max( 0, gGameExternalOptions.iMaxMilitiaPerSector - mobile );
+		capacity += dest.room;
+		destinations.push_back( dest );
+	}
 
-			iNumberOfGreens += green;
-			iNumberOfRegulars += regular;
-			iNumberOfElites += elite;
+	INT32 total = remaining[GREEN_MILITIA] + remaining[REGULAR_MILITIA] + remaining[ELITE_MILITIA];
+	if ( total <= 0 || total > capacity )
+		return false;
 
-			// Flugente: indivdual militia
-			PickIndividualMilitia( SECTOR( sSectorX, sSectorY ), GREEN_MILITIA, green );
-			PickIndividualMilitia( SECTOR( sSectorX, sSectorY ), REGULAR_MILITIA, regular );
-			PickIndividualMilitia( SECTOR( sSectorX, sSectorY ), ELITE_MILITIA, elite );
+	// First give each sector its usual share, reserving space for groups that stay put.
+	for ( UINT8 rank = 0; rank < MAX_MILITIA_LEVELS; ++rank )
+	{
+		const INT32 share = remaining[rank] / static_cast<INT32>( destinations.size() );
+		for ( MilitiaDestination& dest : destinations )
+		{
+			const INT32 placed = min( share, dest.room );
+			dest.count[rank] = (UINT16)placed;
+			dest.room -= placed;
+			remaining[rank] -= placed;
+			total -= placed;
 		}
 	}
 
-	// now grab those on the cursor
-	iNumberOfGreens += sGreensOnCursor;
-	iNumberOfRegulars += sRegularsOnCursor;
-	iNumberOfElites += sElitesOnCursor;
-
-	// now get the left overs
-	iNumberLeftOverGreen = iNumberOfGreens % iNumberUnderControl;
-	iNumberLeftOverRegular = iNumberOfRegulars % iNumberUnderControl;
-	iNumberLeftOverElite = iNumberOfElites % iNumberUnderControl;
-
-	// get total
-	iTotalNumberOfTroops = iNumberOfGreens + iNumberOfRegulars + iNumberOfElites;
-
-	if( !iTotalNumberOfTroops )
+	// Keep the existing town and rank order. A full sector may push more than
+	// one extra soldier of the same rank into the last sector with room.
+	while ( total > 0 )
 	{
-		return;
-	}
-
-	iCounter = 0;
-
-	while( pTownNamesList[ iCounter ] != 0 )
-	{
-		if( pTownNamesList[ iCounter] == sSelectedMilitiaTown )
+		for ( MilitiaDestination& dest : destinations )
 		{
-			sSectorX = GET_X_FROM_STRATEGIC_INDEX( pTownLocationsList[ iCounter ] );
-			sSectorY = GET_Y_FROM_STRATEGIC_INDEX( pTownLocationsList[ iCounter ] );
-
-			if( !StrategicMap[ pTownLocationsList[ iCounter ] ].fEnemyControlled && !NumHostilesInSector( sSectorX, sSectorY, 0 ) )
+			for ( UINT8 rank = 0; rank < MAX_MILITIA_LEVELS && dest.room > 0; ++rank )
 			{
-				usSector = SECTOR( sSectorX, sSectorY );
+				if ( remaining[rank] == 0 )
+					continue;
 
-				// distribute here
-				SectorInfo[usSector].ubNumberOfCivsAtLevel[ GREEN_MILITIA ] =  ( UINT16 )( iNumberOfGreens / iNumberUnderControl );
-				SectorInfo[usSector].ubNumberOfCivsAtLevel[ REGULAR_MILITIA ] =  ( UINT16 )( iNumberOfRegulars / iNumberUnderControl );
-				SectorInfo[usSector].ubNumberOfCivsAtLevel[ ELITE_MILITIA ] =  ( UINT16 )( iNumberOfElites / iNumberUnderControl );
-
-				// Flugente: indivdual militia
-				DropIndividualMilitia( usSector, GREEN_MILITIA, (UINT16)(iNumberOfGreens / iNumberUnderControl) );
-				DropIndividualMilitia( usSector, REGULAR_MILITIA, (UINT16)(iNumberOfRegulars / iNumberUnderControl) );
-				DropIndividualMilitia( usSector, ELITE_MILITIA, (UINT16)(iNumberOfElites / iNumberUnderControl) );
-
-				// Flugente: as we do not move the group militia, we have to make sure we don't accidentally overfill a sector
-				sTotalSoFar = NumNonPlayerTeamMembersInSector( sSectorX, sSectorY, MILITIA_TEAM );
-
-				// add leftovers that weren't included in the div operation
-				if( ( iNumberLeftOverGreen ) && ( sTotalSoFar < iMaxMilitiaPerSector ) )
-				{
-					SectorInfo[usSector].ubNumberOfCivsAtLevel[ GREEN_MILITIA ]++;
-					++sTotalSoFar;
-					--iNumberLeftOverGreen;
-
-					// Flugente: indivdual militia
-					DropIndividualMilitia( usSector, GREEN_MILITIA, 1 );
-				}
-
-				if( ( iNumberLeftOverRegular )&&( sTotalSoFar < iMaxMilitiaPerSector ) )
-				{
-					SectorInfo[usSector].ubNumberOfCivsAtLevel[ REGULAR_MILITIA ]++;
-					++sTotalSoFar;
-					--iNumberLeftOverRegular;
-
-					// Flugente: indivdual militia
-					DropIndividualMilitia( usSector, REGULAR_MILITIA, 1 );
-				}
-
-				if( ( iNumberLeftOverElite )&&( sTotalSoFar < iMaxMilitiaPerSector ) )
-				{
-					SectorInfo[usSector].ubNumberOfCivsAtLevel[ ELITE_MILITIA ]++;
-					++sTotalSoFar;
-					--iNumberLeftOverElite;
-
-					// Flugente: indivdual militia
-					DropIndividualMilitia( usSector, ELITE_MILITIA, 1 );
-				}
-
-				// if this sector is currently loaded
-				if( (gWorldSectorX != 0) &&
-					(gWorldSectorY != 0) && 
-					( usSector == SECTOR( gWorldSectorX, gWorldSectorY )) )
-				{
-					gfStrategicMilitiaChangesMade = TRUE;
-				}
+				++dest.count[rank];
+				--dest.room;
+				--remaining[rank];
+				--total;
 			}
 		}
-
-		++iCounter;
 	}
 
+	return true;
+}
 
-	// zero out numbers on the cursor
+void HandleEveningOutOfTroopsAmongstSectors( void )
+{
+	std::vector<MilitiaDestination> destinations;
+	if ( !PlanMilitiaDistribution( destinations ) )
+		return;
+
+	// Pick up all stationary profiles before assigning any to their new sectors.
+	for ( const MilitiaDestination& dest : destinations )
+	{
+		for ( UINT8 rank = 0; rank < MAX_MILITIA_LEVELS; ++rank )
+		{
+			const UINT16 count = SectorInfo[dest.sector].ubNumberOfCivsAtLevel[rank];
+			if ( count )
+				PickIndividualMilitia( dest.sector, rank, count );
+		}
+	}
+
+	for ( const MilitiaDestination& dest : destinations )
+	{
+		for ( UINT8 rank = 0; rank < MAX_MILITIA_LEVELS; ++rank )
+		{
+			SectorInfo[dest.sector].ubNumberOfCivsAtLevel[rank] = dest.count[rank];
+			if ( dest.count[rank] )
+				DropIndividualMilitia( dest.sector, rank, dest.count[rank] );
+		}
+
+		if ( gWorldSectorX && gWorldSectorY && dest.sector == SECTOR( gWorldSectorX, gWorldSectorY ) )
+			gfStrategicMilitiaChangesMade = TRUE;
+	}
+
 	sGreensOnCursor = 0;
 	sRegularsOnCursor = 0;
 	sElitesOnCursor = 0;
-
-	SpecifyButtonText( giMapMilitiaButton[ 4 ], pMilitiaButtonString[ 1 ] );
+	SpecifyButtonText( giMapMilitiaButton[4], pMilitiaButtonString[1] );
 }
 
 void CreateMilitiaPanelBottomButton( void )
@@ -7347,61 +7301,8 @@ void BlitSAMGridMarkers( void )
 
 BOOLEAN CanMilitiaAutoDistribute( void )
 {
-	INT32 iTotalTroopsOnCursor = 0;
-	INT32 iCounter = 0;
-	INT16 sBaseSectorValue = 0, sCurrentSectorValue = 0;
-	INT16 sSectorX = 0, sSectorY = 0;
-	INT32 iTotalTroopsInTown = 0;
-
-	// can't auto-distribute if we don't have a town selected (this excludes SAM sites)
-	if( sSelectedMilitiaTown == BLANK_SECTOR )
-		return( FALSE );
-
-	// can't auto-distribute if we don't control any sectors in the the town
-	if( !GetTownSectorsUnderControl( ( INT8 ) sSelectedMilitiaTown ) )
-		return( FALSE );
-
-	// get the sector value for the upper left corner
-	sBaseSectorValue = GetBaseSectorForCurrentTown( );
-
-	// render icons for map
-	for( iCounter = 0; iCounter < MILITIA_BOXREGIONS; ++iCounter )
-	{
-		// grab current sector value
-		sCurrentSectorValue = sBaseSectorValue + ( ( iCounter % MILITIA_BOX_ROWS ) + ( iCounter / MILITIA_BOX_ROWS ) * ( 16 ) );
-		
-		// skip sectors that's beyond sector P16
-		if( sCurrentSectorValue > SEC_P16 )
-		{
-			continue;
-		}
-
-		sSectorX = SECTORX( sCurrentSectorValue );
-		sSectorY = SECTORY( sCurrentSectorValue );
-
-		// skip sectors not in the selected town (nearby other towns or wilderness SAM Sites)
-		if( GetTownIdForSector( sSectorX, sSectorY ) != sSelectedMilitiaTown )
-		{
-			continue;
-		}
-
-		if( !StrategicMap[ CALCULATE_STRATEGIC_INDEX( sSectorX, sSectorY ) ].fEnemyControlled )
-		{
-			// get number of each
-			iTotalTroopsInTown += MilitiaInSectorOfRankStationary( sSectorX, sSectorY, GREEN_MILITIA )
-				+ MilitiaInSectorOfRankStationary( sSectorX, sSectorY, REGULAR_MILITIA )
-				+ MilitiaInSectorOfRankStationary( sSectorX, sSectorY, ELITE_MILITIA );
-		}
-	}
-
-	iTotalTroopsOnCursor = sGreensOnCursor + sRegularsOnCursor + sElitesOnCursor;
-
-	// can't auto-distribute if we don't have any militia in the town
-	if( !iTotalTroopsInTown )
-		return( FALSE );
-
-	// can auto-distribute
-	return( TRUE );
+	std::vector<MilitiaDestination> destinations;
+	return PlanMilitiaDistribution( destinations );
 }
 
 void ShowDiseaseOnMap()
