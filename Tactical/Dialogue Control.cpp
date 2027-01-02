@@ -1435,9 +1435,9 @@ void HandleDialogue( )
 	}
 }
 
-BOOLEAN GetDialogue( UINT8 ubCharacterNum, UINT16 usQuoteNum, UINT32 iDataSize, STR16 zDialogueText, UINT32 *puiSoundID, CHAR8 *zSoundString );
+BOOLEAN GetDialogue( UINT8 ubCharacterNum, UINT16 usQuoteNum, UINT32 iDataSize, STR16 zDialogueText, CHAR8 *zSoundString );
 
-BOOLEAN GetSnitchDialogue( UINT8 ubCharacterNum, UINT16 usQuoteNum, UINT32 iDataSize, STR16 zDialogueText, UINT32 *puiSound1ID, UINT32 *puiSound2ID, UINT32 *puiSound3ID, CHAR8 zSoundFiles[][64], UINT8 ubTargetProfile, UINT8 ubSecondaryTargetProfile );
+BOOLEAN GetSnitchDialogue( UINT8 ubCharacterNum, UINT16 usQuoteNum, UINT32 iDataSize, STR16 zDialogueText, CHAR8 zSoundFiles[][64], UINT8 ubTargetProfile, UINT8 ubSecondaryTargetProfile );
 
 BOOLEAN DelayedTacticalCharacterDialogue( SOLDIERTYPE *pSoldier, UINT16 usQuoteNum )
 {
@@ -1999,7 +1999,6 @@ extern SoldierID gusIDOfCivTrader;
 
 BOOLEAN ExecuteCharacterDialogue( UINT8 ubCharacterNum, UINT16 usQuoteNum, INT32 iFaceIndex, UINT8 bUIHandlerID, BOOLEAN fFromSoldier )
 {
-	UINT32	uiSoundID;
 	SOLDIERTYPE *pSoldier;
 
 	pSoldier = FindSoldierByProfileID( ubCharacterNum, TRUE );
@@ -2123,7 +2122,7 @@ BOOLEAN ExecuteCharacterDialogue( UINT8 ubCharacterNum, UINT16 usQuoteNum, INT32
 	// Check face index
 	CHECKF( iFaceIndex != -1 );
 	
-	if ( !GetDialogue( ubCharacterNum, usQuoteNum, DIALOGUESIZE, gzQuoteStr, &uiSoundID, gzSoundString ) )
+	if ( !GetDialogue( ubCharacterNum, usQuoteNum, DIALOGUESIZE, gzQuoteStr, gzSoundString ) )
 	{
 		return( FALSE );
 	}
@@ -2156,9 +2155,6 @@ BOOLEAN ExecuteCharacterDialogue( UINT8 ubCharacterNum, UINT16 usQuoteNum, INT32
 
 BOOLEAN ExecuteSnitchCharacterDialogue( UINT8 ubCharacterNum, UINT16 usQuoteNum, INT32 iFaceIndex, UINT8 bUIHandlerID, UINT8 ubSnitchEventType, UINT8 ubSnitchTargetID, UINT8 ubSecondarySnitchTargetID )
 {
-	UINT32 uiSound1ID;
-	UINT32 uiSound2ID;
-	UINT32 uiSound3ID;
 	//if( bUIHandlerID == DIALOGUE_SNITCH_UI )
 	{
 		CHAR8 zSoundFiles[10][64];
@@ -2166,7 +2162,7 @@ BOOLEAN ExecuteSnitchCharacterDialogue( UINT8 ubCharacterNum, UINT16 usQuoteNum,
 		SOLDIERTYPE *pSoldier;
 		pSoldier = FindSoldierByProfileID( ubCharacterNum, TRUE );
 		if ( !GetSnitchDialogue( ubCharacterNum,
-			usQuoteNum, DIALOGUESIZE, gzQuoteStr, &uiSound1ID, &uiSound2ID, &uiSound3ID, zSoundFiles, ubSnitchTargetID, ubSecondarySnitchTargetID ) )
+			usQuoteNum, DIALOGUESIZE, gzQuoteStr, zSoundFiles, ubSnitchTargetID, ubSecondarySnitchTargetID ) )
 		{
 			return( FALSE );
 		}
@@ -2520,7 +2516,14 @@ static BOOLEAN SnitchDialogueDataFileExistsForProfile( UINT8 ubCharacterNum, UIN
 	return( FileExists( pFilename ) );
 }
 
-BOOLEAN GetDialogue( UINT8 ubCharacterNum, UINT16 usQuoteNum, UINT32 iDataSize, STR16 zDialogueText, UINT32 *puiSoundID, CHAR8 *zSoundString )
+static BOOLEAN IsDialogueAvailable( BOOLEAN fTextAvailable, STR8 pFilename )
+{
+	// Faces stream speech by filename. Only beta builds can reach here without text.
+	return fTextAvailable || ( gGameSettings.fOptions[ TOPTION_SPEECH ] && SoundLoadSample( pFilename ) != NO_SAMPLE );
+}
+
+
+BOOLEAN GetDialogue( UINT8 ubCharacterNum, UINT16 usQuoteNum, UINT32 iDataSize, STR16 zDialogueText, CHAR8 *zSoundString )
 {
 	STR8 pFilename;
 	BOOLEAN fTextAvailable = FALSE;
@@ -2559,34 +2562,7 @@ BOOLEAN GetDialogue( UINT8 ubCharacterNum, UINT16 usQuoteNum, UINT32 iDataSize, 
 	// Copy
 	strcpy( zSoundString, pFilename );
 
-	// Double check it exists....
-
-//#ifndef JA2TESTVERSION
-
-/*
-	if ( !FileExists( pFilename ) )
-	{
-		CHAR8 sString[512];
-
-		sprintf( sString, "ERROR: Missing file for character # %d, quote # %d", ubCharacterNum, usQuoteNum );
-		ShowCursor(TRUE);
-		ShowCursor(TRUE);
-		ShutdownWithErrorBox( sString );
-	}
-*/
-
-//#endif
-
-	*puiSoundID = NO_SAMPLE;
-
-	// get speech if applicable
-	if ( gGameSettings.fOptions[ TOPTION_SPEECH ] )
-	{
-		// Load it into memory!
-		*puiSoundID = SoundLoadSample(	pFilename );
-	}
-
-	return (*puiSoundID != NO_SAMPLE) || fTextAvailable;
+	return IsDialogueAvailable( fTextAvailable, zSoundString );
 }
 
 BOOLEAN ReplaceTextWithOtherText( CHAR16 *pFinishedString, CHAR16 compare[32], CHAR16 replace[32] )
@@ -2658,7 +2634,7 @@ BOOLEAN ReplaceTextWithOtherText( CHAR16 *pFinishedString, CHAR16 compare[32], C
 }
 
 // anv: special version of GetDialogue, message is put together from parts
-BOOLEAN GetSnitchDialogue( UINT8 ubCharacterNum, UINT16 usQuoteNum, UINT32 iDataSize, STR16 zDialogueText, UINT32 *puiSound1ID, UINT32 *puiSound2ID, UINT32 *puiSound3ID, CHAR8 zSoundFiles[][64], UINT8 ubTargetProfile, UINT8 ubSecondaryTargetProfile )
+BOOLEAN GetSnitchDialogue( UINT8 ubCharacterNum, UINT16 usQuoteNum, UINT32 iDataSize, STR16 zDialogueText, CHAR8 zSoundFiles[][64], UINT8 ubTargetProfile, UINT8 ubSecondaryTargetProfile )
 {
 	STR8 pFilename1;
 	//STR8 pFilename2;
@@ -2713,20 +2689,7 @@ BOOLEAN GetSnitchDialogue( UINT8 ubCharacterNum, UINT16 usQuoteNum, UINT32 iData
 	strcpy( zSoundFiles[1], GetSnitchDialogueDataFilename( ubCharacterNum, usQuoteNum, TRUE, FALSE ) );
 	strcpy( zSoundFiles[2], GetSnitchDialogueDataFilename( ubCharacterNum, ubSecondaryTargetProfile, TRUE, TRUE ) );
 
-	*puiSound1ID = NO_SAMPLE;
-	*puiSound2ID = NO_SAMPLE;
-	*puiSound3ID = NO_SAMPLE;
-
-	// get speech if applicable
-	if ( gGameSettings.fOptions[ TOPTION_SPEECH ] )
-	{
-		// Load it into memory!
-		*puiSound1ID = SoundLoadSample(	zSoundFiles[0] );
-		*puiSound2ID = SoundLoadSample(	zSoundFiles[0] );
-		*puiSound3ID = SoundLoadSample(	zSoundFiles[0] );
-	}
-
-	return (*puiSound2ID != NO_SAMPLE) || fTextAvailable;
+	return IsDialogueAvailable( fTextAvailable, zSoundFiles[0] );
 }
 
 // Handlers for tactical UI stuff
