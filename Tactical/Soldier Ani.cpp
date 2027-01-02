@@ -31,7 +31,6 @@
 #include "Soldier Add.h"
 #include "Soldier Profile.h"
 #include "Interface.h"
-#include "qarray.h"
 #include "Soldier macros.h"
 #include "Squads.h"
 #include "worldman.h"
@@ -3511,32 +3510,11 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 
 BOOLEAN ShouldMercSayHappyWithGunQuote( SOLDIERTYPE *pSoldier )
 {
-	// How do we do this....
-
-	if ( QuoteExp[ pSoldier->ubProfile ].QuoteExpGotGunOrUsedGun == QUOTE_SATISFACTION_WITH_GUN_AFTER_KILL )
-	{
-		// For one, only once a day...
-		if ( pSoldier->usQuoteSaidFlags & SOLDIER_QUOTE_SAID_LIKESGUN )
-		{
-			return( FALSE );
-		}
-
-		// is it a gun?
-		if ( Item[ pSoldier->usAttackingWeapon ].usItemClass & IC_GUN )
-		{
-			// Is our weapon powerfull enough?
-			if ( Weapon[ pSoldier->usAttackingWeapon ].ubDeadliness > MIN_DEADLINESS_FOR_LIKE_GUN_QUOTE )
-			{
-				// 20 % chance?
-				if ( Chance( 20 ) )
-				{
-					return( TRUE );
-				}
-			}
-		}
-	}
-
-	return( FALSE );
+	return !( pSoldier->usQuoteSaidFlags & SOLDIER_QUOTE_SAID_LIKESGUN ) &&
+		( Item[pSoldier->usAttackingWeapon].usItemClass & IC_GUN ) &&
+		Weapon[pSoldier->usAttackingWeapon].ubDeadliness > MIN_DEADLINESS_FOR_LIKE_GUN_QUOTE &&
+		MercHasItemOrGunQuote( pSoldier->ubProfile, QUOTE_SATISFACTION_WITH_GUN_AFTER_KILL ) &&
+		Chance( 20 );
 }
 
 

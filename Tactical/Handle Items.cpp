@@ -47,7 +47,6 @@
 	#include "Rotting Corpses.h"
 	#include "Soldier Ani.h"
 	#include "opplist.h"
-	#include "qarray.h"
 	#include "Render Fun.h"
 	#include "Map Information.h"
 	#include "GameSettings.h"
@@ -2385,6 +2384,18 @@ void HandleAutoPlaceFail( SOLDIERTYPE *pSoldier, INT32 iItemIndex, INT32 sGridNo
 	}
 }
 
+static BOOLEAN SayFoundSomethingSpecial( SOLDIERTYPE *pSoldier )
+{
+	if ( pSoldier->bTeam != gbPlayerNum ||
+		( pSoldier->usQuoteSaidFlags & SOLDIER_QUOTE_SAID_FOUND_SOMETHING_NICE ) ||
+		!MercHasItemOrGunQuote( pSoldier->ubProfile, QUOTE_FOUND_SOMETHING_SPECIAL ) )
+		return FALSE;
+
+	pSoldier->usQuoteSaidFlags |= SOLDIER_QUOTE_SAID_FOUND_SOMETHING_NICE;
+	TacticalCharacterDialogue( pSoldier, QUOTE_FOUND_SOMETHING_SPECIAL );
+	return TRUE;
+}
+
 void SoldierGetItemFromWorld( SOLDIERTYPE *pSoldier, INT32 iItemIndex, INT32 sGridNo, INT8 bZLevel, BOOLEAN *pfSelectionList )
 {
 	ITEM_POOL		*		pItemPool;
@@ -2394,7 +2405,6 @@ void SoldierGetItemFromWorld( SOLDIERTYPE *pSoldier, INT32 iItemIndex, INT32 sGr
 	BOOLEAN					fFailedAutoPlace = FALSE;
 	INT32						iItemIndexToDelete;
 	BOOLEAN					fShouldSayCoolQuote = FALSE;
-	BOOLEAN					fDidSayCoolQuote = FALSE;
 	BOOLEAN					fSaidBoobyTrapQuote = FALSE;
 	UINT16					sAPCost;//Moa: added for deduct points
 	BOOLEAN					fItemTaken = FALSE;//Moa: added for deduct points
@@ -2681,26 +2691,7 @@ void SoldierGetItemFromWorld( SOLDIERTYPE *pSoldier, INT32 iItemIndex, INT32 sGr
 		DeductPoints( pSoldier, sAPCost, 0 );
 	}
 
-	// OK, check if potentially a good candidate for cool quote
-	if ( fShouldSayCoolQuote && pSoldier->bTeam == gbPlayerNum )
-	{
-		// Do we have this quote..?
-		if ( QuoteExp[ pSoldier->ubProfile ].QuoteExpGotGunOrUsedGun == QUOTE_FOUND_SOMETHING_SPECIAL )
-		{
-			// Have we not said it today?
-			if ( !( pSoldier->usQuoteSaidFlags & SOLDIER_QUOTE_SAID_FOUND_SOMETHING_NICE ) )
-			{
-				// set flag
-				pSoldier->usQuoteSaidFlags |= SOLDIER_QUOTE_SAID_FOUND_SOMETHING_NICE;
-
-				// Say it....
-				// We've found something!
-				TacticalCharacterDialogue( pSoldier, QUOTE_FOUND_SOMETHING_SPECIAL );
-
-				fDidSayCoolQuote = TRUE;
-			}
-		}
-	}
+	const BOOLEAN fDidSayCoolQuote = fShouldSayCoolQuote && SayFoundSomethingSpecial( pSoldier );
 #ifdef JA2UB	
 	//JA25 ub
 	//if the item is valid
@@ -7189,7 +7180,6 @@ void SoldierStealItemFromSoldier( SOLDIERTYPE *pSoldier, SOLDIERTYPE *pOpponent,
 	INT32			cnt = 0;
 	BOOLEAN			fPickup;
 	BOOLEAN			fShouldSayCoolQuote = FALSE;
-	BOOLEAN			fDidSayCoolQuote = FALSE;
 	BOOLEAN			fNotEnoughAPs = FALSE; // added by SANDRO
 
 	// OK. CHECK IF WE ARE DOING ALL IN THIS POOL....
@@ -7259,24 +7249,7 @@ void SoldierStealItemFromSoldier( SOLDIERTYPE *pSoldier, SOLDIERTYPE *pOpponent,
 			pTempItemPool = pTempItemPool->pNext;
 		}
 	}
-	// OK, check if potentially a good candidate for cool quote
-	if ( fShouldSayCoolQuote && pSoldier->bTeam == gbPlayerNum )
-	{
-		// Do we have this quote..?
-		if ( QuoteExp[ pSoldier->ubProfile ].QuoteExpGotGunOrUsedGun == QUOTE_FOUND_SOMETHING_SPECIAL )
-		{
-			// Have we not said it today?
-			if ( !( pSoldier->usQuoteSaidFlags & SOLDIER_QUOTE_SAID_FOUND_SOMETHING_NICE ) )
-			{
-				// set flag
-				pSoldier->usQuoteSaidFlags |= SOLDIER_QUOTE_SAID_FOUND_SOMETHING_NICE;
-				// Say it....
-				// We've found something!
-				TacticalCharacterDialogue( pSoldier, QUOTE_FOUND_SOMETHING_SPECIAL );
-				fDidSayCoolQuote = TRUE;
-			}
-		}
-	}
+	const BOOLEAN fDidSayCoolQuote = fShouldSayCoolQuote && SayFoundSomethingSpecial( pSoldier );
 	// Aknowledge....
 	if( pSoldier->bTeam == OUR_TEAM && !fDidSayCoolQuote )
 	{
