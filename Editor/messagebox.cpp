@@ -46,13 +46,14 @@ void CreateMessageBox( STR16 wzString )
 	iMsgBoxOkImg = LoadButtonImage("EDITOR//ok.sti",0,1,2,3,4);
 	iMsgBoxCancelImg = LoadButtonImage("EDITOR//cancel.sti",0,1,2,3,4);
 
+	// BUTTON_NO_TOGGLE clears BUTTON_CLICKED_ON before the release callback can verify the press.
 	iMsgBoxOk = QuickCreateButton(iMsgBoxOkImg, (INT16)(sStartX + (sPixLen/2) - 35), (INT16)(sStartY + 58),
-										BUTTON_NO_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
-										BUTTON_NO_CALLBACK, (GUI_CALLBACK)MsgBoxOkClkCallback);
+										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
+										DEFAULT_MOVE_CALLBACK, MsgBoxOkClkCallback);
 
 	iMsgBoxCancel = QuickCreateButton(iMsgBoxCancelImg, (INT16)(sStartX + (sPixLen/2) + 5), (INT16)(sStartY + 58),
-										BUTTON_NO_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
-										BUTTON_NO_CALLBACK, (GUI_CALLBACK)MsgBoxCnclClkCallback);
+										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
+										DEFAULT_MOVE_CALLBACK, MsgBoxCnclClkCallback);
 
 	MsgBoxRect.iLeft = sStartX;
 	MsgBoxRect.iTop = sStartY;
@@ -122,12 +123,9 @@ void RemoveMessageBox( )
 
 void MsgBoxOkClkCallback( GUI_BUTTON *butn, INT32 reason )
 {
-	if ( reason & MSYS_CALLBACK_REASON_LBUTTON_DWN)
+	if ( ( reason & MSYS_CALLBACK_REASON_LBUTTON_UP ) && ( butn->uiFlags & BUTTON_CLICKED_ON ) )
 	{
-		butn->uiFlags |= BUTTON_CLICKED_ON;
-	}
-	else if ( reason & MSYS_CALLBACK_REASON_LBUTTON_UP )
-	{
+		butn->uiFlags &= ~BUTTON_CLICKED_ON;
 		gubMessageBoxStatus = MESSAGEBOX_DONE;
 		gfMessageBoxResult = TRUE;
 	}
@@ -135,12 +133,9 @@ void MsgBoxOkClkCallback( GUI_BUTTON *butn, INT32 reason )
 
 void MsgBoxCnclClkCallback( GUI_BUTTON *butn, INT32 reason )
 {
-	if( reason & MSYS_CALLBACK_REASON_LBUTTON_DWN )
+	if ( ( reason & MSYS_CALLBACK_REASON_LBUTTON_UP ) && ( butn->uiFlags & BUTTON_CLICKED_ON ) )
 	{
-		butn->uiFlags |= BUTTON_CLICKED_ON;
-	}
-	else if ( reason & MSYS_CALLBACK_REASON_LBUTTON_UP )
-	{
+		butn->uiFlags &= ~BUTTON_CLICKED_ON;
 		gubMessageBoxStatus = MESSAGEBOX_DONE;
 		gfMessageBoxResult = FALSE;
 	}
