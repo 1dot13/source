@@ -21,7 +21,7 @@ StrategicMapElement StrategicMap[MAP_WORLD_X*MAP_WORLD_Y];
 
 extern BOOLEAN fReDrawFace;
 
-BOOLEAN HandleStrategicDeath( SOLDIERTYPE *pSoldier )
+BOOLEAN HandleStrategicDeath( SOLDIERTYPE *pSoldier, BOOLEAN fPlaceCorpse )
 {
 	// add the guy to the dead list
 	//AddCharacterToDeadList( pSoldier );
@@ -73,13 +73,15 @@ BOOLEAN HandleStrategicDeath( SOLDIERTYPE *pSoldier )
 		// handle any passign comments by grunts
 		HandleSoldierDeadComments( pSoldier );
 
-		// put the dead guys down
-		INT32 sGridNo = pSoldier->sInsertionGridNo;
-		if (pSoldier->flags.fBetweenSectors || TileIsOutOfBounds(sGridNo))
+		if ( fPlaceCorpse )
 		{
-			sGridNo = RandomGridNo();
+			INT32 sGridNo = pSoldier->sInsertionGridNo;
+			if (pSoldier->flags.fBetweenSectors || TileIsOutOfBounds(sGridNo))
+			{
+				sGridNo = RandomGridNo();
+			}
+			AddDeadSoldierToUnLoadedSector( ( UINT8 ) ( pSoldier->sSectorX ), ( UINT8 )( pSoldier->sSectorY ), pSoldier->bSectorZ, pSoldier, sGridNo, ADD_DEAD_SOLDIER_TO_SWEETSPOT );
 		}
-		AddDeadSoldierToUnLoadedSector( ( UINT8 ) ( pSoldier->sSectorX ), ( UINT8 )( pSoldier->sSectorY ), pSoldier->bSectorZ, pSoldier, sGridNo, ADD_DEAD_SOLDIER_TO_SWEETSPOT );
 
 		fTeamPanelDirty = TRUE;
 		fMapPanelDirty = TRUE;
