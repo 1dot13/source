@@ -206,7 +206,6 @@ enum
 	MPH_NUM_TRAITS_OPTIONS,
 };
 
-UINT32	guiMPHTraitsOptionTogglesImage[ MPH_NUM_TRAITS_OPTIONS ];
 UINT32	guiMPHTraitsOptionToggles[ MPH_NUM_TRAITS_OPTIONS ];
 void BtnMPHOldTraitsCallback(GUI_BUTTON *btn,INT32 reason);
 void BtnMPHNewTraitsCallback(GUI_BUTTON *btn,INT32 reason);
@@ -294,7 +293,6 @@ enum
 	MPH_NUM_SYNC_OPTIONS,
 };
 
-UINT32	guiMPHSyncOptionTogglesImage[ MPH_NUM_SYNC_OPTIONS ];
 UINT32	guiMPHSyncOptionToggles[ MPH_NUM_SYNC_OPTIONS ];
 void BtnMPHNoSyncCallback(GUI_BUTTON *btn,INT32 reason);
 void BtnMPHYesSyncCallback(GUI_BUTTON *btn,INT32 reason);
@@ -356,7 +354,6 @@ enum
 	MPH_NUM_MAXENEMIES_OPTIONS,
 };
 
-UINT32	guiMPHMaxEnemiesOptionTogglesImage[ MPH_NUM_SYNC_OPTIONS ];
 UINT32	guiMPHMaxEnemiesOptionToggles[ MPH_NUM_SYNC_OPTIONS ];
 void BtnMPHNoMaxEnemiesCallback(GUI_BUTTON *btn,INT32 reason);
 void BtnMPHYesMaxEnemiesCallback(GUI_BUTTON *btn,INT32 reason);
@@ -419,7 +416,6 @@ enum
 	MPH_NUM_CIVS_OPTIONS,
 };
 
-UINT32	guiMPHCivsOptionTogglesImage[ MPH_NUM_SYNC_OPTIONS ];
 UINT32	guiMPHCivsOptionToggles[ MPH_NUM_SYNC_OPTIONS ];
 void BtnMPHNoCivsCallback(GUI_BUTTON *btn,INT32 reason);
 void BtnMPHYesCivsCallback(GUI_BUTTON *btn,INT32 reason);
@@ -482,7 +478,6 @@ enum
 	MPH_NUM_REPORTMERC_OPTIONS,
 };
 
-UINT32	guiMPHReportMercOptionTogglesImage[ MPH_NUM_SYNC_OPTIONS ];
 UINT32	guiMPHReportMercOptionToggles[ MPH_NUM_SYNC_OPTIONS ];
 void BtnMPHNoReportMercCallback(GUI_BUTTON *btn,INT32 reason);
 void BtnMPHYesReportMercCallback(GUI_BUTTON *btn,INT32 reason);
@@ -545,7 +540,6 @@ enum
 	MPH_NUM_HIREMERC_OPTIONS,
 };
 
-UINT32	guiMPHHireMercOptionTogglesImage[ MPH_NUM_SYNC_OPTIONS ];
 UINT32	guiMPHHireMercOptionToggles[ MPH_NUM_SYNC_OPTIONS ];
 void BtnMPHRandomHireMercCallback(GUI_BUTTON *btn,INT32 reason);
 void BtnMPHNormalHireMercCallback(GUI_BUTTON *btn,INT32 reason);
@@ -608,7 +602,6 @@ enum
 	MPH_NUM_SECTOREDGE_OPTIONS,
 };
 
-UINT32	guiMPHSectorEdgeOptionTogglesImage[ MPH_NUM_SYNC_OPTIONS ];
 UINT32	guiMPHSectorEdgeOptionToggles[ MPH_NUM_SYNC_OPTIONS ];
 void BtnMPHRandomSectorEdgeCallback(GUI_BUTTON *btn,INT32 reason);
 void BtnMPHSelectableSectorEdgeCallback(GUI_BUTTON *btn,INT32 reason);
@@ -671,7 +664,6 @@ enum
 	MPH_NUM_BOBBYRAY_OPTIONS,
 };
 
-UINT32	guiMPHBobbyRayOptionTogglesImage[ MPH_NUM_SYNC_OPTIONS ];
 UINT32	guiMPHBobbyRayOptionToggles[ MPH_NUM_SYNC_OPTIONS ];
 void BtnMPHDisableBobbyRayCallback(GUI_BUTTON *btn,INT32 reason);
 void BtnMPHAllowBobbyRayCallback(GUI_BUTTON *btn,INT32 reason);
@@ -734,7 +726,6 @@ enum
 	MPH_NUM_SAMEMERC_OPTIONS,
 };
 
-UINT32	guiMPHSameMercOptionTogglesImage[ MPH_NUM_SYNC_OPTIONS ];
 UINT32	guiMPHSameMercOptionToggles[ MPH_NUM_SYNC_OPTIONS ];
 void BtnMPHDisableSameMercCallback(GUI_BUTTON *btn,INT32 reason);
 void BtnMPHAllowSameMercCallback(GUI_BUTTON *btn,INT32 reason);
@@ -802,7 +793,6 @@ enum
 INT8 iMPHDifficulty;
 
 UINT32 giMPHDifficultyButton[ 2 ];
-INT32 giMPHDifficultyButtonImage[ 2 ];
 void BtnMPHDifficultySelectionLeftCallback( GUI_BUTTON *btn,INT32 reason );
 void BtnMPHDifficultySelectionRightCallback( GUI_BUTTON *btn,INT32 reason );
 
@@ -879,7 +869,6 @@ enum
 INT8 iMPHGameType;
 
 UINT32 giMPHGameTypeButton[ 2 ];
-INT32 giMPHGameTypeButtonImage[ 2 ];
 void BtnMPHGameTypeSelectionLeftCallback( GUI_BUTTON *btn,INT32 reason );
 void BtnMPHGameTypeSelectionRightCallback( GUI_BUTTON *btn,INT32 reason );
 
@@ -955,7 +944,6 @@ enum
 INT8 iMPHMaxPlayers;
 
 UINT32 giMPHMaxPlayersButton[ 2 ];
-INT32 giMPHMaxPlayersButtonImage[ 2 ];
 void BtnMPHMaxPlayersSelectionLeftCallback( GUI_BUTTON *btn,INT32 reason );
 void BtnMPHMaxPlayersSelectionRightCallback( GUI_BUTTON *btn,INT32 reason );
 
@@ -1031,7 +1019,6 @@ enum
 INT8 iMPHInventory;
 
 UINT32 giMPHInventoryButton[ 2 ];
-INT32 giMPHInventoryButtonImage[ 2 ];
 void BtnMPHInventorySelectionLeftCallback( GUI_BUTTON *btn,INT32 reason );
 void BtnMPHInventorySelectionRightCallback( GUI_BUTTON *btn,INT32 reason );
 
@@ -1107,7 +1094,6 @@ enum
 INT8 iMPHStartingTime;
 
 UINT32 giMPHStartingTimeButton[ 2 ];
-INT32 giMPHStartingTimeButtonImage[ 2 ];
 void BtnMPHStartingTimeSelectionLeftCallback( GUI_BUTTON *btn,INT32 reason );
 void BtnMPHStartingTimeSelectionRightCallback( GUI_BUTTON *btn,INT32 reason );
 
@@ -1184,7 +1170,6 @@ enum
 INT8 iMPHStartingCash;
 
 UINT32 giMPHStartingCashButton[ 2 ];
-INT32 giMPHStartingCashButtonImage[ 2 ];
 void BtnMPHStartingCashSelectionLeftCallback( GUI_BUTTON *btn,INT32 reason );
 void BtnMPHStartingCashSelectionRightCallback( GUI_BUTTON *btn,INT32 reason );
 
@@ -1260,7 +1245,6 @@ enum
 INT8 iMPHWeaponDamage;
 
 UINT32 giMPHWeaponDamageButton[ 2 ];
-INT32 giMPHWeaponDamageButtonImage[ 2 ];
 void BtnMPHWeaponDamageSelectionLeftCallback( GUI_BUTTON *btn,INT32 reason );
 void BtnMPHWeaponDamageSelectionRightCallback( GUI_BUTTON *btn,INT32 reason );
 
@@ -1337,7 +1321,6 @@ enum
 INT8 iMPHTimeTurns;
 
 UINT32 giMPHTimeTurnsButton[ 2 ];
-INT32 giMPHTimeTurnsButtonImage[ 2 ];
 void BtnMPHTimeTurnsSelectionLeftCallback( GUI_BUTTON *btn,INT32 reason );
 void BtnMPHTimeTurnsSelectionRightCallback( GUI_BUTTON *btn,INT32 reason );
 
@@ -1416,7 +1399,6 @@ enum
 INT8 iMPHSquadSize;
 
 UINT32 giMPHSquadSizeButton[ 2 ];
-INT32 giMPHSquadSizeButtonImage[ 2 ];
 void BtnMPHSquadSizeSelectionLeftCallback( GUI_BUTTON *btn,INT32 reason );
 void BtnMPHSquadSizeSelectionRightCallback( GUI_BUTTON *btn,INT32 reason );
 
@@ -1540,6 +1522,12 @@ INT32	giMPHStartBtnImage;
 void	BtnMPHCancelCallback(GUI_BUTTON *btn,INT32 reason);
 UINT32	guiMPHCancelButton;
 INT32	giMPHCancelBtnImage;
+
+// Shared by every row on the host screen.
+static INT32 giMPHLeftArrowImage;
+static INT32 giMPHRightArrowImage;
+static INT32 giMPHRightToggleImage;
+static INT32 giMPHLeftToggleImage;
 
 ////////////////////////////////////////////
 //
@@ -1845,16 +1833,16 @@ BOOLEAN		EnterMPHScreen()
 	///////////////////////////////////////////////////////////////////////////////////////////////////////
 	// MAX PLAYERS
 
-	giMPHMaxPlayersButtonImage[ 0 ]=	LoadButtonImage( "INTERFACE\\GIO_SELECTION_ARROWS.STI" ,-1,0,-1,1,-1 );
-	giMPHMaxPlayersButtonImage[ 1 ]=	LoadButtonImage( "INTERFACE\\GIO_SELECTION_ARROWS.STI" ,-1,2,-1,3,-1 );
+	giMPHLeftArrowImage = LoadButtonImage( "INTERFACE\\GIO_SELECTION_ARROWS.STI", -1, 0, -1, 1, -1 );
 
 	// left button - decrement difficulty level
-	giMPHMaxPlayersButton[ 0 ] = QuickCreateButton( giMPHMaxPlayersButtonImage[ 0 ], MPH_MAXPLAYERS_SETTING_X + 39, MPH_MAXPLAYERS_SETTING_Y ,
+	giMPHMaxPlayersButton[ 0 ] = QuickCreateButton( giMPHLeftArrowImage, MPH_MAXPLAYERS_SETTING_X + 39, MPH_MAXPLAYERS_SETTING_Y ,
 										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 										BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnMPHMaxPlayersSelectionLeftCallback );
 
 	// right button - increment difficulty level
-	giMPHMaxPlayersButton[ 1 ] = QuickCreateButton( giMPHMaxPlayersButtonImage[ 1 ], MPH_MAXPLAYERS_SETTING_X + 158, MPH_MAXPLAYERS_SETTING_Y ,
+	giMPHRightArrowImage = UseLoadedButtonImage( giMPHLeftArrowImage, -1, 2, -1, 3, -1 );
+	giMPHMaxPlayersButton[ 1 ] = QuickCreateButton( giMPHRightArrowImage, MPH_MAXPLAYERS_SETTING_X + 158, MPH_MAXPLAYERS_SETTING_Y ,
 										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 										BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnMPHMaxPlayersSelectionRightCallback );
 	
@@ -1867,16 +1855,13 @@ BOOLEAN		EnterMPHScreen()
 	///////////////////////////////////////////////////////////////////////////////////////////////////////
 	// SQUAD SIZE
 
-	giMPHSquadSizeButtonImage[ 0 ]=	LoadButtonImage( "INTERFACE\\GIO_SELECTION_ARROWS.STI" ,-1,0,-1,1,-1 );
-	giMPHSquadSizeButtonImage[ 1 ]=	LoadButtonImage( "INTERFACE\\GIO_SELECTION_ARROWS.STI" ,-1,2,-1,3,-1 );
-
 	// left button - decrement difficulty level
-	giMPHSquadSizeButton[ 0 ] = QuickCreateButton( giMPHSquadSizeButtonImage[ 0 ], MPH_SQUADSIZE_SETTING_X + 39, MPH_SQUADSIZE_SETTING_Y ,
+	giMPHSquadSizeButton[ 0 ] = QuickCreateButton( giMPHLeftArrowImage, MPH_SQUADSIZE_SETTING_X + 39, MPH_SQUADSIZE_SETTING_Y ,
 										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 										BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnMPHSquadSizeSelectionLeftCallback );
 
 	// right button - increment difficulty level
-	giMPHSquadSizeButton[ 1 ] = QuickCreateButton( giMPHSquadSizeButtonImage[ 1 ], MPH_SQUADSIZE_SETTING_X + 158, MPH_SQUADSIZE_SETTING_Y ,
+	giMPHSquadSizeButton[ 1 ] = QuickCreateButton( giMPHRightArrowImage, MPH_SQUADSIZE_SETTING_X + 158, MPH_SQUADSIZE_SETTING_Y ,
 										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 										BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnMPHSquadSizeSelectionRightCallback );
 	
@@ -1889,16 +1874,13 @@ BOOLEAN		EnterMPHScreen()
 	///////////////////////////////////////////////////////////////////////////////////////////////////////
 	// STARTING TIME
 
-	giMPHStartingTimeButtonImage[ 0 ]=	LoadButtonImage( "INTERFACE\\GIO_SELECTION_ARROWS.STI" ,-1,0,-1,1,-1 );
-	giMPHStartingTimeButtonImage[ 1 ]=	LoadButtonImage( "INTERFACE\\GIO_SELECTION_ARROWS.STI" ,-1,2,-1,3,-1 );
-
 	// left button - decrement difficulty level
-	giMPHStartingTimeButton[ 0 ] = QuickCreateButton( giMPHStartingTimeButtonImage[ 0 ], MPH_STARTINGTIME_SETTING_X + 39, MPH_STARTINGTIME_SETTING_Y ,
+	giMPHStartingTimeButton[ 0 ] = QuickCreateButton( giMPHLeftArrowImage, MPH_STARTINGTIME_SETTING_X + 39, MPH_STARTINGTIME_SETTING_Y ,
 										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 										BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnMPHStartingTimeSelectionLeftCallback );
 
 	// right button - increment difficulty level
-	giMPHStartingTimeButton[ 1 ] = QuickCreateButton( giMPHStartingTimeButtonImage[ 1 ], MPH_STARTINGTIME_SETTING_X + 158, MPH_STARTINGTIME_SETTING_Y ,
+	giMPHStartingTimeButton[ 1 ] = QuickCreateButton( giMPHRightArrowImage, MPH_STARTINGTIME_SETTING_X + 158, MPH_STARTINGTIME_SETTING_Y ,
 										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 										BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnMPHStartingTimeSelectionRightCallback );
 	
@@ -1911,16 +1893,13 @@ BOOLEAN		EnterMPHScreen()
 	///////////////////////////////////////////////////////////////////////////////////////////////////////
 	// STARTING CASH
 
-	giMPHStartingCashButtonImage[ 0 ]=	LoadButtonImage( "INTERFACE\\GIO_SELECTION_ARROWS.STI" ,-1,0,-1,1,-1 );
-	giMPHStartingCashButtonImage[ 1 ]=	LoadButtonImage( "INTERFACE\\GIO_SELECTION_ARROWS.STI" ,-1,2,-1,3,-1 );
-
 	// left button - decrement difficulty level
-	giMPHStartingCashButton[ 0 ] = QuickCreateButton( giMPHStartingCashButtonImage[ 0 ], MPH_STARTINGCASH_SETTING_X + 39, MPH_STARTINGCASH_SETTING_Y ,
+	giMPHStartingCashButton[ 0 ] = QuickCreateButton( giMPHLeftArrowImage, MPH_STARTINGCASH_SETTING_X + 39, MPH_STARTINGCASH_SETTING_Y ,
 										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 										BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnMPHStartingCashSelectionLeftCallback );
 
 	// right button - increment difficulty level
-	giMPHStartingCashButton[ 1 ] = QuickCreateButton( giMPHStartingCashButtonImage[ 1 ], MPH_STARTINGCASH_SETTING_X + 158, MPH_STARTINGCASH_SETTING_Y ,
+	giMPHStartingCashButton[ 1 ] = QuickCreateButton( giMPHRightArrowImage, MPH_STARTINGCASH_SETTING_X + 158, MPH_STARTINGCASH_SETTING_Y ,
 										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 										BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnMPHStartingCashSelectionRightCallback );
 	
@@ -1933,16 +1912,13 @@ BOOLEAN		EnterMPHScreen()
 	///////////////////////////////////////////////////////////////////////////////////////////////////////
 	// WEAPON DAMAGE
 
-	giMPHWeaponDamageButtonImage[ 0 ]=	LoadButtonImage( "INTERFACE\\GIO_SELECTION_ARROWS.STI" ,-1,0,-1,1,-1 );
-	giMPHWeaponDamageButtonImage[ 1 ]=	LoadButtonImage( "INTERFACE\\GIO_SELECTION_ARROWS.STI" ,-1,2,-1,3,-1 );
-
 	// left button - decrement difficulty level
-	giMPHWeaponDamageButton[ 0 ] = QuickCreateButton( giMPHWeaponDamageButtonImage[ 0 ], MPH_WEAPONDAMAGE_SETTING_X + 39, MPH_WEAPONDAMAGE_SETTING_Y ,
+	giMPHWeaponDamageButton[ 0 ] = QuickCreateButton( giMPHLeftArrowImage, MPH_WEAPONDAMAGE_SETTING_X + 39, MPH_WEAPONDAMAGE_SETTING_Y ,
 										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 										BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnMPHWeaponDamageSelectionLeftCallback );
 
 	// right button - increment difficulty level
-	giMPHWeaponDamageButton[ 1 ] = QuickCreateButton( giMPHWeaponDamageButtonImage[ 1 ], MPH_WEAPONDAMAGE_SETTING_X + 158, MPH_WEAPONDAMAGE_SETTING_Y ,
+	giMPHWeaponDamageButton[ 1 ] = QuickCreateButton( giMPHRightArrowImage, MPH_WEAPONDAMAGE_SETTING_X + 158, MPH_WEAPONDAMAGE_SETTING_Y ,
 										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 										BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnMPHWeaponDamageSelectionRightCallback );
 	
@@ -1955,16 +1931,13 @@ BOOLEAN		EnterMPHScreen()
 	///////////////////////////////////////////////////////////////////////////////////////////////////////
 	// TIME TURNS
 
-	giMPHTimeTurnsButtonImage[ 0 ]=	LoadButtonImage( "INTERFACE\\GIO_SELECTION_ARROWS.STI" ,-1,0,-1,1,-1 );
-	giMPHTimeTurnsButtonImage[ 1 ]=	LoadButtonImage( "INTERFACE\\GIO_SELECTION_ARROWS.STI" ,-1,2,-1,3,-1 );
-
 	// left button - decrement difficulty level
-	giMPHTimeTurnsButton[ 0 ] = QuickCreateButton( giMPHTimeTurnsButtonImage[ 0 ], MPH_TIMETURNS_SETTING_X + 39, MPH_TIMETURNS_SETTING_Y ,
+	giMPHTimeTurnsButton[ 0 ] = QuickCreateButton( giMPHLeftArrowImage, MPH_TIMETURNS_SETTING_X + 39, MPH_TIMETURNS_SETTING_Y ,
 										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 										BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnMPHTimeTurnsSelectionLeftCallback );
 
 	// right button - increment difficulty level
-	giMPHTimeTurnsButton[ 1 ] = QuickCreateButton( giMPHTimeTurnsButtonImage[ 1 ], MPH_TIMETURNS_SETTING_X + 158, MPH_TIMETURNS_SETTING_Y ,
+	giMPHTimeTurnsButton[ 1 ] = QuickCreateButton( giMPHRightArrowImage, MPH_TIMETURNS_SETTING_X + 158, MPH_TIMETURNS_SETTING_Y ,
 										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 										BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnMPHTimeTurnsSelectionRightCallback );
 	
@@ -1977,16 +1950,13 @@ BOOLEAN		EnterMPHScreen()
 	///////////////////////////////////////////////////////////////////////////////////////////////////////
 	// DIFFICULTY SETTING
 
-	giMPHDifficultyButtonImage[ 0 ]=	LoadButtonImage( "INTERFACE\\GIO_SELECTION_ARROWS.STI" ,-1,0,-1,1,-1 );
-	giMPHDifficultyButtonImage[ 1 ]=	LoadButtonImage( "INTERFACE\\GIO_SELECTION_ARROWS.STI" ,-1,2,-1,3,-1 );
-
 	// left button - decrement difficulty level
-	giMPHDifficultyButton[ 0 ] = QuickCreateButton( giMPHDifficultyButtonImage[ 0 ], MPH_DIFFICULTY_SETTING_X + 39, MPH_DIFFICULTY_SETTING_Y ,
+	giMPHDifficultyButton[ 0 ] = QuickCreateButton( giMPHLeftArrowImage, MPH_DIFFICULTY_SETTING_X + 39, MPH_DIFFICULTY_SETTING_Y ,
 										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 										BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnMPHDifficultySelectionLeftCallback );
 
 	// right button - increment difficulty level
-	giMPHDifficultyButton[ 1 ] = QuickCreateButton( giMPHDifficultyButtonImage[ 1 ], MPH_DIFFICULTY_SETTING_X + 158, MPH_DIFFICULTY_SETTING_Y ,
+	giMPHDifficultyButton[ 1 ] = QuickCreateButton( giMPHRightArrowImage, MPH_DIFFICULTY_SETTING_X + 158, MPH_DIFFICULTY_SETTING_Y ,
 										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 										BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnMPHDifficultySelectionRightCallback );
 	
@@ -1999,16 +1969,13 @@ BOOLEAN		EnterMPHScreen()
 	///////////////////////////////////////////////////////////////////////////////////////////////////////
 	// GAME TYPE
 
-	giMPHGameTypeButtonImage[ 0 ]=	LoadButtonImage( "INTERFACE\\GIO_SELECTION_ARROWS.STI" ,-1,0,-1,1,-1 );
-	giMPHGameTypeButtonImage[ 1 ]=	LoadButtonImage( "INTERFACE\\GIO_SELECTION_ARROWS.STI" ,-1,2,-1,3,-1 );
-
 	// left button - decrement difficulty level
-	giMPHGameTypeButton[ 0 ] = QuickCreateButton( giMPHGameTypeButtonImage[ 0 ], MPH_GAMETYPE_SETTING_X + 39, MPH_GAMETYPE_SETTING_Y ,
+	giMPHGameTypeButton[ 0 ] = QuickCreateButton( giMPHLeftArrowImage, MPH_GAMETYPE_SETTING_X + 39, MPH_GAMETYPE_SETTING_Y ,
 										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 										BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnMPHGameTypeSelectionLeftCallback );
 
 	// right button - increment difficulty level
-	giMPHGameTypeButton[ 1 ] = QuickCreateButton( giMPHGameTypeButtonImage[ 1 ], MPH_GAMETYPE_SETTING_X + 158, MPH_GAMETYPE_SETTING_Y ,
+	giMPHGameTypeButton[ 1 ] = QuickCreateButton( giMPHRightArrowImage, MPH_GAMETYPE_SETTING_X + 158, MPH_GAMETYPE_SETTING_Y ,
 										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 										BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnMPHGameTypeSelectionRightCallback );
 	
@@ -2021,16 +1988,16 @@ BOOLEAN		EnterMPHScreen()
 	///////////////////////////////////////////////////////////////////////////////////////////////////////
 	// MAX ENEMIES
 
-	guiMPHMaxEnemiesOptionTogglesImage[ MPH_MAXENEMIES_NO ] = LoadButtonImage( "INTERFACE\\GIOCheckButton.sti" ,-1,0,-1,2,-1 );
-	guiMPHMaxEnemiesOptionToggles[ MPH_MAXENEMIES_NO ] = CreateIconAndTextButton( guiMPHMaxEnemiesOptionTogglesImage[ MPH_MAXENEMIES_NO ], gzMPHScreenText[ MPH_NO ], MPH_TOGGLE_TEXT_FONT,
+	giMPHRightToggleImage = LoadButtonImage( "INTERFACE\\GIOCheckButton.sti", -1, 0, -1, 2, -1 );
+	guiMPHMaxEnemiesOptionToggles[ MPH_MAXENEMIES_NO ] = CreateIconAndTextButton( giMPHRightToggleImage, gzMPHScreenText[ MPH_NO ], MPH_TOGGLE_TEXT_FONT,
 													MPH_TOGGLE_TEXT_COLOR, NO_SHADOW,
 													MPH_TOGGLE_TEXT_COLOR, NO_SHADOW,
 													TEXT_CJUSTIFIED,
 													(MPH_MAXENEMIES_SETTING_X + 74), (MPH_MAXENEMIES_SETTING_Y + 10), BUTTON_TOGGLE, MSYS_PRIORITY_HIGH,
 													DEFAULT_MOVE_CALLBACK, BtnMPHNoMaxEnemiesCallback);
 
-	guiMPHMaxEnemiesOptionTogglesImage[ MPH_MAXENEMIES_YES ] = UseLoadedButtonImage( guiMPHMaxEnemiesOptionTogglesImage[ MPH_MAXENEMIES_NO ], -1,1,-1,3,-1 );
-	guiMPHMaxEnemiesOptionToggles[ MPH_MAXENEMIES_YES ] = CreateIconAndTextButton( guiMPHMaxEnemiesOptionTogglesImage[ MPH_MAXENEMIES_YES ],  gzMPHScreenText[ MPH_YES ], MPH_TOGGLE_TEXT_FONT,
+	giMPHLeftToggleImage = UseLoadedButtonImage( giMPHRightToggleImage, -1, 1, -1, 3, -1 );
+	guiMPHMaxEnemiesOptionToggles[ MPH_MAXENEMIES_YES ] = CreateIconAndTextButton( giMPHLeftToggleImage,  gzMPHScreenText[ MPH_YES ], MPH_TOGGLE_TEXT_FONT,
 													MPH_TOGGLE_TEXT_COLOR, NO_SHADOW,
 													MPH_TOGGLE_TEXT_COLOR, NO_SHADOW,
 													TEXT_CJUSTIFIED,
@@ -2050,16 +2017,14 @@ BOOLEAN		EnterMPHScreen()
 	///////////////////////////////////////////////////////////////////////////////////////////////////////
 	// HIRE MERC
 
-	guiMPHHireMercOptionTogglesImage[ MPH_HIREMERC_RANDOM ] = LoadButtonImage( "INTERFACE\\GIOCheckButton.sti" ,-1,0,-1,2,-1 );
-	guiMPHHireMercOptionToggles[ MPH_HIREMERC_RANDOM ] = CreateIconAndTextButton( guiMPHHireMercOptionTogglesImage[ MPH_HIREMERC_RANDOM ], gzMPHScreenText[ MPH_HIRE_RANDOM ], MPH_TOGGLE_TEXT_FONT,
+	guiMPHHireMercOptionToggles[ MPH_HIREMERC_RANDOM ] = CreateIconAndTextButton( giMPHRightToggleImage, gzMPHScreenText[ MPH_HIRE_RANDOM ], MPH_TOGGLE_TEXT_FONT,
 													MPH_TOGGLE_TEXT_COLOR, NO_SHADOW,
 													MPH_TOGGLE_TEXT_COLOR, NO_SHADOW,
 													TEXT_CJUSTIFIED,
 													(MPH_HIREMERC_SETTING_X + 74), (MPH_HIREMERC_SETTING_Y + 10), BUTTON_TOGGLE, MSYS_PRIORITY_HIGH,
 													DEFAULT_MOVE_CALLBACK, BtnMPHRandomHireMercCallback);
 
-	guiMPHHireMercOptionTogglesImage[ MPH_HIREMERC_NORMAL ] = UseLoadedButtonImage( guiMPHHireMercOptionTogglesImage[ MPH_HIREMERC_RANDOM ], -1,1,-1,3,-1 );
-	guiMPHHireMercOptionToggles[ MPH_HIREMERC_NORMAL ] = CreateIconAndTextButton( guiMPHHireMercOptionTogglesImage[ MPH_HIREMERC_NORMAL ],  gzMPHScreenText[ MPH_HIRE_NORMAL ], MPH_TOGGLE_TEXT_FONT,
+	guiMPHHireMercOptionToggles[ MPH_HIREMERC_NORMAL ] = CreateIconAndTextButton( giMPHLeftToggleImage,  gzMPHScreenText[ MPH_HIRE_NORMAL ], MPH_TOGGLE_TEXT_FONT,
 													MPH_TOGGLE_TEXT_COLOR, NO_SHADOW,
 													MPH_TOGGLE_TEXT_COLOR, NO_SHADOW,
 													TEXT_CJUSTIFIED,
@@ -2079,16 +2044,14 @@ BOOLEAN		EnterMPHScreen()
 	///////////////////////////////////////////////////////////////////////////////////////////////////////
 	// SAME MERC
 
-	guiMPHSameMercOptionTogglesImage[ MPH_SAMEMERC_DISABLE ] = LoadButtonImage( "INTERFACE\\GIOCheckButton.sti" ,-1,0,-1,2,-1 );
-	guiMPHSameMercOptionToggles[ MPH_SAMEMERC_DISABLE ] = CreateIconAndTextButton( guiMPHSameMercOptionTogglesImage[ MPH_SAMEMERC_DISABLE ], gzMPHScreenText[ MPH_DISABLE ], MPH_TOGGLE_TEXT_FONT,
+	guiMPHSameMercOptionToggles[ MPH_SAMEMERC_DISABLE ] = CreateIconAndTextButton( giMPHRightToggleImage, gzMPHScreenText[ MPH_DISABLE ], MPH_TOGGLE_TEXT_FONT,
 													MPH_TOGGLE_TEXT_COLOR, NO_SHADOW,
 													MPH_TOGGLE_TEXT_COLOR, NO_SHADOW,
 													TEXT_CJUSTIFIED,
 													(MPH_SAMEMERC_SETTING_X + 74), (MPH_SAMEMERC_SETTING_Y + 10), BUTTON_TOGGLE, MSYS_PRIORITY_HIGH,
 													DEFAULT_MOVE_CALLBACK, BtnMPHDisableSameMercCallback);
 
-	guiMPHSameMercOptionTogglesImage[ MPH_SAMEMERC_ALLOW ] = UseLoadedButtonImage( guiMPHSameMercOptionTogglesImage[ MPH_SAMEMERC_DISABLE ], -1,1,-1,3,-1 );
-	guiMPHSameMercOptionToggles[ MPH_SAMEMERC_ALLOW ] = CreateIconAndTextButton( guiMPHSameMercOptionTogglesImage[ MPH_SAMEMERC_ALLOW ],  gzMPHScreenText[ MPH_ALLOW ], MPH_TOGGLE_TEXT_FONT,
+	guiMPHSameMercOptionToggles[ MPH_SAMEMERC_ALLOW ] = CreateIconAndTextButton( giMPHLeftToggleImage,  gzMPHScreenText[ MPH_ALLOW ], MPH_TOGGLE_TEXT_FONT,
 													MPH_TOGGLE_TEXT_COLOR, NO_SHADOW,
 													MPH_TOGGLE_TEXT_COLOR, NO_SHADOW,
 													TEXT_CJUSTIFIED,
@@ -2108,16 +2071,14 @@ BOOLEAN		EnterMPHScreen()
 	///////////////////////////////////////////////////////////////////////////////////////////////////////
 	// REPORT MERC
 
-	guiMPHReportMercOptionTogglesImage[ MPH_REPORTMERC_NO ] = LoadButtonImage( "INTERFACE\\GIOCheckButton.sti" ,-1,0,-1,2,-1 );
-	guiMPHReportMercOptionToggles[ MPH_REPORTMERC_NO ] = CreateIconAndTextButton( guiMPHReportMercOptionTogglesImage[ MPH_REPORTMERC_NO ], gzMPHScreenText[ MPH_NO ], MPH_TOGGLE_TEXT_FONT,
+	guiMPHReportMercOptionToggles[ MPH_REPORTMERC_NO ] = CreateIconAndTextButton( giMPHRightToggleImage, gzMPHScreenText[ MPH_NO ], MPH_TOGGLE_TEXT_FONT,
 													MPH_TOGGLE_TEXT_COLOR, NO_SHADOW,
 													MPH_TOGGLE_TEXT_COLOR, NO_SHADOW,
 													TEXT_CJUSTIFIED,
 													(MPH_REPORTMERC_SETTING_X + 74), (MPH_REPORTMERC_SETTING_Y + 10), BUTTON_TOGGLE, MSYS_PRIORITY_HIGH,
 													DEFAULT_MOVE_CALLBACK, BtnMPHNoReportMercCallback);
 
-	guiMPHReportMercOptionTogglesImage[ MPH_REPORTMERC_YES ] = UseLoadedButtonImage( guiMPHReportMercOptionTogglesImage[ MPH_REPORTMERC_NO ], -1,1,-1,3,-1 );
-	guiMPHReportMercOptionToggles[ MPH_REPORTMERC_YES ] = CreateIconAndTextButton( guiMPHReportMercOptionTogglesImage[ MPH_REPORTMERC_YES ],  gzMPHScreenText[ MPH_YES ], MPH_TOGGLE_TEXT_FONT,
+	guiMPHReportMercOptionToggles[ MPH_REPORTMERC_YES ] = CreateIconAndTextButton( giMPHLeftToggleImage,  gzMPHScreenText[ MPH_YES ], MPH_TOGGLE_TEXT_FONT,
 													MPH_TOGGLE_TEXT_COLOR, NO_SHADOW,
 													MPH_TOGGLE_TEXT_COLOR, NO_SHADOW,
 													TEXT_CJUSTIFIED,
@@ -2137,16 +2098,14 @@ BOOLEAN		EnterMPHScreen()
 	///////////////////////////////////////////////////////////////////////////////////////////////////////
 	// BOBBY RAY
 
-	guiMPHBobbyRayOptionTogglesImage[ MPH_BOBBYRAY_DISABLE ] = LoadButtonImage( "INTERFACE\\GIOCheckButton.sti" ,-1,0,-1,2,-1 );
-	guiMPHBobbyRayOptionToggles[ MPH_BOBBYRAY_DISABLE ] = CreateIconAndTextButton( guiMPHBobbyRayOptionTogglesImage[ MPH_BOBBYRAY_DISABLE ], gzMPHScreenText[ MPH_DISABLE ], MPH_TOGGLE_TEXT_FONT,
+	guiMPHBobbyRayOptionToggles[ MPH_BOBBYRAY_DISABLE ] = CreateIconAndTextButton( giMPHRightToggleImage, gzMPHScreenText[ MPH_DISABLE ], MPH_TOGGLE_TEXT_FONT,
 													MPH_TOGGLE_TEXT_COLOR, NO_SHADOW,
 													MPH_TOGGLE_TEXT_COLOR, NO_SHADOW,
 													TEXT_CJUSTIFIED,
 													(MPH_BOBBYRAY_SETTING_X + 74), (MPH_BOBBYRAY_SETTING_Y + 10), BUTTON_TOGGLE, MSYS_PRIORITY_HIGH,
 													DEFAULT_MOVE_CALLBACK, BtnMPHDisableBobbyRayCallback);
 
-	guiMPHBobbyRayOptionTogglesImage[ MPH_BOBBYRAY_ALLOW ] = UseLoadedButtonImage( guiMPHBobbyRayOptionTogglesImage[ MPH_BOBBYRAY_DISABLE ], -1,1,-1,3,-1 );
-	guiMPHBobbyRayOptionToggles[ MPH_BOBBYRAY_ALLOW ] = CreateIconAndTextButton( guiMPHBobbyRayOptionTogglesImage[ MPH_BOBBYRAY_ALLOW ],  gzMPHScreenText[ MPH_ALLOW ], MPH_TOGGLE_TEXT_FONT,
+	guiMPHBobbyRayOptionToggles[ MPH_BOBBYRAY_ALLOW ] = CreateIconAndTextButton( giMPHLeftToggleImage,  gzMPHScreenText[ MPH_ALLOW ], MPH_TOGGLE_TEXT_FONT,
 													MPH_TOGGLE_TEXT_COLOR, NO_SHADOW,
 													MPH_TOGGLE_TEXT_COLOR, NO_SHADOW,
 													TEXT_CJUSTIFIED,
@@ -2166,16 +2125,14 @@ BOOLEAN		EnterMPHScreen()
 	///////////////////////////////////////////////////////////////////////////////////////////////////////
 	// SECTOR EDGE
 
-	guiMPHSectorEdgeOptionTogglesImage[ MPH_SECTOREDGE_RANDOM ] = LoadButtonImage( "INTERFACE\\GIOCheckButton.sti" ,-1,0,-1,2,-1 );
-	guiMPHSectorEdgeOptionToggles[ MPH_SECTOREDGE_RANDOM ] = CreateIconAndTextButton( guiMPHSectorEdgeOptionTogglesImage[ MPH_SECTOREDGE_RANDOM ], gzMPHScreenText[ MPH_EDGE_RANDOM ], MPH_TOGGLE_TEXT_FONT,
+	guiMPHSectorEdgeOptionToggles[ MPH_SECTOREDGE_RANDOM ] = CreateIconAndTextButton( giMPHRightToggleImage, gzMPHScreenText[ MPH_EDGE_RANDOM ], MPH_TOGGLE_TEXT_FONT,
 													MPH_TOGGLE_TEXT_COLOR, NO_SHADOW,
 													MPH_TOGGLE_TEXT_COLOR, NO_SHADOW,
 													TEXT_CJUSTIFIED,
 													(MPH_SECTOREDGE_SETTING_X + 74), (MPH_SECTOREDGE_SETTING_Y + 10), BUTTON_TOGGLE, MSYS_PRIORITY_HIGH,
 													DEFAULT_MOVE_CALLBACK, BtnMPHRandomSectorEdgeCallback);
 
-	guiMPHSectorEdgeOptionTogglesImage[ MPH_SECTOREDGE_SELECTABLE ] = UseLoadedButtonImage( guiMPHSectorEdgeOptionTogglesImage[ MPH_SECTOREDGE_RANDOM ], -1,1,-1,3,-1 );
-	guiMPHSectorEdgeOptionToggles[ MPH_SECTOREDGE_SELECTABLE ] = CreateIconAndTextButton( guiMPHSectorEdgeOptionTogglesImage[ MPH_SECTOREDGE_SELECTABLE ],  gzMPHScreenText[ MPH_EDGE_SELECTABLE ], MPH_TOGGLE_TEXT_FONT,
+	guiMPHSectorEdgeOptionToggles[ MPH_SECTOREDGE_SELECTABLE ] = CreateIconAndTextButton( giMPHLeftToggleImage,  gzMPHScreenText[ MPH_EDGE_SELECTABLE ], MPH_TOGGLE_TEXT_FONT,
 													MPH_TOGGLE_TEXT_COLOR, NO_SHADOW,
 													MPH_TOGGLE_TEXT_COLOR, NO_SHADOW,
 													TEXT_CJUSTIFIED,
@@ -2195,16 +2152,14 @@ BOOLEAN		EnterMPHScreen()
 	///////////////////////////////////////////////////////////////////////////////////////////////////////
 	// CIVS
 
-	guiMPHCivsOptionTogglesImage[ MPH_CIVS_NO ] = LoadButtonImage( "INTERFACE\\GIOCheckButton.sti" ,-1,0,-1,2,-1 );
-	guiMPHCivsOptionToggles[ MPH_CIVS_NO ] = CreateIconAndTextButton( guiMPHCivsOptionTogglesImage[ MPH_CIVS_NO ], gzMPHScreenText[ MPH_NO ], MPH_TOGGLE_TEXT_FONT,
+	guiMPHCivsOptionToggles[ MPH_CIVS_NO ] = CreateIconAndTextButton( giMPHRightToggleImage, gzMPHScreenText[ MPH_NO ], MPH_TOGGLE_TEXT_FONT,
 													MPH_TOGGLE_TEXT_COLOR, NO_SHADOW,
 													MPH_TOGGLE_TEXT_COLOR, NO_SHADOW,
 													TEXT_CJUSTIFIED,
 													(MPH_CIVS_SETTING_X + 74), (MPH_CIVS_SETTING_Y + 10), BUTTON_TOGGLE, MSYS_PRIORITY_HIGH,
 													DEFAULT_MOVE_CALLBACK, BtnMPHNoCivsCallback);
 
-	guiMPHCivsOptionTogglesImage[ MPH_CIVS_YES ] = UseLoadedButtonImage( guiMPHCivsOptionTogglesImage[ MPH_CIVS_NO ], -1,1,-1,3,-1 );
-	guiMPHCivsOptionToggles[ MPH_CIVS_YES ] = CreateIconAndTextButton( guiMPHCivsOptionTogglesImage[ MPH_CIVS_YES ],  gzMPHScreenText[ MPH_YES ], MPH_TOGGLE_TEXT_FONT,
+	guiMPHCivsOptionToggles[ MPH_CIVS_YES ] = CreateIconAndTextButton( giMPHLeftToggleImage,  gzMPHScreenText[ MPH_YES ], MPH_TOGGLE_TEXT_FONT,
 													MPH_TOGGLE_TEXT_COLOR, NO_SHADOW,
 													MPH_TOGGLE_TEXT_COLOR, NO_SHADOW,
 													TEXT_CJUSTIFIED,
@@ -2227,16 +2182,14 @@ BOOLEAN		EnterMPHScreen()
 
 	if (IsNIVModeValid(true))
 	{		
-		giMPHInventoryButtonImage[ 0 ]=	UseLoadedButtonImage( giMPHDifficultyButtonImage[ 0 ],-1,0,-1,1,-1 );
-		giMPHInventoryButtonImage[ 1 ]=	UseLoadedButtonImage( giMPHDifficultyButtonImage[ 1 ],-1,2,-1,3,-1 );
 
 		// left button - decrement difficulty level
-		giMPHInventoryButton[ 0 ] = QuickCreateButton( giMPHInventoryButtonImage[ 0 ], MPH_INVENTORY_SETTING_X + 39, MPH_INVENTORY_SETTING_Y ,
+		giMPHInventoryButton[ 0 ] = QuickCreateButton( giMPHLeftArrowImage, MPH_INVENTORY_SETTING_X + 39, MPH_INVENTORY_SETTING_Y ,
 											BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 											BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnMPHInventorySelectionLeftCallback );
 
 		// right button - increment difficulty level
-		giMPHInventoryButton[ 1 ] = QuickCreateButton( giMPHInventoryButtonImage[ 1 ], MPH_INVENTORY_SETTING_X + 158, MPH_INVENTORY_SETTING_Y ,
+		giMPHInventoryButton[ 1 ] = QuickCreateButton( giMPHRightArrowImage, MPH_INVENTORY_SETTING_X + 158, MPH_INVENTORY_SETTING_Y ,
 											BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
 											BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnMPHInventorySelectionRightCallback );
 
@@ -2263,16 +2216,14 @@ BOOLEAN		EnterMPHScreen()
 	///////////////////////////////////////////////////////////////////////////////////////////////////////
 	// OLD/NEW TARITS SETTING
 
-	guiMPHTraitsOptionTogglesImage[ MPH_TRAITS_OLD ] = LoadButtonImage( "INTERFACE\\GIOCheckButton.sti" ,-1,0,-1,2,-1 );
-	guiMPHTraitsOptionToggles[ MPH_TRAITS_OLD ] = CreateIconAndTextButton( guiMPHTraitsOptionTogglesImage[ MPH_TRAITS_OLD ], gzGIOScreenText[ GIO_TRAITS_OLD_TEXT ], MPH_TOGGLE_TEXT_FONT,
+	guiMPHTraitsOptionToggles[ MPH_TRAITS_OLD ] = CreateIconAndTextButton( giMPHRightToggleImage, gzGIOScreenText[ GIO_TRAITS_OLD_TEXT ], MPH_TOGGLE_TEXT_FONT,
 													MPH_TOGGLE_TEXT_COLOR, NO_SHADOW,
 													MPH_TOGGLE_TEXT_COLOR, NO_SHADOW,
 													TEXT_CJUSTIFIED,
 													(MPH_TRAITS_SETTING_X + 74), (MPH_TRAITS_SETTING_Y + 10), BUTTON_TOGGLE, MSYS_PRIORITY_HIGH,
 													DEFAULT_MOVE_CALLBACK, BtnMPHOldTraitsCallback);
 
-	guiMPHTraitsOptionTogglesImage[ MPH_TRAITS_NEW ] = UseLoadedButtonImage( guiMPHTraitsOptionTogglesImage[ MPH_TRAITS_OLD ], -1,1,-1,3,-1 );
-	guiMPHTraitsOptionToggles[ MPH_TRAITS_NEW ] = CreateIconAndTextButton( guiMPHTraitsOptionTogglesImage[ MPH_TRAITS_NEW ],  gzGIOScreenText[ GIO_TRAITS_NEW_TEXT ], MPH_TOGGLE_TEXT_FONT,
+	guiMPHTraitsOptionToggles[ MPH_TRAITS_NEW ] = CreateIconAndTextButton( giMPHLeftToggleImage,  gzGIOScreenText[ GIO_TRAITS_NEW_TEXT ], MPH_TOGGLE_TEXT_FONT,
 													MPH_TOGGLE_TEXT_COLOR, NO_SHADOW,
 													MPH_TOGGLE_TEXT_COLOR, NO_SHADOW,
 													TEXT_CJUSTIFIED,
@@ -2292,16 +2243,14 @@ BOOLEAN		EnterMPHScreen()
 	///////////////////////////////////////////////////////////////////////////////////////////////////////
 	// SYNC GAME DIR
 
-	guiMPHSyncOptionTogglesImage[ MPH_SYNC_NO ] = LoadButtonImage( "INTERFACE\\GIOCheckButton.sti" ,-1,0,-1,2,-1 );
-	guiMPHSyncOptionToggles[ MPH_SYNC_NO ] = CreateIconAndTextButton( guiMPHSyncOptionTogglesImage[ MPH_SYNC_NO ], gzMPHScreenText[ MPH_NO ], MPH_TOGGLE_TEXT_FONT,
+	guiMPHSyncOptionToggles[ MPH_SYNC_NO ] = CreateIconAndTextButton( giMPHRightToggleImage, gzMPHScreenText[ MPH_NO ], MPH_TOGGLE_TEXT_FONT,
 													MPH_TOGGLE_TEXT_COLOR, NO_SHADOW,
 													MPH_TOGGLE_TEXT_COLOR, NO_SHADOW,
 													TEXT_CJUSTIFIED,
 													(MPH_SYNC_SETTING_X + 74), (MPH_SYNC_SETTING_Y + 10), BUTTON_TOGGLE, MSYS_PRIORITY_HIGH,
 													DEFAULT_MOVE_CALLBACK, BtnMPHNoSyncCallback);
 
-	guiMPHSyncOptionTogglesImage[ MPH_SYNC_YES ] = UseLoadedButtonImage( guiMPHSyncOptionTogglesImage[ MPH_SYNC_NO ], -1,1,-1,3,-1 );
-	guiMPHSyncOptionToggles[ MPH_SYNC_YES ] = CreateIconAndTextButton( guiMPHSyncOptionTogglesImage[ MPH_SYNC_YES ],  gzMPHScreenText[ MPH_YES ], MPH_TOGGLE_TEXT_FONT,
+	guiMPHSyncOptionToggles[ MPH_SYNC_YES ] = CreateIconAndTextButton( giMPHLeftToggleImage,  gzMPHScreenText[ MPH_YES ], MPH_TOGGLE_TEXT_FONT,
 													MPH_TOGGLE_TEXT_COLOR, NO_SHADOW,
 													MPH_TOGGLE_TEXT_COLOR, NO_SHADOW,
 													TEXT_CJUSTIFIED,
@@ -2355,64 +2304,48 @@ BOOLEAN		ExitMPHScreen()
 	// MaxPlayers
 	RemoveButton( giMPHMaxPlayersButton[0] );
 	RemoveButton( giMPHMaxPlayersButton[1] );
-	UnloadButtonImage( giMPHMaxPlayersButtonImage[0] );
-	UnloadButtonImage( giMPHMaxPlayersButtonImage[1] );
 	// ----------
 
 	// ----------
 	// SquadSize
 	RemoveButton( giMPHSquadSizeButton[0] );
 	RemoveButton( giMPHSquadSizeButton[1] );
-	UnloadButtonImage( giMPHSquadSizeButtonImage[0] );
-	UnloadButtonImage( giMPHSquadSizeButtonImage[1] );
 	// ---------------
 
 	// --------------
 	// StartingTime
 	RemoveButton( giMPHStartingTimeButton[0] );
 	RemoveButton( giMPHStartingTimeButton[1] );
-	UnloadButtonImage( giMPHStartingTimeButtonImage[0] );
-	UnloadButtonImage( giMPHStartingTimeButtonImage[1] );
 	// ----------
 
 	// --------------
 	// StartingCash
 	RemoveButton( giMPHStartingCashButton[0] );
 	RemoveButton( giMPHStartingCashButton[1] );
-	UnloadButtonImage( giMPHStartingCashButtonImage[0] );
-	UnloadButtonImage( giMPHStartingCashButtonImage[1] );
 	// ----------
 
 	// --------------
 	// WeaponDamage
 	RemoveButton( giMPHWeaponDamageButton[0] );
 	RemoveButton( giMPHWeaponDamageButton[1] );
-	UnloadButtonImage( giMPHWeaponDamageButtonImage[0] );
-	UnloadButtonImage( giMPHWeaponDamageButtonImage[1] );
 	// ----------
 
 	// --------------
 	// TimeTurns
 	RemoveButton( giMPHTimeTurnsButton[0] );
 	RemoveButton( giMPHTimeTurnsButton[1] );
-	UnloadButtonImage( giMPHTimeTurnsButtonImage[0] );
-	UnloadButtonImage( giMPHTimeTurnsButtonImage[1] );
 	// ----------
 
 	// --------------
 	// Difficulty
 	RemoveButton( giMPHDifficultyButton[0] );
 	RemoveButton( giMPHDifficultyButton[1] );
-	UnloadButtonImage( giMPHDifficultyButtonImage[0] );
-	UnloadButtonImage( giMPHDifficultyButtonImage[1] );
 	// --------------
 
 	// --------------
 	// GameType
 	RemoveButton( giMPHGameTypeButton[0] );
 	RemoveButton( giMPHGameTypeButton[1] );
-	UnloadButtonImage( giMPHGameTypeButtonImage[0] );
-	UnloadButtonImage( giMPHGameTypeButtonImage[1] );
 	// --------------
 
 	// ---------------
@@ -2420,7 +2353,6 @@ BOOLEAN		ExitMPHScreen()
 	for (cnt = 0; cnt < MPH_NUM_MAXENEMIES_OPTIONS; cnt++)
 	{
 		RemoveButton(guiMPHMaxEnemiesOptionToggles[cnt] );
-		UnloadButtonImage(guiMPHMaxEnemiesOptionTogglesImage[cnt] );
 	}
 	// ------------------
 	
@@ -2429,7 +2361,6 @@ BOOLEAN		ExitMPHScreen()
 	for (cnt = 0; cnt < MPH_NUM_HIREMERC_OPTIONS; cnt++)
 	{
 		RemoveButton(guiMPHHireMercOptionToggles[cnt] );
-		UnloadButtonImage(guiMPHHireMercOptionTogglesImage[cnt] );
 	}
 	// ---------
 
@@ -2438,7 +2369,6 @@ BOOLEAN		ExitMPHScreen()
 	for (cnt = 0; cnt < MPH_NUM_SAMEMERC_OPTIONS; cnt++)
 	{
 		RemoveButton(guiMPHSameMercOptionToggles[cnt] );
-		UnloadButtonImage(guiMPHSameMercOptionTogglesImage[cnt] );
 	}
 	// ---------
 
@@ -2447,7 +2377,6 @@ BOOLEAN		ExitMPHScreen()
 	for (cnt = 0; cnt < MPH_NUM_REPORTMERC_OPTIONS; cnt++)
 	{
 		RemoveButton(guiMPHReportMercOptionToggles[cnt] );
-		UnloadButtonImage(guiMPHReportMercOptionTogglesImage[cnt] );
 	}
 	// ------------------
 	
@@ -2456,7 +2385,6 @@ BOOLEAN		ExitMPHScreen()
 	for (cnt = 0; cnt < MPH_NUM_BOBBYRAY_OPTIONS; cnt++)
 	{
 		RemoveButton(guiMPHBobbyRayOptionToggles[cnt] );
-		UnloadButtonImage(guiMPHBobbyRayOptionTogglesImage[cnt] );
 	}
 	// ---------
 	
@@ -2465,7 +2393,6 @@ BOOLEAN		ExitMPHScreen()
 	for (cnt = 0; cnt < MPH_NUM_SECTOREDGE_OPTIONS; cnt++)
 	{
 		RemoveButton(guiMPHSectorEdgeOptionToggles[cnt] );
-		UnloadButtonImage(guiMPHSectorEdgeOptionTogglesImage[cnt] );
 	}
 	// ---------
 	
@@ -2474,7 +2401,6 @@ BOOLEAN		ExitMPHScreen()
 	for (cnt = 0; cnt < MPH_NUM_CIVS_OPTIONS; cnt++)
 	{
 		RemoveButton(guiMPHCivsOptionToggles[cnt] );
-		UnloadButtonImage(guiMPHCivsOptionTogglesImage[cnt] );
 	}
 	// ------------------
 	
@@ -2484,8 +2410,6 @@ BOOLEAN		ExitMPHScreen()
 	{
 		RemoveButton( giMPHInventoryButton[0] );
 		RemoveButton( giMPHInventoryButton[1] );
-		UnloadButtonImage( giMPHInventoryButtonImage[0] );
-		UnloadButtonImage( giMPHInventoryButtonImage[1] );
 	}
 	// ------------
 	
@@ -2494,7 +2418,6 @@ BOOLEAN		ExitMPHScreen()
 	for (cnt = 0; cnt < MPH_NUM_SYNC_OPTIONS; cnt++)
 	{
 		RemoveButton(guiMPHSyncOptionToggles[cnt] );
-		UnloadButtonImage(guiMPHSyncOptionTogglesImage[cnt] );
 	}
 	// ------------------
 
@@ -2503,9 +2426,13 @@ BOOLEAN		ExitMPHScreen()
 	for (cnt = 0; cnt < MPH_NUM_TRAITS_OPTIONS; cnt++)
 	{
 		RemoveButton(guiMPHTraitsOptionToggles[cnt] );
-		UnloadButtonImage(guiMPHTraitsOptionTogglesImage[cnt] );
 	}
 	// ------------------
+
+	UnloadButtonImage( giMPHRightArrowImage );
+	UnloadButtonImage( giMPHLeftArrowImage );
+	UnloadButtonImage( giMPHLeftToggleImage );
+	UnloadButtonImage( giMPHRightToggleImage );
 
 	// exit text input mode in this screen and clean up text boxes
 	KillAllTextInputModes();
