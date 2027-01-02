@@ -28,42 +28,26 @@ BOOLEAN CountNumberOfElitesRegularsAdminsAndCreaturesFromEnemySoldiersTempFile( 
 BOOLEAN gfRestoringEnemySoldiersFromTempFile = FALSE;
 BOOLEAN gfRestoringCiviliansFromTempFile = FALSE;
 
-void RemoveCivilianTempFile( INT16 sSectorX, INT16 sSectorY, INT8 bSectorZ );
-
-void RemoveEnemySoldierTempFile( INT16 sSectorX, INT16 sSectorY, INT8 bSectorZ )
+static void RemovePreservedSoldierTempFile( INT16 sSectorX, INT16 sSectorY, INT8 bSectorZ, UINT32 uiFlag )
 {
-	CHAR8		zMapName[ 128 ];
-	if( GetSectorFlagStatus( sSectorX, sSectorY, bSectorZ, SF_ENEMY_PRESERVED_TEMP_FILE_EXISTS ) )
-	{
-		//Delete any temp file that is here and toast the flag that say's one exists.
-		ReSetSectorFlag( sSectorX, sSectorY, bSectorZ, SF_ENEMY_PRESERVED_TEMP_FILE_EXISTS );
+	if ( !GetSectorFlagStatus( sSectorX, sSectorY, bSectorZ, uiFlag ) )
+		return;
 
-//		GetMapFileName( gWorldSectorX, gWorldSectorY, gbWorldSectorZ, zTempName, FALSE );
-		//add the 'e' for 'Enemy preserved' to the front of the map name
-//		sprintf( zMapName, "%s\\e_%s", MAPS_DIR, zTempName);
+	ReSetSectorFlag( sSectorX, sSectorY, bSectorZ, uiFlag );
 
-		GetMapTempFileName( SF_ENEMY_PRESERVED_TEMP_FILE_EXISTS, zMapName, sSectorX, sSectorY, bSectorZ );
-
-		//Delete the temp file.
-		FileDelete( zMapName );
-	}
+	CHAR8 zMapName[ 128 ];
+	GetMapTempFileName( uiFlag, zMapName, sSectorX, sSectorY, bSectorZ );
+	FileDelete( zMapName );
 }
 
-void RemoveCivilianTempFile( INT16 sSectorX, INT16 sSectorY, INT8 bSectorZ )
+static void RemoveEnemySoldierTempFile( INT16 sSectorX, INT16 sSectorY, INT8 bSectorZ )
 {
-	//CHAR8		zTempName[ 128 ];
-	CHAR8		zMapName[ 128 ];
-	if( GetSectorFlagStatus( sSectorX, sSectorY, bSectorZ, SF_CIV_PRESERVED_TEMP_FILE_EXISTS ) )
-	{
-		//Delete any temp file that is here and toast the flag that say's one exists.
-		ReSetSectorFlag( sSectorX, sSectorY, bSectorZ, SF_CIV_PRESERVED_TEMP_FILE_EXISTS );
-		//GetMapFileName( gWorldSectorX, gWorldSectorY, gbWorldSectorZ, zTempName, FALSE );
+	RemovePreservedSoldierTempFile( sSectorX, sSectorY, bSectorZ, SF_ENEMY_PRESERVED_TEMP_FILE_EXISTS );
+}
 
-		GetMapTempFileName( SF_CIV_PRESERVED_TEMP_FILE_EXISTS, zMapName, sSectorX, sSectorY, bSectorZ );
-
-		//Delete the temp file.
-		FileDelete( zMapName );
-	}
+static void RemoveCivilianTempFile( INT16 sSectorX, INT16 sSectorY, INT8 bSectorZ )
+{
+	RemovePreservedSoldierTempFile( sSectorX, sSectorY, bSectorZ, SF_CIV_PRESERVED_TEMP_FILE_EXISTS );
 }
 
 
