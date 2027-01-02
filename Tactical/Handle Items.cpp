@@ -2622,6 +2622,7 @@ void SoldierGetItemFromWorld( SOLDIERTYPE *pSoldier, INT32 iItemIndex, INT32 sGr
 					}
 					*/
 
+					const UINT64 originalFlags = gWorldItems[ iItemIndex ].object[0]->data.sObjectFlag;
 					// Flugente: if we allow militia to use sector equipment, then mark gear they pick up, so that they drop it too.
 					if ( pSoldier->bTeam == MILITIA_TEAM && gGameExternalOptions.fMilitiaUseSectorInventory )
 					{
@@ -2631,7 +2632,7 @@ void SoldierGetItemFromWorld( SOLDIERTYPE *pSoldier, INT32 iItemIndex, INT32 sGr
 						}
 						else if ( Item[gWorldItems[ iItemIndex ].object.usItem].usItemClass & IC_FACE && gGameExternalOptions.fMilitiaUseSectorInventory_Face )
 						{
-							gWorldItems[ iItemIndex ].object[0]->data.sObjectFlag |= IC_FACE;
+							gWorldItems[ iItemIndex ].object[0]->data.sObjectFlag |= TAKEN_BY_MILITIA;
 						}
 						else if ( Item[gWorldItems[ iItemIndex ].object.usItem].usItemClass & (IC_BLADE|IC_PUNCH) && gGameExternalOptions.fMilitiaUseSectorInventory_Melee )
 						{
@@ -2656,9 +2657,33 @@ void SoldierGetItemFromWorld( SOLDIERTYPE *pSoldier, INT32 iItemIndex, INT32 sGr
 							gWorldItems[ iItemIndex ].object[0]->data.sObjectFlag |= TAKEN_BY_MILITIA_TABOO_BLUE;
 					}
 					
-					if ( !AutoPlaceObject( pSoldier, &(gWorldItems[ iItemIndex ].object ), TRUE ) )
+					const UINT16 item = gWorldItems[ iItemIndex ].object.usItem;
+					const UINT8 count = gWorldItems[ iItemIndex ].object.ubNumberOfObjects;
+					const bool placed = AutoPlaceObject( pSoldier, &gWorldItems[ iItemIndex ].object, TRUE );
+
+					// AutoPlaceObject can return false with a smaller stack or a displaced off-hand item.
+					OBJECTTYPE& remaining = gWorldItems[ iItemIndex ].object;
+					const bool aiPickup = pSoldier->bTeam == MILITIA_TEAM || pSoldier->bTeam == ENEMY_TEAM;
+					bool keepRemainder = !placed && aiPickup && remaining.exists();
+
+					if ( keepRemainder )
 					{
-						//ADB well we made an animation, should we still use up points?
+						fItemTaken = remaining.usItem != item || remaining.ubNumberOfObjects < count;
+						if ( !fItemTaken )
+						{
+							// Undo the pickup tags and keep SearchForItems from retrying this tile.
+							remaining[0]->data.sObjectFlag = originalFlags;
+							pSoldier->pathing.sBlackList = sGridNo;
+						}
+						else if ( remaining.usItem != item )
+						{
+							// Give the displaced item its own graphic and flags. Adding it can resize gWorldItems.
+							OBJECTTYPE displaced = remaining;
+							keepRemainder = !AddItemToPool( sGridNo, &displaced, 1, pSoldier->pathing.bLevel, 0, -1 );
+						}
+					}
+					else if ( !placed && !aiPickup )
+					{
 						gfDontChargeAPsToPickup = TRUE;
 						HandleAutoPlaceFail( pSoldier, iItemIndex, sGridNo );
 					}
@@ -2667,9 +2692,11 @@ void SoldierGetItemFromWorld( SOLDIERTYPE *pSoldier, INT32 iItemIndex, INT32 sGr
 						fItemTaken = TRUE;
 					}
 
-					// Flugente: if we remove an object, we basically give it free to overwriting. Thus it is very, VERY bad to theninteract with it, as the code might jsut do that - 
-					// the object data may be overwritten at any moment! Better remove it after manipulation is finished.
-					RemoveItemFromPool( sGridNo, iItemIndex, pSoldier->pathing.bLevel );
+					if ( fItemTaken && pSoldier->bTeam == MILITIA_TEAM )
+						ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, New113HAMMessage[4], Item[ item ].szItemName );
+
+					if ( !keepRemainder )
+						RemoveItemFromPool( sGridNo, iItemIndex, pSoldier->pathing.bLevel );
 				}
 			}
 		}
@@ -2744,11 +2771,6 @@ void HandleSoldierPickupItem( SOLDIERTYPE *pSoldier, INT32 iItemIndex, INT32 sGr
 		// OK, if an enemy, go directly ( skip menu )
 		if ( pSoldier->bTeam != gbPlayerNum )
 		{
-			// HEADROCK HAM 3.5: On-screen message when militia pick up items.
-			if ( pSoldier->bTeam == MILITIA_TEAM )
-			{
-				ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, New113HAMMessage[4], Item[gWorldItems[ iItemIndex ].object.usItem].szItemName );
-			}
 			SoldierGetItemFromWorld( pSoldier, iItemIndex, sGridNo, bZLevel, NULL );
 		}
 		else
