@@ -1125,6 +1125,10 @@ void DisbandIndividualMilitia( UINT8 aSector, UINT16 usGreens, UINT16 usRegulars
 			{
 				--usElites;
 			}
+			else
+			{
+				continue;
+			}
 
 			(*it).Fire();
 		}

@@ -1920,7 +1920,7 @@ void HandleMilitiaUpkeepPayment( void )
 			{
 				INT64 uiMoneyUnpaid = uiPayment - available;
 
-				// Find and remove militia across the map. This is done randomly, starting with elites.
+				// Find and remove militia across the map, starting with elites.
 				UINT32 uiNumMilitiaDisbanded = 0;
 				UINT32 usGreenDisbanded = 0;
 				UINT32 usRegularsDisbanded = 0;
@@ -1942,8 +1942,7 @@ void HandleMilitiaUpkeepPayment( void )
 					MilitiaList[cnt].ubNumTownElites   = MilitiaInSectorOfRank( sMapX, sMapY, ELITE_MILITIA );
 				}
 
-				// Resort list so that sectors with more militia are at the top of the array. Higher weight
-				// for mobiles, and moreso for elites, then regulars, then greens.
+				// Start with the sector that has the most elites, then regulars, then greens.
 				qsort( MilitiaList, 256, sizeof(MILITIA_LIST_TYPE), MilitiaListQsortCompare);
 
 				while (uiMoneyUnpaid > 0)
@@ -2017,37 +2016,14 @@ void HandleMilitiaUpkeepPayment( void )
 
 int MilitiaListQsortCompare(const void *pArg1, const void *pArg2)
 {
-	if (((MILITIA_LIST_TYPE *)pArg1)->ubNumTownElites > ((MILITIA_LIST_TYPE *)pArg2)->ubNumTownElites)
-	{
-		return(-1);
-	}
-	else if (((MILITIA_LIST_TYPE *)pArg1)->ubNumTownRegulars > ((MILITIA_LIST_TYPE *)pArg2)->ubNumTownRegulars)
-	{
-		return(-1);
-	}
-	else if (((MILITIA_LIST_TYPE *)pArg1)->ubNumTownGreens > ((MILITIA_LIST_TYPE *)pArg2)->ubNumTownGreens)
-	{
-		return(-1);
-	}
-	else
-	{
-		if (((MILITIA_LIST_TYPE *)pArg1)->ubNumTownGreens < ((MILITIA_LIST_TYPE *)pArg2)->ubNumTownGreens)
-		{
-			return(1);
-		}
-		else if (((MILITIA_LIST_TYPE *)pArg1)->ubNumTownRegulars < ((MILITIA_LIST_TYPE *)pArg2)->ubNumTownRegulars)
-		{
-			return(1);
-		}
-		else if (((MILITIA_LIST_TYPE *)pArg1)->ubNumTownElites < ((MILITIA_LIST_TYPE *)pArg2)->ubNumTownElites)
-		{
-			return(1);
-		}		
-		else
-		{
-			return(0);
-		}
-	}
+	const MILITIA_LIST_TYPE *a = static_cast<const MILITIA_LIST_TYPE *>(pArg1);
+	const MILITIA_LIST_TYPE *b = static_cast<const MILITIA_LIST_TYPE *>(pArg2);
+
+	if ( a->ubNumTownElites != b->ubNumTownElites )
+		return b->ubNumTownElites - a->ubNumTownElites;
+	if ( a->ubNumTownRegulars != b->ubNumTownRegulars )
+		return b->ubNumTownRegulars - a->ubNumTownRegulars;
+	return b->ubNumTownGreens - a->ubNumTownGreens;
 }
 
 // Calculate amount to pay for militia upkeep today.
