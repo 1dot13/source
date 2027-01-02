@@ -252,8 +252,8 @@ BOOLEAN IsProfileAHeadMiner( UINT8 ubProfile );
 void UpdateSoldierPointerDataIntoProfile( BOOLEAN fPlayerMercs );
 
 
-// Returns true if a buddy of the merc is on team
-BOOLEAN DoesMercHaveABuddyOnTheTeam( UINT8 ubMercID );
+// Returns the first living buddy slot (0-4 regular, 5 learned), or -1 if none is on the team.
+INT8 GetFirstBuddySlotOnTeam( UINT8 ubMercID );
 BOOLEAN MercIsHot( SOLDIERTYPE * pSoldier ); // added by SANDRO
 BOOLEAN MercIsInTropicalSector( SOLDIERTYPE * pSoldier ); // added by SANDRO
 

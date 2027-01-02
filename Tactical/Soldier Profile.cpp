@@ -2184,41 +2184,20 @@ void UpdateSoldierPointerDataIntoProfile( BOOLEAN fPlayerMercs )
 
 
 
-BOOLEAN DoesMercHaveABuddyOnTheTeam( UINT8 ubMercID )
+INT8 GetFirstBuddySlotOnTeam( UINT8 ubMercID )
 {
-	UINT8	ubCnt;
-	UINT8	bBuddyID;
-
-	// loop through the list of people the merc is buddies with
-	for(ubCnt=0; ubCnt< 6; ubCnt++)
+	const MERCPROFILESTRUCT& profile = gMercProfiles[ubMercID];
+	for ( INT8 slot = 0; slot < 6; ++slot )
 	{
-		//see if the merc has a buddy on the team
-		if( ubCnt<5 )
-		{
-			bBuddyID = gMercProfiles[ ubMercID ].bBuddy[ubCnt];
-		}
-		else
-		{
-			bBuddyID = gMercProfiles[ ubMercID ].bLearnToLike;
-			// ignore learn to like, if he's not a buddy yet
-			if( gMercProfiles[ ubMercID ].bLearnToLikeCount > 0 )
-				continue;
-		}
-
-		//If its not a valid 'buddy'
-		if( bBuddyID == NUM_PROFILES )
+		// The learned friendship follows the five regular buddies.
+		if ( slot == 5 && profile.bLearnToLikeCount > 0 )
 			continue;
 
-		if( IsMercOnTeam( bBuddyID, FALSE, FALSE ) )
-		{
-			if( !IsMercDead( bBuddyID ) )
-			{
-				return( TRUE );
-			}
-		}
+		const UINT8 buddy = slot < 5 ? profile.bBuddy[slot] : profile.bLearnToLike;
+		if ( buddy != NUM_PROFILES && IsMercOnTeam( buddy, FALSE, FALSE ) && !IsMercDead( buddy ) )
+			return slot;
 	}
-
-	return( FALSE );
+	return -1;
 }
 
 BOOLEAN MercIsHot( SOLDIERTYPE * pSoldier )
