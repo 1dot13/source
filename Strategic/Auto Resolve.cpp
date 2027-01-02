@@ -171,7 +171,6 @@ typedef struct AUTORESOLVE_STRUCT
 	BOOLEAN fPaused;
 	BOOLEAN fDebugInfo;
 	BOOLEAN ubBattleStatus;
-	BOOLEAN fUnlimitedAmmo;
 	BOOLEAN fSound;
 	BOOLEAN ubPlayerDefenceAdvantage;
 	BOOLEAN ubEnemyDefenceAdvantage;
@@ -724,7 +723,6 @@ static void RefreshMerc( SOLDIERTYPE *pSoldier )
 	{
 		gpAR->pRobotCell->pSoldier->UpdateRobotControllerGivenRobot(	);
 	}
-	//gpAR->fUnlimitedAmmo = TRUE;
 }
 
 //Now assign the pSoldier->ubGroupIDs for the enemies, so we know where to remove them.	Start with
@@ -4194,11 +4192,6 @@ static BOOLEAN FireAShot( SOLDIERCELL *pAttacker )
 		if( Item[ pItem->usItem ].usItemClass == IC_GUN )
 		{
 			pAttacker->bWeaponSlot = (INT8)i;
-			if( gpAR->fUnlimitedAmmo )
-			{
-				PlayAutoResolveSample( Weapon[ pItem->usItem ].sSound, RATE_11025, 50, 1, MIDDLEPAN );
-				return TRUE;
-			}
 			if( !(*pItem)[0]->data.gun.ubGunShotsLeft )
 			{
 				AutoReload( pSoldier );
@@ -4283,11 +4276,6 @@ static BOOLEAN FireAntiTankWeapon( SOLDIERCELL *pAttacker )
 		if ( Item[pItem->usItem].usItemClass == IC_LAUNCHER || ItemIsCannon(pItem->usItem))
 		{
 			pAttacker->bWeaponSlot = (INT8)i;
-			if ( gpAR->fUnlimitedAmmo )
-			{
-				PlayAutoResolveSample( Weapon[pItem->usItem].sSound, RATE_11025, 50, 1, MIDDLEPAN );
-				return TRUE;
-			}
 
 			if ( FindLaunchable( pSoldier, pSoldier->inv[pAttacker->bWeaponSlot].usItem ) == NO_SLOT )
 				continue;
@@ -4338,6 +4326,18 @@ static BOOLEAN AttackerHasKnife( SOLDIERCELL *pAttacker )
 	return FALSE;
 }
 
+static INT16 CalcHitAccuracy( INT16 sAttack, INT16 sDefence, const SOLDIERCELL* pTarget )
+{
+	// A defence roll below the target's rating gives a negative modifier in 1.13.
+	INT32 modifier;
+	if ( sDefence >= pTarget->usDefence )
+		modifier = PreRandom( sDefence - pTarget->usDefence );
+	else
+		modifier = -(INT16)PreRandom( pTarget->usDefence - sDefence );
+
+	return ( sAttack - sDefence + modifier ) / 10;
+}
+
 static BOOLEAN TargetHasLoadedGun( SOLDIERTYPE *pSoldier )
 {
 	OBJECTTYPE *pItem;
@@ -4347,10 +4347,6 @@ static BOOLEAN TargetHasLoadedGun( SOLDIERTYPE *pSoldier )
 		pItem = &pSoldier->inv[ i ];
 		if( Item[ pItem->usItem ].usItemClass == IC_GUN )
 		{
-			if( gpAR->fUnlimitedAmmo )
-			{
-				return TRUE;
-			}
 			if( (*pItem)[0]->data.gun.ubGunShotsLeft )
 			{
 				return TRUE;
@@ -4584,8 +4580,6 @@ static void AttackTarget( SOLDIERCELL *pAttacker, SOLDIERCELL *pTarget )
 		
 		ubLocation = AIM_SHOT_TORSO;
 
-		//ubAccuracy = (UINT8)((usAttack - usDefence + PreRandom( usDefence - pTarget->usDefence )) / 10);
-
 		/////////////////////////////////////////////////////////////////////////////////////////////////////////////
 		// SANDRO - increased mercs' offense/defense rating
 		if ( pAttacker->uiFlags & CELL_MERC && gGameExternalOptions.sMercsAutoresolveOffenseBonus != 0 )
@@ -4658,8 +4652,6 @@ static void AttackTarget( SOLDIERCELL *pAttacker, SOLDIERCELL *pTarget )
 		else
 			ubLocation = AIM_SHOT_TORSO;
 
-		//ubAccuracy = (UINT8)((usAttack - usDefence + PreRandom( usDefence - pTarget->usDefence )) / 10);
-
 		/////////////////////////////////////////////////////////////////////////////////////////////////////////////
 		// SANDRO - increased mercs' offense/defense rating
 		if ( pAttacker->uiFlags & CELL_MERC && gGameExternalOptions.sMercsAutoresolveOffenseBonus != 0 )
@@ -4696,12 +4688,7 @@ static void AttackTarget( SOLDIERCELL *pAttacker, SOLDIERCELL *pTarget )
 		else
 			ubLocation = AIM_SHOT_TORSO;
 		
-		if (sDefence >= pTarget->usDefence)
-			iRandom = PreRandom(sDefence - pTarget->usDefence);
-		else
-			iRandom = -(INT16)PreRandom(pTarget->usDefence - sDefence);
-
-		sAccuracy = (sAttack - sDefence + iRandom) / 10;
+		sAccuracy = CalcHitAccuracy( sAttack, sDefence, pTarget );
 
 		// HEADROCK HAM 5: Added argument
 		iImpact = BulletImpact( pAttacker->pSoldier, NULL, pTarget->pSoldier, ubLocation, ubImpact, sAccuracy, NULL );
@@ -4738,12 +4725,7 @@ static void AttackTarget( SOLDIERCELL *pAttacker, SOLDIERCELL *pTarget )
 			return;
 		}
 
-		if (sDefence >= pTarget->usDefence)
-			iRandom = PreRandom(sDefence - pTarget->usDefence);
-		else
-			iRandom = -(INT16)PreRandom(pTarget->usDefence - sDefence);
-
-		sAccuracy = (sAttack - sDefence + iRandom) / 10;
+		sAccuracy = CalcHitAccuracy( sAttack, sDefence, pTarget );
 
 		//Determine attacking weapon.
 		pAttacker->pSoldier->usAttackingWeapon = 0;
