@@ -635,37 +635,11 @@ BOOLEAN WillMercRenew( SOLDIERTYPE	*pSoldier, BOOLEAN fSayQuote )
 		}
 	}
 
-	// say the precedent?
-	fSayPrecedent = FALSE;
-
-	// check if we say the precdent for merc
-	if( fSayQuote )
+	// Only quotes in the repeat list have a bit in the merc's dialogue history.
+	if ( fSayQuote && fUnhappy )
 	{
-		if (fUnhappy)
-		{
-			if (fBuddyAround)
-			{
-				if( GetMercPrecedentQuoteBitStatus( pSoldier->ubProfile , GetQuoteBitNumberFromQuoteID( ( UINT32 ) ( usBuddyQuote ) ) ) == TRUE )
-				{
-					fSayPrecedent = TRUE;
-				}
-				else
-				{
-					SetMercPrecedentQuoteBitStatus( pSoldier->ubProfile , GetQuoteBitNumberFromQuoteID( ( UINT32 ) ( usBuddyQuote ) ) );
-				}
-			}
-			else
-			{
-				if( GetMercPrecedentQuoteBitStatus( pSoldier->ubProfile , GetQuoteBitNumberFromQuoteID( ( UINT32 ) ( usReasonQuote ) ) ) == TRUE )
-				{
-					fSayPrecedent = TRUE;
-				}
-				else
-				{
-					SetMercPrecedentQuoteBitStatus( pSoldier->ubProfile , GetQuoteBitNumberFromQuoteID( ( UINT32 ) ( usReasonQuote ) )	);
-				}
-			}
-		}
+		const UINT16 usQuote = fBuddyAround ? usBuddyQuote : usReasonQuote;
+		fSayPrecedent = ShouldMercSayPrecedentToRepeatOneSelf( pSoldier->ubProfile, usQuote );
 	}
 
 	SpecialCharacterDialogueEvent( DIALOGUE_SPECIAL_EVENT_LOCK_INTERFACE,1 ,MAP_SCREEN ,0 ,0 ,0 );
