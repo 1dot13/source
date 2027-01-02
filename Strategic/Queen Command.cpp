@@ -988,7 +988,7 @@ BOOLEAN PrepareEnemyForSectorBattle()
 			}
 
 			// clear the movt for this grunt and his buddies
-			RemoveGroupWaypoints( pGroup->ubGroupID );
+			RemovePGroupWaypoints( pGroup );
 		}
 	}
 
