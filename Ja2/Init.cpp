@@ -1613,8 +1613,7 @@ void ShutdownJA2(void)
 
 	ShutdownBaseDirtyRectQueue( );
 
-	// Unload any text box images!
-	RemoveTextMercPopupImages( );
+	ShutDownPopUpBoxes( );
 
 	ClearOutVehicleList();
 }
