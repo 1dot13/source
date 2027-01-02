@@ -1138,13 +1138,18 @@ void ExitLaptop()
 	//Deallocate, save data -- leaving laptop.
 	SetRenderFlags( RENDER_FLAG_FULL );
 
-	if( fExitDuringLoad == FALSE )
+	// A maximize has already exited the old program. A minimize has not.
+	if( !fMaximizingProgram )
 	{
-		ExitLaptopMode(guiCurrentLaptopMode);
+		ExitLaptopMode( (fExitDuringLoad || fMinizingProgram) ? guiPreviousLaptopMode : guiCurrentLaptopMode );
 	}
-	else
+
+	if( fMaximizingProgram || fMinizingProgram )
 	{
-		ExitLaptopMode(guiPreviousLaptopMode);
+		RemoveTitleBarMaximizeGraphics();
+		gfTitleBarSurfaceAlreadyActive = FALSE;
+		fMaximizingProgram = FALSE;
+		fMinizingProgram = FALSE;
 	}
 
 	fExitDuringLoad = FALSE;
@@ -1709,11 +1714,7 @@ void EnterNewLaptopMode()
 	}
 	else
 	{
-		// do not exit previous mode if coming from sliding bar handler
-		if( ( fEnteredNewLapTopDueToHandleSlidingBars == FALSE ) )
-		{
 		ExitLaptopMode(guiPreviousLaptopMode);
-		}
 	}
 
 
@@ -2647,7 +2648,10 @@ UINT32 RenderLaptopPanel()
 
 UINT32 ExitLaptopMode(UINT32 uiMode)
 {
-		//Deallocate the previous mode that you were in.
+	// A second click can start another maximize as the first one finishes.
+	// The first maximize already exited the previous program.
+	if( fEnteredNewLapTopDueToHandleSlidingBars )
+		return TRUE;
 
 	switch( uiMode )
 	{
@@ -5918,6 +5922,13 @@ void LaptopMinimizeProgramButtonCallback(GUI_BUTTON *btn,INT32 reason)
 {
 	if (!(btn->uiFlags & BUTTON_ENABLED))
 		return;
+
+	if ( fMaximizingProgram || fMinizingProgram )
+	{
+		btn->uiFlags &= ~BUTTON_CLICKED_ON;
+		return;
+	}
+
 	if(reason & MSYS_CALLBACK_REASON_LBUTTON_DWN )
 	{
 	if(!(btn->uiFlags & BUTTON_CLICKED_ON))
@@ -6667,7 +6678,9 @@ void DestroyMinimizeRegionsForLaptopProgramIcons( void )
 
 void LaptopProgramIconMinimizeCallback( MOUSE_REGION * pRegion, INT32 iReason )
 {
-	// callback handler for the minize region that is attatched to the laptop program icon
+	if ( fMaximizingProgram || fMinizingProgram )
+		return;
+
 	if(iReason & MSYS_CALLBACK_REASON_LBUTTON_UP)
 	{
 		switch( guiCurrentLaptopMode )
