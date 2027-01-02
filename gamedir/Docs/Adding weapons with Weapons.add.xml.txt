@@ -1,0 +1,21 @@
+Adding weapon records from multiple mods
+
+Put TableData\Items\Weapons.add.xml in your mod's data directory to add
+weapon stats without copying the full Weapons.xml. Use the same WEAPONLIST
+root and WEAPON records as Weapons.xml. Copy only the complete WEAPON
+records for the new weapons. Each needs one unused decimal uiIndex.
+
+The game loads the highest-priority Weapons.xml as usual. It then reads
+Weapons.add.xml from that profile and each profile above it in increasing
+priority order. A full Weapons.xml hides all additions below it.
+
+For example, if the base supplies Weapons.xml and two higher profiles each
+add a different weapon, both weapons are available. If both additions use
+the same uiIndex, loading stops and the error identifies the two sources.
+An addition cannot replace a record in the full table either.
+
+This only adds weapon stats. Supply the corresponding item definitions,
+graphics and ammunition as usual. Existing mods can keep their full
+Weapons.xml files. To convert a full file to additions, remove it from
+your mod after moving the new records to Weapons.add.xml so the lower
+profile's full table becomes visible.

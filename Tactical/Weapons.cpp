@@ -52,6 +52,12 @@
 // anv: for taunts on miss
 #include "Civ Quotes.h"
 #include "GameInitOptionsScreen.h"
+#include <vfs/Core/vfs.h>
+#include <vfs/Core/vfs_file_raii.h>
+#include <vfs/Core/vfs_profile.h>
+#include <algorithm>
+#include <charconv>
+#include <memory>
 
 
 //forward declarations of common classes to eliminate includes
@@ -363,27 +369,51 @@ enum
 }
 typedef WEP_PARSE_STAGE;
 
-struct
+struct WeaponFile
+{
+	vfs::tReadableFile* file;
+	std::string name;
+};
+
+struct weaponParseData
 {
 	WEP_PARSE_STAGE	curElement;
 
 	CHAR8			szCharData[MAX_CHAR_DATA_LENGTH+1];
 	WEAPONTYPE		curWeapon;
 	WEAPONTYPE *	curWeaponList;
-	UINT32			maxWeapons;
 
 	UINT32			currentDepth;
 	UINT32			maxReadDepth;
-}
-typedef weaponParseData;
 
-// for compliation reasons, this may not be a part of weaponParseData
-std::vector<UINT8> barrelconfigurationvector;
+	XML_Parser parser;
+	const WeaponFile* source;
+	std::vector<const WeaponFile*> owners;
+	bool adding;
+	bool hasIndex;
+	std::string error;
+
+	void fail(const std::string& reason)
+	{
+		error = source->name + " line " + std::to_string(XML_GetCurrentLineNumber(parser)) + ": " + reason;
+	}
+};
 
 static void XMLCALL
 weaponStartElementHandle(void *userData, const XML_Char *name, const XML_Char **atts)
 {
 	weaponParseData * pData = (weaponParseData *)userData;
+	if (!pData->error.empty()) return;
+
+	if (!pData->owners.empty() && pData->currentDepth == 0 && strcmp(name, "WEAPONLIST") != 0)
+		return pData->fail("Expected WEAPONLIST");
+	if (pData->adding)
+	{
+		if (pData->currentDepth == 1 && strcmp(name, "WEAPON") != 0)
+			return pData->fail("Expected WEAPON");
+		if (pData->curElement == WEAPON_ELEMENT_WEAPON_PROPERY)
+			return pData->fail("Unexpected nested weapon property");
+	}
 
 	if(pData->currentDepth <= pData->maxReadDepth) //are we reading this element?
 	{
@@ -391,7 +421,8 @@ weaponStartElementHandle(void *userData, const XML_Char *name, const XML_Char **
 		{
 			pData->curElement = WEAPON_ELEMENT_WEAPONLIST;
 
-			memset(pData->curWeaponList,0,sizeof(WEAPONTYPE)*pData->maxWeapons);
+			if (!pData->adding)
+				std::fill_n(pData->curWeaponList, MAXITEMS, WEAPONTYPE{});
 
 			pData->maxReadDepth++; //we are not skipping this element
 		}
@@ -399,7 +430,8 @@ weaponStartElementHandle(void *userData, const XML_Char *name, const XML_Char **
 		{
 			pData->curElement = WEAPON_ELEMENT_WEAPON;
 
-			memset(&pData->curWeapon,0,sizeof(WEAPONTYPE));
+			pData->curWeapon = WEAPONTYPE{};
+			pData->hasIndex = false;
 
 			pData->maxReadDepth++; //we are not skipping this element
 		}
@@ -471,6 +503,10 @@ static void XMLCALL
 weaponCharacterDataHandle(void *userData, const XML_Char *str, int len)
 {
 	weaponParseData * pData = (weaponParseData *)userData;
+	if (!pData->error.empty()) return;
+	if (pData->adding && pData->curElement == WEAPON_ELEMENT_WEAPON_PROPERY &&
+		strlen(pData->szCharData) + len > MAX_CHAR_DATA_LENGTH)
+		return pData->fail("Weapon property is too long");
 
 	if( (pData->currentDepth <= pData->maxReadDepth) &&
 		(strlen(pData->szCharData) < MAX_CHAR_DATA_LENGTH)
@@ -484,6 +520,7 @@ static void XMLCALL
 weaponEndElementHandle(void *userData, const XML_Char *name)
 {
 	weaponParseData * pData = (weaponParseData *)userData;
+	if (!pData->error.empty()) return;
 
 	if(pData->currentDepth <= pData->maxReadDepth) //we're at the end of an element that we've been reading
 	{
@@ -495,30 +532,42 @@ weaponEndElementHandle(void *userData, const XML_Char *name)
 		{
 			pData->curElement = WEAPON_ELEMENT_WEAPONLIST;
 
-			if(pData->curWeapon.uiIndex < pData->maxWeapons)
+			if (pData->adding && !pData->hasIndex)
+				return pData->fail("Missing uiIndex");
+
+			const UINT32 index = pData->curWeapon.uiIndex;
+			if (index < MAXITEMS)
 			{
-				pData->curWeaponList[pData->curWeapon.uiIndex] = pData->curWeapon; //write the weapon into the table
-
-				if ( !barrelconfigurationvector.empty() )
+				if (!pData->owners.empty())
 				{
-					for ( std::vector<UINT8>::iterator it = barrelconfigurationvector.begin(), itend = barrelconfigurationvector.end(); it != itend; ++it )
-					{
-						pData->curWeaponList[pData->curWeapon.uiIndex].barrelconfigurations.push_back( (*it) );
-					}
-
-					barrelconfigurationvector.clear();
+					auto& owner = pData->owners[index];
+					if (pData->adding && owner)
+						return pData->fail("uiIndex " + std::to_string(index) + " already defined by " + owner->name);
+					owner = pData->source;
 				}
+
 				// if no configuration is set, assume one barrel is possible
-				else
-				{
-					pData->curWeaponList[pData->curWeapon.uiIndex].barrelconfigurations.push_back( 1 );
-				}
+				if (pData->curWeapon.barrelconfigurations.empty())
+					pData->curWeapon.barrelconfigurations.push_back(1);
+				pData->curWeaponList[index] = std::move(pData->curWeapon);
 			}
 		}
 		else if(strcmp(name, "uiIndex") == 0)
 		{
 			pData->curElement = WEAPON_ELEMENT_WEAPON;
-			pData->curWeapon.uiIndex = atol(pData->szCharData);
+			if (pData->adding)
+			{
+				if (pData->hasIndex) return pData->fail("Repeated uiIndex");
+				const char* whitespace = " \t\r\n";
+				const char* value = pData->szCharData + strspn(pData->szCharData, whitespace);
+				const auto parsed = std::from_chars(value, value + strlen(value), pData->curWeapon.uiIndex);
+				if (parsed.ec != std::errc{} || strspn(parsed.ptr, whitespace) != strlen(parsed.ptr) ||
+					pData->curWeapon.uiIndex >= MAXITEMS)
+					return pData->fail("Invalid uiIndex, expected a decimal ID below " + std::to_string(MAXITEMS));
+				pData->hasIndex = true;
+			}
+			else
+				pData->curWeapon.uiIndex = atol(pData->szCharData);
 		}
 		else if(strcmp(name, "szWeaponName") == 0)
 		{
@@ -764,7 +813,7 @@ weaponEndElementHandle(void *userData, const XML_Char *name)
 
 			UINT8 barrelmode = (UINT8)atol( pData->szCharData );
 			if ( barrelmode )
-				barrelconfigurationvector.push_back( barrelmode );
+				pData->curWeapon.barrelconfigurations.push_back( barrelmode );
 		}
 		else if (strcmp(name, "ubNWSSCase") == 0)
 		{
@@ -800,65 +849,71 @@ weaponEndElementHandle(void *userData, const XML_Char *name)
 
 
 
+static void ReadWeaponFile(weaponParseData& data, const WeaponFile& source)
+{
+	vfs::COpenReadFile file(source.file);
+	const auto size = file->getSize();
+	SGP_THROW_IFFALSE(size > 0 && size <= INT_MAX, "Invalid file size for " + source.name);
+	std::unique_ptr<XML_ParserStruct, decltype(&XML_ParserFree)> parser(XML_ParserCreate(nullptr), XML_ParserFree);
+	SGP_THROW_IFNULL(parser.get(), "Cannot create XML parser for " + source.name);
+	auto* buffer = static_cast<vfs::Byte*>(XML_GetBuffer(parser.get(), static_cast<int>(size)));
+	SGP_THROW_IFFALSE(buffer && file->read(buffer, size) == size, "Cannot read " + source.name);
+
+	data.source = &source;
+	data.parser = parser.get();
+	XML_SetElementHandler(data.parser, weaponStartElementHandle, weaponEndElementHandle);
+	XML_SetCharacterDataHandler(data.parser, weaponCharacterDataHandle);
+	XML_SetUserData(data.parser, &data);
+	if (!XML_ParseBuffer(data.parser, static_cast<int>(size), TRUE) && data.error.empty())
+		data.fail(XML_ErrorString(XML_GetErrorCode(data.parser)));
+	SGP_THROW_IFFALSE(data.error.empty(), data.error);
+}
+
 BOOLEAN ReadInWeaponStats(STR fileName)
 {
-	HWFILE		hFile;
-	UINT32		uiBytesRead;
-	UINT32		uiFSize;
-	CHAR8 *		lpcBuffer;
-	XML_Parser	parser = XML_ParserCreate(NULL);
-
-	weaponParseData pData;
-
 	DebugMsg(TOPIC_JA2, DBG_LEVEL_3, "Loading weapons.xml" );
+	auto* fs = getVFS();
+	WeaponFile base{fs->getReadFile(fileName), fileName};
+	if (!base.file) return FALSE;
 
-	// Open weapons file
-	hFile = FileOpen( fileName, FILE_ACCESS_READ, FALSE );
-	if ( !hFile )
-		return( FALSE );
-
-	uiFSize = FileGetSize(hFile);
-	lpcBuffer = (CHAR8 *) MemAlloc(uiFSize+1);
-
-	//Read in block
-	if ( !FileRead( hFile, lpcBuffer, uiFSize, &uiBytesRead ) )
+	// Walk from the top of the VFS stack down to the winning full table.
+	// A replacement Weapons.xml hides additions from all lower profiles.
+	const vfs::Path addPath(base.name.substr(0, base.name.rfind('.')) + ".add.xml");
+	std::vector<WeaponFile> additions;
+	if (fs->fileExists(addPath))
 	{
-		MemFree(lpcBuffer);
-		return( FALSE );
+		for (auto it = fs->getProfileStack()->begin(); !it.end(); it.next())
+		{
+			const auto& profile = it.value()->cName;
+			const std::string label = " [" + vfs::String::as_utf8(profile) + "]";
+			if (auto* file = fs->getReadFile(addPath, profile))
+				additions.push_back({file, addPath.to_string() + label});
+			if (fs->getReadFile(fileName, profile) == base.file)
+			{
+				base.name += label;
+				break;
+			}
+		}
 	}
 
-	lpcBuffer[uiFSize] = 0; //add a null terminator
-
-	FileClose( hFile );
-
-
-	XML_SetElementHandler(parser, weaponStartElementHandle, weaponEndElementHandle);
-	XML_SetCharacterDataHandler(parser, weaponCharacterDataHandle);
-
-
-	memset(&pData,0,sizeof(pData));
-	pData.curWeaponList = Weapon;
-	pData.maxWeapons = MAXITEMS;
-
-	XML_SetUserData(parser, &pData);
-
-
-    if(!XML_Parse(parser, lpcBuffer, uiFSize, TRUE))
+	weaponParseData data{};
+	data.curWeaponList = Weapon;
+	// Stage a combined table only when there are additions. If any layer
+	// fails, leave the current table untouched.
+	std::vector<WEAPONTYPE> combined;
+	if (!additions.empty())
 	{
-		CHAR8 errorBuf[511];
-
-		sprintf(errorBuf, "XML Parser Error in Weapons.xml: %s at line %d", XML_ErrorString(XML_GetErrorCode(parser)), XML_GetCurrentLineNumber(parser));
-		LiveMessage(errorBuf);
-
-		MemFree(lpcBuffer);
-		return FALSE;
+		combined.resize(MAXITEMS);
+		data.curWeaponList = combined.data();
+		data.owners.resize(MAXITEMS);
 	}
-
-	MemFree(lpcBuffer);
-
-	XML_ParserFree(parser);
-
-	return( TRUE );
+	ReadWeaponFile(data, base);
+	data.adding = true;
+	for (auto it = additions.rbegin(); it != additions.rend(); ++it)
+		ReadWeaponFile(data, *it);
+	if (!combined.empty())
+		std::move(combined.begin(), combined.end(), Weapon);
+	return TRUE;
 }
 
 BOOLEAN WriteWeaponStats()
