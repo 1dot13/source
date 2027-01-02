@@ -11537,7 +11537,7 @@ STR16	szFoodText[] =
 	L"\n\n|水: %d%%\n",  //L"\n\n|W|a|t|e|r: %d%%\n",
 	L"\n\n|食|物: %d%%\n",  //L"\n\n|F|o|o|d: %d%%\n",
 
-	L"最大士气被改变 %s%d\n",  //L"max morale altered by %s%d\n",
+	L"士气软上限 %s%d（超出部分减半）\n",  //L" %s%d to morale soft cap (excess halved)\n",
 	L" %s%d 需要睡眠\n",  //L" %s%d need for sleep\n", 
 	L" %s%d%% 精力回复\n",  //	L" %s%d%% breath regeneration\n",
 	L" %s%d%% 任务效率\n",  //L" %s%d%% assignment efficiency\n",
