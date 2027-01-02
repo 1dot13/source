@@ -490,10 +490,18 @@ void HandleSoldierAI( SOLDIERTYPE *pSoldier ) // FIXME - this function is named 
 		}
 	}
 
-	// if this NPC is getting hit, abort
 	if (pSoldier->flags.fGettingHit)
 	{
-		return;
+		// A hit flag can outlast the attack. Once the soldier is idle again,
+		// waiting here would block the turn before the AI can act.
+		if (!gfTurnBasedAI || gTacticalStatus.ubAttackBusyCount != 0 ||
+			(pSoldier->flags.uiStatusFlags & SOLDIER_TURNINGFROMHIT) ||
+			!(gAnimControl[pSoldier->usAnimState].uiFlags & ANIM_BREATH))
+		{
+			return;
+		}
+
+		pSoldier->flags.fGettingHit = FALSE;
 	}
 
 	if ( gTacticalStatus.bBoxingState == PRE_BOXING || gTacticalStatus.bBoxingState == BOXING || gTacticalStatus.bBoxingState == WON_ROUND || gTacticalStatus.bBoxingState == LOST_ROUND )
