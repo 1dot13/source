@@ -1542,8 +1542,8 @@ void DisplayHelpTokenizedString(const STR16 inputString, INT16 sX, INT16 sY)
 			stringBuffer[bufferIndex++] = inputString[i];
 
 			// look ahead to see if we need to flush the string buffer
-			if (i + 1 >= stringLength
-				|| inputString[i + 1] == '\n'
+			const bool endOfLine = i + 1 >= stringLength || inputString[i + 1] == '\n';
+			if (endOfLine
 				|| (isBold && inputString[i + 1] != '|')
 				|| (!isBold && inputString[i + 1] == '|')) {
 
@@ -1554,14 +1554,16 @@ void DisplayHelpTokenizedString(const STR16 inputString, INT16 sX, INT16 sY)
 					// the font color is set on font initialization
 					INT32 iFont = isBold ? TOOLTIP_IFONT_BOLD : TOOLTIP_IFONT;
 					PrintWinFont(FontDestBuffer, iFont, sX + xDelta, sY + lineCounter * (fontHeight + 1), L"%s", stringBuffer);
-					xDelta += WinFontStringPixLength(stringBuffer, iFont);
+					if (!endOfLine)
+						xDelta += WinFontStringPixLength(stringBuffer, iFont);
 				}
 				else {
 					INT32 iFont = isBold ? FONT10ARIALBOLD : FONT10ARIAL;
 					SetFont(iFont);
 					SetFontForeground(isBold ? 146 : FONT_BEIGE);
 					mprintf(sX + xDelta, sY + lineCounter * (fontHeight + 1), L"%s", stringBuffer);
-					xDelta += StringPixLength(stringBuffer, iFont);
+					if (!endOfLine)
+						xDelta += StringPixLength(stringBuffer, iFont);
 				}
 				bufferIndex = 0;
 				isBold = false;
