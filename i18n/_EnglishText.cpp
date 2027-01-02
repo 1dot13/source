@@ -6445,6 +6445,8 @@ STR16			zSaveLoadText[] =
 
 	L"The squad size from the savegame is not supported by the current screen resolution. Please increase the screen resolution and try again.",
 	L"Bobby Ray Quantity",
+	L"The active mods or their load order differ from this save. Load anyway?",
+	L"The game or save version has changed, and the active mods or their load order differ. Load anyway?",
 };
 
 

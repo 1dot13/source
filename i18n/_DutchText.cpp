@@ -6451,6 +6451,8 @@ STR16			zSaveLoadText[] =
 
 	L"The squad size from the savegame is not supported by the current screen resolution. Please increase the screen resolution and try again.",
 	L"Bobby Ray Quantity",// TODO.Translate
+	L"De actieve mods of hun laadvolgorde verschillen van die van dit opgeslagen spel. Toch laden?",
+	L"De spelversie of opslagversie is gewijzigd en de actieve mods of hun laadvolgorde verschillen. Toch laden?",
 };
 
 

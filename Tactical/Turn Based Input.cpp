@@ -1900,17 +1900,6 @@ void GetKeyboardInput( UINT32 *puiNewEvent )
 				{
 					if ( !( gTacticalStatus.uiFlags & ENGAGED_IN_CONV ) )
 					{
-						gTacticalStatus.ubDisablePlayerInterrupts = FALSE;
-
-						gfSaveGame = FALSE;
-						gfCameDirectlyFromGame = TRUE;
-
-						SetOptionsPreviousScreen(GAME_SCREEN);
-						
-						EscapeUILock();
-						// cancel, the player can move when it is not its turn!
-						//Heinz: 28.02.09 BUGFIX: player doesn't need to see save/load screen
-						//LeaveTacticalScreen( SAVE_LOAD_SCREEN );
 						DoQuickLoad();
 					}
 				}

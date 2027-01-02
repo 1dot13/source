@@ -6458,6 +6458,8 @@ STR16			zSaveLoadText[] =
 
 	L"La taille de l'équipe de votre sauvegarde n'est pas supportée par la résolution actuelle de votre écran. Augmenter la résolution et ré-essayez.",
 	L"Stock de Bobby Ray",
+	L"Les mods actifs ou leur ordre de chargement diffèrent de ceux de la sauvegarde. Charger quand même ?",
+	L"La version du jeu ou de la sauvegarde a changé. Les mods actifs ou leur ordre de chargement diffèrent aussi. Charger quand même ?",
 };
 
 
