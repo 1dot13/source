@@ -394,8 +394,6 @@ BOOLEAN EnterVehicle( SOLDIERTYPE *pVehicle, SOLDIERTYPE *pSoldier, UINT8 ubSeat
 
 SOLDIERTYPE *GetDriver( INT32 iID );
 
-void SetVehicleName( SOLDIERTYPE *pVehicle );
-	
 BOOLEAN ExitVehicle( SOLDIERTYPE *pSoldier );
 
 BOOLEAN ChangeVehicleSeat( SOLDIERTYPE *pVehicle, SOLDIERTYPE *pSoldier, UINT8 ubSeatIndex );
