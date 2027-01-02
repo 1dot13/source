@@ -5757,6 +5757,9 @@ UINT64 SetAttachmentSlotsFlag(OBJECTTYPE* pObj)
 	}
 
 	UINT64 point = GetAvailableAttachmentPoint(pObj, 0);
+	if (!point)
+		return uiSlotFlag;
+
 	for (UINT32 itemId = 1; itemId < gMAXITEMS_READ; itemId++)
 	{
 		if (IsAttachmentPointAvailable(point, itemId, TRUE))
