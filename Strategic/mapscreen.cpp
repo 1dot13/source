@@ -6970,6 +6970,16 @@ void InitializeWorldSize(INT16 sSectorX, INT16 sSectorY , INT8 bSectorZ)
 }
 
 
+static bool HasItemsInLBEPockets(SOLDIERTYPE* pSoldier, INT8 bSlot)
+{
+	for (int i = BIGPOCKSTART; i < NUM_INV_SLOTS; ++i)
+	{
+		if (icLBE[i] == bSlot && pSoldier->inv[i].exists())
+			return true;
+	}
+	return false;
+}
+
 void GetMapKeyboardInput( UINT32 *puiNewEvent )
 {
 	InputAtom InputEvent;
@@ -7787,7 +7797,9 @@ void GetMapKeyboardInput( UINT32 *puiNewEvent )
 												{
 													if ( CanItemFitInPosition( pSoldier, &pInventoryPoolList[i].object, bLoop, FALSE ) )
 													{
-														// TODO: do not add LBE if we would then have to move existing items
+														// Equipping LBE repacks its default pockets and can drop items.
+														if (IsSlotAnLBESlot(bLoop) && HasItemsInLBEPockets(pSoldier, bLoop))
+															continue;
 
 														if (pSoldier->inv[bLoop].exists())
 														{
