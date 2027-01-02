@@ -505,7 +505,7 @@ INT16			AddItemToArmsDealerOfferArea( INVENTORY_IN_SLOT* pInvSlot, INT16	bSlotId
 BOOLEAN		RemoveItemFromArmsDealerOfferArea( INT16	bSlotId, BOOLEAN fKeepItem );
 void			SetSkiRegionHelpText( INVENTORY_IN_SLOT *pInv, MOUSE_REGION* pRegion, UINT8 ubScreenArea );
 void			SetSkiFaceRegionHelpText( INVENTORY_IN_SLOT *pInv, MOUSE_REGION* pRegion, UINT8 ubScreenArea );
-void			RestoreTacticalBackGround();
+static void CopyTacticalBackground(UINT32 uiDest, UINT32 uiSrc);
 void			DisplayPlayersOfferArea();
 UINT32		CalcShopKeeperItemPrice( BOOLEAN fDealerSelling, BOOLEAN fUnitPriceOnly, UINT16 usItemID, FLOAT dModifier, OBJECTTYPE	*pItemObject );
 FLOAT			ItemConditionModifier(UINT16 usItemIndex, INT16 bStatus);
@@ -1310,8 +1310,6 @@ void DrawShopKeeperInventoryBox( INT32 usPosX, INT32 usPosY )
 BOOLEAN RenderShopKeeperInterface()
 {
 	CHAR16	zMoney[128];
-	HVSURFACE hDestVSurface, hSrcVSurface;
-	SGPRect		SrcRect;
 	
 	if( InItemDescriptionBox( ) && pShopKeeperItemDescObject != NULL )
 	{
@@ -1557,25 +1555,11 @@ BOOLEAN RenderShopKeeperInterface()
 	//Heinz: 22.02.09 BUGFIX: best way - to update whole tactical screen around SKI
 	//BlitBufferToBuffer( guiRENDERBUFFER, guiSAVEBUFFER, 0, 0, SKI_TACTICAL_BACKGROUND_START_X, SKI_TACTICAL_BACKGROUND_START_HEIGHT );
 	BlitBufferToBuffer( guiRENDERBUFFER, guiSAVEBUFFER, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT );
-	//At this point the background is pure, copy it to the save buffer
+
+	// Keep only the parts of the tactical view that the shop restores.
 	if( gfRenderScreenOnNextLoop )
 	{
-	//	BlitBufferToBuffer( guiRENDERBUFFER, guiCornerWhereTacticalIsStillSeenImage, SKI_TACTICAL_BACKGROUND_START_X, SKI_TACTICAL_BACKGROUND_START_Y, SKI_TACTICAL_BACKGROUND_START_WIDTH, SKI_TACTICAL_BACKGROUND_START_HEIGHT );
-		GetVideoSurface( &hDestVSurface, guiCornerWhereTacticalIsStillSeenImage );
-		GetVideoSurface( &hSrcVSurface, guiSAVEBUFFER );
-
-		//Heinz: 22.02.09 BUGFIX: best way - to update whole tactical screen around SKI
-		//SrcRect.iLeft = SKI_TACTICAL_BACKGROUND_START_X;
-		//SrcRect.iTop = SKI_TACTICAL_BACKGROUND_START_Y;
-		//SrcRect.iRight = SKI_TACTICAL_BACKGROUND_START_X + SKI_TACTICAL_BACKGROUND_START_WIDTH;
-		//SrcRect.iBottom = SKI_TACTICAL_BACKGROUND_START_Y + SKI_TACTICAL_BACKGROUND_START_HEIGHT;
-		//BltVSurfaceUsingDD( hDestVSurface, hSrcVSurface, VO_BLT_SRCTRANSPARENCY, SKI_TACTICAL_BACKGROUND_START_X, SKI_TACTICAL_BACKGROUND_START_Y, (RECT*)&SrcRect );
-		SrcRect.iLeft = 0;
-		SrcRect.iTop = 0;
-		SrcRect.iRight = SCREEN_WIDTH;
-		SrcRect.iBottom = SCREEN_HEIGHT;
-		BltVSurfaceUsingDD( hDestVSurface, hSrcVSurface, VO_BLT_SRCTRANSPARENCY, 0, 0, (RECT*)&SrcRect );
-
+		CopyTacticalBackground( guiCornerWhereTacticalIsStillSeenImage, guiSAVEBUFFER );
 		gfRenderScreenOnNextLoop = FALSE;
 	}
 
@@ -1591,49 +1575,31 @@ BOOLEAN RenderShopKeeperInterface()
 	if( gfIsTheShopKeeperTalking )
 		RenderMercPopUpBoxFromIndex( giPopUpBoxId, gusPositionOfSubTitlesX, SKI_POSITION_SUBTITLES_Y, FRAME_BUFFER);
 	
-	//Restore the tactical background that is visble behind the SKI panel
-	RestoreTacticalBackGround();
+	CopyTacticalBackground( guiRENDERBUFFER, guiCornerWhereTacticalIsStillSeenImage );
 
 	InvalidateRegion( 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT );
 
 	return( TRUE );
 }
 
-void RestoreTacticalBackGround()
+static void CopyTacticalBackground(UINT32 uiDest, UINT32 uiSrc)
 {
-	HVSURFACE hDestVSurface, hSrcVSurface;
-	SGPRect		SrcRect;
+	HVSURFACE hDest, hSrc;
+	if ( !GetVideoSurface( &hDest, uiDest ) || !GetVideoSurface( &hSrc, uiSrc ) )
+		return;
 
-	GetVideoSurface( &hDestVSurface, guiRENDERBUFFER );
-	GetVideoSurface( &hSrcVSurface, guiCornerWhereTacticalIsStillSeenImage );
-	
-	// Top
-	SrcRect.iLeft = 0; 
-	SrcRect.iTop = 0; 
-	SrcRect.iRight = SCREEN_WIDTH; 
-	SrcRect.iBottom = SKI_TOTAL_BEGIN_Y;
-	BltVSurfaceUsingDD( hDestVSurface, hSrcVSurface, VO_BLT_SRCTRANSPARENCY, SrcRect.iLeft, SrcRect.iTop, (RECT*)&SrcRect );
+	RECT areas[] = {
+		{ 0, 0, SCREEN_WIDTH, SKI_TOTAL_BEGIN_Y },
+		{ 0, SKI_TOTAL_END_Y, SCREEN_WIDTH, SCREEN_HEIGHT - INV_INTERFACE_HEIGHT },
+		{ 0, SKI_TOTAL_BEGIN_Y, SKI_TOTAL_BEGIN_X, SKI_TOTAL_END_Y },
+		{ SKI_TOTAL_END_X, SKI_TOTAL_BEGIN_Y, SCREEN_WIDTH, SKI_TOTAL_END_Y }
+	};
 
-	// Bottom
-	SrcRect.iLeft = 0; 
-	SrcRect.iTop = SKI_TOTAL_END_Y;
-	SrcRect.iRight = SCREEN_WIDTH; 
-	SrcRect.iBottom = SCREEN_HEIGHT - INV_INTERFACE_HEIGHT; 
-	BltVSurfaceUsingDD( hDestVSurface, hSrcVSurface, VO_BLT_SRCTRANSPARENCY, SrcRect.iLeft, SrcRect.iTop, (RECT*)&SrcRect );
-
-	// Left
-	SrcRect.iLeft = 0; 
-	SrcRect.iTop = SKI_TOTAL_BEGIN_Y;
-	SrcRect.iRight = SKI_TOTAL_BEGIN_X;
-	SrcRect.iBottom = SKI_TOTAL_END_Y;
-	BltVSurfaceUsingDD( hDestVSurface, hSrcVSurface, VO_BLT_SRCTRANSPARENCY, SrcRect.iLeft, SrcRect.iTop, (RECT*)&SrcRect );
-
-	// Right
-	SrcRect.iLeft = SKI_TOTAL_END_X;
-	SrcRect.iTop = SKI_TOTAL_BEGIN_Y;
-	SrcRect.iRight = SCREEN_WIDTH; 
-	SrcRect.iBottom = SKI_TOTAL_END_Y;
-	BltVSurfaceUsingDD( hDestVSurface, hSrcVSurface, VO_BLT_SRCTRANSPARENCY, SrcRect.iLeft, SrcRect.iTop, (RECT*)&SrcRect );
+	for ( RECT& area : areas )
+	{
+		if ( area.left < area.right && area.top < area.bottom )
+			BltVSurfaceUsingDD( hDest, hSrc, VO_BLT_SRCTRANSPARENCY, area.left, area.top, &area );
+	}
 }
 
 static void ChangeDealerInventoryPage( bool up, MOUSE_REGION *hovered = NULL )
