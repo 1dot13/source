@@ -4736,75 +4736,49 @@ UINT16 NumActiveAndConsciousTeamMembers( UINT8 ubTeam )
 }
 
 
+static SoldierID FindActiveAndAliveMerc( const SOLDIERTYPE *pSoldier, INT32 step, BOOLEAN fGoodForLessOKLife, BOOLEAN fOnlyRegularMercs )
+{
+    const TacticalTeamType& team = gTacticalStatus.Team[ pSoldier->bTeam ];
+    const INT32 first = team.bFirstID;
+    const INT32 last = team.bLastID;
+    INT32 id = pSoldier->ubID;
+
+    // Check each other team slot once. Keep the current selection if none qualifies.
+    for ( INT32 remaining = last - first; remaining > 0; --remaining )
+    {
+        id += step;
+        if ( id < first )
+            id = last;
+        else if ( id > last )
+            id = first;
+
+        SoldierID candidate = id;
+        SOLDIERTYPE *pTeamSoldier = candidate;
+        if ( !pTeamSoldier->bActive || pTeamSoldier->bAssignment != pSoldier->bAssignment )
+            continue;
+        if ( fOnlyRegularMercs && ( AM_AN_EPC( pTeamSoldier ) || AM_A_ROBOT( pTeamSoldier ) ) )
+            continue;
+        if ( !OK_INTERRUPT_MERC( pTeamSoldier ) )
+            continue;
+
+        if ( fGoodForLessOKLife )
+        {
+            if ( pTeamSoldier->stats.bLife > 0 && pTeamSoldier->bInSector && pTeamSoldier->bTeam == gbPlayerNum &&
+                 ( pTeamSoldier->bAssignment < ON_DUTY || pTeamSoldier->bAssignment == VEHICLE ) )
+                return candidate;
+        }
+        else if ( OK_CONTROLLABLE_MERC( pTeamSoldier ) )
+        {
+            return candidate;
+        }
+    }
+
+    return pSoldier->ubID;
+}
+
 SoldierID FindNextActiveAndAliveMerc( SOLDIERTYPE *pSoldier, BOOLEAN fGoodForLessOKLife, BOOLEAN fOnlyRegularMercs )
 {
-    SOLDIERTYPE *pTeamSoldier;
-    SoldierID cnt = pSoldier->ubID + 1;
-    SoldierID bLastTeamID = gTacticalStatus.Team[ pSoldier->bTeam ].bLastID;
-
-    // look for all mercs on the same team,
-    for ( ; cnt <= bLastTeamID; ++cnt )
-    {
-        pTeamSoldier = cnt;
-        if ( fOnlyRegularMercs )
-        {
-            if ( pTeamSoldier->bActive && ( AM_AN_EPC( pTeamSoldier ) || AM_A_ROBOT( pTeamSoldier ) ) )
-            {
-                continue;
-            }
-        }
-
-        if ( fGoodForLessOKLife )
-        {
-            if ( pTeamSoldier->stats.bLife > 0 && pTeamSoldier->bActive && pTeamSoldier->bInSector && pTeamSoldier->bTeam == gbPlayerNum && ( pTeamSoldier->bAssignment < ON_DUTY || pTeamSoldier->bAssignment == VEHICLE ) && OK_INTERRUPT_MERC( pTeamSoldier ) && pSoldier->bAssignment == pTeamSoldier->bAssignment )
-            {
-                return( cnt );
-            }
-        }
-        else
-        {
-            if ( OK_CONTROLLABLE_MERC( pTeamSoldier) && OK_INTERRUPT_MERC( pTeamSoldier ) && pSoldier->bAssignment == pTeamSoldier->bAssignment )
-            {
-                return( cnt );
-            }
-        }
-    }
-
-    // none found,
-    // Now loop back
-    cnt = gTacticalStatus.Team[ pSoldier->bTeam ].bFirstID;
-    bLastTeamID = pSoldier->ubID;
-
-    for ( ; cnt <= bLastTeamID; ++cnt )
-    {
-        pTeamSoldier = cnt;
-        if ( fOnlyRegularMercs )
-        {
-            if ( pTeamSoldier->bActive && ( AM_AN_EPC( pTeamSoldier ) || AM_A_ROBOT( pTeamSoldier ) ) )
-            {
-                continue;
-            }
-        }
-
-        if ( fGoodForLessOKLife )
-        {
-            if ( pTeamSoldier->stats.bLife > 0 && pTeamSoldier->bActive && pTeamSoldier->bInSector && pTeamSoldier->bTeam == gbPlayerNum && ( pTeamSoldier->bAssignment < ON_DUTY || pTeamSoldier->bAssignment == VEHICLE ) && OK_INTERRUPT_MERC( pTeamSoldier ) && pSoldier->bAssignment == pTeamSoldier->bAssignment )
-            {
-                return( cnt );
-            }
-        }
-        else
-        {
-            if ( OK_CONTROLLABLE_MERC( pTeamSoldier) && OK_INTERRUPT_MERC( pTeamSoldier ) && pSoldier->bAssignment == pTeamSoldier->bAssignment )
-            {
-                return( cnt );
-            }
-        }
-    }
-
-    // IF we are here, keep as we always were!
-    return( pSoldier->ubID );
-
+    return FindActiveAndAliveMerc( pSoldier, 1, fGoodForLessOKLife, fOnlyRegularMercs );
 }
 
 
@@ -4851,50 +4825,7 @@ SOLDIERTYPE *FindNextActiveSquad( SOLDIERTYPE *pSoldier )
 
 SoldierID FindPrevActiveAndAliveMerc( SOLDIERTYPE *pSoldier, BOOLEAN fGoodForLessOKLife, BOOLEAN fOnlyRegularMercs )
 {
-    SoldierID bLastTeamID = gTacticalStatus.Team[ pSoldier->bTeam ].bFirstID;
-    SoldierID cnt = pSoldier->ubID - 1;
-
-
-    for ( ; cnt >= bLastTeamID; --cnt )
-    {
-        // Guard against ubID underflow. We'll start searching for previous merc from the lastID in that case
-        if ( cnt >= NOBODY )
-        {
-            cnt = gTacticalStatus.Team[pSoldier->bTeam].bLastID + 1;
-            continue;
-        }
-
-        SOLDIERTYPE* pTeamSoldier = cnt;
-        if ( fOnlyRegularMercs )
-        {
-            if ( AM_AN_EPC( pTeamSoldier ) || AM_A_ROBOT( pTeamSoldier ) )
-            {
-                continue;
-            }
-        }
-
-        if ( fGoodForLessOKLife )
-        {
-            // Check for bLife > 0
-            if ( pTeamSoldier->stats.bLife > 0 && pTeamSoldier->bActive && pTeamSoldier->bInSector && pTeamSoldier->bTeam == gbPlayerNum && ( pTeamSoldier->bAssignment < ON_DUTY || pTeamSoldier->bAssignment == VEHICLE ) && OK_INTERRUPT_MERC( pTeamSoldier ) && pSoldier->bAssignment == pTeamSoldier->bAssignment )
-            {
-                return( cnt );
-            }
-        }
-        else
-        {
-            if ( OK_CONTROLLABLE_MERC( pTeamSoldier ) && OK_INTERRUPT_MERC( pTeamSoldier ) && pSoldier->bAssignment == pTeamSoldier->bAssignment )
-            {
-                return( cnt );
-            }
-        }
-    }
-
-
-    // none found,
-    // IF we are here, keep as we always were!
-    return( pSoldier->ubID );
-
+    return FindActiveAndAliveMerc( pSoldier, -1, fGoodForLessOKLife, fOnlyRegularMercs );
 }
 
 BOOLEAN CheckForPlayerTeamInMissionExit( )
