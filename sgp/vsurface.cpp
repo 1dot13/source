@@ -104,105 +104,65 @@ HVSURFACE   ghFrameBuffer = NULL;
 HVSURFACE   ghMouseBuffer = NULL;
 
 #include <map>
+#include <unordered_map>
 #include <vector>
 
 extern std::map<UINT32,ClipRectangle> g_SurfaceRectangle;
 
 namespace SurfaceData
 {
-	typedef void* tSurface;
-	std::map<tID,tSurface>		_surfaceID;
-	std::map<tSurface,BYTE*>	_surfaceData;
-	std::map<BYTE*,tID>			_surfaceOfData;
+	// Keep the list for ordered restoration, and use the live surface IDs for lookup.
+	std::unordered_map<tID, HVSURFACE> _surfaceID;
+	std::map<HVSURFACE, BYTE*> _surfaceData;
+	std::map<BYTE*, tID> _surfaceOfData;
 
 	void RegisterSurface(tID surfaceID, HVSURFACE surface)
 	{
-		SurfaceData::_surfaceID[surfaceID] = surface;
+		_surfaceID[surfaceID] = surface;
 		g_SurfaceRectangle[surfaceID].SetRect(surface->usWidth, surface->usHeight);
 	}
-	void UnRegisterSurface(tID surfaceID)
+
+	static HVSURFACE FindSurface(tID surfaceID)
 	{
-		std::map<tID,tSurface>::iterator it = SurfaceData::_surfaceID.find(surfaceID);
-		if(it != SurfaceData::_surfaceID.end())
-		{
-			g_SurfaceRectangle.erase(it->first);
-			SurfaceData::_surfaceID.erase(it);
-		}
-	}
-	void UnRegisterSurface(HVSURFACE surface)
-	{
-		std::map<tID,tSurface>::iterator it = SurfaceData::_surfaceID.begin();
-		for(;it != SurfaceData::_surfaceID.end(); it++)
-		{
-			if(it->second == surface)
-			{
-				SurfaceData::_surfaceID.erase(it);
-				return;
-			}
-		}
+		const auto it = _surfaceID.find(surfaceID);
+		return it == _surfaceID.end() ? nullptr : it->second;
 	}
 
-	BYTE* SetSurfaceData(tID surfaceID, BYTE* data)
+	static BYTE* SetSurfaceData(tID surfaceID, HVSURFACE surface, BYTE* data)
 	{
-		std::map<tID,tSurface>::iterator sit = SurfaceData::_surfaceID.find(surfaceID);
-		if(sit != SurfaceData::_surfaceID.end())
+		if (!surface)
 		{
-			SurfaceData::_surfaceData[sit->second] = data;
-			SurfaceData::_surfaceOfData[data] = surfaceID;
-			return data;
+			SGP_THROW(L"Unregistered surface ID");
 		}
-		SGP_THROW(L"Unregistered surface ID");
+
+		_surfaceData[surface] = data;
+		_surfaceOfData[data] = surfaceID;
+		return data;
 	}
-	BYTE* SetSurfaceData(HVSURFACE surface, BYTE* data)
+
+	static HVSURFACE ReleaseSurfaceData(tID surfaceID)
 	{
-		std::map<tID,tSurface>::iterator sit = SurfaceData::_surfaceID.begin();
-		for(;sit != SurfaceData::_surfaceID.end(); ++sit)
+		HVSURFACE surface = FindSurface(surfaceID);
+		if (surface)
 		{
-			if(sit->second = surface)
+			const auto data = _surfaceData.find(surface);
+			if (data != _surfaceData.end())
 			{
-				SurfaceData::_surfaceData[sit->second] = data;
-				SurfaceData::_surfaceOfData[data] = sit->first;
-				return data;
+				const auto id = _surfaceOfData.find(data->second);
+				if (id != _surfaceOfData.end() && id->second == surfaceID)
+					_surfaceOfData.erase(id);
+
+				_surfaceData.erase(data);
 			}
 		}
-		SGP_THROW(L"Unregistered surface");
+		return surface;
 	}
-	void ReleaseSurfaceData(tID surfaceID)
+
+	static void UnRegisterSurface(tID surfaceID)
 	{
-		// does a surface with this ID exist
-		std::map<tID,tSurface>::iterator sit = SurfaceData::_surfaceID.find(surfaceID);
-		if(sit != SurfaceData::_surfaceID.end())
-		{
-			// get saved data of this surface
-			std::map<tSurface,BYTE*>::iterator dit = SurfaceData::_surfaceData.find(sit->second);
-			if(dit != SurfaceData::_surfaceData.end())
-			{
-				// as data pointer is going to be removed, release its connection to a surface ID
-				std::map<BYTE*,tID>::iterator it = SurfaceData::_surfaceOfData.find(dit->second);
-				if(it != SurfaceData::_surfaceOfData.end())
-				{
-					SurfaceData::_surfaceOfData.erase(it);
-				}
-				// finally remove data pointer
-				SurfaceData::_surfaceData.erase(dit);
-			}
-		}
-	}
-	void ReleaseSurfaceData(HVSURFACE surface)
-	{
-		// get saved data of this surface
-		std::map<tSurface,BYTE*>::iterator dit = SurfaceData::_surfaceData.find(surface);
-		if(dit != SurfaceData::_surfaceData.end())
-		{
-			// as data pointer is going to be removed, release its connection to a surface ID
-			std::map<BYTE*,tID>::iterator it = SurfaceData::_surfaceOfData.find(dit->second);
-			if(it != SurfaceData::_surfaceOfData.end())
-			{
-				_surfaceOfData.erase(it);
-			}
-			// finally remove data pointer
-			SurfaceData::_surfaceData.erase(dit);
-		}
+		ReleaseSurfaceData(surfaceID);
+		g_SurfaceRectangle.erase(surfaceID);
+		_surfaceID.erase(surfaceID);
 	}
 
 	BYTE* SetApplicationData(BYTE* data)
@@ -220,7 +180,7 @@ namespace SurfaceData
 			g_SurfaceRectangle.erase(it->second);
 			SurfaceData::_surfaceOfData.erase(it);
 		}
-		return ReleaseSurfaceData(id);
+		ReleaseSurfaceData(id);
 	}
 
 	tID GetSurfaceID(BYTE* data)
@@ -340,6 +300,7 @@ BOOLEAN ShutdownVideoSurfaceManager( )
 	{
 		curr = gpVSurfaceHead;
 		gpVSurfaceHead = gpVSurfaceHead->next;
+		SurfaceData::UnRegisterSurface(curr->uiIndex);
 		DeleteVideoSurface( curr->hVSurface );
 #ifdef SGP_VIDEO_DEBUGGING
 		if( curr->pName )
@@ -436,8 +397,6 @@ BOOLEAN AddStandardVideoSurface( VSURFACE_DESC *pVSurfaceDesc, UINT32 *puiIndex 
 
 BYTE *LockVideoSurface( UINT32 uiVSurface, UINT32 *puiPitch )
 {
-	VSURFACE_NODE *curr;
-
     if ( iUseWinFonts ) {
 	    CurrentSurface = uiVSurface;
     }
@@ -446,55 +405,34 @@ BYTE *LockVideoSurface( UINT32 uiVSurface, UINT32 *puiPitch )
 	//
 	if ( uiVSurface == PRIMARY_SURFACE )
 	{
-		return SurfaceData::SetSurfaceData(uiVSurface, (BYTE *)LockPrimarySurface( puiPitch ));
+		return SurfaceData::SetSurfaceData(uiVSurface, ghPrimary, (BYTE *)LockPrimarySurface( puiPitch ));
 	}
 
 	if ( uiVSurface == BACKBUFFER )
 	{
-		return SurfaceData::SetSurfaceData(uiVSurface, (BYTE *)LockBackBuffer( puiPitch ));
+		return SurfaceData::SetSurfaceData(uiVSurface, ghBackBuffer, (BYTE *)LockBackBuffer( puiPitch ));
 	}
 
 	if ( uiVSurface == FRAME_BUFFER )
 	{
-		return SurfaceData::SetSurfaceData(uiVSurface, (BYTE *)LockFrameBuffer( puiPitch ));
+		return SurfaceData::SetSurfaceData(uiVSurface, ghFrameBuffer, (BYTE *)LockFrameBuffer( puiPitch ));
 	}
 
 	if ( uiVSurface == MOUSE_BUFFER )
 	{
-		return SurfaceData::SetSurfaceData(uiVSurface, (BYTE *)LockMouseBuffer( puiPitch ));
+		return SurfaceData::SetSurfaceData(uiVSurface, ghMouseBuffer, (BYTE *)LockMouseBuffer( puiPitch ));
 	}
 
-	//
-	// Otherwise, use list
-	//
+	HVSURFACE surface = SurfaceData::FindSurface(uiVSurface);
+	if (!surface)
+		return nullptr;
 
-	curr = gpVSurfaceHead;
-	while( curr )
-	{
-		if( curr->uiIndex == uiVSurface )
-		{
-			break;
-		}
-		curr = curr->next;
-	}
-	if( !curr )
-	{
-		return FALSE;
-	}
-
-	//
-	// Lock buffer
-	//
-
-	return SurfaceData::SetSurfaceData(uiVSurface, LockVideoSurfaceBuffer( curr->hVSurface, puiPitch ));
-
+	return SurfaceData::SetSurfaceData(uiVSurface, surface, LockVideoSurfaceBuffer(surface, puiPitch));
 }
 
 void UnLockVideoSurface( UINT32 uiVSurface )
 {
-	VSURFACE_NODE *curr;
-
-	SurfaceData::ReleaseSurfaceData(uiVSurface);
+	HVSURFACE surface = SurfaceData::ReleaseSurfaceData(uiVSurface);
 	//
 	// Check if given backbuffer or primary buffer
 	//
@@ -522,25 +460,8 @@ void UnLockVideoSurface( UINT32 uiVSurface )
 		return;
 	}
 
-	curr = gpVSurfaceHead;
-	while( curr )
-	{
-		if( curr->uiIndex == uiVSurface )
-		{
-			break;
-		}
-		curr = curr->next;
-	}
-	if( !curr )
-	{
-		return;
-	}
-
-	//
-	// unlock buffer
-	//
-
-	UnLockVideoSurfaceBuffer( curr->hVSurface );
+	if (surface)
+		UnLockVideoSurfaceBuffer(surface);
 }
 
 BOOLEAN SetVideoSurfaceTransparency( UINT32 uiIndex, COLORVAL TransColor )
@@ -614,8 +535,6 @@ BOOLEAN GetVideoSurfaceDescription( UINT32 uiIndex, UINT16 *usWidth, UINT16 *usH
 
 BOOLEAN GetVideoSurface( HVSURFACE *hVSurface, UINT32 uiIndex )
 {
-	VSURFACE_NODE *curr;
-
 #ifdef _DEBUG
 	CheckValidVSurfaceIndex( uiIndex );
 #endif
@@ -644,17 +563,12 @@ BOOLEAN GetVideoSurface( HVSURFACE *hVSurface, UINT32 uiIndex )
 		return TRUE;
 	}
 
-	curr = gpVSurfaceHead;
-	while( curr )
-	{
-		if( curr->uiIndex == uiIndex )
-		{
-			*hVSurface = curr->hVSurface;
-			return TRUE;
-		}
-		curr = curr->next;
-	}
-	return FALSE;
+	HVSURFACE surface = SurfaceData::FindSurface(uiIndex);
+	if (!surface)
+		return FALSE;
+
+	*hVSurface = surface;
+	return TRUE;
 }
 
 BOOLEAN SetPrimaryVideoSurfaces( )
@@ -718,28 +632,28 @@ void DeletePrimaryVideoSurfaces( )
 
 	if ( ghPrimary != NULL )
 	{
-		SurfaceData::UnRegisterSurface(ghPrimary);
+		SurfaceData::UnRegisterSurface(PRIMARY_SURFACE);
 		DeleteVideoSurface( ghPrimary );
 		ghPrimary = NULL;
 	}
 
 	if ( ghBackBuffer != NULL )
 	{
-		SurfaceData::UnRegisterSurface(ghBackBuffer);
+		SurfaceData::UnRegisterSurface(BACKBUFFER);
 		DeleteVideoSurface( ghBackBuffer );
 		ghBackBuffer = NULL;
 	}
 
 	if ( ghFrameBuffer != NULL )
 	{
-		SurfaceData::UnRegisterSurface(ghFrameBuffer);
+		SurfaceData::UnRegisterSurface(FRAME_BUFFER);
 		DeleteVideoSurface( ghFrameBuffer );
 		ghFrameBuffer = NULL;
 	}
 
 	if ( ghMouseBuffer != NULL )
 	{
-		SurfaceData::UnRegisterSurface(ghMouseBuffer);
+		SurfaceData::UnRegisterSurface(MOUSE_BUFFER);
 		DeleteVideoSurface( ghMouseBuffer );
 		ghMouseBuffer = NULL;
 	}
@@ -1580,6 +1494,7 @@ BOOLEAN DeleteVideoSurfaceFromIndex( UINT32 uiIndex )
 		{ //Found the node, so detach it and delete it.
 
 			//Deallocate the memory for the video surface
+			SurfaceData::UnRegisterSurface(curr->uiIndex);
 			DeleteVideoSurface( curr->hVSurface );
 
 			if( curr == gpVSurfaceHead )
