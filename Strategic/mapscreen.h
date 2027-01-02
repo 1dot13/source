@@ -210,6 +210,7 @@ void MilitiaPlotInit();
 
 // when starting to plot, set up things
 BOOLEAN MilitiaPlotStart();
+void SelectMilitiaGroupForPlotting( UINT8 slot );
 
 // when finished plotting, set up other things
 void MilitiaplotFinish();
