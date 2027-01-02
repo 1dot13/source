@@ -6368,6 +6368,12 @@ BOOLEAN CanItemFitInRobot(SOLDIERTYPE* pSoldier, OBJECTTYPE* pObj, INT8 bPos, BO
 	}
 }
 
+static bool CanUseBothHands( SOLDIERTYPE *pSoldier )
+{
+	return !(gGameExternalOptions.fDisease && gGameExternalOptions.fDiseaseSevereLimitations &&
+		pSoldier->HasDiseaseWithFlag( DISEASE_PROPERTY_LIMITED_USE_ARMS ));
+}
+
 BOOLEAN CanItemFitInPosition( SOLDIERTYPE *pSoldier, OBJECTTYPE *pObj, INT8 bPos, BOOLEAN fDoingPlacement )
 {
 	UINT8					ubSlotLimit, lbePocket=1;
@@ -6388,10 +6394,7 @@ BOOLEAN CanItemFitInPosition( SOLDIERTYPE *pSoldier, OBJECTTYPE *pObj, INT8 bPos
 	switch( bPos )
 	{
 		case SECONDHANDPOS:
-			// Flugente: disease can stop us from using our arms normally
-			if ( gGameExternalOptions.fDisease
-				&& gGameExternalOptions.fDiseaseSevereLimitations
-				&& pSoldier->HasDiseaseWithFlag( DISEASE_PROPERTY_LIMITED_USE_ARMS ) )
+			if ( !CanUseBothHands( pSoldier ) )
 				return FALSE;
 
 			if (ItemIsTwoHanded(pSoldier->inv[HANDPOS].usItem))
@@ -6402,10 +6405,7 @@ BOOLEAN CanItemFitInPosition( SOLDIERTYPE *pSoldier, OBJECTTYPE *pObj, INT8 bPos
 		case HANDPOS:
 			if (ItemIsTwoHanded(pObj->usItem))
 			{
-				// Flugente: disease can stop us from using our arms normally
-				if ( gGameExternalOptions.fDisease
-					&& gGameExternalOptions.fDiseaseSevereLimitations
-					&& pSoldier->HasDiseaseWithFlag( DISEASE_PROPERTY_LIMITED_USE_ARMS ) )
+				if ( !CanUseBothHands( pSoldier ) )
 					return FALSE;
 
 				if ( pSoldier->inv[HANDPOS].exists() && pSoldier->inv[SECONDHANDPOS].exists() )
@@ -9455,16 +9455,143 @@ INT8 IsMedicalKitItem( OBJECTTYPE *pObject )
 	return( 0 );
 }
 
+// Returning the hand itself means there is nothing to stow. Reserve only
+// whole slots, so a failed search cannot leave a partially moved stack.
+static INT8 FindHandItemPocket( SOLDIERTYPE *pSoldier, INT8 hand, INT8 source, INT8 reserved )
+{
+	OBJECTTYPE& item = pSoldier->inv[hand];
+	if ( hand == source || !item.exists() )
+		return hand;
+
+	auto fits = [&]( INT8 slot )
+	{
+		// CanItemFitInPosition also accepts reloads and attachments. Check actual capacity.
+		return slot != reserved && CanItemFitInPosition( pSoldier, &item, slot, TRUE ) &&
+			ItemSlotLimit( &item, slot, pSoldier, slot != GUNSLINGPOCKPOS ) >= item.ubNumberOfObjects;
+	};
+
+	if ( source >= GUNSLINGPOCKPOS && pSoldier->inv[source].ubNumberOfObjects == 1 && fits( source ) )
+		return source;
+
+	for ( INT8 slot = GUNSLINGPOCKPOS; slot < NUM_INV_SLOTS; ++slot )
+	{
+		if ( !pSoldier->inv[slot].exists() && fits( slot ) )
+			return slot;
+	}
+	return NO_SLOT;
+}
+
+static bool PlanHandItemSwap( SOLDIERTYPE *pSoldier, HandItemSwap& move )
+{
+	const INT8 source = move.source;
+	if ( source < 0 || source >= NUM_INV_SLOTS || !pSoldier->inv[source].exists() )
+		return false;
+	if ( !ItemIsTwoHanded( pSoldier->inv[source].usItem ) )
+		return true;
+	if ( !CanUseBothHands( pSoldier ) )
+		return false;
+
+	move.split = source != HANDPOS && pSoldier->inv[source].ubNumberOfObjects > 1;
+	if ( move.split && source == SECONDHANDPOS )
+		return false;
+
+	// Try both orders. The first choice for one hand may be the only fit for the other.
+	move.mainPocket = FindHandItemPocket( pSoldier, HANDPOS, source, NO_SLOT );
+	if ( move.mainPocket == NO_SLOT )
+		return false;
+	move.offPocket = FindHandItemPocket( pSoldier, SECONDHANDPOS, source, move.mainPocket );
+	if ( move.offPocket != NO_SLOT )
+		return true;
+
+	move.offPocket = FindHandItemPocket( pSoldier, SECONDHANDPOS, source, NO_SLOT );
+	if ( move.offPocket == NO_SLOT )
+		return false;
+	move.mainPocket = FindHandItemPocket( pSoldier, HANDPOS, source, move.offPocket );
+	return move.mainPocket != NO_SLOT;
+}
+
+BOOLEAN TryEquipItemInHand( SOLDIERTYPE *pSoldier, INT8 source, BOOLEAN fPermanent, HandItemSwap *swap )
+{
+	HandItemSwap move{ source };
+	if ( !PlanHandItemSwap( pSoldier, move ) )
+		return FALSE;
+
+	// The final swap puts the main-hand item in the source pocket. Move
+	// the off-hand item through the main hand if it needs that pocket.
+	if ( move.mainPocket == source )
+		move.mainPocket = HANDPOS;
+	if ( move.offPocket == source && source != SECONDHANDPOS )
+		move.offPocket = HANDPOS;
+	if ( swap )
+		*swap = move;
+
+	if ( move.mainPocket != HANDPOS )
+		SwapObjs( pSoldier, HANDPOS, move.mainPocket, fPermanent );
+	if ( move.offPocket != SECONDHANDPOS )
+		SwapObjs( pSoldier, SECONDHANDPOS, move.offPocket, fPermanent );
+
+	if ( move.split )
+	{
+		OBJECTTYPE item;
+		OBJECTTYPE& stack = pSoldier->inv[source];
+		stack.RemoveObjectAtIndex( stack.ubNumberOfObjects - 1, &item );
+		SwapObjs( pSoldier, HANDPOS, &item, fPermanent );
+	}
+	else if ( source != HANDPOS )
+		SwapObjs( pSoldier, HANDPOS, source, fPermanent );
+	return TRUE;
+}
+
+void RestoreHandItems( SOLDIERTYPE *pSoldier, const HandItemSwap& move )
+{
+	// Reverse the equip even if the kit was completely used up.
+	if ( move.split )
+	{
+		if ( pSoldier->inv[HANDPOS].exists() )
+		{
+			OBJECTTYPE item;
+			SwapObjs( pSoldier, HANDPOS, &item, TRUE );
+			pSoldier->inv[move.source].ForceAddObjectsToStack( item );
+		}
+	}
+	else if ( move.source != HANDPOS )
+		SwapObjs( pSoldier, HANDPOS, move.source, TRUE );
+
+	if ( move.offPocket != SECONDHANDPOS )
+		SwapObjs( pSoldier, SECONDHANDPOS, move.offPocket, TRUE );
+	if ( move.mainPocket != HANDPOS )
+		SwapObjs( pSoldier, HANDPOS, move.mainPocket, TRUE );
+}
+
+// Prefer first aid for bandaging and reserve medical bags for surgery.
+// Check availability without changing equipment or reserving a patient.
+INT8 FindBandageKit( SOLDIERTYPE *pSoldier, bool surgery )
+{
+	INT8 bag = NO_SLOT;
+	for ( INT8 slot = 0; slot < NUM_INV_SLOTS; ++slot )
+	{
+		const UINT16 item = pSoldier->inv[slot].usItem;
+		const bool firstAid = !surgery && ItemIsFirstAidKit( item );
+		if ( !firstAid && (bag != NO_SLOT || !ItemIsMedicalKit( item )) )
+			continue;
+
+		HandItemSwap move{ slot };
+		if ( !PlanHandItemSwap( pSoldier, move ) )
+			continue;
+		if ( firstAid || surgery )
+			return slot;
+		bag = slot;
+	}
+	return bag;
+}
+
 void SwapHandItems( SOLDIERTYPE * pSoldier )
 {
 	BOOLEAN		fOk;
 
 	CHECKV( pSoldier );
 
-	// Flugente: disease can stop us from using our arms normally
-	if ( gGameExternalOptions.fDisease
-		&& gGameExternalOptions.fDiseaseSevereLimitations
-		&& pSoldier->HasDiseaseWithFlag( DISEASE_PROPERTY_LIMITED_USE_ARMS ) )
+	if ( !CanUseBothHands( pSoldier ) )
 	{
 		// if we only have one usable hand, drop item in main hand to inventory
 		if ( pSoldier->inv[HANDPOS].exists() )

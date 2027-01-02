@@ -10455,6 +10455,9 @@ BOOLEAN MakeSureToolKitIsInHand( SOLDIERTYPE *pSoldier )
 	if ( bToolkitPocket == NO_SLOT )
 		return FALSE;
 	
+	if ( (pSoldier->flags.uiStatusFlags & SOLDIER_PC) && ItemIsTwoHanded( pSoldier->inv[bToolkitPocket].usItem ) )
+		return TryEquipItemInHand( pSoldier, bToolkitPocket, TRUE );
+
 	// HEADROCK HAM B2.8: These new conditions will create a bias for swapping an item out of our hand. 
 				
 	//If the second hand is free, the item will go to the SECONDHANDPOS while the toolkit goes into the HANDPOS
@@ -10499,10 +10502,16 @@ BOOLEAN MakeSureMedKitIsInHand( SOLDIERTYPE *pSoldier , bool bAllow1stAidKit)
 				SwapObjs(pSoldier, HANDPOS, bPocket, TRUE);
 				return(TRUE);
 			}
+			else if (ItemIsTwoHanded(pSoldier->inv[bPocket].usItem))
+			{
+				if (TryEquipItemInHand(pSoldier, bPocket, TRUE))
+					return TRUE;
+				continue;
+			}
 			//nothing in main hand
 			else if (!pSoldier->inv[HANDPOS].exists())
-			{				
-				SwapObjs(pSoldier, HANDPOS, bPocket, TRUE);//todo: this should probably be more robust and handle potentional custom medical kit that uses both hands
+			{
+				SwapObjs(pSoldier, HANDPOS, bPocket, TRUE);
 				return(TRUE);
 			}
 			//nothing in offhand
@@ -10565,6 +10574,13 @@ BOOLEAN MakeSureMedKitIsInHand( SOLDIERTYPE *pSoldier , bool bAllow1stAidKit)
 	{
 		if (ItemIsFirstAidKit(pSoldier->inv[ bPocket ].usItem))
 		{
+			if ((pSoldier->flags.uiStatusFlags & SOLDIER_PC) && ItemIsTwoHanded(pSoldier->inv[bPocket].usItem))
+			{
+				if (TryEquipItemInHand(pSoldier, bPocket, TRUE))
+					return TRUE;
+				continue;
+			}
+
 			// CHRISL: This needs to start with the first "non-big" pocket.
 			if( (ItemIsTwoHanded(pSoldier->inv[HANDPOS].usItem) && (bPocket >= SMALLPOCKSTART)))
 			{

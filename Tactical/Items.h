@@ -273,6 +273,19 @@ INT8 FindAmmoToReload( SOLDIERTYPE * pSoldier, INT8 bWeaponIn, INT8 bExcludeSlot
 void SwapOutHandItem( SOLDIERTYPE * pSoldier );
 void SwapHandItems( SOLDIERTYPE * pSoldier );
 
+// Temporary equipment changes can be undone after auto-bandaging.
+struct HandItemSwap
+{
+	INT8 source = NO_SLOT;
+	INT8 mainPocket = HANDPOS;
+	INT8 offPocket = SECONDHANDPOS;
+	bool split = false;
+};
+
+BOOLEAN TryEquipItemInHand( SOLDIERTYPE *pSoldier, INT8 source, BOOLEAN fPermanent, HandItemSwap *swap = NULL );
+void RestoreHandItems( SOLDIERTYPE *pSoldier, const HandItemSwap& swap );
+INT8 FindBandageKit( SOLDIERTYPE *pSoldier, bool surgery = false );
+
 OBJECTTYPE* FindAttachmentByClass( OBJECTTYPE * pObj, UINT32 uiItemClass, UINT8 subObject = 0 );
 OBJECTTYPE* FindAttachmentByAttachmentClass( OBJECTTYPE * pObj, UINT32 uiAttachmentClass, UINT8 subObject = 0 );
 void WaterDamage( SOLDIERTYPE *pSoldier );
