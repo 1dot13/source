@@ -2566,7 +2566,6 @@ INT32 NPCConsiderInitiatingConv( SOLDIERTYPE * pNPC, SoldierID * pubDesiredMerc 
 	INT32		sMyGridNo, sDist, sDesiredMercDist = 100;
 	UINT8		ubNPC;
 	UINT16		ubMerc;
-	SoldierID	ubDesiredMerc = NOBODY;
 	UINT8		ubTalkDesire, ubHighestTalkDesire = 0;
 	SOLDIERTYPE *		pMerc;
 	SOLDIERTYPE *		pDesiredMerc = NULL;
@@ -2602,7 +2601,7 @@ INT32 NPCConsiderInitiatingConv( SOLDIERTYPE * pNPC, SoldierID * pubDesiredMerc 
 			}
 
 			// if they're not visible, don't think about it
-			if (pNPC->aiData.bOppList[ubMerc] != SEEN_CURRENTLY)
+			if (pNPC->aiData.bOppList[pMerc->ubID] != SEEN_CURRENTLY)
 			{
 				continue;
 			}
@@ -2615,18 +2614,16 @@ INT32 NPCConsiderInitiatingConv( SOLDIERTYPE * pNPC, SoldierID * pubDesiredMerc 
 				if (ubTalkDesire > ubHighestTalkDesire)
 				{
 					ubHighestTalkDesire = ubTalkDesire;
-					ubDesiredMerc = ubMerc;
-					pDesiredMerc = MercSlots[ubMerc];
+					pDesiredMerc = pMerc;
 					sDesiredMercDist = PythSpacesAway( sMyGridNo, pDesiredMerc->sGridNo );
 				}
 				else if (ubTalkDesire == ubHighestTalkDesire)
 				{
-					sDist = PythSpacesAway( sMyGridNo, MercSlots[ubMerc]->sGridNo );
+					sDist = PythSpacesAway( sMyGridNo, pMerc->sGridNo );
 					if (sDist < sDesiredMercDist)
 					{
 						// we can say the same thing to this merc, and they're closer!
-						ubDesiredMerc = ubMerc;
-						pDesiredMerc = MercSlots[ubMerc];
+						pDesiredMerc = pMerc;
 						sDesiredMercDist = sDist;
 					}
 				}
@@ -2634,13 +2631,13 @@ INT32 NPCConsiderInitiatingConv( SOLDIERTYPE * pNPC, SoldierID * pubDesiredMerc 
 		}
 	}
 
-	if (ubDesiredMerc == NOBODY)
+	if (pDesiredMerc == NULL)
 	{
 		return( NOWHERE );
 	}
 	else
 	{
-		*pubDesiredMerc = ubDesiredMerc;
+		*pubDesiredMerc = pDesiredMerc->ubID;
 		return ( pDesiredMerc->sGridNo );
 	}
 }
