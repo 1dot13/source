@@ -224,21 +224,11 @@ void TrashDoorStatusArray( );
 // Returns true if the door is open, otherwise false
 BOOLEAN	IsDoorOpen( INT32 sGridNo );
 
-//Returns true if the door is perceioved as open
-BOOLEAN	IsDoorPerceivedOpen( INT32 sGridNo );
-
 // Saves the Door Status array to the MapTempfile
 BOOLEAN SaveDoorStatusArrayToDoorStatusTempFile( INT16 sSectorX, INT16 sSectorY, INT8 bSectorZ );
 
 //Load the door status from the door status temp file
 BOOLEAN LoadDoorStatusArrayFromDoorStatusTempFile();
-
-//Modify the Doors open status
-BOOLEAN	SetDoorOpenStatus( INT32 sGridNo, BOOLEAN fOpen );
-
-//Modify the doors perceived open status
-BOOLEAN	SetDoorPerceivedOpenStatus( INT32 sGridNo, BOOLEAN fPerceivedOpen );
-
 
 //Save the key table to the saved game file
 BOOLEAN SaveKeyTableToSaveGameFile( HWFILE hFile );
@@ -248,8 +238,6 @@ BOOLEAN LoadKeyTableFromSavedGameFile(CHAR8** ppBuffer, UINT32 uiSaveGameVersion
 
 // Returns a doors status value, NULL if not found
 DOOR_STATUS	*GetDoorStatus( INT32 sGridNo );
-
-BOOLEAN UpdateDoorStatusPerceivedValue( INT32 sGridNo );
 
 BOOLEAN AllMercsLookForDoor( INT32 sGridNo, BOOLEAN fUpdateValue );
 
@@ -262,8 +250,6 @@ BOOLEAN AttemptToCrowbarLock( SOLDIERTYPE * pSoldier, DOOR * pDoor );
 BOOLEAN LoadLockTable( void );
 
 void ExamineDoorsOnEnteringSector( );
-
-void HandleDoorsChangeWhenEnteringSectorCurrentlyLoaded( );
 
 void AttachStringToDoor( INT32 sGridNo );
 

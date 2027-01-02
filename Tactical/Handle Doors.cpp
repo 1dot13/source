@@ -37,7 +37,7 @@
 #include "Ja25 Strategic Ai.h"
 #endif
 
-BOOLEAN gfSetPerceivedDoorState = FALSE;
+// An unseen door can change state without changing the state shown to the player.
 
 BOOLEAN HandleDoorsOpenClose( SOLDIERTYPE *pSoldier, INT32 sGridNo, STRUCTURE * pStructure, BOOLEAN fNoAnimations );
 
@@ -1131,16 +1131,7 @@ BOOLEAN HandleDoorsOpenClose( SOLDIERTYPE *pSoldier, INT32 sGridNo, STRUCTURE * 
 
 	if ( !(pStructure->fFlags & STRUCTURE_OPEN) )
 	{
-		//ATE, the last parameter is the perceived value, I dont know what it is so could you please add the value?
-		//ModifyDoorStatus( INT16 sGridNo, BOOLEAN fOpen, BOOLEAN fPercievedOpen )
-		if ( gfSetPerceivedDoorState )
-		{
-			ModifyDoorStatus( sGridNo, TRUE, TRUE );
-		}
-		else
-		{
-			ModifyDoorStatus( sGridNo, TRUE, DONTSETDOORSTATUS );
-		}
+		ModifyDoorStatus( sGridNo, TRUE, DONTSETDOORSTATUS );
 
 		if (pSoldier )
 		{
@@ -1256,17 +1247,7 @@ BOOLEAN HandleDoorsOpenClose( SOLDIERTYPE *pSoldier, INT32 sGridNo, STRUCTURE * 
 	}
 	else
 	{
-		//ATE, the last parameter is the perceived value, I dont know what it is so could you please add the value?
-		//ModifyDoorStatus( INT16 sGridNo, BOOLEAN fOpen, BOOLEAN fInitiallyPercieveOpen )
-
-		if ( gfSetPerceivedDoorState )
-		{
-			ModifyDoorStatus( sGridNo, FALSE, FALSE );
-		}
-		else
-		{
-			ModifyDoorStatus( sGridNo, FALSE, DONTSETDOORSTATUS );
-		}
+		ModifyDoorStatus( sGridNo, FALSE, DONTSETDOORSTATUS );
 
 		if (pSoldier )
 		{

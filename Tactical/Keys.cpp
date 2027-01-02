@@ -36,13 +36,10 @@
 
 DOOR_STATUS		*gpDoorStatus = NULL;
 UINT8					gubNumDoorStatus=0;
-extern INT8 gbMercIsNewInThisSector[ MAX_NUM_SOLDIERS ];
-
 
 BOOLEAN InternalIsPerceivedDifferentThanReality( DOOR_STATUS *pDoorStatus );
 void InternalUpdateDoorGraphicFromStatus( DOOR_STATUS *pDoorStatus, BOOLEAN fUsePerceivedStatus, BOOLEAN fDirty );
 void InternalUpdateDoorsPerceivedValue( DOOR_STATUS *pDoorStatus );
-BOOLEAN	InternalSetDoorPerceivedOpenStatus( DOOR_STATUS *pDoorStatus, BOOLEAN fPerceivedOpen );
 
 
 KEY KeyTable[NUM_KEYS] =
@@ -1727,104 +1724,15 @@ BOOLEAN InternalIsPerceivedDifferentThanReality( DOOR_STATUS *pDoorStatus )
 
 void InternalUpdateDoorsPerceivedValue( DOOR_STATUS *pDoorStatus )
 {
-	// OK, look at door, set perceived value the same as actual....
 	if ( pDoorStatus->ubFlags & DOOR_OPEN )
 	{
-		InternalSetDoorPerceivedOpenStatus( pDoorStatus, TRUE );
-	}
-	else
-	{
-		InternalSetDoorPerceivedOpenStatus( pDoorStatus, FALSE );
-	}
-}
-
-BOOLEAN UpdateDoorStatusPerceivedValue( INT32 sGridNo )
-{
-	DOOR_STATUS	*pDoorStatus = NULL;
-
-	pDoorStatus = GetDoorStatus( sGridNo );
-	CHECKF( pDoorStatus != NULL );
-
-	InternalUpdateDoorsPerceivedValue( pDoorStatus );
-
-	return( TRUE );
-}
-
-
-BOOLEAN	IsDoorPerceivedOpen( INT32 sGridNo )
-{
-	DOOR_STATUS	* pDoorStatus;
-
-	pDoorStatus = GetDoorStatus( sGridNo );
-
-	if (pDoorStatus && pDoorStatus->ubFlags & DOOR_PERCEIVED_OPEN)
-	{
-		return( TRUE );
-	}
-	else
-	{
-		#ifdef JA2TESTVERSION
-			if (!pDoorStatus)
-			{
-				ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_TESTVERSION, L"WARNING! Failed to find the Perceived Open Door Status on Gridno %s", sGridNo );
-			}
-		#endif
-
-		return( FALSE );
-	}
-}
-
-
-BOOLEAN	InternalSetDoorPerceivedOpenStatus( DOOR_STATUS *pDoorStatus, BOOLEAN fPerceivedOpen )
-{
-	if( fPerceivedOpen )
 		pDoorStatus->ubFlags |= DOOR_PERCEIVED_OPEN;
+	}
 	else
+	{
 		pDoorStatus->ubFlags &= ~DOOR_PERCEIVED_OPEN;
-
-	// Turn off perceived not set flag....
+	}
 	pDoorStatus->ubFlags &= ~DOOR_PERCEIVED_NOTSET;
-
-	return( TRUE );
-}
-
-
-BOOLEAN	SetDoorPerceivedOpenStatus( INT32 sGridNo, BOOLEAN fPerceivedOpen )
-{
-	DOOR_STATUS	*pDoorStatus = NULL;
-
-	pDoorStatus = GetDoorStatus( sGridNo );
-
-	CHECKF( pDoorStatus != NULL );
-
-	return( InternalSetDoorPerceivedOpenStatus( pDoorStatus, fPerceivedOpen ) );
-
-}
-
-
-BOOLEAN	SetDoorOpenStatus( INT32 sGridNo, BOOLEAN fOpen )
-{
-	DOOR_STATUS * pDoorStatus;
-
-	pDoorStatus = GetDoorStatus( sGridNo );
-
-	if ( pDoorStatus )
-	{
-		if( fOpen )
-		{
-			pDoorStatus->ubFlags |= DOOR_OPEN;
-		}
-		else
-		{
-			pDoorStatus->ubFlags &= ~DOOR_OPEN;
-		}
-		return( TRUE );
-	}
-	else
-	{
-		return( FALSE );
-	}
-
 }
 
 
@@ -2051,89 +1959,6 @@ void ExamineDoorsOnEnteringSector( )
 		}
 	}
 }
-
-void HandleDoorsChangeWhenEnteringSectorCurrentlyLoaded( )
-{
-	DOOR_STATUS	*pDoorStatus;
-	SOLDIERTYPE	*pSoldier;
-	BOOLEAN		fOK = FALSE;
-	INT32		iNumNewMercs = 0;
-	INT8			bTownId;
-
-	// OK, only do this if conditions are met....
-
-	// If this is any omerta tow, don't do it...
-	bTownId = GetTownIdForSector( gWorldSectorX, gWorldSectorY );
-
-	if ( bTownId == OMERTA )
-	{
-		return;
-	}
-
-	// 1 ) there is at least one human being in that sector.
-	// check for civ
-	SoldierID cnt = gTacticalStatus.Team[ ENEMY_TEAM ].bFirstID;
-
-	// Check time...
-	if ( ( GetWorldTotalMin( ) - gTacticalStatus.uiTimeSinceLastInTactical ) < 30 )
-	{
-		return;
-	}
-
-	// look for all mercs on the same team,
-	for ( ; cnt <= gTacticalStatus.Team[ LAST_TEAM ].bLastID; ++cnt )
-	{
-		pSoldier = cnt;
-		if ( pSoldier->bActive && pSoldier->bInSector )
-		{
-			fOK = TRUE;
-			break;
-		}
-	}
-
-	// Loop through our team now....
-	cnt = gTacticalStatus.Team[ gbPlayerNum ].bFirstID;
-	for ( ; cnt <= gTacticalStatus.Team[ gbPlayerNum ].bLastID; ++cnt )
-	{
-		pSoldier = cnt;
-		if ( pSoldier->bActive && pSoldier->bInSector && gbMercIsNewInThisSector[ cnt ] )
-		{
-			iNumNewMercs++;
-		}
-	}
-
-	// ATE: Only do for newly added mercs....
-	if ( iNumNewMercs == 0 )
-	{
-		return;
-	}
-
-	// Let's do it!
-	if ( fOK )
-	{
-		for ( UINT8 cnt = 0; cnt < gubNumDoorStatus; cnt++ )
-		{
-			pDoorStatus = &( gpDoorStatus[ cnt ] );
-
-			// Get status of door....
-			if ( pDoorStatus->ubFlags & DOOR_OPEN )
-			{
-				// If open, close!
-				gfSetPerceivedDoorState = TRUE;
-
-				HandleDoorChangeFromGridNo( NULL, pDoorStatus->sGridNo, TRUE );
-
-				gfSetPerceivedDoorState = FALSE;
-
-				AllMercsLookForDoor( pDoorStatus->sGridNo, TRUE );
-
-				InternalUpdateDoorGraphicFromStatus( pDoorStatus, TRUE, TRUE );
-
-			}
-		}
-	}
-}
-
 
 void DropKeysInKeyRing( SOLDIERTYPE *pSoldier, INT32 sGridNo, INT8 bLevel, INT8 bVisible, BOOLEAN fAddToDropList, INT32 iDropListSlot, BOOLEAN fUseUnLoaded )
 {

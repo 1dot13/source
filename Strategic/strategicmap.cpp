@@ -204,9 +204,6 @@ INT16 gpSamSectorY[MAX_NUMBER_OF_SAMS];
 // Use 3 if / orientation, 4 if \ orientation
 INT8 gbSAMGraphicList[MAX_NUMBER_OF_SAMS];
 
-INT8 gbMercIsNewInThisSector[MAX_NUM_SOLDIERS];
-
-
 // the amount of time that a soldier will wait to return to desired/old squad
 #define DESIRE_SQUAD_RESET_DELAY 12 * 60
 
@@ -2063,9 +2060,6 @@ BOOLEAN	SetCurrentWorldSector( INT16 sMapX, INT16 sMapY, INT8 bMapZ )
 	}
 #endif
 
-	// ATE: Zero out accounting functions
-	memset( gbMercIsNewInThisSector, 0, sizeof(gbMercIsNewInThisSector) );
-
 	SyncStrategicTurnTimes( );
 
 #ifdef JA2BETAVERSION
@@ -3156,8 +3150,6 @@ void UpdateMercsInSector( INT16 sSectorX, INT16 sSectorY, INT8 bSectorZ )
 							pSoldier->usStrategicInsertionData = pSoldier->sMTActionGridNo;
 						}
 					}
-
-					gbMercIsNewInThisSector[pSoldier->ubID] = 1;
 
 					UpdateMercInSector( pSoldier, sSectorX, sSectorY, bSectorZ );
 
