@@ -314,8 +314,9 @@ void DropSmell( SOLDIERTYPE * pSoldier )
 			{
 				// same smell; increase the strength to the bigger of the two strengths,
 				// plus 1/5 of the smaller
-				ubStrength = __max( ubStrength, ubOldStrength ) + __min( ubStrength, ubOldStrength ) / 5;
-				ubStrength = __max( ubStrength, SMELL_STRENGTH_MAX );
+				const int combined = __max( ubStrength, ubOldStrength ) + __min( ubStrength, ubOldStrength ) / 5;
+				ubStrength = __min( combined, SMELL_STRENGTH_MAX );
+				SET_SMELL( pMapElement->ubSmellInfo, ubStrength, ubSmell );
 			}
 			else
 			{
