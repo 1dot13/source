@@ -13910,6 +13910,10 @@ BOOLEAN TransformationMenuPopup_Arm_TestValid(OBJECTTYPE * pObj)
 
 void BombInventoryMessageBoxCallBack( UINT8 ubExitValue )
 {
+	// Escape closes a custom button menu with 99, without choosing a setting.
+	if ( ubExitValue > 16 )
+		return;
+
 	if (gpItemDescSoldier)
 	{
 		// no planting tripwire in our inventory...
