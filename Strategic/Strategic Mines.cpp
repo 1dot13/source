@@ -510,7 +510,8 @@ INT32 GetAvailableWorkForceForMineForPlayer( INT8 bMineIndex )
 	//bTownId = gMineLocation[ bMineIndex ].bAssociatedTown;
 	bTownId = gMineStatus[ bMineIndex ].bAssociatedTown;
 
-	Assert ( GetTownSectorSize( bTownId ) != 0 );
+	const UINT8 townSize = GetTownSectorSize( bTownId );
+	Assert( townSize != 0 );
 
 	// get workforce size (is 0-100 based on local town's loyalty)
 	iWorkForceSize = gTownLoyalty[ bTownId ].ubRating;
@@ -526,7 +527,7 @@ INT32 GetAvailableWorkForceForMineForPlayer( INT8 bMineIndex )
 
 	// now adjust for town size.. the number of sectors you control
 	iWorkForceSize *= GetTownSectorsUnderControl( bTownId );
-	iWorkForceSize /= GetTownSectorSize( bTownId );
+	iWorkForceSize /= townSize;
 
 	// Flugente: workforce
 	if ( gGameExternalOptions.fMineRequiresWorkers )
