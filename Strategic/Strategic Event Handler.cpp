@@ -6,6 +6,9 @@
 	#include "strategicmap.h"
 	#include "Quests.h"
 	#include "Soldier Profile.h"
+	#include "Soldier Create.h"
+	#include "jascreens.h"
+	#include "screenids.h"
 	#include "Game Event Hook.h"
 	#include "Game Clock.h"
 	#include "interface Dialogue.h"
@@ -1197,6 +1200,24 @@ void HandleEarlyMorningEvents( void )
 		CheckForMissingHospitalSupplies();
 	}
 #endif
+
+	// Both morning handlers clear the tourists' profile coordinates on departure.
+	// If Drassen airport is still loaded, the civilians also need to leave the map.
+	if ( gubQuest[ QUEST_ESCORT_TOURISTS ] == QUESTDONE && guiCurrentScreen != AUTORESOLVE_SCREEN &&
+		gWorldSectorX == 13 && gWorldSectorY == MAP_ROW_B && gbWorldSectorZ == 0 )
+	{
+		const UINT8 tourists[] = { JOHN, MARY };
+		for ( UINT8 profile : tourists )
+		{
+			const MERCPROFILESTRUCT& merc = gMercProfiles[ profile ];
+			if ( merc.sSectorX || merc.sSectorY || merc.bSectorZ )
+				continue;
+
+			SOLDIERTYPE* soldier = FindSoldierByProfileID( profile, FALSE );
+			if ( soldier && soldier->bTeam == CIV_TEAM && soldier->bInSector && soldier->stats.bLife > 0 )
+				TacticalRemoveSoldier( soldier->ubID );
+		}
+	}
 }
 
 // Flugente: creature raids
