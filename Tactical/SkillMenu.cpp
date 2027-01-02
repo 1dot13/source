@@ -872,7 +872,7 @@ DragSelection::Setup( UINT32 aVal )
 				swprintf( pStr, L"%s", cnt->GetName( ) );
 
 				pOption = new POPUP_OPTION( std::wstring( pStr ), new popupCallbackFunction<void, UINT32>( &Wrapper_Function_DragSelection, cnt ) );
-				
+
 				GetPopup( )->addOption( *pOption );
 			}
 		}
@@ -882,6 +882,9 @@ DragSelection::Setup( UINT32 aVal )
 
 		for ( std::vector<INT16>::iterator it = corpseids.begin(); it != corpseids.end(); ++it )
 		{
+			if ( !pSoldier->CanDragCorpse( *it ) )
+				continue;
+
 			ROTTING_CORPSE* pCorpse = GetRottingCorpse( (*it) );
 
 			swprintf( pStr, pSkillMenuStrings[SKILLMENU_CORPSES], pCorpse->name );
