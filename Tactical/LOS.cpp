@@ -1541,6 +1541,8 @@ INT32 LineOfSightTest( FLOAT dStartX, FLOAT dStartY, FLOAT dStartZ, FLOAT dEndX,
 
 		}
 
+		const INT32 iTileStart = iLoop;
+
 		// record old tile location for loop purposes
 		iOldTileX = iCurrTileX;
 		iOldTileY = iCurrTileY;
@@ -1931,11 +1933,35 @@ INT32 LineOfSightTest( FLOAT dStartX, FLOAT dStartY, FLOAT dStartZ, FLOAT dEndX,
 			}
 		} while( (iCurrTileX == iOldTileX) && (iCurrTileY == iOldTileY) && (iLoop < iDistance));
 
-		// leaving a tile, check to see if it had gas in it
-		//		if ( pMapElement->ubExtFlags[0] & (MAPELEMENT_EXT_SMOKE | MAPELEMENT_EXT_TEARGAS | MAPELEMENT_EXT_MUSTARDGAS) )
-		if ( pMapElement->ubExtFlags[0] & (MAPELEMENT_EXT_SMOKE | MAPELEMENT_EXT_TEARGAS | MAPELEMENT_EXT_MUSTARDGAS | MAPELEMENT_EXT_BURNABLEGAS | MAPELEMENT_EXT_DEBRIS_SMOKE | MAPELEMENT_EXT_FIRERETARDANT_SMOKE ) )
+		const UINT16 usSmokeMask = MAPELEMENT_EXT_SMOKE | MAPELEMENT_EXT_TEARGAS | MAPELEMENT_EXT_MUSTARDGAS |
+			MAPELEMENT_EXT_BURNABLEGAS | MAPELEMENT_EXT_DEBRIS_SMOKE | MAPELEMENT_EXT_FIRERETARDANT_SMOKE;
+		const UINT16 usGround = pMapElement->ubExtFlags[FIRST_LEVEL] & usSmokeMask;
+		const UINT16 usRoof = pMapElement->ubExtFlags[SECOND_LEVEL] & usSmokeMask;
+		UINT16 usSmokeFlags = usGround;
+		if ( usGround != usRoof )
 		{
-			if ( (pMapElement->ubExtFlags[0] & (MAPELEMENT_EXT_SMOKE | MAPELEMENT_EXT_DEBRIS_SMOKE) ) && !fSmell )
+			// The empty-tile shortcut can advance one sample past an exact tile boundary.
+			// Use the first and last samples inside this tile, stopping at the target.
+			const auto inTile = [&]( INT32 stepsBack )
+			{
+				return FIXEDPT_TO_TILE_NUM( qCurrX - stepsBack * qIncrX ) == iOldTileX &&
+					FIXEDPT_TO_TILE_NUM( qCurrY - stepsBack * qIncrY ) == iOldTileY;
+			};
+			INT32 iEntryBack = iLoop - iTileStart;
+			if ( qIncrZ && iTileStart > 1 && inTile( iEntryBack + 1 ) )
+				++iEntryBack;
+			const INT32 iExitBack = qIncrZ && !inTile( 1 ) ? 2 : 1;
+			const FIXEDPT qEntryZ = qCurrZ - iEntryBack * qIncrZ;
+			const FIXEDPT qExitZ = iLoop >= iDistance ? FloatToFixed( dEndZ ) : qCurrZ - iExitBack * qIncrZ;
+
+			// A sloped ray can touch both levels, but each tile counts only once.
+			usSmokeFlags = qEntryZ < qWallHeight ? usGround : usRoof;
+			usSmokeFlags |= qExitZ < qWallHeight ? usGround : usRoof;
+		}
+
+		if ( usSmokeFlags )
+		{
+			if ( (usSmokeFlags & (MAPELEMENT_EXT_SMOKE | MAPELEMENT_EXT_DEBRIS_SMOKE) ) && !fSmell )
 			{
 				bSmoke++;
 
