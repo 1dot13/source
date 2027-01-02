@@ -1262,8 +1262,8 @@ void PickIndividualMilitia( UINT8 aSector, UINT8 ubType, UINT16 aNumber )
 		}
 	}
 
-	// if this feature is on and we get to this point, then there aren't enough individual militia. This is odd, the player should be informed
-	if ( gGameExternalOptions.fIndividualMilitia )
+	// The last profile may have completed the transfer.
+	if ( aNumber && gGameExternalOptions.fIndividualMilitia )
 	{
 		// in debug mode, display messages all the time, otherwise only once per second
 #ifdef JA2BETAVERSION
@@ -1299,8 +1299,8 @@ void DropIndividualMilitia( UINT8 aSector, UINT8 ubType, UINT16 aNumber )
 		}
 	}
 
-	// if this feature is on and we get to this point, then there aren't enough individual militia. This is odd, the player should be informed
-	if ( gGameExternalOptions.fIndividualMilitia )
+	// The last profile may have completed the transfer.
+	if ( aNumber && gGameExternalOptions.fIndividualMilitia )
 	{
 		// in debug mode, display messages all the time, otherwise only once per second
 #ifdef JA2BETAVERSION
