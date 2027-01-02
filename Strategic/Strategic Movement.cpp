@@ -2253,8 +2253,10 @@ void GroupArrivedAtSector( UINT8 ubGroupID, BOOLEAN fCheckForBattle, BOOLEAN fNe
 				while ( gubNumGroupsArrivedSimultaneously && pOtherGroup )
 				{
 					next = pOtherGroup->next;
-					// WDS - Fix bug with 0 size group arriving at 0,0,0
-					if ( (pOtherGroup->ubGroupSize > 0) && pOtherGroup->uiFlags & GROUPFLAG_GROUP_ARRIVED_SIMULTANEOUSLY )
+					// Skip empty groups that can arrive at (0,0,0). An empty helicopter still
+					// needs its next leg scheduled because its arrival event was consumed.
+					if ( (pOtherGroup->uiFlags & GROUPFLAG_GROUP_ARRIVED_SIMULTANEOUSLY) &&
+					     (pOtherGroup->ubGroupSize > 0 || IsGroupTheHelicopterGroup( pOtherGroup )) )
 					{
 						--gubNumGroupsArrivedSimultaneously;
 						HandleNonCombatGroupArrival( pOtherGroup, FALSE, FALSE );
@@ -2478,7 +2480,12 @@ void HandleOtherGroupsArrivingSimultaneously( UINT8 ubSectorX, UINT8 ubSectorY, 
 	GROUP *pGroup;
 	uiCurrTimeStamp = GetWorldTotalSeconds();
 	pEvent = gpEventList;
+	// Saved groups can still carry the flag from an earlier arrival. Only count
+	// groups whose events are consumed by this pass.
 	gubNumGroupsArrivedSimultaneously = 0;
+	for ( pGroup = gpGroupList; pGroup; pGroup = pGroup->next )
+		pGroup->uiFlags &= ~GROUPFLAG_GROUP_ARRIVED_SIMULTANEOUSLY;
+
 	while( pEvent && pEvent->uiTimeStamp <= uiCurrTimeStamp )
 	{
 		if( pEvent->ubCallbackID == EVENT_GROUP_ARRIVAL && !(pEvent->ubFlags & SEF_DELETION_PENDING) )
