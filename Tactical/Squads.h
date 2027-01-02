@@ -82,18 +82,8 @@ BOOLEAN AddCharacterToAnySquad( SOLDIERTYPE *pCharacter );
 // remove character from squads
 BOOLEAN RemoveCharacterFromSquads( SOLDIERTYPE *pCharacter );
 
-// remove character from a squad
-BOOLEAN RemoveCharacterFromASquad( SOLDIERTYPE *pCharacter, INT8 bSquadValue );
-
-// check if character is in this squad
-BOOLEAN IsCharacterInSquad( SOLDIERTYPE *pCharacter, INT8 bSquadValue );
-
-
 // return which squad character is in, -1 if none found
 INT8 SquadCharacterIsIn( SOLDIERTYPE *pCharacter );
-
-// what slot is character in in this squad?..-1 if not found in squad
-INT8 SlotCharacterIsInSquad( SOLDIERTYPE *pCharacter, INT8 bSquadValue );
 
 // return number of people in this squad
 INT8 NumberOfPeopleInSquad( INT8 bSquadValue );
