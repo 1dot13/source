@@ -4025,9 +4025,7 @@ void ShowNonPlayerGroupsInMotion( INT16 sX, INT16 sY, UINT8 usTeam )
 
 	// show the icons for people in motion from this sector to the next guy over
 
-	GROUP *curr;
-	curr = gpGroupList;
-	while( curr )
+	for ( GROUP *curr = gpGroupList; curr; curr = curr->next )
 	{
 		if ( curr->usGroupTeam != OUR_TEAM && curr->usGroupTeam == usTeam && curr->ubSectorX == sX && curr->ubSectorY == sY && curr->ubSectorZ == 0 )
 		{
@@ -4123,7 +4121,6 @@ void ShowNonPlayerGroupsInMotion( INT16 sX, INT16 sY, UINT8 usTeam )
 				}
 			}
 		}
-		curr = curr->next;
 	}
 }
 
