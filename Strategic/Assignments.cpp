@@ -428,10 +428,10 @@ BOOLEAN IsItemCleanable( SOLDIERTYPE* pSoldier, UINT16 usItem, INT16 bStatus, IN
 OBJECTTYPE* FindRepairableItemOnOtherSoldier( SOLDIERTYPE * pSoldier, SOLDIERTYPE * pOtherSoldier, UINT8 ubPassType );
 
 //CHRISL: This function will handle the actual searching for repairable items
-OBJECTTYPE* FindRepairableItemInSpecificPocket( SOLDIERTYPE * pSoldier, OBJECTTYPE * pObj, UINT8 subObject);
+OBJECTTYPE* FindRepairableItemInSpecificPocket( SOLDIERTYPE * pSoldier, OBJECTTYPE * pObj, UINT8 subObject, bool weaponsAndArmourOnly = false);
 
 //CHRISL: This function will search through LBENODE items for repairable items
-OBJECTTYPE* FindRepairableItemInLBENODE(SOLDIERTYPE * pSoldier, OBJECTTYPE * pObj, UINT8 subObject);
+OBJECTTYPE* FindRepairableItemInLBENODE(SOLDIERTYPE * pSoldier, OBJECTTYPE * pObj, UINT8 subObject, bool weaponsAndArmourOnly = false);
 
 // repair stuff
 void HandleRepairBySoldier( SOLDIERTYPE *pSoldier );
@@ -4924,42 +4924,41 @@ static INT16 GetMinimumStackDurability(const OBJECTTYPE* pObj) {
 	return minDur;
 }
 
-//CHRISL: During the repair process, we already attempt to repair the attachments on an item.  So rather then adding the attachment to the stack, we want to
-//	add the main item, even if it's just the attachment that actually needs to be repaired.  Also, if multiple items in a stack are damaged, we only want to
-//	include the stack once since the repair system already looks through the entire stack.
-static void CollectRepairableItems(SOLDIERTYPE* pRepairSoldier, SOLDIERTYPE* pSoldier, RepairQueue& itemsToFix) {
-	bool foundItem = false;
-	// Iterate over all pocket slots and add items in need of repair
-	for (UINT8 pocketIndex = HELMETPOS; pocketIndex < NUM_INV_SLOTS; ++pocketIndex) {
-		const OBJECTTYPE* pObj = &(const_cast<SOLDIERTYPE *>(pSoldier)->inv[pocketIndex]);
-		if(pObj == NULL || pObj->ubNumberOfObjects == NOTHING || pObj->usItem == NOTHING)
-			continue;
+// RepairObject handles the entire stack, including its attachments and packed gear.
+static bool StackNeedsRepair(SOLDIERTYPE* repairer, OBJECTTYPE* object, bool weaponsAndArmourOnly)
+{
+	if (!object->exists())
+		return false;
 
-		// Check if item needs repairing
-		foundItem = false;
-		for (UINT8 stackIndex = 0; stackIndex < pObj->ubNumberOfObjects; ++stackIndex) {
-			// Check the stack item itself
-			if (IsItemRepairable(pRepairSoldier, pObj->usItem, (*pObj)[stackIndex]->data.objectStatus, (*pObj)[stackIndex]->data.sRepairThreshold)) {
-				RepairItem item(pObj, pSoldier, (INVENTORY_SLOT) pocketIndex);
-				itemsToFix.push(item);
-				break;
-			}
-
-			// Check for attachments (are there stackable items that can take attachments though?)
-			UINT8 attachmentIndex = 0;
-			for (attachmentList::const_iterator iter = (*pObj)[stackIndex]->attachments.begin(); iter != (*pObj)[stackIndex]->attachments.end(); ++iter, ++attachmentIndex) {
-				if ( iter->exists() && IsItemRepairable(pRepairSoldier, iter->usItem, (*iter)[attachmentIndex]->data.objectStatus, (*iter)[attachmentIndex]->data.sRepairThreshold )) {
-					// Send the main item, not the attachment
-					RepairItem item(pObj, pSoldier, (INVENTORY_SLOT) pocketIndex);
-					itemsToFix.push(item);
-					foundItem = true;
-					break;
-				}
-			}
-			if(foundItem)
-				break;
-		}
+	for (UINT8 i = 0; i < object->ubNumberOfObjects; ++i)
+	{
+		if (FindRepairableItemInSpecificPocket(repairer, object, i, weaponsAndArmourOnly) ||
+			(Item[object->usItem].usItemClass == IC_LBEGEAR && FindRepairableItemInLBENODE(repairer, object, i, weaponsAndArmourOnly)))
+			return true;
 	}
+	return false;
+}
+
+static void CollectRepairableItems(SOLDIERTYPE* pRepairSoldier, SOLDIERTYPE* pSoldier, RepairQueue& itemsToFix)
+{
+	for (UINT8 pocketIndex = HELMETPOS; pocketIndex < NUM_INV_SLOTS; ++pocketIndex)
+	{
+		OBJECTTYPE* object = &pSoldier->inv[pocketIndex];
+		if (StackNeedsRepair(pRepairSoldier, object, false))
+			itemsToFix.push(RepairItem(object, pSoldier, (INVENTORY_SLOT) pocketIndex));
+	}
+}
+
+// Inspect a copy only when about to report completion. A bag can be queued after ordinary gear.
+static bool HasPendingWeaponOrArmourRepair(SOLDIERTYPE* repairer, RepairQueue remaining)
+{
+	while (!remaining.empty())
+	{
+		if (StackNeedsRepair(repairer, const_cast<OBJECTTYPE*>(remaining.top().item), true))
+			return true;
+		remaining.pop();
+	}
+	return false;
 }
 
 static void CollectCleanableItems(SOLDIERTYPE* pRepairSoldier, SOLDIERTYPE* pSoldier, RepairQueue& itemsToClean)
@@ -5030,7 +5029,7 @@ OBJECTTYPE* FindRepairableItemOnOtherSoldier( SOLDIERTYPE * pSoldier, SOLDIERTYP
 	return( 0 );
 }
 
-OBJECTTYPE* FindRepairableItemInLBENODE(SOLDIERTYPE * pSoldier, OBJECTTYPE * pObj, UINT8 subObject)
+OBJECTTYPE* FindRepairableItemInLBENODE(SOLDIERTYPE * pSoldier, OBJECTTYPE * pObj, UINT8 subObject, bool weaponsAndArmourOnly)
 {
 	OBJECTTYPE * pObject;
 
@@ -5050,14 +5049,14 @@ OBJECTTYPE* FindRepairableItemInLBENODE(SOLDIERTYPE * pSoldier, OBJECTTYPE * pOb
 		{
 			for(UINT8 ubItemsInPocket = 0; ubItemsInPocket < pLBE->inv[lbePocket].ubNumberOfObjects; ubItemsInPocket++)
 			{
-				pObject = FindRepairableItemInSpecificPocket(pSoldier, &pLBE->inv[lbePocket], ubItemsInPocket);
+				pObject = FindRepairableItemInSpecificPocket(pSoldier, &pLBE->inv[lbePocket], ubItemsInPocket, weaponsAndArmourOnly);
 				if(pObject != 0)
 				{
 					return( pObject );
 				}
 				if(Item[pLBE->inv[lbePocket].usItem].usItemClass == IC_LBEGEAR)
 				{
-					pObject = FindRepairableItemInLBENODE(pSoldier, &pLBE->inv[lbePocket], ubItemsInPocket);
+					pObject = FindRepairableItemInLBENODE(pSoldier, &pLBE->inv[lbePocket], ubItemsInPocket, weaponsAndArmourOnly);
 					if(pObject != 0)
 					{
 						return( pObject );
@@ -5070,19 +5069,22 @@ OBJECTTYPE* FindRepairableItemInLBENODE(SOLDIERTYPE * pSoldier, OBJECTTYPE * pOb
 	return(NULL);
 }
 
-OBJECTTYPE* FindRepairableItemInSpecificPocket(SOLDIERTYPE * pSoldier, OBJECTTYPE * pObj, UINT8 subObject)
+OBJECTTYPE* FindRepairableItemInSpecificPocket(SOLDIERTYPE * pSoldier, OBJECTTYPE * pObj, UINT8 subObject, bool weaponsAndArmourOnly)
 {
 	AssertNotNIL(pObj);
-	if ( IsItemRepairable( pSoldier, pObj->usItem, (*pObj)[subObject]->data.objectStatus, (*pObj)[subObject]->data.sRepairThreshold ) )
-	{
-		return( pObj );
-	}
+	if ( (!weaponsAndArmourOnly || IsWeapon(pObj->usItem) || Item[pObj->usItem].usItemClass == IC_ARMOUR) &&
+		IsItemRepairable( pSoldier, pObj->usItem, (*pObj)[subObject]->data.objectStatus, (*pObj)[subObject]->data.sRepairThreshold ) )
+		return pObj;
 
-	// have to check for attachments after...
-	for (attachmentList::iterator iter = (*pObj)[subObject]->attachments.begin(); iter != (*pObj)[subObject]->attachments.end(); ++iter) {
-		// if it's repairable and NEEDS repairing
-		if ( iter->exists() && IsItemRepairable( pSoldier, iter->usItem, (*iter)[subObject]->data.objectStatus, (*iter)[subObject]->data.sRepairThreshold ) ) {
-			return( &(*iter) );
+	// Each attachment has its own stack, independent of the parent object's index.
+	for (auto& attachment : (*pObj)[subObject]->attachments)
+	{
+		if (!attachment.exists())
+			continue;
+		for (UINT8 i = 0; i < attachment.ubNumberOfObjects; ++i)
+		{
+			if (OBJECTTYPE* match = FindRepairableItemInSpecificPocket(pSoldier, &attachment, i, weaponsAndArmourOnly))
+				return match;
 		}
 	}
 
@@ -5158,6 +5160,12 @@ static void DoActualRepair( SOLDIERTYPE * pSoldier, UINT16 usItem, INT16 * pbSta
 	}
 }
 
+static bool CanRestoreRepairThreshold( SOLDIERTYPE *pSoldier )
+{
+	return gSkillTraitValues.fTETraitsCanRestoreItemThreshold &&
+		NUM_SKILL_TRAITS( pSoldier, TECHNICIAN_NT ) >= gSkillTraitValues.ubTechLevelNeededForAdvancedRepair;
+}
+
 BOOLEAN RepairObject( SOLDIERTYPE * pSoldier, SOLDIERTYPE * pOwner, OBJECTTYPE * pObj, UINT8 * pubRepairPtsLeft )
 {
 	UINT8	ubLoop, ubItemsInPocket, lbeLoop, ubBeforeRepair; // added by SANDRO
@@ -5168,20 +5176,10 @@ BOOLEAN RepairObject( SOLDIERTYPE * pSoldier, SOLDIERTYPE * pOwner, OBJECTTYPE *
 	for ( ubLoop = 0; ubLoop < ubItemsInPocket; ++ubLoop )
 	{
 		// Flugente: if using the new advanced repair system, we can only repair up to the repair threshold
-		INT16 threshold = 100;
-		if ( gGameExternalOptions.fAdvRepairSystem && (Item[pObj->usItem].usItemClass & (IC_WEAPON|IC_ARMOUR)) )
-		{
-			if (gSkillTraitValues.fTETraitsCanRestoreItemThreshold && NUM_SKILL_TRAITS(pSoldier, TECHNICIAN_NT) >= gSkillTraitValues.ubTechLevelNeededForAdvancedRepair) // Greysa: added skill check for advanced repair. If we have a high enough technician level, we can repair items above the normal threshold (1 for technician, 2 for engineer)
-			{
-				threshold = 100;
-			}
-			else
-            {
-				threshold = (*pObj)[ubLoop]->data.sRepairThreshold;
-			}
-		}
+		const bool limited = gGameExternalOptions.fAdvRepairSystem && (Item[pObj->usItem].usItemClass & (IC_WEAPON | IC_ARMOUR));
+		const bool canRestore = limited && CanRestoreRepairThreshold( pSoldier );
+		const INT16 threshold = limited && !canRestore ? (*pObj)[ubLoop]->data.sRepairThreshold : 100;
 
-		// if it's repairable and NEEDS repairing
 		if ( IsItemRepairable( pSoldier, pObj->usItem, (*pObj)[ubLoop]->data.objectStatus, threshold ) )
 		{
 			///////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -5192,7 +5190,7 @@ BOOLEAN RepairObject( SOLDIERTYPE * pSoldier, SOLDIERTYPE * pOwner, OBJECTTYPE *
 			// repairable, try to repair it
 			DoActualRepair( pSoldier, pObj->usItem, &((*pObj)[ubLoop]->data.objectStatus), threshold, pubRepairPtsLeft );
 
-			if ( gGameExternalOptions.fAdvRepairSystem && gSkillTraitValues.fTETraitsCanRestoreItemThreshold && (HAS_SKILL_TRAIT( pSoldier, TECHNICIAN_NT )) && ((Item[pObj->usItem].usItemClass & (IC_WEAPON | IC_ARMOUR))) )
+			if ( canRestore )
 				(*pObj)[ubLoop]->data.sRepairThreshold = max((*pObj)[ubLoop]->data.sRepairThreshold, (*pObj)[ubLoop]->data.objectStatus);
 									
 			// if the item was repaired to full status and the repair wa at least 5%, add a point
@@ -5534,26 +5532,22 @@ void HandleRepairBySoldier( SOLDIERTYPE *pSoldier )
 							object.owner->name, Item[object.item->usItem].szItemName, object.inventorySlot, GetMinimumStackDurability(object.item), ubRepairPtsLeft);
 #endif
 
-					// The following assumes that weapon/armor has higher priority than regular items! If the priorities are changed, this notification
-					// probably won't work reliably anymore.
-
 					// The item has been repaired completely
 					if (GetMinimumStackDurability(object.item) == 100) 
 					{
-						// No items left in queue: All items have been repaired
 						if (itemsToFix.empty())
-							ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, sRepairsDoneString[ 3 ], pSoldier->GetName() );
-						else {
-							// The current item was a weapon/armor
-							if ( (IsWeapon(object.item->usItem) || Item[object.item->usItem].usItemClass == IC_ARMOUR) &&
-							// ...and the next item isn't:
-								 (!IsWeapon(itemsToFix.top().item->usItem) && Item[itemsToFix.top().item->usItem].usItemClass != IC_ARMOUR) ) 
-							{
-
-								// All weapons & armor have been repaired
-								ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, sRepairsDoneString[ 1 ], pSoldier->GetName() );
-								StopTimeCompression();
-							}
+						{
+							// The bag can be at 100% even when its contents still need work.
+							if (ubRepairPtsLeft || !DoesCharacterHaveAnyItemsToRepair(pSoldier, FINAL_REPAIR_PASS))
+								ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, sRepairsDoneString[ 3 ], pSoldier->GetName() );
+						}
+						else if ((IsWeapon(object.item->usItem) || Item[object.item->usItem].usItemClass == IC_ARMOUR) &&
+							!IsWeapon(itemsToFix.top().item->usItem) && Item[itemsToFix.top().item->usItem].usItemClass != IC_ARMOUR &&
+							!StackNeedsRepair(pSoldier, const_cast<OBJECTTYPE*>(object.item), true) &&
+							!HasPendingWeaponOrArmourRepair(pSoldier, itemsToFix))
+						{
+							ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, sRepairsDoneString[ 1 ], pSoldier->GetName() );
+							StopTimeCompression();
 						}
 					}
 				}
@@ -5720,32 +5714,17 @@ void HandleRepairBySoldier( SOLDIERTYPE *pSoldier )
 
 BOOLEAN IsItemRepairable(SOLDIERTYPE* pSoldier, UINT16 usItem, INT16 bStatus, INT16 bThreshold )
 {
-	// check to see if item can/needs to be repaired
-	if ( ( bStatus < 100) && ItemIsRepairable(usItem) )
-	{
-		if ( gGameExternalOptions.fAdvRepairSystem )
-		{
-			if ( gGameExternalOptions.fOnlyRepairGunsArmour )
-			{
-				if ( ((Item[usItem].usItemClass & IC_WEAPON|IC_ARMOUR) != 0) && ( bStatus < bThreshold
-					|| (gSkillTraitValues.fTETraitsCanRestoreItemThreshold && HAS_SKILL_TRAIT( pSoldier, TECHNICIAN_NT ))) )
-					return ( TRUE );
-				else
-					return ( FALSE );
-			}
+	if ( bStatus >= 100 || !ItemIsRepairable(usItem) )
+		return FALSE;
 
-			if ( ((Item[usItem].usItemClass & IC_WEAPON|IC_ARMOUR) != 0) && bStatus >= bThreshold 
-				 && (!gSkillTraitValues.fTETraitsCanRestoreItemThreshold  || !HAS_SKILL_TRAIT( pSoldier, TECHNICIAN_NT )) )
-				// nay
-				return ( FALSE );
-		}
+	if ( !gGameExternalOptions.fAdvRepairSystem )
+		return TRUE;
 
-		// yep
-		return ( TRUE );
-	}
+	if ( !(Item[usItem].usItemClass & (IC_WEAPON | IC_ARMOUR)) )
+		return !gGameExternalOptions.fOnlyRepairGunsArmour;
 
-	// nope
-	return ( FALSE );
+	// Do not queue a repair that RepairObject cannot advance.
+	return bStatus < bThreshold || CanRestoreRepairThreshold( pSoldier );
 }
 
 BOOLEAN IsItemCleanable( SOLDIERTYPE* pSoldier, UINT16 usItem, INT16 bStatus, INT16 bThreshold )
