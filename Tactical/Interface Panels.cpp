@@ -3070,8 +3070,7 @@ void RenderSMPanel( BOOLEAN *pfDirty )
 			if ( gTacticalStatus.uiFlags & TURNBASED && (gTacticalStatus.uiFlags & INCOMBAT ) && gpSMCurrentMerc->stats.bLife >= OKLIFE )
 			{
 				SetFont( TINYFONT1 );
-				//if ( gpSMCurrentMerc->sLastTarget != NOWHERE && !EnoughPoints( gpSMCurrentMerc, MinAPsToAttack( gpSMCurrentMerc, gpSMCurrentMerc->sLastTarget, FALSE ), 0, FALSE ) || GetUIApsToDisplay( gpSMCurrentMerc ) < 0 )
-				if ( !EnoughPoints( gpSMCurrentMerc, MinAPsToAttack( gpSMCurrentMerc, gpSMCurrentMerc->sLastTarget, FALSE, 0 ), 0, FALSE ) || GetUIApsToDisplay( gpSMCurrentMerc ) < 0 )
+				if ( !EnoughPoints( gpSMCurrentMerc, MinAPsToAttackForDisplay( gpSMCurrentMerc, TRUE ), 0, FALSE ) || GetUIApsToDisplay( gpSMCurrentMerc ) < 0 )
 				{
 					SetFontBackground( FONT_MCOLOR_BLACK );
 					SetFontForeground( FONT_MCOLOR_DKRED );
@@ -5641,8 +5640,7 @@ void RenderTEAMPanel( BOOLEAN fDirty )
 						// Render APs
 						SetFont( TINYFONT1 );
 
-						//if ( pSoldier->sLastTarget != NOWHERE && !EnoughPoints( pSoldier, MinAPsToAttack( pSoldier, pSoldier->sLastTarget, TRUE ), 0, FALSE ) || GetUIApsToDisplay( pSoldier ) < 0 )
-						if ( !EnoughPoints( pSoldier, MinAPsToAttack( pSoldier, pSoldier->sLastTarget, TRUE, 0 ), 0, FALSE ) || GetUIApsToDisplay( pSoldier ) < 0 )
+						if ( !EnoughPoints( pSoldier, MinAPsToAttackForDisplay( pSoldier, TRUE ), 0, FALSE ) || GetUIApsToDisplay( pSoldier ) < 0 )
 						{
 							SetFontBackground( FONT_MCOLOR_BLACK );
 							SetFontForeground( FONT_MCOLOR_DKRED );

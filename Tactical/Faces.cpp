@@ -9,6 +9,7 @@
 	#include "vobject_blitters.h"
 	#include "faces.h"
 	#include "Overhead.h"
+	#include "Points.h"
 	#include "GAP.H"
 	#include "Soldier Profile.h"
 	#include "Sound Control.h"
@@ -45,8 +46,6 @@
 FACETYPE	gFacesData[ NUM_FACE_SLOTS ];
 UINT32 guiNumFaces = 0;
 extern UINT32		guiTacticalInterfaceFlags;
-extern BOOLEAN EnoughPoints(SOLDIERTYPE *pSoldier, INT16 sAPCost, INT32 iBPCost, BOOLEAN fDisplayMsg);
-extern INT16 MinAPsToAttack(SOLDIERTYPE *pSoldier, INT32 sGridNo, UINT8 ubAddTurningCost, INT16 bAimTime, UINT8 ubForceRaiseGunCost = 0);
 // LOCAL FUNCTIONS
 void NewEye( FACETYPE *pFace );
 void NewMouth( FACETYPE *pFace );
@@ -2427,7 +2426,7 @@ void HandleRenderFaceAdjustments( FACETYPE *pFace, BOOLEAN fDisplayBuffer, BOOLE
 				if ((guiTacticalInterfaceFlags & 1) && !(gTacticalStatus.uiFlags & REALTIME) && (gTacticalStatus.uiFlags & INCOMBAT) && pSoldier->bInSector)
 				{
 					SetFont(TINYFONT1);
-					if (!EnoughPoints(pSoldier, MinAPsToAttack(pSoldier, pSoldier->sLastTarget, FALSE, 0), 0, FALSE) || pSoldier->bActionPoints < 0)
+					if (!EnoughPoints(pSoldier, MinAPsToAttackForDisplay(pSoldier, FALSE), 0, FALSE) || pSoldier->bActionPoints < 0)
 					{
 						SetFontBackground(FONT_MCOLOR_BLACK);
 						SetFontForeground(FONT_MCOLOR_DKRED);

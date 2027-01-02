@@ -1850,6 +1850,29 @@ INT16 MinAPsToAttack(SOLDIERTYPE *pSoldier, INT32 sGridno, UINT8 ubAddTurningCos
 	return sAPCost;
 }
 
+INT16 MinAPsToAttackForDisplay( SOLDIERTYPE *pSoldier, UINT8 ubAddTurningCost )
+{
+	// With no target, neither panel can predict a turn. Drawing the warning
+	// must also preserve any ready-cost exemption cleared by CalculateRaiseGunCost.
+	const BOOLEAN fDontChargeReadyAPs = pSoldier->flags.fDontChargeReadyAPs;
+	const BOOLEAN fIncludeTurning = ubAddTurningCost && !TileIsOutOfBounds( pSoldier->sLastTarget ) && !fDontChargeReadyAPs;
+	const INT16 sCost = MinAPsToAttack( pSoldier, pSoldier->sLastTarget, fIncludeTurning, 0 );
+	pSoldier->flags.fDontChargeReadyAPs = fDontChargeReadyAPs;
+	if ( sCost != 0 || !(gTacticalStatus.uiFlags & INCOMBAT) || (gTacticalStatus.uiFlags & REALTIME) ||
+		!OK_CONTROL_MERC( pSoldier ) || TileIsOutOfBounds( pSoldier->sGridNo ) ||
+		!IS_MERC_BODY_TYPE( pSoldier ) || AM_AN_EPC( pSoldier ) ||
+		(pSoldier->flags.uiStatusFlags & (SOLDIER_VEHICLE | SOLDIER_DRIVER | SOLDIER_PASSENGER | SOLDIER_ROBOT)) )
+		return sCost;
+
+	// Show the base strike cost without assuming the last target's location or stance.
+	const UINT16 usItem = pSoldier->GetUsedWeaponNumber( &pSoldier->inv[HANDPOS] );
+	const UINT32 uiItemClass = Item[usItem].usItemClass;
+	if ( uiItemClass == IC_PUNCH || uiItemClass == IC_BLADE || uiItemClass == IC_TENTACLES )
+		return MinAPsToPunch( pSoldier, NOWHERE );
+
+	return sCost;
+}
+
 INT16 CalcAimSkill( SOLDIERTYPE * pSoldier, UINT16 usWeapon )
 {
 	INT16 bAimSkill;
@@ -3313,8 +3336,11 @@ INT16 GetAPsToReadyWeapon( SOLDIERTYPE *pSoldier, UINT16 usAnimState )
 				// alternative weapon holding?
 				if ( gGameExternalOptions.ubAllowAlternativeWeaponHolding )
 				{
-					// If we are told to go to the alt weapon holding mode
-					if ( gAnimControl[ usAnimState ].uiFlags & ( ANIM_ALT_WEAPON_HOLDING ) || (pSoldier->bScopeMode == USE_ALT_WEAPON_HOLD && usAnimState == INVALID_ANIMATION) )//dnl ch71 180913
+					// A ready weapon can turn without starting a new animation.
+					const bool fAltHold = usAnimState == INVALID_ANIMATION
+						? pSoldier->bScopeMode == USE_ALT_WEAPON_HOLD
+						: ( gAnimControl[ usAnimState ].uiFlags & ANIM_ALT_WEAPON_HOLDING ) != 0;
+					if ( fAltHold )
 					{
 						if (ItemIsTwoHanded(usItem))
 						{
