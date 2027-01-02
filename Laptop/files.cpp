@@ -149,6 +149,9 @@ enum{
 	PREVIOUS_FILES_PAGE_BUTTON=0,
 	NEXT_FILES_PAGE_BUTTON,
 };
+
+static UINT32 gFilesPageButtonCount = 0;
+
 // mouse regions
 MOUSE_REGION pFilesRegions[MAX_FILES_PAGE];
 
@@ -1847,16 +1850,39 @@ void ClearFileStringList( void )
 
 void CreateButtonsForFilesPage( void )
 {
-	// will create buttons for the files page
-	giFilesPageButtonsImage[0]=	LoadButtonImage( "LAPTOP\\arrows.sti" ,-1,0,-1,1,-1 );
-	giFilesPageButtons[0] = QuickCreateButton( giFilesPageButtonsImage[0], PREVIOUS_FILE_PAGE_BUTTON_X,	PREVIOUS_FILE_PAGE_BUTTON_Y,
-										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
-										(GUI_CALLBACK)BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnPreviousFilePageCallback );
+	if (gFilesPageButtonCount)
+		return;
 
-	giFilesPageButtonsImage[ 1 ]=	LoadButtonImage( "LAPTOP\\arrows.sti" ,-1,6,-1,7,-1 );
-	giFilesPageButtons[ 1 ] = QuickCreateButton( giFilesPageButtonsImage[ 1 ], NEXT_FILE_PAGE_BUTTON_X,	NEXT_FILE_PAGE_BUTTON_Y ,
-										BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
-										(GUI_CALLBACK)BtnGenericMouseMoveButtonCallback, (GUI_CALLBACK)BtnNextFilePageCallback );
+	const struct { INT32 frame, x, y; GUI_CALLBACK click; } arrows[] =
+	{
+		{ 0, PREVIOUS_FILE_PAGE_BUTTON_X, PREVIOUS_FILE_PAGE_BUTTON_Y, BtnPreviousFilePageCallback },
+		{ 6, NEXT_FILE_PAGE_BUTTON_X, NEXT_FILE_PAGE_BUTTON_Y, BtnNextFilePageCallback }
+	};
+
+	for (const auto& arrow : arrows)
+	{
+		const INT32 image = gFilesPageButtonCount == 0
+			? LoadButtonImage( "LAPTOP\\arrows.sti", -1, arrow.frame, -1, arrow.frame + 1, -1 )
+			: UseLoadedButtonImage( giFilesPageButtonsImage[PREVIOUS_FILES_PAGE_BUTTON], -1, arrow.frame, -1, arrow.frame + 1, -1 );
+		if (image == BUTTON_NO_IMAGE)
+		{
+			DeleteButtonsForFilesPage();
+			return;
+		}
+
+		const INT32 button = QuickCreateButton( image, arrow.x, arrow.y, BUTTON_TOGGLE, MSYS_PRIORITY_HIGHEST - 1,
+			BtnGenericMouseMoveButtonCallback, arrow.click );
+		if (button == BUTTON_NO_SLOT)
+		{
+			UnloadButtonImage( image );
+			DeleteButtonsForFilesPage();
+			return;
+		}
+
+		giFilesPageButtonsImage[gFilesPageButtonCount] = image;
+		giFilesPageButtons[gFilesPageButtonCount] = button;
+		++gFilesPageButtonCount;
+	}
 
 	SetButtonCursor(giFilesPageButtons[ 0 ], CURSOR_LAPTOP_SCREEN);
 	SetButtonCursor(giFilesPageButtons[ 1 ], CURSOR_LAPTOP_SCREEN);
@@ -1871,13 +1897,12 @@ void DeleteButtonsForFilesPage( void )
 
 	// destroy buttons for the files page
 
-	RemoveButton(giFilesPageButtons[ 0 ] );
-	UnloadButtonImage( giFilesPageButtonsImage[ 0 ] );
-
-	RemoveButton(giFilesPageButtons[ 1 ] );
-	UnloadButtonImage( giFilesPageButtonsImage[ 1 ] );
-
-	return;
+	for (UINT32 i = 0; i < gFilesPageButtonCount; ++i)
+	{
+		RemoveButton( giFilesPageButtons[i] );
+		UnloadButtonImage( giFilesPageButtonsImage[i] );
+	}
+	gFilesPageButtonCount = 0;
 }
 
 
@@ -1973,6 +1998,9 @@ void BtnNextFilePageCallback(GUI_BUTTON *btn,INT32 reason)
 
 void HandleFileViewerButtonStates( void )
 {
+	if (!gFilesPageButtonCount)
+		return;
+
 	// handle state of email viewer buttons
 
 	if( iHighLightFileLine == -1 )
