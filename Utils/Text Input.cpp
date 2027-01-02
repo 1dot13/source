@@ -907,10 +907,11 @@ BOOLEAN HandleTextInput( InputAtom *Event )
 			gubEndHilite = gubCursorPos;
 			break;
 		case DEL:
+		{
 			//CTRL+DEL will delete the entire text field, regardless of hilighting.
 			//DEL will either delete the selected text, or the character to the right
 			//of the cursor if applicable.
-			PlayJA2Sample( ENTERING_TEXT, RATE_11025, BTNVOLUME, 1, MIDDLEPAN );
+			const UINT8 oldLength = gpActive->ubStrLen;
 			if( Event->usKeyState & CTRL_DOWN )
 			{
 				gubStartHilite = 0;
@@ -925,7 +926,10 @@ BOOLEAN HandleTextInput( InputAtom *Event )
 				gfHiliteMode = FALSE;
 				RemoveChar( gubCursorPos );
 			}
+			if( gpActive->ubStrLen < oldLength )
+				PlayJA2Sample( ENTERING_TEXT, RATE_11025, BTNVOLUME, 1, MIDDLEPAN );
 			break;
+		}
 		case BACKSPACE:
 			//Will delete the selected text, or the character to the left of the cursor if applicable.
 			if( HasSelectedText() )
