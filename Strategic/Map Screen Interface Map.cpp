@@ -2323,7 +2323,7 @@ void PlotPathForHelicopter( INT16 sX, INT16 sY )
 	SetUpHelicopterForMovement( );
 
 	//CHRISL: If we've plotted a path through enemy controlled airspace, we have a new Skyrider speech we want to hear.
-	if( GetNumUnSafeSectorsInPath( ) > 0 && !gGameSettings.fOptions[TOPTION_SILENT_SKYRIDER] )
+	if( GetHelicopterPathCounts().unsafe > 0 && !gGameSettings.fOptions[TOPTION_SILENT_SKYRIDER] )
 	{
 		HeliCharacterDialogue( HELI_PATH_THROUGH_ENEMEY_AIRSPACE );
 	}
@@ -4243,8 +4243,6 @@ void DisplayDistancesForHelicopter( void )
 	INT16 sMapX, sMapY;
 	INT16 sYPosition = 0;
 	static INT16 sOldYPosition = 0;
-	INT16 sNumSafeSectors;
-	INT16 sNumUnSafeSectors;
 	UINT32 uiTripCost;
 	
 	if ( GetMouseMapXY( &sMapX, &sMapY ) && ( sMapY >= 13 ) )
@@ -4286,9 +4284,8 @@ void DisplayDistancesForHelicopter( void )
 
 	sTotalCanTravel = ( INT16 )GetTotalDistanceHelicopterCanTravel( );
 	sDistanceToGo = ( INT16 )DistanceOfIntendedHelicopterPath( );
-	sTotalOfTrip = sDistanceToGo;		// + ( INT16 ) ( DistanceToNearestRefuelPoint( ( INT16 )( LastSectorInHelicoptersPath() % MAP_WORLD_X ), ( INT16 ) ( LastSectorInHelicoptersPath() / MAP_WORLD_X ) ) );
-	sNumSafeSectors = GetNumSafeSectorsInPath( );
-	sNumUnSafeSectors = GetNumUnSafeSectorsInPath( );
+	sTotalOfTrip = sDistanceToGo;
+	const HelicopterPathCounts sectors = GetHelicopterPathCounts();
 
 	//sDistanceSoFar = ( INT16 )HowFarHelicopterhasTravelledSinceRefueling( );
 	//sTotalDistanceOfTrip = ( INT16 )DistanceToNearestRefuelPoint( );
@@ -4328,14 +4325,14 @@ void DisplayDistancesForHelicopter( void )
 	swprintf( sString, L"%s", pHelicopterEtaStrings[ STR_HELI_ETA_SAFE ] );
 	mprintf(UI_MAP.HeliETA.PopupBox.x + 5, sYPosition + 5 + GetFontHeight( MAP_FONT ), sString );
 
-	swprintf( sString, L"%d", sNumSafeSectors );
+	swprintf( sString, L"%d", sectors.safe );
 	FindFontRightCoordinates(UI_MAP.HeliETA.PopupBox.x + 5, ( INT16 ) (UI_MAP.HeliETA.PopupBox.y + 5 + 2 * GetFontHeight( MAP_FONT ) ), UI_MAP.HeliETA.PopupBox.width, 0,  sString, MAP_FONT,  &sX, &sY );
 	mprintf( sX, ( INT16 ) ( sYPosition + 5 + GetFontHeight( MAP_FONT ) ), sString );
 
 	swprintf( sString, L"%s", pHelicopterEtaStrings[ STR_HELI_ETA_UNSAFE ] );
 	mprintf(UI_MAP.HeliETA.PopupBox.x + 5, sYPosition + 5 + 2 * GetFontHeight( MAP_FONT ), sString );
 
-	swprintf( sString, L"%d", sNumUnSafeSectors );
+	swprintf( sString, L"%d", sectors.unsafe );
 	FindFontRightCoordinates(UI_MAP.HeliETA.PopupBox.x + 5, ( INT16 ) (UI_MAP.HeliETA.PopupBox.y + 5 + 2 * GetFontHeight( MAP_FONT ) ), UI_MAP.HeliETA.PopupBox.width, 0,  sString, MAP_FONT,  &sX, &sY );
 	mprintf( sX, ( INT16 ) ( sYPosition + 5 + 2 * GetFontHeight( MAP_FONT ) ), sString );
 
@@ -4346,7 +4343,7 @@ void DisplayDistancesForHelicopter( void )
 	// HEADROCK HAM 3.5: Externalized Base Cost. Also includes hourly-calculated facility modifier.
 	UINT32 uiCostGreen = __max(0,gGameExternalOptions.usHelicopterBaseCostPerGreenTile + gsSkyriderCostModifier);
 	UINT32 uiCostRed = __max(0,gGameExternalOptions.usHelicopterBaseCostPerRedTile + gsSkyriderCostModifier);
-	uiTripCost = ( sNumSafeSectors * uiCostGreen ) + ( sNumUnSafeSectors * uiCostRed );
+	uiTripCost = ( sectors.safe * uiCostGreen ) + ( sectors.unsafe * uiCostRed );
 
 	if( (INT32)uiTripCost > LaptopSaveInfo.iCurrentBalance )
 		SetFontForeground( FONT_LTRED );

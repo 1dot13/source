@@ -576,33 +576,6 @@ void InitializeHelicopter( void )
 }
 
 
-BOOLEAN AddSoldierToHelicopter( SOLDIERTYPE *pSoldier )
-{
-	// attempt to add soldier to helicopter
-	if( iHelicopterVehicleId == -1 )
-	{
-		// no heli yet
-		return( FALSE );
-	}
-
-	// check if heli is in motion or if on the ground
-	if( ( fHelicopterIsAirBorne == TRUE ) && (fHoveringHelicopter == FALSE ) )
-	{
-		return( FALSE );
-	}
-
-	// is the heli returning to base?..he ain't waiting if so
-	if( fHeliReturnStraightToBase == TRUE )
-	{
-		return( FALSE );
-	}
-
-
-	// attempt to add to vehicle
-	return( PutSoldierInVehicle( pSoldier, ( INT8 )iHelicopterVehicleId ) );
-}
-
-
 BOOLEAN RemoveSoldierFromHelicopter( SOLDIERTYPE *pSoldier )
 {
 	// attempt to add soldier to helicopter
@@ -2071,217 +2044,6 @@ void HandleAnimationOfSectors( void )
 	return;
 }
 
-INT16 LastSectorInHelicoptersPath( void )
-{
-	// get the last sector value in the helictoper's path
-	PathStPtr pNode = NULL;
-	UINT32 uiLocation = 0;
-
-	// if the heli is on the move, what is the distance it will move..the length of the merc path, less the first node
-	if( CanHelicopterFly( ) == FALSE )
-	{
-		// big number, no go
-		return( 0 );
-	}
-
-	uiLocation = pVehicleList[ iHelicopterVehicleId ].sSectorX + pVehicleList[ iHelicopterVehicleId ].sSectorY * MAP_WORLD_X;
-
-	pNode = pVehicleList[ iHelicopterVehicleId ].pMercPath;
-
-	// any path yet?
-	if( pNode != NULL )
-	{
-		while( pNode)
-		{
-			uiLocation = pNode->uiSectorId;
-
-			pNode = pNode->pNext;
-		}
-	}
-
-	pNode = MoveToBeginningOfPathList( pTempHelicopterPath );
-	// any path yet?
-	if( pNode != NULL )
-	{
-		while( pNode )
-		{
-			uiLocation = pNode->uiSectorId;
-
-			pNode = pNode->pNext;
-		}
-	}
-
-	return( ( INT16 )uiLocation );
-}
-
-
-/*
-INT32 GetTotalCostOfHelicopterTrip( void )
-{
-	// get cost of helicopter trip
-
-	PathStPtr pNode = NULL, pTempNode = NULL;
-	UINT32 uiCost = 0;
-	UINT32 uiLastTempPathSectorId = 0;
-	UINT32 iClosestRefuelPoint = 0;
-	UINT32 uiStartSectorNum = 0;
-	UINT32 uiLength = 0;
-
-	// if the heli is on the move, what is the distance it will move..the length of the merc path, less the first node
-	if( CanHelicopterFly( ) == FALSE )
-	{
-		// big number, no go
-		return( 0 );
-	}
-
-	pNode = pVehicleList[ iHelicopterVehicleId ].pMercPath;
-
-	// any path yet?
-	uiLastTempPathSectorId = pVehicleList[ iHelicopterVehicleId ].sSectorX + pVehicleList[ iHelicopterVehicleId ].sSectorY * MAP_WORLD_X;
-	uiStartSectorNum = uiLastTempPathSectorId;
-
-	if( pNode )
-	{
-		pNode = pNode->pNext;
-	}
-
-	if( pNode != NULL )
-	{
-		while( pNode)
-		{
-			if( uiLength == 0 )
-			{
-				if( pNode->pNext )
-				{
-					if( uiLastTempPathSectorId == pNode->pNext->uiSectorId )
-					{
-						// do nothing
-					}
-					else
-					{
-						uiCost += GetCostOfPassageForHelicopter( ( UINT16 )( pNode->uiSectorId % MAP_WORLD_X ), ( UINT16 ) ( pNode->uiSectorId / MAP_WORLD_X ) );
-					}
-				}
-				else
-				{
-					uiCost += GetCostOfPassageForHelicopter( ( UINT16 )( pNode->uiSectorId % MAP_WORLD_X ), ( UINT16 ) ( pNode->uiSectorId / MAP_WORLD_X ) );
-				}
-			}
-			else
-			{
-				uiCost += GetCostOfPassageForHelicopter( ( UINT16 )( pNode->uiSectorId % MAP_WORLD_X ), ( UINT16 ) ( pNode->uiSectorId / MAP_WORLD_X ) );
-			}
-
-			uiLength++;
-
-			uiLastTempPathSectorId = pNode->uiSectorId;
-			pNode = pNode->pNext;
-		}
-	}
-
-
-	pNode = NULL;
-
-	if( pTempHelicopterPath )
-	{
-		pNode = MoveToBeginningOfPathList( pTempHelicopterPath );
-	}
-
-	if( pNode )
-	{
-		pNode = pNode->pNext;
-	}
-
-	// any path yet?
-	if( pNode != NULL )
-	{
-		while( pNode )
-		{
-			if( uiLength == 0 )
-			{
-				if( pNode->pNext )
-				{
-					if( uiLastTempPathSectorId == pNode->pNext->uiSectorId )
-					{
-						// do nothing
-					}
-					else
-					{
-						uiCost += GetCostOfPassageForHelicopter( ( UINT16 )( pNode->uiSectorId % MAP_WORLD_X ), ( UINT16 ) ( pNode->uiSectorId / MAP_WORLD_X ) );
-					}
-				}
-				else
-				{
-					uiCost += GetCostOfPassageForHelicopter( ( UINT16 )( pNode->uiSectorId % MAP_WORLD_X ), ( UINT16 ) ( pNode->uiSectorId / MAP_WORLD_X ) );
-				}
-			}
-			else
-			{
-				uiCost += GetCostOfPassageForHelicopter( ( UINT16 )( pNode->uiSectorId % MAP_WORLD_X ), ( UINT16 ) ( pNode->uiSectorId / MAP_WORLD_X ) );
-			}
-
-			uiLength++;
-
-			//uiCost += GetCostOfPassageForHelicopter( ( UINT16 ) ( pNode->uiSectorId % MAP_WORLD_X ), ( UINT16 ) ( pNode->uiSectorId / MAP_WORLD_X ) );
-			uiLastTempPathSectorId = pNode->uiSectorId;
-			pNode = pNode->pNext;
-		}
-	}
-
-	iClosestRefuelPoint = ( INT16 )( CALCULATE_STRATEGIC_INDEX( ubRefuelList[ LocationOfNearestRefuelPoint( FALSE ) ][ 0 ], ubRefuelList[ LocationOfNearestRefuelPoint( FALSE ) ][ 1 ] ) );
-
-	pNode = NULL;
-
-	if( uiLastTempPathSectorId != iClosestRefuelPoint )
-	{
-		pNode = BuildAStrategicPath( pNode, ( INT16 )( uiLastTempPathSectorId ), ( INT16 )iClosestRefuelPoint, pVehicleList[ iHelicopterVehicleId ].ubMovementGroup, FALSE );
-//		pNode = BuildAStrategicPath( pNode, ( INT16 )( uiLastTempPathSectorId ), ( INT16 )iClosestRefuelPoint, pVehicleList[ iHelicopterVehicleId ].ubMovementGroup, FALSE, TRUE );
-
-		pNode = MoveToBeginningOfPathList( pNode );
-	}
-
-	pTempNode = pNode;
-	uiLength = 0;
-
-	if( pTempNode )
-	{
-		pTempNode = pTempNode->pNext;
-	}
-
-	while( pTempNode )
-	{
-		if( uiLength == 0 )
-			{
-				if( pTempNode->pNext )
-				{
-					if( uiLastTempPathSectorId == pNode->pNext->uiSectorId )
-					{
-						// do nothing
-					}
-					else
-					{
-						uiCost += GetCostOfPassageForHelicopter( ( UINT16 )( pTempNode->uiSectorId % MAP_WORLD_X ), ( UINT16 ) ( pTempNode->uiSectorId / MAP_WORLD_X ) );
-					}
-				}
-				else
-				{
-					uiCost += GetCostOfPassageForHelicopter( ( UINT16 )( pTempNode->uiSectorId % MAP_WORLD_X ), ( UINT16 ) ( pTempNode->uiSectorId / MAP_WORLD_X ) );
-				}
-			}
-			else
-			{
-				uiCost += GetCostOfPassageForHelicopter( ( UINT16 )( pTempNode->uiSectorId % MAP_WORLD_X ), ( UINT16 ) ( pTempNode->uiSectorId / MAP_WORLD_X ) );
-			}
-
-		uiLength++;
-		pTempNode = pTempNode->pNext;
-	}
-
-	return( ( INT32 )uiCost );
-}
-*/
-
-
 void HandleHelicopterOnGroundGraphic( void )
 {
 	HandleHelicopterOnGround( true );
@@ -2648,165 +2410,42 @@ BOOLEAN IsGroupTheHelicopterGroup( GROUP *pGroup )
 }
 
 
-INT16 GetNumSafeSectorsInPath( void )
+HelicopterPathCounts GetHelicopterPathCounts()
 {
-	// get the last sector value in the helictoper's path
-	PathStPtr pNode = NULL;
-	UINT32 uiLocation = 0;
-	UINT32	uiCount = 0;
-	INT32 iHeliSector = -1;
-	GROUP *pGroup;
+	if ( !CanHelicopterFly() )
+		return { 0, 0 };
 
-	// if the heli is on the move, what is the distance it will move..the length of the merc path, less the first node
-	if( CanHelicopterFly( ) == FALSE )
+	const VEHICLETYPE& helicopter = pVehicleList[iHelicopterVehicleId];
+	const INT32 sector = CALCULATE_STRATEGIC_INDEX( helicopter.sSectorX, helicopter.sSectorY );
+	GROUP* const group = GetGroup( helicopter.ubMovementGroup );
+	UINT32 safe = 0;
+	UINT32 unsafe = 0;
+
+	const auto countLeg = [&]( const PathSt* node, bool continuation )
 	{
-		// big number, no go
-		return( 0 );
-	}
+		if ( !node )
+			return;
 
+		// A continuation shares its first sector with the previous leg.
+		// Otherwise count our current sector only when reversing course or standing alone.
+		if ( continuation || ( (INT32)node->uiSectorId == sector && node->pNext &&
+			!GroupBetweenSectorsAndSectorXYIsInDifferentDirection( group,
+				(UINT8)GET_X_FROM_STRATEGIC_INDEX( node->pNext->uiSectorId ),
+				(UINT8)GET_Y_FROM_STRATEGIC_INDEX( node->pNext->uiSectorId ) ) ) )
+			node = node->pNext;
 
-	// may need to skip the sector the chopper is currently in
-	iHeliSector = CALCULATE_STRATEGIC_INDEX( pVehicleList[ iHelicopterVehicleId ].sSectorX, pVehicleList[ iHelicopterVehicleId ].sSectorY );
-
-	// get chopper's group ptr
-	pGroup = GetGroup( pVehicleList[ iHelicopterVehicleId ].ubMovementGroup );
-
-	pNode = pVehicleList[ iHelicopterVehicleId ].pMercPath;
-
-	// any path yet?
-	if( pNode != NULL )
-	{
-		// first node: skip it if that's the sector the chopper is currently in, AND
-		// we're NOT gonna be changing directions (not actually performed until waypoints are rebuilt AFTER plotting is done)
-		if ( ( ( INT32 ) pNode->uiSectorId == iHeliSector ) && ( pNode->pNext != NULL ) &&
-				!GroupBetweenSectorsAndSectorXYIsInDifferentDirection( pGroup, ( UINT8 ) GET_X_FROM_STRATEGIC_INDEX( pNode->pNext->uiSectorId ), ( UINT8 ) GET_Y_FROM_STRATEGIC_INDEX( pNode->pNext->uiSectorId ) ) )
+		for ( ; node; node = node->pNext )
 		{
-			pNode = pNode->pNext;
+			if ( StrategicMap[node->uiSectorId].usAirType & AIRSPACE_ENEMY_ACTIVE )
+				++unsafe;
+			else
+				++safe;
 		}
+	};
 
-		while( pNode)
-		{
-			uiLocation = pNode->uiSectorId;
-
-			if ( !(StrategicMap[uiLocation].usAirType & AIRSPACE_ENEMY_ACTIVE) )
-			{
-				++uiCount;
-			}
-
-			pNode = pNode->pNext;
-		}
-	}
-
-
-	pNode = MoveToBeginningOfPathList( pTempHelicopterPath );
-	// any path yet?
-	if( pNode != NULL )
-	{
-		// first node: skip it if that's the sector the chopper is currently in, AND
-		// we're NOT gonna be changing directions (not actually performed until waypoints are rebuilt AFTER plotting is done)
-		// OR if the chopper has a mercpath, in which case this a continuation of it that would count the sector twice
-		if ( ( ( ( INT32 ) pNode->uiSectorId == iHeliSector ) && ( pNode->pNext != NULL ) &&
- 				!GroupBetweenSectorsAndSectorXYIsInDifferentDirection( pGroup, ( UINT8 ) GET_X_FROM_STRATEGIC_INDEX( pNode->pNext->uiSectorId ), ( UINT8 ) GET_Y_FROM_STRATEGIC_INDEX( pNode->pNext->uiSectorId ) ) ) ||
-				( GetLengthOfPath( pVehicleList[ iHelicopterVehicleId ].pMercPath ) > 0 ) )
-		{
-			pNode = pNode->pNext;
-		}
-
-		while( pNode)
-		{
-			uiLocation = pNode->uiSectorId;
-
-			if ( !(StrategicMap[uiLocation].usAirType & AIRSPACE_ENEMY_ACTIVE) )
-			{
-				++uiCount;
-			}
-
-			pNode = pNode->pNext;
-		}
-	}
-
-	return( (INT16)uiCount );
-}
-
-
-INT16 GetNumUnSafeSectorsInPath( void )
-{
-	// get the last sector value in the helictoper's path
-	PathStPtr pNode = NULL;
-	UINT32 uiLocation = 0;
-	UINT32	uiCount = 0;
-	INT32 iHeliSector = -1;
-	GROUP *pGroup;
-
-
-	// if the heli is on the move, what is the distance it will move..the length of the merc path, less the first node
-	if( CanHelicopterFly( ) == FALSE )
-	{
-		// big number, no go
-		return( 0 );
-	}
-
-
-	// may need to skip the sector the chopper is currently in
-	iHeliSector = CALCULATE_STRATEGIC_INDEX( pVehicleList[ iHelicopterVehicleId ].sSectorX, pVehicleList[ iHelicopterVehicleId ].sSectorY );
-
-	// get chopper's group ptr
-	pGroup = GetGroup( pVehicleList[ iHelicopterVehicleId ].ubMovementGroup );
-
-	pNode = pVehicleList[ iHelicopterVehicleId ].pMercPath;
-
-	// any path yet?
-	if( pNode != NULL )
-	{
-		// first node: skip it if that's the sector the chopper is currently in, AND
-		// we're NOT gonna be changing directions (not actually performed until waypoints are rebuilt AFTER plotting is done)
-		if ( ( ( INT32 ) pNode->uiSectorId == iHeliSector ) && ( pNode->pNext != NULL ) &&
-				!GroupBetweenSectorsAndSectorXYIsInDifferentDirection( pGroup, ( UINT8 ) GET_X_FROM_STRATEGIC_INDEX( pNode->pNext->uiSectorId ), ( UINT8 ) GET_Y_FROM_STRATEGIC_INDEX( pNode->pNext->uiSectorId ) ) )
-		{
-			pNode = pNode->pNext;
-		}
-
-		while( pNode)
-		{
-			uiLocation = pNode->uiSectorId;
-
-			if ( StrategicMap[uiLocation].usAirType & AIRSPACE_ENEMY_ACTIVE )
-			{
-				++uiCount;
-			}
-
-			pNode = pNode->pNext;
-		}
-	}
-
-	pNode = MoveToBeginningOfPathList( pTempHelicopterPath );
-	// any path yet?
-	if( pNode != NULL )
-	{
-		// first node: skip it if that's the sector the chopper is currently in, AND
-		// we're NOT gonna be changing directions (not actually performed until waypoints are rebuilt AFTER plotting is done)
-		// OR if the chopper has a mercpath, in which case this a continuation of it that would count the sector twice
-		if ( ( ( ( INT32 ) pNode->uiSectorId == iHeliSector ) && ( pNode->pNext != NULL ) &&
-				!GroupBetweenSectorsAndSectorXYIsInDifferentDirection( pGroup, ( UINT8 ) GET_X_FROM_STRATEGIC_INDEX( pNode->pNext->uiSectorId ), ( UINT8 ) GET_Y_FROM_STRATEGIC_INDEX( pNode->pNext->uiSectorId ) ) ) ||
-				( GetLengthOfPath( pVehicleList[ iHelicopterVehicleId ].pMercPath ) > 0 ) )
-		{
-			pNode = pNode->pNext;
-		}
-
-		while( pNode)
-		{
-			uiLocation = pNode->uiSectorId;
-
-			if ( StrategicMap[uiLocation].usAirType & AIRSPACE_ENEMY_ACTIVE )
-			{
-				++uiCount;
-			}
-
-			pNode = pNode->pNext;
-		}
-	}
-
-	return( (INT16)uiCount );
+	countLeg( helicopter.pMercPath, false );
+	countLeg( MoveToBeginningOfPathList( pTempHelicopterPath ), helicopter.pMercPath != NULL );
+	return { (INT16)safe, (INT16)unsafe };
 }
 
 
