@@ -722,7 +722,7 @@ UINT16 GetFontHeight(INT32 FontNum)
     if ( iUseWinFonts ) {
 	    INT32 MapFont;
 	    MapFont = WinFontMap[FontNum];
-	    if (FontNum != -1)
+	    if (MapFont != -1)
   	    {
 			return (GetWinFontHeight(MapFont));
   	    } 
