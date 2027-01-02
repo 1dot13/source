@@ -3422,7 +3422,9 @@ BOOLEAN ReloadGun( SOLDIERTYPE * pSoldier, OBJECTTYPE * pGun, OBJECTTYPE * pAmmo
 				{
 					if ( (gTacticalStatus.uiFlags & TURNBASED) && (gTacticalStatus.uiFlags & INCOMBAT) && Weapon[pGun->usItem].swapClips )
 					{
-						bReloadType = RELOAD_SWAP;
+						// A box and a magazine can have the same size and ammo type.
+						bReloadType = fReloadingWithStack && gTempObject.usItem != pAmmo->usItem
+							? RELOAD_AUTOPLACE_OLD : RELOAD_SWAP;
 					}
 					else
 					{
