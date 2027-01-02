@@ -2146,7 +2146,18 @@ INT16 ManLooksForMan(SOLDIERTYPE *pSoldier, SOLDIERTYPE *pOpponent, UINT8 ubCall
 }
 
 
+// A disguised observer can see a soldier without counting them. Use the same
+// rule when adding and removing a sighting, including the assassin exception.
+static bool CanCountOpponent( SOLDIERTYPE *pObserver, SOLDIERTYPE *pTarget )
+{
+	if ( pObserver->IsAssassin() && (pObserver->usSoldierFlagMask & (SOLDIER_COVERT_CIV | SOLDIER_COVERT_SOLDIER)) )
+	{
+		return !( (pObserver->aiData.bNeutral || pObserver->usSoldierFlagMask & SOLDIER_POW) &&
+				  (pTarget->bTeam != CREATURE_TEAM || pTarget->flags.uiStatusFlags & SOLDIER_VEHICLE) );
+	}
 
+	return !CONSIDERED_NEUTRAL( pTarget, pObserver );
+}
 
 void ManSeesMan(SOLDIERTYPE *pSoldier, SOLDIERTYPE *pOpponent, INT32 sOppGridNo, INT8 bOppLevel, UINT8 ubCaller, UINT8 ubCaller2)
 {
@@ -2534,29 +2545,8 @@ void ManSeesMan(SOLDIERTYPE *pSoldier, SOLDIERTYPE *pOpponent, INT32 sOppGridNo,
 			*/
 		}
 
-		// Flugente: reworked this to account for covert ops and assassin mechanisms
-		// if we are not neutral against this guy, we are truly opponents (we're not on the same side) and recognize him as an opponent...
-		BOOLEAN fAddAsOpponent = FALSE;
-		if ( !CONSIDERED_NEUTRAL( pSoldier, pOpponent ) && (pSoldier->bSide != pOpponent->bSide) && pSoldier->RecognizeAsCombatant(pOpponent->ubID) )
-		{
-			// ... check wether he is not neutral against us (account for the fact that we might be covert!)
-			// if we are an NPC assassin
-			if ( pSoldier->IsAssassin() && pSoldier->usSoldierFlagMask & (SOLDIER_COVERT_CIV | SOLDIER_COVERT_SOLDIER) )
-			{
-				// check wether our opponent would see us as an opponent if we weren't covert
-				if ( !( (pSoldier->aiData.bNeutral || pSoldier->usSoldierFlagMask & SOLDIER_POW) && ( pOpponent->bTeam != CREATURE_TEAM || pOpponent->flags.uiStatusFlags & SOLDIER_VEHICLE ) ) )
-					fAddAsOpponent = TRUE;
-			}
-			else
-			{
-				// simply check wether this guy sees us as an opponent too
-				if ( !CONSIDERED_NEUTRAL( pOpponent, pSoldier ) )
-					fAddAsOpponent = TRUE;
-			}
-		}
-
-
-		if ( fAddAsOpponent )
+		if ( !CONSIDERED_NEUTRAL( pSoldier, pOpponent ) && pSoldier->bSide != pOpponent->bSide &&
+			 pSoldier->RecognizeAsCombatant( pOpponent->ubID ) && CanCountOpponent( pSoldier, pOpponent ) )
 		{
 			AddOneOpponent(pSoldier);
 
@@ -3034,6 +3024,13 @@ void RemoveOneOpponent(SOLDIERTYPE *pSoldier)
 
 void RemoveManAsTarget(SOLDIERTYPE *pSoldier)
 {
+	RemoveManFromOppLists( pSoldier );
+	ResetLastKnownLocs( pSoldier );
+}
+
+// Forget this ID without clearing the old team's locations for unrelated targets.
+void RemoveManFromOppLists(SOLDIERTYPE *pSoldier)
+{
 	SOLDIERTYPE *pOpponent;
 	UINT8 ubLoop;
 	SoldierID ubTarget = pSoldier->ubID;
@@ -3057,15 +3054,14 @@ void RemoveManAsTarget(SOLDIERTYPE *pSoldier)
 
 
 	// clean up all opponent's opplists
-	for (ubLoop = 0; ubLoop < guiNumMercSlots; ubLoop++)
+	for ( UINT32 uiSlot = 0; uiSlot < guiNumMercSlots; ++uiSlot )
 	{
-		pOpponent = MercSlots[ ubLoop ];
+		pOpponent = MercSlots[uiSlot];
 
-	// if the target is active, a true opponent and currently seen by this merc
 		if (pOpponent)
 		{
-			// check to see if OPPONENT considers US neutral
-			if ( (pOpponent->aiData.bOppList[ubTarget] == SEEN_CURRENTLY) && !pOpponent->aiData.bNeutral && (pSoldier->bSide != pOpponent->bSide) )
+			if ( pOpponent->aiData.bOppList[ubTarget] == SEEN_CURRENTLY && !pOpponent->aiData.bNeutral &&
+				 pSoldier->bSide != pOpponent->bSide && CanCountOpponent( pOpponent, pSoldier ) )
 			{
 				// Flugente: we consider enemies to be neutral if they are prisoners of war (otherwise the AI would kill prisoners). Bu as we want to remove them, we have to account for that
 				// we also move RecognizeAsCombatant to be the last condition checked, because it is the most computationally expensive one
@@ -3073,7 +3069,7 @@ void RemoveManAsTarget(SOLDIERTYPE *pSoldier)
 					RemoveOneOpponent(pOpponent);
 			}
 			UpdatePersonal(pOpponent, ubTarget, NOT_HEARD_OR_SEEN, NOWHERE, 0);
-			gbSeenOpponents[ubLoop][ubTarget] = FALSE;
+			gbSeenOpponents[pOpponent->ubID][ubTarget] = FALSE;
 		}
 	}
 
@@ -3096,8 +3092,6 @@ void RemoveManAsTarget(SOLDIERTYPE *pSoldier)
 		gbSeenOpponents[ubLoop][ubTarget] = FALSE;
 		}
 	*/
-
-	ResetLastKnownLocs(pSoldier);
 
 	if (gTacticalStatus.Team[pSoldier->bTeam].ubLastMercToRadio == ubTarget)
 		gTacticalStatus.Team[pSoldier->bTeam].ubLastMercToRadio = NOBODY;
