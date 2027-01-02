@@ -1960,9 +1960,6 @@ void PlotPathForCharacter( SOLDIERTYPE *pCharacter, INT16 sX, INT16 sY, BOOLEAN 
 
 void PlotATemporaryPathForCharacter( SOLDIERTYPE *pCharacter, INT16 sX, INT16 sY )
 {
-	// make sure we're at the beginning
-	pTempCharacterPath = MoveToBeginningOfPathList( pTempCharacterPath );
-
 	// clear old temp path
 	pTempCharacterPath = ClearStrategicPathList( pTempCharacterPath, -1 );
 
@@ -1979,7 +1976,9 @@ void PlotATemporaryPathForCharacter( SOLDIERTYPE *pCharacter, INT16 sX, INT16 sY
 	}
 
 	// build path
-	pTempCharacterPath = BuildAStrategicPath( pTempCharacterPath, GetLastSectorIdInCharactersPath( pCharacter ) , ( INT16 )( sX + sY*( MAP_WORLD_X ) ), soldierGroupId, FALSE /*, TRUE */ );
+	PathStPtr pPath = BuildAStrategicPath( NULL, GetLastSectorIdInCharactersPath( pCharacter ),
+		(INT16)( sX + sY * MAP_WORLD_X ), soldierGroupId, FALSE );
+	pTempCharacterPath = MoveToBeginningOfPathList( pPath );
 
 	return;
 }
@@ -2345,7 +2344,6 @@ void PlotPathForHelicopter( INT16 sX, INT16 sY )
 void PlotATemporaryPathForHelicopter( INT16 sX, INT16 sY )
 {
 	// clear old temp path
-	pTempHelicopterPath = MoveToBeginningOfPathList( pTempHelicopterPath);
 	pTempHelicopterPath = ClearStrategicPathList( pTempHelicopterPath, 0 );
 
 	// is cursor allowed here?..if not..don't build temp path
@@ -2355,7 +2353,9 @@ void PlotATemporaryPathForHelicopter( INT16 sX, INT16 sY )
 	}
 
 	// build path
-	pTempHelicopterPath = BuildAStrategicPath( NULL, GetLastSectorOfHelicoptersPath( ), ( INT16 )( sX + sY*( MAP_WORLD_X ) ), pVehicleList[ iHelicopterVehicleId ].ubMovementGroup, FALSE /*, TRUE */ );
+	PathStPtr pPath = BuildAStrategicPath( NULL, GetLastSectorOfHelicoptersPath(), (INT16)( sX + sY * MAP_WORLD_X ),
+		pVehicleList[iHelicopterVehicleId].ubMovementGroup, FALSE );
+	pTempHelicopterPath = MoveToBeginningOfPathList( pPath );
 }
 
 void PlotPathForMilitia( INT16 sX, INT16 sY )

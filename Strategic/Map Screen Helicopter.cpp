@@ -1508,7 +1508,7 @@ INT32 DistanceOfIntendedHelicopterPath( void )
 		}
 	}
 
-	pNode = MoveToBeginningOfPathList( pTempHelicopterPath );
+	pNode = pTempHelicopterPath;
 
 	// any path yet?
 	if( pNode != NULL )
