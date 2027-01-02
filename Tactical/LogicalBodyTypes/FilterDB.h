@@ -32,7 +32,7 @@ private:
 			criterionName = "";
 			criterionType = 0;
 		};
-		~ParseData() {
+		~ParseData() override {
 			// don't like this one bit, but we have to handle this here in case an exception is thrown
 			// remember to set the pointer to NULL after the filter object has been added to the DB!
 			if (currentFilter != NULL) delete currentFilter;
@@ -41,6 +41,7 @@ private:
 		std::string filterName;
 		UINT32 operationFlags;
 		std::string criterionName;
+		std::string criterionText;
 		UINT32 criterionType;
 	} typedef ParseData;
 	FilterMap filters;
@@ -55,6 +56,7 @@ public:
 private:
 	bool AddFilter(std::string name, Filter* filter);
 	static void RegisterEnumerators();
+	static void AddCriterion(ParseData* data);
 	static void XMLCALL StartElementHandle(void* userData, const XML_Char* name, const XML_Char** atts);
 	static void XMLCALL EndElementHandle(void* userData, const XML_Char* name);
 	static void XMLCALL CharacterDataHandle(void* userData, const XML_Char* str, int len);
