@@ -6194,10 +6194,16 @@ void BoobyTrapMessageBoxCallBack( UINT8 ubExitValue )
 					//	the object again.  If we fail, move the temp object to the cursor.
 					if(!(AutoPlaceObject(gpBoobyTrapSoldier, &gTempObject, TRUE)))
 					{
-						gpItemPointer = new OBJECTTYPE;
-						gTempObject.MoveThisObjectTo(*gpItemPointer,-1,gpBoobyTrapSoldier,NUM_INV_SLOTS,MAX_OBJECTS_PER_SLOT);
-						//CHRISL: Also make sure we list the ItemPointerSoldier as our BoobyTrapSoldier
-						gpItemPointerSoldier = gpBoobyTrapSoldier;
+						OBJECTTYPE remainder;
+						gTempObject.MoveThisObjectTo(remainder, -1, gpBoobyTrapSoldier, NUM_INV_SLOTS, MAX_OBJECTS_PER_SLOT);
+						if (gpItemPointer == NULL)
+							InternalBeginItemPointer(gpBoobyTrapSoldier, &remainder, NO_SLOT);
+						else
+						{
+							AddItemToPool(gsBoobyTrapGridNo, &remainder, 1, gbBoobyTrapLevel, 0, -1);
+							if (gpBoobyTrapSoldier->bTeam == gbPlayerNum)
+								gpBoobyTrapSoldier->DoMercBattleSound(BATTLE_SOUND_CURSE1);
+						}
 					}
 					// OJW - 20091029 - disarm explosives
 					if (is_networked && is_client)
