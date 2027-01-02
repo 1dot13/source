@@ -163,9 +163,6 @@ INT32					iUIMessageBox = -1;
 UINT32				guiUIMessageTimeDelay = 0;
 BOOLEAN				gfUseSkullIconMessage = FALSE;
 
-// Overlay callback
-void BlitPopupText( VIDEO_OVERLAY *pBlitter );
-
 BOOLEAN	gfPanelAllocated = FALSE;
 
 extern MOUSE_REGION	gDisableRegion;
@@ -212,7 +209,6 @@ INT32					iActionIcons[ NUM_ICONS ];
 
 // GLOBAL INTERFACE SURFACES
 extern UINT32			guiRENDERBUFFER; // symbol already defined in sysutil.cpp (jonathanl)
-UINT32					guiINTEXT;
 UINT32					guiCLOSE;
 UINT32					guiDEAD;
 UINT32					guiHATCH;
@@ -227,7 +223,6 @@ UINT32					guiAIMCUBES;
 UINT32					guiAIMBARS;
 UINT32					guiVEHINV;
 UINT32					guiBURSTACCUM;
-UINT32					guiITEMPOINTERHATCHES;
 
 UINT32					guiUNDERWATER;	// added by Flugente
 UINT32					guiENEMYROLES;	// added by Flugente
@@ -376,7 +371,6 @@ BOOLEAN InitializeTacticalPortraits(	)
 
 BOOLEAN InitializeTacticalInterface(	)
 {
-	VSURFACE_DESC		vs_desc;
 	VOBJECT_DESC	VObjectDesc;
 	
 	//UINT32 iCounter2;
@@ -438,18 +432,6 @@ BOOLEAN InitializeTacticalInterface(	)
 	iIconImages[ USE_KEY_IMAGES ]					= UseLoadedButtonImage(iIconImages[ OPEN_DOOR_IMAGES	], -1, 3, 4, 5, -1 );
 	iIconImages[ USE_KEYRING_IMAGES ]			= UseLoadedButtonImage(iIconImages[ OPEN_DOOR_IMAGES	], -1, 6, 7, 8, -1 );
 	iIconImages[ EXPLOSIVE_DOOR_IMAGES ]	= UseLoadedButtonImage(iIconImages[ OPEN_DOOR_IMAGES	], -1, 15, 16, 17, -1 );
-
-	// Load interface panels
-	vs_desc.fCreateFlags = VSURFACE_CREATE_FROMFILE | VSURFACE_SYSTEM_MEM_USAGE;
-
-	// failing the CHECKF after this will cause you to lose your mouse
-
-	strcpy( vs_desc.ImageFile, "INTERFACE\\IN_TEXT.STI" );
-
-	if( !AddVideoSurface( &vs_desc, &guiINTEXT ) )
-		AssertMsg( 0, "Missing INTERFACE\\In_text.sti");
-	SetVideoSurfaceTransparency( guiINTEXT, FROMRGB( 255, 0, 0 ) );
-
 
 	// LOAD CLOSE ANIM
 	VObjectDesc.fCreateFlags = VOBJECT_CREATE_FROMFILE;
@@ -544,20 +526,13 @@ BOOLEAN InitializeTacticalInterface(	)
 	if( !AddVideoObject( &VObjectDesc, &guiCOMPANEL ) )
 		AssertMsg(0, "Missing INTERFACE\\communicationpopup.sti" );
 
-	// LOAD ITEM GRIDS....
-	VObjectDesc.fCreateFlags = VOBJECT_CREATE_FROMFILE;
-	FilenameForBPP("INTERFACE\\itemgrid.sti", VObjectDesc.ImageFile);
-	if( !AddVideoObject( &VObjectDesc, &guiITEMPOINTERHATCHES ) )
-		AssertMsg(0, "Missing INTERFACE\\itemgrid.sti" );
-
-
 	VObjectDesc.fCreateFlags = VOBJECT_CREATE_FROMFILE;
 	FilenameForBPP("INTERFACE\\communicationpopup_2.sti", VObjectDesc.ImageFile);
 	if( !AddVideoObject( &VObjectDesc, &guiCOMPANELB ) )
 		AssertMsg(0, "Missing INTERFACE\\communicationpopup_2.sti" );
 
 
-	// Alocate message surfaces
+	VSURFACE_DESC vs_desc = {};
 	vs_desc.fCreateFlags = VSURFACE_CREATE_DEFAULT | VSURFACE_SYSTEM_MEM_USAGE;
 	vs_desc.usWidth = SCREEN_WIDTH;
 	vs_desc.usHeight = 20;
@@ -3680,27 +3655,6 @@ void RestoreInterface( )
 	// SHow lock UI cursors...
 	MSYS_ChangeRegionCursor( &gDisableRegion , CURSOR_WAIT );
 	MSYS_ChangeRegionCursor( &gUserTurnRegion , CURSOR_WAIT );
-
-}
-
-
-void BlitPopupText( VIDEO_OVERLAY *pBlitter )
-{
-	UINT8	*pDestBuf;
-	UINT32 uiDestPitchBYTES;
-
-	BltVideoSurface( pBlitter->uiDestBuff, guiINTEXT, 0, pBlitter->pBackground->sLeft, pBlitter->pBackground->sTop, VS_BLT_FAST | VS_BLT_USECOLORKEY, NULL );
-
-
-	pDestBuf = LockVideoSurface( pBlitter->uiDestBuff, &uiDestPitchBYTES);
-
-	SetFont( pBlitter->uiFontID );
-	SetFontBackground( pBlitter->ubFontBack );
-	SetFontForeground( pBlitter->ubFontFore );
-
-	mprintf_buffer( pDestBuf, uiDestPitchBYTES, pBlitter->uiFontID, pBlitter->sX, pBlitter->sY, pBlitter->zText );
-
-	UnLockVideoSurface( pBlitter->uiDestBuff );
 
 }
 

@@ -666,7 +666,6 @@ void MonitorMapUIMessage( void );
 
 void RenderMapHighlight( INT16 sMapX, INT16 sMapY, UINT16 usLineColor, BOOLEAN fStationary );
 void ShadeMapElem( INT16 sMapX, INT16 sMapY );
-void PopupText( UINT16 *pFontString, ... );
 void DrawString(STR16 pString, UINT16 uiX, UINT16 uiY, UINT32 uiFont);
 
 // Clock
@@ -9328,39 +9327,6 @@ void PollRightButtonInMapView( UINT32 *puiNewEvent )
 		}
 	}
 }
-
-
-
-void PopupText( STR16 pFontString, ...	)
-{
-	UINT8	*pDestBuf;
-	UINT32 uiDestPitchBYTES;
-	va_list argptr;
-	INT16 sX, sY;
-	CHAR16	PopupString[512];
-
-	va_start(argptr, pFontString);			// Set up variable argument pointer
-	vswprintf(PopupString, pFontString, argptr);	// process gprintf string (get output str)
-	va_end(argptr);
-
-	FindFontCenterCoordinates( 0, 0, SCREEN_WIDTH, INTERFACE_START_Y, PopupString, LARGEFONT1, &sX, &sY );
-	
-	BltVideoSurface( FRAME_BUFFER, guiINTEXT, 0, xResOffset + 85, yResOffset + 160, VS_BLT_FAST | VS_BLT_USECOLORKEY, NULL );
-
-	pDestBuf = LockVideoSurface( FRAME_BUFFER, &uiDestPitchBYTES);
-
-	SetFont( LARGEFONT1 );
-	SetFontBackground( FONT_MCOLOR_BLACK );
-	SetFontForeground( FONT_MCOLOR_DKGRAY );
-
-	mprintf_buffer( pDestBuf, uiDestPitchBYTES, LARGEFONT1, sX, sY, PopupString );
-
-	UnLockVideoSurface( FRAME_BUFFER );
-
-	InvalidateScreen( );
-
-}
-
 
 void CreateMapCharInvIOregions()
 {
