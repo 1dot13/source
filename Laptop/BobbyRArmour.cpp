@@ -53,9 +53,8 @@ void ExitBobbyRArmour()
 {
 	DeleteVideoObjectFromIndex(guiArmourBackground);
 	DeleteVideoObjectFromIndex(guiArmourGrid);
-	DeleteBobbyMenuBar();
-
 	DeleteBobbyRArmourFilter();
+	DeleteBobbyMenuBar();
 
 	DeleteBobbyBrTitle();
 	DeleteMouseRegionForBigImage();
