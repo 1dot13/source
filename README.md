@@ -84,6 +84,9 @@ For more information and reports, visit [Bug reports at Bear's Pit Forum](http:/
 
 ### Participation 
 
+See the [source guide for coding agents](AGENTS.md) for build and test commands, or
+[try a small mod](MODDING.md) with an existing setting, item table or Lua script.
+
 Feel free to participate on GitHub. If you want to know how, or simply wanna share your thoughts on a topic join the [Bear's Pit Discord](https://discord.gg/GqrVZUM "Bear's Pit Discord")
 
 
