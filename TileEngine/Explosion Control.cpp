@@ -477,7 +477,6 @@ void GenerateExplosionFromExplosionPointer( EXPLOSIONTYPE *pExplosion )
 	INT16		sZ;
 	INT32		sGridNo;
 	UINT16		usItem;
-	UINT8		ubTerrainType;
 	INT8			bLevel;
 	INT32		sSoundID;
 
@@ -502,9 +501,6 @@ void GenerateExplosionFromExplosionPointer( EXPLOSIONTYPE *pExplosion )
 
 	pExplosion->iLightID = -1;
 
-	// OK, if we are over water.... use water explosion...
-	ubTerrainType = GetTerrainType( sGridNo );
-
 	// Setup explosion!
 	memset( &AniParams, 0, sizeof( ANITILE_PARAMS ) );
 
@@ -514,9 +510,8 @@ void GenerateExplosionFromExplosionPointer( EXPLOSIONTYPE *pExplosion )
 	AniParams.sStartFrame = pExplosion->sCurrentFrame;
 	AniParams.uiFlags	= ANITILE_CACHEDTILE | ANITILE_FORWARD | ANITILE_EXPLOSION;
 
-	// sevenfm: check level
-	//if ( TERRAIN_IS_WATER(ubTerrainType) )
-	if (Water(sGridNo, bLevel))
+	// Floating structures need the damage keyframes of both the ignition and the secondary blast.
+	if ( Water( sGridNo, bLevel ) && usItem != STRUCTURE_IGNITE && usItem != STRUCTURE_EXPLOSION )
 	{
 		// Change type to water explosion...
 		ubTypeID = WATER_BLAST;
