@@ -3051,8 +3051,7 @@ static void FaceRestoreSavedBackgroundRect( const FACETYPE& face, INT16 sDestLef
 	}
 }
 
-BOOLEAN SetFaceTalking( INT32 iFaceIndex, CHAR8 *zSoundFile, STR16 zTextString,
-						UINT32 usRate, UINT32 ubVolume, UINT32 ubLoops, UINT32 uiPan )
+BOOLEAN SetFaceTalking( INT32 iFaceIndex, CHAR8 *zSoundFile, STR16 zTextString )
 {
 	FACETYPE			*pFace;
 
@@ -3101,8 +3100,7 @@ BOOLEAN IsFaceTalking( INT32 iFaceIndex )
 	return gFacesData[iFaceIndex].fTalking;
 }
 
-BOOLEAN SetFaceTalkingMultipleSounds( INT32 iFaceIndex, CHAR8 zSoundFiles[][64], UINT8 ubMaxSoundsCount, 
-	STR16 zTextString, UINT32 usRate, UINT32 ubVolume, UINT32 ubLoops, UINT32 uiPan )
+BOOLEAN SetFaceTalkingMultipleSounds( INT32 iFaceIndex, CHAR8 zSoundFiles[][64], UINT8 ubMaxSoundsCount, STR16 zTextString )
 {
 	CHAR8 zExistingSoundFiles[10][64];
 	UINT8 ubSoundsCount = 0;
