@@ -903,11 +903,6 @@ BOOLEAN CanCharacterDoctor( SOLDIERTYPE *pSoldier )
 
 	AssertNotNIL(pSoldier);
 
-	if ( !BasicCanCharacterAssignment( pSoldier, TRUE ) )
-	{
-		return( FALSE );
-	}
-
 	// Flugente: we can't perform most assignments while concealed
 	if ( SPY_LOCATION( pSoldier->bAssignment ) )
 		return( FALSE );
@@ -1436,11 +1431,6 @@ BOOLEAN CanCharacterRepairButDoesntHaveARepairkit( SOLDIERTYPE *pSoldier )
 BOOLEAN CanCharacterRepair( SOLDIERTYPE *pSoldier )
 {
 	AssertNotNIL(pSoldier);
-
-	if ( !BasicCanCharacterAssignment( pSoldier, TRUE ) )
-	{
-		return( FALSE );
-	}
 
 	// Flugente: we can't perform most assignments while concealed
 	if ( SPY_LOCATION( pSoldier->bAssignment ) )
