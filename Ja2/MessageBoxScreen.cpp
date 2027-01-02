@@ -284,8 +284,18 @@ INT32 DoMessageBox( UINT8 ubStyle, const STR16 zString, UINT32 uiExitScreen, UIN
 		bFixedWidth = TRUE;
 	}
 
+	const INT16 threeButtonWidth = 3 * MSGBOX_BUTTON_WIDTH + 2 * MSGBOX_BUTTON_X_SEP;
+	UINT16 usMarginX = 40;
+	if ( !bFixedWidth && ( usFlags & ( MSG_BOX_FLAG_YESNOCONTRACT | MSG_BOX_FLAG_GENERICCONTRACT | MSG_BOX_FLAG_YESNOLIE ) ) )
+	{
+		// A short translation can shrink the box below the width of the buttons.
+		const INT32 padding = threeButtonWidth - WFStringPixLength( zString, FONT12ARIAL );
+		if ( padding > 2 * usMarginX )
+			usMarginX = (UINT16)( ( padding + 1 ) / 2 );
+	}
+
 	// Init message box
-	gMsgBox.iBoxId = PrepareMercPopupBox( iId, ubMercBoxBackground, ubMercBoxBorder, zString, usMBWidth, 40, 10, 30 + heightincrease, &usTextBoxWidth, &usTextBoxHeight, bFixedWidth );
+	gMsgBox.iBoxId = PrepareMercPopupBox( iId, ubMercBoxBackground, ubMercBoxBorder, zString, usMBWidth, usMarginX, 10, 30 + heightincrease, &usTextBoxWidth, &usTextBoxHeight, bFixedWidth );
 
 	if( gMsgBox.iBoxId == -1 )
 	{
@@ -795,7 +805,7 @@ INT32 DoMessageBox( UINT8 ubStyle, const STR16 zString, UINT32 uiExitScreen, UIN
 
 		if ( usFlags & MSG_BOX_FLAG_YESNOCONTRACT )
 		{
-			sButtonX = ( usTextBoxWidth - ( MSGBOX_BUTTON_WIDTH + MSGBOX_BUTTON_WIDTH + MSGBOX_BUTTON_X_SEP ) ) / 3;
+			sButtonX = ( usTextBoxWidth - threeButtonWidth ) / 2;
 			sButtonY = usTextBoxHeight - MSGBOX_BUTTON_HEIGHT - 10;
 
 			gMsgBox.uiYESButton = CreateIconAndTextButton( gMsgBox.iButtonImages, pMessageStrings[ MSG_YES ], FONT12ARIAL,
@@ -829,7 +839,7 @@ INT32 DoMessageBox( UINT8 ubStyle, const STR16 zString, UINT32 uiExitScreen, UIN
 
 		if ( usFlags & MSG_BOX_FLAG_GENERICCONTRACT )
 		{
-			sButtonX = ( usTextBoxWidth - ( MSGBOX_BUTTON_WIDTH + MSGBOX_BUTTON_WIDTH + MSGBOX_BUTTON_X_SEP ) ) / 3;
+			sButtonX = ( usTextBoxWidth - threeButtonWidth ) / 2;
 			sButtonY = usTextBoxHeight - MSGBOX_BUTTON_HEIGHT - 10;
 
 			gMsgBox.uiYESButton = CreateIconAndTextButton( gMsgBox.iButtonImages, gzUserDefinedButton1, FONT12ARIAL,
@@ -913,7 +923,7 @@ INT32 DoMessageBox( UINT8 ubStyle, const STR16 zString, UINT32 uiExitScreen, UIN
 
 		if ( usFlags & MSG_BOX_FLAG_YESNOLIE )
 		{
-			sButtonX = ( usTextBoxWidth - ( MSGBOX_BUTTON_WIDTH + MSGBOX_BUTTON_WIDTH + MSGBOX_BUTTON_X_SEP ) ) / 3;
+			sButtonX = ( usTextBoxWidth - threeButtonWidth ) / 2;
 			sButtonY = usTextBoxHeight - MSGBOX_BUTTON_HEIGHT - 10;
 
 			gMsgBox.uiYESButton = CreateIconAndTextButton( gMsgBox.iButtonImages, pMessageStrings[ MSG_YES ], FONT12ARIAL,
